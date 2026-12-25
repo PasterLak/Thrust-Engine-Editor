@@ -213,6 +213,7 @@ impl Session {
             radio.turn();
         }
         self.press()?;
+        thrust_play::play_tracks(&mut self.world, STEP)?;
         match &mut self.code {
             #[cfg(feature = "live")]
             Code::Live(reloader) => reloader.run(&mut self.world, &self.jobs)?,

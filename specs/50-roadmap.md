@@ -9,7 +9,7 @@ See the reports of `tools/drive.sh`. The list in `docs/manual.md` holds only wha
 | What | Why, and what it needs |
 | --- | --- |
 | Vulkan and ray traced picture | The stage draws with `thrust-gl`. A second backend behind the same `Show` interface |
-| Animation parts | The engine crate exists, parts and stage systems do not |
+| Animation of skeletons and of single values (light, color), curves, events, `Track` in C# | `Track` moves the place of a thing between keys, `thrust-play/src/track.rs`. The engine crate for skeletons exists, a part does not |
 | Joints, compressed sound files | Bodies touch and collide, sounds are 16-bit WAV only |
 | Layouts, sliders and text fields inside games, buttons by gamepad | `Press` makes a button of a sprite and a text; each is placed by hand |
 | Blocks: own blocks with named and text inputs | `a` and `b` are numbers kept in the frame of the call, `thrust-play/src/blocks.rs` |
@@ -25,7 +25,7 @@ See the reports of `tools/drive.sh`. The list in `docs/manual.md` holds only wha
 | Shader cache in `thrust-gl` | Starting the renderer takes about 2 s on the test PC. The editor hides it by warming a stage on the start screen, an exported game cannot |
 | Panes as separate system windows, dropping files outside Windows | `thrust-platform` has one window and no event for dropped files; on Windows the editor listens itself |
 | Scene editing for projects written in code | They have no scene file. Possible step: read and change parts of a running game through `thrust-agent` |
-| Linked prefabs | A prefab is copied, later changes to it do not reach the copies |
+| Prefabs inside prefabs, undo across scenes and prefab files | A link knows one prefab, `thrust-editor/src/links.rs` |
 | Lamps by day: the raster renderer lights them only at night. New or moving lamps without a scene rebuild, lamp shadows, particles | Limits of the raster renderer |
 | Go to definition, checked completion in the code editor | It offers words of the file and of the parts. Needs rust-analyzer as a helper program |
 | File dialogs, waking the window from a thread | Missing in `thrust-platform` |

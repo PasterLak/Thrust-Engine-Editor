@@ -1,14 +1,14 @@
 use super::{CopyPart, copy_part};
 use crate::{
     Body, Button, Camera, Clock, Controls, Figure, Lamp, Level, Look, Motion, Name, Person, Place, Press,
-    Radio, Sound, Space, Sparks, Speech, Sprite, Text, Thing, Tiles,
+    Radio, Sound, Space, Sparks, Speech, Sprite, Text, Thing, Tiles, Track,
 };
 use thrust_core::EventLog;
 use thrust_core::math::{Vec2, Vec3};
 use thrust_ecs::{Component, Entity, World};
 
 const FOREVER: f32 = 1e9;
-const ENGINE: [CopyPart; 14] = [
+const ENGINE: [CopyPart; 15] = [
     copy_part::<Name>,
     copy_part::<Place>,
     copy_part::<Look>,
@@ -23,6 +23,7 @@ const ENGINE: [CopyPart; 14] = [
     copy_part::<Lamp>,
     copy_part::<Camera>,
     copy_part::<Speech>,
+    copy_part::<Track>,
 ];
 
 pub struct Me<'w> {
@@ -469,6 +470,14 @@ impl<'w> Me<'w> {
             file.clone_into(&mut sound.file);
             sound.start();
         });
+    }
+
+    pub fn start_track(&mut self) {
+        self.change::<Track>(Track::start);
+    }
+
+    pub fn stop_track(&mut self) {
+        self.change::<Track>(|track| track.playing = false);
     }
 
     pub fn quiet(&mut self) {

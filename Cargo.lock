@@ -781,7 +781,6 @@ dependencies = [
  "objc2-foundation 0.3.2",
  "once_cell",
  "raw-window-handle",
- "wayland-sys",
  "windows-sys 0.52.0",
 ]
 
@@ -2281,6 +2280,7 @@ dependencies = [
  "thrust-agent",
  "thrust-core",
  "thrust-platform",
+ "thrust-play",
  "thrust-play-build",
  "thrust-ui",
  "thrust-wire",

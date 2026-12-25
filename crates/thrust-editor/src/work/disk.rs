@@ -96,7 +96,7 @@ impl Work {
         }
     }
 
-    fn calm(&mut self) -> Result<()> {
+    pub(super) fn calm(&mut self) -> Result<()> {
         self.desk.save()?;
         self.save_now();
         self.saver.settle();
@@ -203,9 +203,10 @@ impl Work {
             }
             Spot::Script(path) => self.rename_script(&path, name),
             Spot::Prefab(path) => {
-                rename(&path, &path.with_file_name(format!("{}.json", file_name(name))))?;
+                let new = file_name(name);
+                rename(&path, &path.with_file_name(format!("{new}.json")))?;
                 self.mention(&stem(&path));
-                Ok(())
+                self.relink(&stem(&path), &new)
             }
         }
     }

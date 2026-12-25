@@ -6,7 +6,7 @@ use crate::library::Cargo;
 use crate::palette::Mode;
 use crate::settings::Page;
 use crate::tongue::Tongue;
-use crate::work::{Act, Deed};
+use crate::work::{Act, Bond, Deed};
 use serde_json::Value;
 use thrust_ui::Icon;
 
@@ -48,6 +48,7 @@ pub fn of_part(part: &str) -> Icon {
         "Person" => Icon::Person,
         "Press" => Icon::Button,
         "Sparks" => Icon::Spark,
+        "Track" => Icon::Key,
         "Space" => Icon::Plane,
         "Look" => Icon::Paint,
         "Camera" => Icon::Camera,
@@ -104,6 +105,7 @@ pub fn of_tab(tab: Tab) -> Icon {
         Tab::Materials => Icon::Ball,
         Tab::Scripts => Icon::Code,
         Tab::Library => Icon::Book,
+        Tab::Motion => Icon::Key,
         Tab::History => Icon::Clock,
         Tab::Problems => Icon::Warning,
     }
@@ -116,6 +118,7 @@ pub fn word_of_tab(tab: Tab) -> &'static str {
         Tab::Materials => "drawer.materials",
         Tab::Scripts => "drawer.scripts",
         Tab::Library => "drawer.library",
+        Tab::Motion => "drawer.motion",
         Tab::History => "drawer.history",
         Tab::Problems => "act.log",
     }
@@ -217,6 +220,12 @@ pub fn of_act(act: &Act) -> Option<Icon> {
         Act::Arrange(Order::Line(_) | Order::Even(_)) => Icon::Sliders,
         Act::Arrange(Order::Mixed) => Icon::Redo,
         Act::Arrange(Order::Alike | Order::Children) => Icon::Target,
+        Act::Key => Icon::Key,
+        Act::Unkey => Icon::Trash,
+        Act::Bond(Bond::Push) => Icon::Up,
+        Act::Bond(Bond::Pull) => Icon::Undo,
+        Act::Bond(Bond::Free) => Icon::Cross,
+        Act::Bond(Bond::All) => Icon::Target,
         Act::Keys => Icon::Command,
         Act::MaterialFrom(_) => Icon::Ball,
         Act::Fetch(..) => Icon::Plus,

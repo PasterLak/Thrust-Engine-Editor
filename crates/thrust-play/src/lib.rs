@@ -5,6 +5,7 @@ mod part;
 mod parts;
 mod person;
 mod setup;
+mod track;
 
 pub use controls::{Button, Controls};
 pub use flat::{
@@ -20,12 +21,13 @@ pub use thrust_core as core;
 pub use thrust_ecs as ecs;
 pub use thrust_reflect as reflect;
 pub use thrust_reload as reload;
+pub use track::{Frame, Repeat, Track, play_tracks};
 
 pub mod prelude {
     pub use crate::{
-        Align, Body, Button, Camera, Clock, Controls, Figure, Gravity, Lamp, Level, Look, Motion, Name,
-        Person, Place, Press, Radio, Shape, Sound, Space, Sparks, Speech, Sprite, Text, Thing, Tiles, Touch,
-        Touches, Weather, part, resource,
+        Align, Body, Button, Camera, Clock, Controls, Figure, Frame, Gravity, Lamp, Level, Look, Motion,
+        Name, Person, Place, Press, Radio, Repeat, Shape, Sound, Space, Sparks, Speech, Sprite, Text, Thing,
+        Tiles, Touch, Touches, Track, Weather, part, resource,
     };
     pub use thrust_core::math::{EulerRot, Quat, Vec2, Vec3, Vec4};
     pub use thrust_core::{EventLog, Result};

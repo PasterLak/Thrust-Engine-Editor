@@ -181,6 +181,8 @@ impl Work {
             }
             if let Some(prefabs) = changes.prefabs {
                 self.prefabs = prefabs;
+                self.sources.clear();
+                self.counted.1 = None;
             }
             if let Some(assets) = changes.assets {
                 self.assets = assets;

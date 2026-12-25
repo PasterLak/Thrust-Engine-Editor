@@ -10,6 +10,7 @@ thrust-agent.workspace = true
 thrust-ui.workspace = true
 thrust-wire.workspace = true
 thrust-play-build.workspace = true
+thrust-play.workspace = true
 thrust-core.workspace = true
 thrust-platform.workspace = true
 serde_json.workspace = true

@@ -175,6 +175,8 @@ pub fn status(ui: &mut Ui, work: &mut Work, rect: Rect) {
         work.t("hint.captured")
     } else if work.playing {
         work.t("hint.playing")
+    } else if work.is_posed(work.selection) {
+        work.t("hint.motion")
     } else if work.selected().is_some() {
         work.t("hint.selected")
     } else if work.flat {

@@ -1,15 +1,11 @@
 use crate::document::Thing;
-use crate::home::{read, write};
 use crate::library::Cargo;
-use crate::project::slug_of;
 use crate::view::{degrees, on_plane};
 use crate::work::{Mood, Work, local_of, triple};
 use serde_json::{Map, Value, json};
 use std::collections::{HashMap, HashSet};
-use std::path::Path;
 use std::sync::Arc;
 use thrust_core::math::{Affine3A, EulerRot, Quat, Vec3};
-use thrust_core::{Error, Result};
 use thrust_wire::{number, numbers};
 
 const DEEPEST: usize = 32;
@@ -51,30 +47,9 @@ fn renumber(source: &[Thing], fresh: &[u32]) -> Vec<Thing> {
         id: ids[&thing.id],
         parent: ids.get(&thing.parent).copied().unwrap_or(thing.parent),
         parts: thing.parts.clone(),
+        link: thing.link.clone(),
     });
     copies.collect()
-}
-
-pub fn read_prefab(path: &Path) -> Result<Vec<Thing>> {
-    let value = read(path)?;
-    let things = value.get("things").and_then(Value::as_array);
-    let things = things.into_iter().flatten().map(|thing| Thing {
-        id: number(thing, "id") as u32,
-        parent: number(thing, "parent") as u32,
-        parts: thing
-            .get("parts")
-            .and_then(Value::as_object)
-            .cloned()
-            .unwrap_or_default(),
-    });
-    let things: Vec<_> = things.collect();
-    if things.is_empty() {
-        return Err(Error::new(
-            "editor.prefab",
-            format!("{} is empty", path.display()),
-        ));
-    }
-    Ok(things)
 }
 
 const BUTTONS: i64 = 100;
@@ -108,7 +83,7 @@ impl Work {
         self.document.state.families(&self.tops()).into_iter().collect()
     }
 
-    fn spot(&self) -> Vec3 {
+    pub fn spot(&self) -> Vec3 {
         if self.flat {
             return self.flight.from.with_z(0.0);
         }
@@ -145,7 +120,12 @@ impl Work {
         parts.insert("Place".into(), place);
         parts.extend(more);
         self.edit("", |state| {
-            state.things.push(Arc::new(Thing { id, parent: 0, parts }))
+            state.things.push(Arc::new(Thing {
+                id,
+                parent: 0,
+                parts,
+                link: None,
+            }))
         });
         self.select(id);
     }
@@ -265,10 +245,7 @@ impl Work {
             }
             Cargo::Material(name) => self.use_material(&name),
             Cargo::Part(name) => self.act(crate::work::Act::AddPart(name)),
-            Cargo::Prefab(path) => match read_prefab(&path) {
-                Ok(things) => self.put_prefab(&things, at),
-                Err(error) => self.tell(error.message, Mood::Bad),
-            },
+            Cargo::Prefab(path) => self.put_prefab(&path, at),
             Cargo::Library(_) | Cargo::Files(_) => {
                 let aim = crate::library::Aim::Spot(at.map(|at| at.to_array()));
                 self.fetch(cargo, aim);
@@ -292,7 +269,7 @@ impl Work {
         thing.is_some_and(|thing| thing.parts.contains_key(part))
     }
 
-    fn put(&mut self, source: &[Thing], shift: Vec3) {
+    pub fn put(&mut self, source: &[Thing], shift: Vec3) {
         self.put_all(source, &[shift]);
     }
 
@@ -303,6 +280,7 @@ impl Work {
         for shift in shifts {
             self.renew(source, *shift, &mut names, &mut tops, &mut copies);
         }
+        self.loosen(&tops);
         self.edit("", |state| state.things.extend(copies));
         self.choose(tops);
     }
@@ -366,7 +344,7 @@ impl Work {
         }
     }
 
-    fn lifted(&self) -> Vec<Thing> {
+    pub fn lifted(&self) -> Vec<Thing> {
         let (family, tops) = (self.families(), self.tops());
         let things = self.document.state.things.iter();
         let chosen = things.filter(|thing| family.contains(&thing.id));
@@ -402,46 +380,6 @@ impl Work {
 
     pub fn has_copies(&self) -> bool {
         !self.copies.is_empty()
-    }
-
-    fn put_prefab(&mut self, things: &[Thing], at: Option<Vec3>) {
-        let at = at.unwrap_or_else(|| self.spot());
-        self.put(things, at);
-    }
-
-    pub fn save_prefab(&mut self) {
-        let mut things = self.lifted();
-        let first = things.iter().find(|thing| thing.parent == 0);
-        let Some((name, place)) = first.map(|thing| (thing.name().to_owned(), thing.parts.get("Place")))
-        else {
-            return;
-        };
-        let middle = place.map_or(Vec3::ZERO, |place| local_of(place)[0]) * Vec3::new(1.0, 0.0, 1.0);
-        for thing in things.iter_mut().filter(|thing| thing.parent == 0) {
-            if let Some(place) = thing.parts.get_mut("Place") {
-                place["position"] = triple(local_of(place)[0] - middle);
-            }
-        }
-        let folder = self.project.root.join("prefabs");
-        let slug = slug_of(&name);
-        let mut names = std::iter::once(slug.clone()).chain((2..).map(|number| format!("{slug}_{number}")));
-        let path = names.find_map(|name| {
-            let path = folder.join(format!("{name}.json"));
-            (!path.exists()).then_some(path)
-        });
-        let list: Vec<_> = things
-            .iter()
-            .map(|thing| json!({ "id": thing.id, "parent": thing.parent, "parts": thing.parts }))
-            .collect();
-        let text = format!("{:#}\n", json!({ "version": 1, "name": name, "things": list }));
-        let Some(path) = path else { return };
-        match write(&path, text.as_bytes()) {
-            Ok(()) => {
-                let text = format!("{}: {name}", self.t("prefab.saved"));
-                self.tell(text, Mood::Good);
-            }
-            Err(error) => self.tell(error.message, Mood::Bad),
-        }
     }
 
     pub fn set_parent(&mut self, parent: u32) {
@@ -548,6 +486,7 @@ mod tests {
             id,
             parent,
             parts: Map::new(),
+            link: None,
         };
         let copies = renumber(&[thing(4, 9), thing(7, 4)], &[20, 21]);
         assert_eq!((copies[0].id, copies[0].parent), (20, 9));

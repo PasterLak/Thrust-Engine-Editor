@@ -57,6 +57,11 @@ fn named(name: &str) -> Option<Act> {
         "here" => Act::PlayHere,
         "drop" => Act::Drop,
         "rows" => Act::Rows,
+        "key" => Act::Key,
+        "unkey" => Act::Unkey,
+        "motion" => Act::Open(crate::drawer::Tab::Motion),
+        "push" => Act::Bond(crate::work::Bond::Push),
+        "pull" => Act::Bond(crate::work::Bond::Pull),
         "usual" => Act::UsualLayout,
         "code" => Act::OpenCode,
         "keep" => Act::KeepView,
@@ -393,6 +398,11 @@ impl Driver {
                 };
                 self.typed(Typed::Shortcut(word.chars().next().unwrap_or('k')), modifiers)?;
             }
+            "time" => {
+                let work = self.work()?;
+                work.reel.time = value.as_f64().unwrap_or(0.0) as f32;
+                self.frames(3)?;
+            }
             "frames" => self.frames(value.as_u64().unwrap_or(1) as u32)?,
             "write" => {
                 let path = PathBuf::from(text(value, "file"));
@@ -432,7 +442,7 @@ impl Driver {
                     "Spin": { "speed": 60.0 },
                 });
                 let parts = parts.as_object().cloned().unwrap_or_default();
-                state.things.push(std::sync::Arc::new(crate::document::Thing { id, parent: 0, parts }));
+                state.things.push(std::sync::Arc::new(crate::document::Thing { id, parent: 0, parts, link: None }));
             }
         });
         Ok(())

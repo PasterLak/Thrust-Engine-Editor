@@ -19,6 +19,9 @@ impl Work {
 
     pub fn act(&mut self, act: Act) {
         let chosen = self.selected().is_some();
+        if matches!(act, Act::Play | Act::Step | Act::PlayHere) {
+            self.rest_reel();
+        }
         match act {
             Act::Play | Act::Step if self.stage.is_none() => self.revive(),
             Act::Play => {
@@ -93,6 +96,9 @@ impl Work {
             Act::Restore => self.restore(),
             Act::Arranging if chosen => self.menu = Some(crate::arrange::menu(self, self.menu_at)),
             Act::Arrange(order) if chosen => self.arrange(order),
+            Act::Key if chosen => self.add_key(),
+            Act::Unkey if chosen => self.drop_key(),
+            Act::Bond(bond) if chosen => self.bond(bond),
             Act::Keys => self.helping = true,
             Act::Reveal(path) => launch::show(&path),
             Act::MaterialFrom(path) => self.material_from(&path),

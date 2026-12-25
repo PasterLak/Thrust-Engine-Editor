@@ -1,4 +1,5 @@
 mod acts;
+mod bonds;
 mod disk;
 mod extra;
 mod files;
@@ -19,6 +20,7 @@ use crate::library::{Cargo, Library};
 use crate::menu::{Menu, for_selection};
 use crate::palette::{Mode, Palette};
 use crate::project::Project;
+use crate::reel::Reel;
 use crate::rows::Rows;
 use crate::saver::Saver;
 use crate::settings::Page;
@@ -30,10 +32,11 @@ use crate::view::{Flight, matrix};
 use crate::watch::{Changes, watch};
 use crate::words::{Language, find};
 use crate::{gizmo, launch};
+pub use bonds::Bond;
 pub use disk::{Deed, Spot, above, last};
 pub use files::{MATERIAL, blank_material};
 use serde_json::{Map, Value, json};
-use std::collections::{HashSet, VecDeque};
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::mpsc::{Receiver, channel};
@@ -90,6 +93,9 @@ pub enum Act {
     CopyLog,
     ClearLog,
     Arranging,
+    Key,
+    Unkey,
+    Bond(Bond),
     Arrange(crate::arrange::Order),
     Keys,
     Widen(Pane),
@@ -188,7 +194,7 @@ pub struct Work {
     pub graphs: Vec<Graph>,
     pub rows: Option<Rows>,
     pub views: Map<String, Value>,
-    away: bool,
+    pub away: bool,
     watching: bool,
     pending: Option<(String, Vec<u32>)>,
     fresh: bool,
@@ -218,6 +224,9 @@ pub struct Work {
     pub grab: Option<gizmo::Grab>,
     pub grasp: Option<crate::grasp::Grasp>,
     pub hushed: bool,
+    pub reel: Reel,
+    sources: HashMap<String, Option<Arc<Vec<Thing>>>>,
+    counted: ((u64, u32), Option<Option<usize>>),
     pub helping: bool,
     pub framing: bool,
     pub boxing: Option<[f32; 2]>,
@@ -349,6 +358,9 @@ impl Work {
             grab: None,
             grasp: None,
             hushed: false,
+            reel: Reel::default(),
+            sources: HashMap::new(),
+            counted: ((0, 0), None),
             helping: false,
             framing: false,
             boxing: None,
@@ -410,6 +422,7 @@ impl Work {
 
     fn send_scene(&mut self) {
         self.away = false;
+        self.reel.posed.clear();
         let scene = self.document.state.show();
         self.say(json!({ "do": "scene", "scene": scene }));
         self.watch();
@@ -466,6 +479,11 @@ impl Work {
             return;
         }
         self.changed_at = self.now;
+        for message in &messages {
+            if message.pointer("/parts/Place").is_some() {
+                self.reel.posed.remove(&(number(message, "id") as u32));
+            }
+        }
         let messages = messages.into_iter();
         let away = self.away;
         let messages = messages.filter(|message| !away || text(message, "do") == "material");
@@ -540,7 +558,7 @@ impl Work {
         if let Err(error) = self.desk.poll(now) {
             self.tell(error.message, Mood::Bad);
         }
-        busy || self.building.job.is_some() || self.desk.is_waiting()
+        busy || self.reel.going || self.building.job.is_some() || self.desk.is_waiting()
     }
 
     pub fn finish(&mut self) {
@@ -569,6 +587,9 @@ impl Work {
             "desk": self.desk.describe(), "graphs": self.graph_lengths(), "history": [self.document.notes().count(), self.document.place()], "views": self.count_views(), "rows": self.rows.is_some(),
             "catalogue": self.catalogue, "assets": self.assets, "files": files, "palette": self.palette.is_some(), "scene": self.scene, "scenes": self.scenes, "materials": *self.document.state.materials, "material": self.material, "away": self.away, "settings": self.settings.is_some(), "game": self.project.settings, "names": self.document.state.things.iter().map(|thing| thing.name()).collect::<Vec<_>>(),
         });
+        state["motion"] = crate::motion::describe(self);
+        state["bond"] = json!(self.bond_of(self.selection));
+        state["tracks"] = json!(self.tracked());
         state["grasping"] = self.grasp.is_some().into();
         state
     }

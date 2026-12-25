@@ -1,6 +1,6 @@
 use crate::{
     Body, Camera, Clock, Controls, Gravity, Lamp, Level, Look, Name, Person, Place, Press, Radio, Sound,
-    Space, Sparks, Speech, Sprite, Text, Thing, Tiles, Touches, Weather,
+    Space, Sparks, Speech, Sprite, Text, Thing, Tiles, Touches, Track, Weather,
 };
 use thrust_core::{EventLog, Result};
 use thrust_ecs::World;
@@ -25,6 +25,7 @@ pub fn engine_types(registry: &mut Registry) {
         .component::<Person>()
         .component::<Sparks>()
         .component::<Speech>()
+        .component::<Track>()
         .resource::<Clock>()
         .resource::<Controls>()
         .resource::<Weather>()

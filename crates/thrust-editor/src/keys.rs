@@ -34,7 +34,7 @@ const VIEW: [(&str, &str); 6] = [
     ("Drag", "keys.frame"),
     ("Shift  ·  Ctrl", "keys.more"),
 ];
-const BLENDER: [(&str, &str); 24] = [
+const BLENDER: [(&str, &str); 25] = [
     ("G  ·  R  ·  S", "keys.grasp"),
     ("X  Y  Z", "keys.axis"),
     ("Shift X Y Z", "keys.plane"),
@@ -50,6 +50,7 @@ const BLENDER: [(&str, &str); 24] = [
     ("H  ·  Alt H", "keys.hide"),
     ("Shift H", "keys.alone"),
     ("Ctrl P  ·  Alt P", "keys.parent"),
+    ("I  ·  Alt I", "keys.key"),
     ("M", "arrange.group"),
     ("Shift G", "arrange.alike"),
     ("1  ·  3  ·  7", "keys.sides"),
@@ -96,6 +97,7 @@ fn plain(ui: &Ui, work: &mut Work, letter: char) -> bool {
             let others: Vec<_> = others.filter(|id| !chosen.contains(id)).collect();
             work.hide(&others, true);
         }
+        'i' if chosen => work.act(Act::Key),
         'n' => work.act(Act::Pane(Pane::Inspector)),
         '1' => work.act(Act::LookFrom(0.0, 0.0)),
         '3' => work.act(Act::LookFrom(FRAC_PI_2, 0.0)),
@@ -124,6 +126,7 @@ fn with_alt(work: &mut Work, letter: char) -> bool {
             work.hide(&all, false);
         }
         'p' => work.act(Act::SetParent(0)),
+        'i' => work.act(Act::Unkey),
         _ => return false,
     }
     true
@@ -196,7 +199,7 @@ pub fn show(ui: &mut Ui, work: &mut Work) {
     }
     let place = ui
         .screen
-        .middle(860f32.min(ui.screen.w - 30.0), 640f32.min(ui.screen.h - 30.0));
+        .middle(860f32.min(ui.screen.w - 30.0), 660f32.min(ui.screen.h - 30.0));
     let away = ui.pressed() && !place.contains(ui.pointer.at);
     let mut shut = away || ui.take(Typed::Escape) || ui.take(Typed::Function(1));
     ui.open_modal(place);

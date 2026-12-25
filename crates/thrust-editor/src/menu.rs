@@ -3,7 +3,7 @@ use crate::drawer::Tab;
 use crate::palette::Mode;
 use crate::settings::Page;
 use crate::signs;
-use crate::work::{Act, Work};
+use crate::work::{Act, Bond, Work};
 use thrust_ui::{Icon, Rect, Theme, Typed, Ui, id, with_alpha};
 
 const ROW: f32 = 28.0;
@@ -173,6 +173,19 @@ pub fn for_selection(work: &Work, at: [f32; 2]) -> Menu {
         if work.selected().is_some_and(|thing| thing.parent != 0) {
             middle.push(own("act.unparent", "", Act::SetParent(0)));
         }
+        middle.push(own(
+            "act.key",
+            if work.prefs.blender { "I" } else { "" },
+            Act::Key,
+        ));
+        if work.bond_of(work.selection).is_some() {
+            groups.push(vec![
+                own("bond.push", "", Act::Bond(Bond::Push)),
+                own("bond.pull", "", Act::Bond(Bond::Pull)),
+                own("bond.all", "", Act::Bond(Bond::All)),
+                own("bond.free", "", Act::Bond(Bond::Free)),
+            ]);
+        }
         middle.push(own("act.prefab", "", Act::SavePrefab));
     } else {
         middle.push(own("things.add", "", Act::Ask(Mode::Add)));
@@ -290,6 +303,7 @@ pub fn top(work: &Work, index: usize, at: [f32; 2]) -> Menu {
                 own("drawer.materials", "", Act::Open(Tab::Materials)),
                 own("drawer.scripts", "", Act::Open(Tab::Scripts)),
                 own("drawer.library", "", Act::Open(Tab::Library)),
+                own("drawer.motion", "", Act::Open(Tab::Motion)),
                 own("act.log", "F8", Act::Log),
             ],
             vec![

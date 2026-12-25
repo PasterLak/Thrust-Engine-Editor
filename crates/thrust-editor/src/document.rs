@@ -1,3 +1,4 @@
+use crate::links::Link;
 use serde_json::{Map, Value, json};
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
@@ -14,6 +15,7 @@ pub struct Thing {
     pub id: u32,
     pub parent: u32,
     pub parts: Map<String, Value>,
+    pub link: Option<Link>,
 }
 
 #[derive(Clone, Default)]
@@ -66,8 +68,12 @@ pub struct Document {
 }
 
 impl Thing {
-    fn show(&self) -> Value {
-        json!({ "id": self.id, "parent": self.parent, "parts": self.parts })
+    pub fn show(&self) -> Value {
+        let mut value = json!({ "id": self.id, "parent": self.parent, "parts": self.parts });
+        if let Some(link) = &self.link {
+            value["link"] = link.show();
+        }
+        value
     }
 
     pub fn name(&self) -> &str {
@@ -115,6 +121,11 @@ fn change_message(old: &Thing, new: &Thing) -> Option<Value> {
 fn same_order(old: &State, new: &State) -> bool {
     let mut pairs = old.things.iter().zip(&new.things);
     old.things.len() == new.things.len() && pairs.all(|(old, new)| old.id == new.id)
+}
+
+fn same_links(old: &State, new: &State) -> bool {
+    let mut pairs = old.things.iter().zip(&new.things);
+    pairs.all(|(old, new)| Arc::ptr_eq(old, new) || old.link == new.link)
 }
 
 pub fn differences(old: &State, new: &State) -> Vec<Value> {
@@ -218,6 +229,7 @@ impl State {
                 id: number("id"),
                 parent: number("parent"),
                 parts: parts.cloned().unwrap_or_default(),
+                link: item.get("link").and_then(Link::read),
             };
             if thing.id == 0 || !taken.insert(thing.id) {
                 return Err(damaged("two things of the scene share an id"));
@@ -263,6 +275,19 @@ impl State {
         if let Some(place) = self.place_of(id) {
             work(Arc::make_mut(&mut self.things[place]));
         }
+    }
+
+    pub fn relink(&mut self, old: &str, new: &str) -> bool {
+        let mut changed = false;
+        for thing in &mut self.things {
+            if thing.link.as_ref().is_some_and(|link| link.prefab == old)
+                && let Some(link) = &mut Arc::make_mut(thing).link
+            {
+                new.clone_into(&mut link.prefab);
+                changed = true;
+            }
+        }
+        changed
     }
 
     pub fn family(&self, id: u32) -> Vec<u32> {
@@ -318,7 +343,7 @@ impl Document {
         work(&mut self.state);
         self.state.settle();
         let messages = differences(&old, &self.state);
-        if messages.is_empty() && same_order(&old, &self.state) {
+        if messages.is_empty() && same_order(&old, &self.state) && same_links(&old, &self.state) {
             return messages;
         }
         let same = !merge.is_empty() && self.last.0 == merge && now - self.last.1 < MERGE;
@@ -381,6 +406,18 @@ impl Document {
             self.edition = fresh_edition();
         }
         messages
+    }
+
+    pub fn relink(&mut self, old: &str, new: &str) {
+        let steps = self.undo.iter_mut().chain(&mut self.redo);
+        let states = steps.map(|step| &mut step.state);
+        let changed = states
+            .chain([&mut self.state])
+            .fold(false, |changed, state| state.relink(old, new) | changed);
+        if changed {
+            self.changes += 1;
+            self.edition = fresh_edition();
+        }
     }
 
     fn travel(&mut self, back: bool) -> Vec<Value> {
@@ -455,6 +492,7 @@ mod tests {
             id,
             parent,
             parts: parts.as_object().unwrap().clone(),
+            link: None,
         })
     }
 

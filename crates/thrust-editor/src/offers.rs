@@ -94,6 +94,7 @@ fn of_tab(work: &Work, tab: Tab) -> Groups {
             show(root.join("scripts")),
         ],
         Tab::Library => vec![show(work.library.folder.clone())],
+        Tab::Motion => vec![vec![own("act.key", Act::Key), own("act.unkey", Act::Unkey)]],
         Tab::History => vec![vec![own("act.undo", Act::Undo), own("act.redo", Act::Redo)]],
         Tab::Problems => vec![vec![
             own("log.copy", Act::CopyLog),

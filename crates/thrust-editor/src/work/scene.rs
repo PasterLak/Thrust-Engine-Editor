@@ -73,6 +73,11 @@ impl Work {
         if let Some(value) = self.live_part(id, part) {
             return Some(value.clone());
         }
+        if part == "Place"
+            && let Some(place) = self.reel.posed.get(&id)
+        {
+            return Some(place.clone());
+        }
         self.document.state.find(id)?.parts.get(part).cloned()
     }
 
@@ -81,6 +86,22 @@ impl Work {
     }
 
     pub fn set_fields(&mut self, ids: &[u32], part: &str, field: &str, value: &Value, merge: &str) {
+        if part == "Place" && ids.iter().any(|id| self.is_posed(*id)) {
+            let (posed, ids): (Vec<_>, Vec<_>) = ids.iter().partition(|id| self.is_posed(**id));
+            for id in posed {
+                let mut place = self.part(id, "Place").unwrap_or_default();
+                if field.is_empty() {
+                    place = value.clone();
+                } else {
+                    place[field] = value.clone();
+                }
+                self.record(id, &place, merge);
+            }
+            if !ids.is_empty() {
+                self.set_fields(&ids, part, field, value, merge);
+            }
+            return;
+        }
         if self.running && !self.away {
             let parts = if field.is_empty() {
                 json!({ part: value })
@@ -110,6 +131,13 @@ impl Work {
     }
 
     pub fn set_places(&mut self, places: Vec<(u32, Value)>, merge: &str) {
+        let (posed, places): (Vec<_>, Vec<_>) = places.into_iter().partition(|(id, _)| self.is_posed(*id));
+        for (id, place) in posed {
+            self.record(id, &place, merge);
+        }
+        if places.is_empty() {
+            return;
+        }
         if self.running && !self.away {
             for (id, place) in &places {
                 self.say(json!({ "do": "set", "id": id, "parts": { "Place": place } }));
@@ -160,6 +188,7 @@ impl Work {
                 break;
             };
             let moving = self.live_part(next, "Place").filter(|_| live);
+            let moving = moving.or_else(|| self.reel.posed.get(&next).filter(|_| live));
             let place = moving.or_else(|| thing.parts.get("Place"));
             if let Some(place) = place {
                 let [position, rotation, scale] = local_of(place);

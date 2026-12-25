@@ -2,7 +2,7 @@ use crate::colors::Picker;
 use crate::library::Cargo;
 use crate::menu::{Item, Menu, item};
 use crate::palette::Mode;
-use crate::work::{Act, MATERIAL, Work, blank_material};
+use crate::work::{Act, Bond, MATERIAL, Work, blank_material};
 use crate::{carry, graphs, signs};
 use serde_json::{Value, json};
 use thrust_ui::{Icon, Rect, Theme, Tone, Ui, id};
@@ -132,6 +132,7 @@ fn cards(work: &Work) -> Vec<Card> {
             card.fields.retain(|(field, ..)| {
                 (shaped || field != "model")
                     && field != "memory"
+                    && !(name == "Track" && matches!(field.as_str(), "frames" | "home" | "at"))
                     && (name, field.as_str()) != ("Tiles", "map")
                     && !(finished && own.contains(&field.as_str()))
             });
@@ -320,6 +321,39 @@ fn control(
     }
 }
 
+fn bond(ui: &mut Ui, work: &mut Work, rest: &mut Rect) {
+    let Some((name, count)) = work.bond_changes() else {
+        return;
+    };
+    let mut row = rest.take_top(30.0);
+    row.take_top(4.0);
+    let mark = row.take_left(18.0);
+    ui.icon(Icon::Keep, mark.center(), 13.0, Theme::ACCENT);
+    let more = row.take_right(26.0);
+    let quiet = Tone::Quiet;
+    if ui.icon_button("bond-all", more, Icon::Target, quiet, work.t("bond.all")) {
+        work.act(Act::Bond(Bond::All));
+    }
+    if count != Some(0) {
+        let place = row.take_right(26.0);
+        if ui.icon_button("bond-pull", place, Icon::Undo, quiet, work.t("bond.pull")) {
+            work.act(Act::Bond(Bond::Pull));
+        }
+        let place = row.take_right(26.0);
+        if ui.icon_button("bond-push", place, Icon::Up, Tone::Main, work.t("bond.push")) {
+            work.act(Act::Bond(Bond::Push));
+        }
+    }
+    row.take_left(4.0);
+    let state = match count {
+        None => work.t("bond.missing").to_owned(),
+        Some(0) => String::new(),
+        Some(count) => format!("{}: {count}", work.t("bond.changes")),
+    };
+    let text = format!("{}  {state}", name.replace('_', " "));
+    ui.draw.label(row, &text, Theme::SMALL, Theme::SOFT, 0.0);
+}
+
 pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect) {
     ui.draw.fill(rect, 0.0, Theme::PANEL);
     let mut rest = rect.inset(12.0, 10.0);
@@ -350,6 +384,9 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect) {
         ui.icon(Icon::Globe, mark.center(), 16.0, Theme::ACCENT);
         head.take_left(8.0);
         ui.draw.label(head, work.t("world"), 16.0, Theme::TEXT, 0.0);
+    }
+    if work.material.is_none() {
+        bond(ui, work, &mut rest);
     }
     let count = work.chosen().len();
     if count > 1 {
@@ -403,6 +440,7 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect) {
                 | "Press"
                 | "Person"
                 | "Sparks"
+                | "Track"
                 | "Space"
                 | "Everyone"
         );

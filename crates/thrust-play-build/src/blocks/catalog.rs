@@ -224,6 +224,8 @@ kinds! {
     "layer" Looks Action, "go to layer %", [Number("1")], "me.layer({0});";
     "burst" Looks Action, "burst into % sparks", [Number("30")], "me.burst({0});";
     "sparks" Looks Action, "throw % sparks a second", [Number("30")], "me.sparks({0});";
+    "start_track" Looks Action, "start my animation", [], "me.start_track();";
+    "stop_track" Looks Action, "stop my animation", [], "me.stop_track();";
     "zoom" Looks Action, "camera: see % units high", [Number("10")], "me.camera_height({0});";
     "size" Looks NUMBER, "my size", [], "me.size()";
 

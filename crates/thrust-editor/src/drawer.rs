@@ -1,7 +1,7 @@
 use crate::library::Cargo;
 use crate::palette::{Mode, is_model, is_picture, is_sound, score};
 use crate::work::{Act, Aim, Deed, Spot, Work, above, last};
-use crate::{carry, offers, top};
+use crate::{carry, motion, offers, top};
 use std::path::PathBuf;
 use thrust_ui::{Color, Icon, Rect, Theme, Ui, id};
 use thrust_wire::{numbers, text};
@@ -15,6 +15,7 @@ pub enum Tab {
     Materials,
     Scripts,
     Library,
+    Motion,
     History,
     Problems,
 }
@@ -347,6 +348,10 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect, tab: Tab, filter: &mut Str
     if tab == Tab::Problems {
         top::log(ui, work, inner);
         ask_menu(ui, work, tab, rect);
+        return;
+    }
+    if tab == Tab::Motion {
+        motion::show(ui, work, inner);
         return;
     }
     if tab == Tab::History {

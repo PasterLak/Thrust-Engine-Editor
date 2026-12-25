@@ -188,7 +188,12 @@ impl Work {
         self.edit("", |state| {
             let parts = json!({ "Name": { "text": name }, "Place": place });
             let parts = parts.as_object().cloned().unwrap_or_default();
-            state.things.push(Arc::new(Thing { id, parent, parts }));
+            state.things.push(Arc::new(Thing {
+                id,
+                parent,
+                parts,
+                link: None,
+            }));
             for (child, place) in ids.into_iter().zip(own) {
                 state.change(child, |thing| {
                     thing.parent = id;

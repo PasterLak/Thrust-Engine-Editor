@@ -51,6 +51,7 @@ On from the start; the switch is in the editor settings. The letters work in the
 | 1, 3, 7, 9 | front, right, top, the other side |
 | 2, 4, 6, 8 | turn the view by 15° |
 | 0, `.`, Home | game camera, show the selection, show everything |
+| I, Alt+I | set, delete an animation key |
 | N, F3, Space | properties, every command, play |
 
 Ctrl+P with one thing or nothing selected still opens the commands. A turned thing inside a parent that is scaled unevenly gets skewed: group things instead of putting them into a stretched one.
@@ -58,6 +59,37 @@ Ctrl+P with one thing or nothing selected still opens the commands. A turned thi
 ### Arrange
 
 The last button over the scene, or *Arrange…* in the right click menu: group and ungroup, the same X, Y or Z as the last selected, even spacing along an axis, random turn and size, select alike, select what is inside. Everything is one step to undo.
+
+## Animation
+
+The *Animation* window moves things without code: doors, lifts, platforms, coins.
+
+1. Select a thing and press `I`, or the plus in the window. It gets the part *Animation* with a key at 0. A body becomes *Carried*, so it pushes others and does not fall.
+2. Drag the orange line to another time and move, turn or scale the thing. The key is set by itself.
+3. The first button plays all animations in the scene without starting the game.
+
+- Drag a diamond to change its time. Times snap to 0.05 s, with Ctrl to 0.01 s. The exact numbers of a key stand above the time line; they are counted from the place of the thing.
+- *Once*, *Loop*, *Back and forth* and *Smooth* are set per thing, *Pace* in its properties.
+- While the window is open, the scene shows the pose at the line. With the pen button off, or in another window, the thing stands at its own place, and moving it moves the whole animation. A copy also starts out this way.
+- Blocks: *start my animation*, *stop my animation*. Rust: a script that asks for `&mut Track` can call `start()` or set `playing`. C# has no access to it yet.
+
+## Prefabs
+
+*Save as a prefab* in the right click menu writes the selection to `prefabs`. The selection and every copy put into a scene stay tied to that file. Several selected things are grouped first.
+
+The line under the name in the properties shows the prefab and how many values differ. Its buttons, also in the right click menu:
+
+| Button | What it does |
+| --- | --- |
+| Save the changes to the prefab | writes this copy into the file and renews all other copies, in the other scenes too |
+| Take back the changes | makes this copy like the file |
+| Select all copies | in this scene |
+| Untie from the prefab | an ordinary thing again (right click menu) |
+
+- A copy keeps its own place, turn and name, and every value changed only in it.
+- Undo takes back the open scene, not the prefab file and not the other scenes.
+- A prefab inside a prefab loses its own tie when the outer one is saved.
+- Copies made before this version are not tied.
 
 ## Export
 

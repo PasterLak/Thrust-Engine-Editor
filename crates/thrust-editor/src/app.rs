@@ -235,7 +235,11 @@ impl App {
 
     pub fn is_active(&self) -> bool {
         self.work.as_ref().is_some_and(|work| {
-            work.playing || work.building.job.is_some() || !work.has_stage() || self.ui.is_dragging()
+            work.playing
+                || work.reel.going
+                || work.building.job.is_some()
+                || !work.has_stage()
+                || self.ui.is_dragging()
         })
     }
 
@@ -403,6 +407,7 @@ impl App {
         settings::show(ui, work);
         menu::show(ui, work);
         keys::show(ui, work);
+        work.settle_reel(delta);
         ui.draw_tip();
         let typing = ui.is_typing() || work.grasp.is_some() || work.palette.is_some() || work.desk.focused;
         work.control(if typing { 0 } else { moment.held }, moment.look);
