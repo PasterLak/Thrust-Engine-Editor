@@ -1,10 +1,11 @@
 use crate::builder::quiet;
 use crate::home::{read, write};
 use crate::sdk;
-use serde_json::json;
+use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use thrust_core::{Error, Result};
+use thrust_play_build::dotnet;
 
 struct Parcel {
     address: &'static str,
@@ -26,6 +27,9 @@ const MINGW: Parcel = Parcel {
     unused: &["*/aarch64-*", "*/arm64ec-*", "*/armv7-*", "*/i686-*"],
 };
 
+const RUNTIMES: &str = "https://builds.dotnet.microsoft.com/dotnet/release-metadata";
+const RUNTIME_MEGABYTES: u32 = 37;
+
 fn failed(text: impl std::fmt::Display) -> Error {
     Error::new("editor.kit", text)
 }
@@ -43,6 +47,42 @@ fn run(command: &mut Command) -> Result<String> {
         "{name}: {}",
         text.lines().last().unwrap_or_default()
     )))
+}
+
+fn load(address: &str) -> Command {
+    let mut command = Command::new("curl");
+    command
+        .args(["--fail", "--silent", "--show-error", "--location"])
+        .args(["--proto", "=https", address]);
+    command
+}
+
+fn fetch(address: &str, (tool, digest): (&str, &str), to: &Path) -> Result<()> {
+    run(load(address).arg("--output").arg(to))?;
+    let sum = run(Command::new(tool).arg(to))?;
+    if sum.split_whitespace().next() == Some(digest) {
+        return Ok(());
+    }
+    Err(failed("the download is damaged"))
+}
+
+fn runtime_version() -> Option<String> {
+    let runtime = dotnet::find()?.runtime()?;
+    Some(runtime.file_name()?.to_str()?.to_owned())
+}
+
+fn runtime_file<'a>(releases: &'a Value, version: &str) -> Option<(&'a str, &'a str)> {
+    let releases = releases.get("releases")?.as_array()?;
+    let runtimes = releases.iter().filter_map(|release| release.get("runtime"));
+    let own = |runtime: &&Value| runtime.get("version").and_then(Value::as_str) == Some(version);
+    let files = runtimes
+        .filter(own)
+        .filter_map(|runtime| runtime.get("files")?.as_array());
+    let word = |file: &'a Value, name: &str| file.get(name).and_then(Value::as_str);
+    let file = files
+        .flatten()
+        .find(|file| word(file, "name") == Some("dotnet-runtime-win-x64.zip"))?;
+    Some((word(file, "url")?, word(file, "hash")?))
 }
 
 impl Kit {
@@ -79,15 +119,61 @@ impl Kit {
         self.place().join("kit.json")
     }
 
-    pub fn download(&self) -> Option<u32> {
+    pub fn runtime(&self) -> Option<PathBuf> {
+        let version = runtime_version().filter(|_| !self.is_own())?;
+        Some(self.place().join("dotnet").join(version))
+    }
+
+    pub fn download(&self, sharp: bool) -> Option<u32> {
+        let missing = sharp && self.runtime().is_some_and(|runtime| !runtime.is_dir());
+        let runtime = missing.then_some(RUNTIME_MEGABYTES);
+        match (self.tools_download(), runtime) {
+            (None, None) => None,
+            (tools, runtime) => Some(tools.unwrap_or(0) + runtime.unwrap_or(0)),
+        }
+    }
+
+    fn install_runtime(&self) -> Result<()> {
+        let version = runtime_version().ok_or_else(|| failed("the .NET SDK is not found"))?;
+        let Some(place) = self.runtime().filter(|place| !place.is_dir()) else {
+            return Ok(());
+        };
+        let channel = version.rsplit_once('.').map_or("", |(channel, _)| channel);
+        let list = run(&mut load(&format!("{RUNTIMES}/{channel}/releases.json")))?;
+        let list: Value = serde_json::from_str(&list).map_err(failed)?;
+        let (address, digest) = runtime_file(&list, &version)
+            .ok_or_else(|| failed(format!("no .NET {version} for {}", self.system)))?;
+        let (fresh, archive) = (self.place().join("fresh"), self.place().join("runtime.zip"));
+        if fresh.exists() {
+            std::fs::remove_dir_all(&fresh).map_err(failed)?;
+        }
+        std::fs::create_dir_all(&fresh).map_err(failed)?;
+        std::fs::create_dir_all(self.place().join("dotnet")).map_err(failed)?;
+        let outcome = fetch(address, ("sha512sum", digest), &archive).and_then(|()| {
+            run(Command::new("unzip")
+                .arg("-q")
+                .arg(&archive)
+                .arg("-d")
+                .arg(&fresh))
+        });
+        let _ = std::fs::remove_file(&archive);
+        outcome?;
+        std::fs::rename(&fresh, &place).map_err(failed)
+    }
+
+    fn tools_download(&self) -> Option<u32> {
         let parcel = self.parcel.as_ref()?;
         let known = read(&self.note()).ok();
         let known = known.as_ref().and_then(|note| note.get("digest")?.as_str());
         (known != Some(parcel.digest)).then_some(parcel.megabytes)
     }
 
-    pub fn install(&self, tell: &mut dyn FnMut(String)) -> Result<()> {
-        if self.download().is_none() {
+    pub fn install(&self, sharp: bool, tell: &mut dyn FnMut(String)) -> Result<()> {
+        if sharp && !self.is_own() {
+            tell(".NET".to_owned());
+            self.install_runtime()?;
+        }
+        if self.tools_download().is_none() {
             return Ok(());
         }
         if let Some(triple) = self.triple {
@@ -109,16 +195,8 @@ impl Kit {
             std::fs::remove_dir_all(&tools).map_err(failed)?;
         }
         std::fs::create_dir_all(&tools).map_err(failed)?;
-        let load = run(Command::new("curl")
-            .args(["--fail", "--silent", "--show-error", "--location"])
-            .args(["--proto", "=https", "--output"])
-            .arg(&archive)
-            .arg(parcel.address));
-        let outcome = load.and_then(|_| {
-            let sum = run(Command::new("sha256sum").arg(&archive))?;
-            if sum.split_whitespace().next() != Some(parcel.digest) {
-                return Err(failed("the download is damaged"));
-            }
+        let load = fetch(parcel.address, ("sha256sum", parcel.digest), &archive);
+        let outcome = load.and_then(|()| {
             run(Command::new("tar")
                 .args(parcel.unused.iter().map(|name| format!("--exclude={name}")))
                 .args(["--strip-components=1", "-xJf"])
@@ -180,8 +258,24 @@ mod tests {
         for own in ["windows", "linux", "macos"] {
             let kit = Kit::between(own, "x86_64", own).unwrap();
             assert!(kit.is_own());
-            assert_eq!(kit.download(), None);
+            assert_eq!(kit.download(true), None);
+            assert_eq!(kit.runtime(), None);
         }
+    }
+
+    #[test]
+    fn the_runtime_has_the_version_of_the_sdk() {
+        let file = |name: &str, url: &str| json!({ "name": name, "url": url, "hash": "abc" });
+        let releases = json!({ "releases": [
+            { "runtime": { "version": "10.0.10", "files": [file("dotnet-runtime-win-x64.zip", "new")] } },
+            { "runtime": null },
+            { "runtime": { "version": "10.0.9", "files": [
+                file("dotnet-apphost-pack-win-x64.zip", "pack"),
+                file("dotnet-runtime-win-x64.zip", "own"),
+            ] } },
+        ] });
+        assert_eq!(runtime_file(&releases, "10.0.9"), Some(("own", "abc")));
+        assert_eq!(runtime_file(&releases, "9.0.1"), None);
     }
 
     #[test]

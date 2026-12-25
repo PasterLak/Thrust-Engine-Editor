@@ -484,11 +484,6 @@ const WORDS: &[(&str, &str, &str)] = &[
         "один раз скачивает набор для экспорта",
     ),
     (
-        "target.sharp",
-        "Games with C# are exported on the system they are for",
-        "Игры с C# экспортируются на той системе, для которой они нужны",
-    ),
-    (
         "target.linux",
         "open the project in the editor on Linux",
         "откройте проект в редакторе на Linux",

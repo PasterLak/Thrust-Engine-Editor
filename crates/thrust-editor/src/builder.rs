@@ -274,7 +274,7 @@ impl Shop {
 
     fn export_command(&self, system: &'static str, tell: &mut dyn FnMut(String)) -> Result<Command> {
         let kit = Self::kit(system)?;
-        kit.install(tell)?;
+        kit.install(has_sharp(&self.root), tell)?;
         Ok(kit.command(&self.root, &format!("{}_stage", self.slug)))
     }
 
@@ -295,7 +295,7 @@ impl Shop {
             }
         }
         if has_sharp(&self.root) {
-            crate::sharp::pack(&place.join("dotnet")).map_err(wrap())?;
+            crate::sharp::pack(&place.join("dotnet"), kit.runtime().as_deref()).map_err(wrap())?;
         }
         Ok(place)
     }

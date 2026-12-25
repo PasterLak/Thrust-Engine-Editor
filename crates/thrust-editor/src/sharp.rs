@@ -26,17 +26,25 @@ fn thin(text: &[u8]) -> Result<Value> {
     Ok(deps)
 }
 
-pub fn pack(to: &Path) -> Result<()> {
+pub fn pack(to: &Path, foreign: Option<&Path>) -> Result<()> {
     let missing = || Error::other("the .NET SDK is not found");
     let dotnet = dotnet::find().ok_or_else(missing)?;
     let (host, runtime) = (
         dotnet.host().ok_or_else(missing)?,
         dotnet.runtime().ok_or_else(missing)?,
     );
+    let name = |path: &Path| path.file_name().map(ToOwned::to_owned).unwrap_or_default();
+    let (root, host, runtime) = match foreign {
+        Some(root) => {
+            let version = name(&runtime);
+            let shared = root.join("shared/Microsoft.NETCore.App");
+            (root, root.join("host/fxr").join(&version), shared.join(version))
+        }
+        None => (dotnet.root.as_path(), host, runtime),
+    };
     if to.exists() {
         std::fs::remove_dir_all(to)?;
     }
-    let name = |path: &Path| path.file_name().map(ToOwned::to_owned).unwrap_or_default();
     let hosts = to.join("host/fxr").join(name(&host));
     let folder = to.join("shared/Microsoft.NETCore.App").join(name(&runtime));
     std::fs::create_dir_all(&hosts)?;
@@ -54,7 +62,7 @@ pub fn pack(to: &Path) -> Result<()> {
         }
     }
     for text in ["LICENSE.txt", "ThirdPartyNotices.txt"] {
-        let from = dotnet.root.join(text);
+        let from = root.join(text);
         if from.is_file() {
             std::fs::copy(from, to.join(text))?;
         }

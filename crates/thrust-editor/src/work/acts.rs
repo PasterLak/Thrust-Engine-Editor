@@ -156,12 +156,8 @@ impl Work {
             Act::SetParent(parent) if chosen => self.set_parent(parent),
             Act::Camera => self.camera_here(),
             Act::Export(system) => {
-                let kit = Kit::of(system);
-                let foreign = kit.as_ref().is_some_and(|kit| !kit.is_own());
-                if foreign && has_sharp(&self.project.root) {
-                    self.tell(self.t("target.sharp"), Mood::Bad);
-                } else if let Some(kit) = kit {
-                    if let Some(size) = kit.download() {
+                if let Some(kit) = Kit::of(system) {
+                    if let Some(size) = kit.download(has_sharp(&self.project.root)) {
                         let text = format!("{}: {size} MB", self.t("target.download"));
                         self.tell(text, Mood::Good);
                     }

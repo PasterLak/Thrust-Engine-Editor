@@ -30,7 +30,7 @@ Two projects with the same name share program names in the build folder: do not 
 
 `kit.rs` knows for which systems this one can export. A kit lives in `sdk/export/<system>`: `build/` is its own cargo folder, `tools/` a downloaded compiler, `kit.json` the digest of the download. The first export installs it on the build thread, so an editor that never exports downloads and compiles nothing for it.
 Linux makes Windows programs with the Rust target `x86_64-pc-windows-gnullvm` and a fixed release of llvm-mingw. The archive is checked against a SHA-256 in the source, compilers for other processors are left out, and the C and C++ runtimes are linked statically so that players need no extra libraries.
-Games with C# are exported only on their own system, because the .NET runtime beside the game is copied from the installed SDK.
+The .NET runtime beside a C# game is copied from the installed SDK. For Windows the same version is downloaded into `dotnet/` of the kit and checked against the SHA-512 in the release list of Microsoft. The scripts themselves are the same for every system.
 
 ## Scenes and materials
 

@@ -66,7 +66,7 @@ The editor holds nothing for export, so it stays small and a new game plays at o
 | From | For | First export |
 | --- | --- | --- |
 | Windows, Linux, macOS | the same system | compiles the engine for release |
-| Linux x64 | Windows | also downloads a compiler, 84 MB, and adds a Rust target with `rustup` |
+| Linux x64 | Windows | also downloads a compiler, 84 MB, and for C# games the .NET runtime of Windows, 37 MB; adds a Rust target with `rustup` |
 
 | Command | What |
 | --- | --- |

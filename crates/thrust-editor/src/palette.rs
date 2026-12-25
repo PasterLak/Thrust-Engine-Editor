@@ -230,7 +230,7 @@ fn commands(work: &Work, out: &mut Vec<Entry>) {
         let kit = Kit::of(system);
         out.push(Entry {
             title: format!("{}: {title}", work.t("act.export")),
-            detail: match kit.map(|kit| kit.download()) {
+            detail: match kit.map(|kit| kit.download(false)) {
                 Some(Some(size)) => format!("{}: {size} MB", work.t("target.download")),
                 Some(None) => work.t("target.here").into(),
                 None => work.word("target", system),
