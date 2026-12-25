@@ -465,6 +465,7 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect) {
                 | "Sparks"
                 | "Track"
                 | "Actor"
+                | "Effect"
                 | "Bar"
                 | "Field"
                 | "Menu"

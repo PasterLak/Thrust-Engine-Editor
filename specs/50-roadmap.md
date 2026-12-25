@@ -16,7 +16,7 @@ See the reports of `tools/drive.sh`. The list in `docs/manual.md` holds only wha
 | Layouts and lists inside games, volumes kept between runs, saved games | `thrust-stage/src/widgets.rs`; each piece is placed by hand, nothing is written to disk |
 | Long OGG music read while it plays | `sound.rs` unpacks the whole file into memory, `thrust-audio` has a `Stream` |
 | Blocks: own blocks with named and text inputs | `a` and `b` are numbers kept in the frame of the call, `thrust-play/src/blocks.rs` |
-| Particles in 3D, sparks that stay behind a moving thing | `Sparks` has no state, its picture follows from the time alone, so it rewinds for free |
+| Particles that come back when the time is turned back; in 2D, sparks that stay behind a moving thing | `Sparks` has no state, its picture follows from the time alone, so it rewinds for free |
 | Other bodies and clothes for `Person`, people moved by the game (walk to a point) | The mannequin comes from `thrust-character` |
 | 2D: lights, slopes and autotiles, sprites sorted by height, a flat camera in the engine | `thrust-stage/src/flat` draws by itself, the engine has no orthographic camera |
 | VR and Android export | Host programs and templates; Android needs an SDK on the machine |
@@ -28,7 +28,7 @@ See the reports of `tools/drive.sh`. The list in `docs/manual.md` holds only wha
 | Panes as separate system windows, dropping files outside Windows | `thrust-platform` has one window and no event for dropped files; on Windows the editor listens itself |
 | Scene editing for projects written in code | They have no scene file. Possible step: read and change parts of a running game through `thrust-agent` |
 | Prefabs inside prefabs, undo across scenes and prefab files | A link knows one prefab, `thrust-editor/src/links.rs` |
-| Lamps by day: the raster renderer lights them only at night. New or moving lamps without a scene rebuild, lamp shadows, particles | Limits of the raster renderer |
+| Lamps by day: the raster renderer lights them only at night. New or moving lamps without a scene rebuild, lamp shadows | Limits of the raster renderer |
 | Go to definition, checked completion in the code editor | It offers words of the file and of the parts. Needs rust-analyzer as a helper program |
 | Two programs that cook the same asset at once | `write_atomically` in `thrust-asset` uses one name for the unfinished file, so the second rename fails. The stage tries again, `loader.rs` |
 | File dialogs, waking the window from a thread | Missing in `thrust-platform` |

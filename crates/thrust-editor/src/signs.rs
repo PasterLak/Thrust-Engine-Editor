@@ -20,7 +20,7 @@ pub fn of_kind(kind: &str) -> Icon {
         "bar" => Icon::Bar,
         "field" => Icon::Tag,
         "menu" => Icon::Stack,
-        "sparks" => Icon::Spark,
+        "sparks" | "fire" | "smoke" | "fountain" => Icon::Spark,
         "Cylinder" | "Capsule" => Icon::Cylinder,
         "Cone" => Icon::Cone,
         "Plane" => Icon::Plane,
@@ -56,6 +56,7 @@ pub fn of_part(part: &str) -> Icon {
         "Sparks" => Icon::Spark,
         "Track" => Icon::Key,
         "Actor" => Icon::Person,
+        "Effect" => Icon::Spark,
         "Space" => Icon::Plane,
         "Look" => Icon::Paint,
         "Camera" => Icon::Camera,
@@ -93,6 +94,8 @@ pub fn of_thing(thing: &Thing) -> Icon {
         Icon::Person
     } else if has("Sound") && !has("Look") {
         Icon::Sound
+    } else if (has("Effect") || has("Sparks")) && !has("Look") {
+        Icon::Spark
     } else if has("Tiles") {
         Icon::Grid
     } else if has("Sprite") {

@@ -85,6 +85,17 @@ A glTF model with a skeleton and animations plays them with the part `Moves of t
 - Textures have to be files beside the model; pictures packed into a GLB and plain material colors are not read.
 - The playground has two robots with `Idle`, `Walk`, `Run`, `Wave` and `Jump`, made by `tools/robot.py`.
 
+## Particles
+
+`Create`: `Fire`, `Smoke` and `Fountain` are three sets of values of the part `Particles` (`Effect` in scripts). They fly up along the green axis of the thing; its scale makes all of it larger.
+
+- A selected effect, or the group around it, plays in the scene without starting the game.
+- `How many a second` keeps them coming, `Sparks in a burst` at `Time of the burst` throws them once. In a script `effect.flash(200, time)`, as a block `burst into % sparks`.
+- `Opacity` 0 with `Glow` gives light, such as fire. A higher opacity covers what is behind, such as smoke.
+- `On the ground` lets them fall through, vanish, stay or bounce. At most 32 different looks fly at the same time.
+- After going back in time the picture starts without the particles that flew then.
+- 2D scenes have `Sparks` instead.
+
 ## Prefabs
 
 *Save as a prefab* in the right click menu writes the selection to `prefabs`. The selection and every copy put into a scene stay tied to that file. Several selected things are grouped first.
@@ -216,7 +227,7 @@ World properties, `2D`: `2D scene` turns the scene flat, with a background color
 - A picture dropped into the scene becomes a sprite of the right proportions.
 - With a tile map chosen, pick a tile above the scene and paint. The map grows to all sides.
 - `Create`, `Button` makes a button, in 2D and over a 3D game. Its part goes to a scene or tells all block scripts a message, without code; scripts read `Press.clicked`, blocks use `when I am clicked`. In a 3D scene with a button the mouse stays free.
-- `Create`, `Sparks` throws particles (2D only); the block `burst into % sparks` makes a flash of them.
+- `Create`, `Sparks` throws particles in 2D; the block `burst into % sparks` makes a flash of them.
 - Right button moves the view, the wheel zooms. `Camera`, `Height in 2D` is how much the game shows.
 - An own font: `assets/font.ttf`.
 

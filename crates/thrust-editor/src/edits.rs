@@ -145,6 +145,10 @@ impl Work {
                 self.add(&title, one("Text", text), at, 0.0);
             }
             "button" | "bar" | "slider" | "field" | "menu" => self.add_gui(kind),
+            "fire" | "smoke" | "fountain" => {
+                let effect = crate::effects::preset(kind, self.blank("Effect"));
+                self.add(&title, one("Effect", effect), None, 0.1);
+            }
             "sparks" => {
                 let sparks = self.blank("Sparks");
                 self.add(&title, one("Sparks", sparks), None, 0.0);

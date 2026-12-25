@@ -13,6 +13,7 @@ mod document;
 mod drawer;
 mod drive;
 mod edits;
+mod effects;
 mod gizmo;
 mod graphs;
 mod grasp;

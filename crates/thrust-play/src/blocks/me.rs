@@ -1,14 +1,16 @@
 use super::{CopyPart, copy_part};
 use crate::{
-    Actor, Bar, Body, Button, Camera, Clock, Controls, Field, Figure, Lamp, Level, Look, Menu, Motion, Name,
-    Person, Place, Press, Radio, Sound, Space, Sparks, Speech, Sprite, Text, Thing, Tiles, Track,
+    Actor, Bar, Body, Button, Camera, Clock, Controls, Effect, Field, Figure, Lamp, Level, Look, Menu,
+    Motion, Name, Person, Place, Press, Radio, Sound, Space, Sparks, Speech, Sprite, Text, Thing, Tiles,
+    Track,
 };
 use thrust_core::EventLog;
 use thrust_core::math::{Vec2, Vec3};
 use thrust_ecs::{Component, Entity, World};
 
 const FOREVER: f32 = 1e9;
-const ENGINE: [CopyPart; 19] = [
+const ENGINE: [CopyPart; 20] = [
+    copy_part::<Effect>,
     copy_part::<Actor>,
     copy_part::<Name>,
     copy_part::<Place>,
@@ -406,6 +408,11 @@ impl<'w> Me<'w> {
     }
 
     pub fn sparks(&mut self, rate: f32) {
+        if !self.flat {
+            self.needs::<Effect>();
+            self.change::<Effect>(|effect| effect.rate = rate.clamp(0.0, 1e4));
+            return;
+        }
         self.needs::<Sparks>();
         if let Some(mut sparks) = self.world.get_mut::<Sparks>(self.own) {
             sparks.rate = rate.clamp(0.0, 1e4);
@@ -413,10 +420,19 @@ impl<'w> Me<'w> {
     }
 
     pub fn burst(&mut self, count: f32) {
-        if self.world.get::<Sparks>(self.own).is_none() {
+        let missing = if self.flat {
+            self.world.get::<Sparks>(self.own).is_none()
+        } else {
+            self.world.get::<Effect>(self.own).is_none()
+        };
+        if missing {
             self.sparks(0.0);
         }
         let time = self.world.resource::<Clock>().map_or(0.0, |clock| clock.time);
+        if !self.flat {
+            self.change::<Effect>(|effect| effect.flash(count.max(0.0) as u32, time));
+            return;
+        }
         if let Some(mut sparks) = self.world.get_mut::<Sparks>(self.own) {
             sparks.burst = count.clamp(0.0, Sparks::MOST as f32) as u32;
             sparks.burst_at = time;

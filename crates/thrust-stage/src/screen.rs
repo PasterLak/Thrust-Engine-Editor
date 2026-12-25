@@ -142,7 +142,7 @@ impl Screen {
             self.flat.draw(&self.frame, size, Some(back))?;
         } else {
             let show = self.solid()?;
-            show.sync(world, people)?;
+            show.sync(world, people, delta)?;
             show.render(world, eye, time, delta)?;
             if self.over {
                 self.flat.draw(&self.frame, size, None)?;

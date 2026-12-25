@@ -256,6 +256,11 @@ pub fn top(work: &Work, index: usize, at: [f32; 2]) -> Menu {
                     .into()
             },
             crate::gui::KINDS.map(add).into(),
+            if work.flat {
+                Vec::new()
+            } else {
+                crate::effects::KINDS.map(add).into()
+            },
             ["person", "lamp", "camera", "sound", "empty"].map(add).into(),
             vec![
                 own("make.script", "", Act::Ask(Mode::Script)),

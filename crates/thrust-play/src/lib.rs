@@ -1,6 +1,7 @@
 mod actor;
 pub mod blocks;
 mod controls;
+mod effect;
 mod flat;
 mod part;
 mod parts;
@@ -11,6 +12,7 @@ mod ui;
 
 pub use actor::Actor;
 pub use controls::{Button, Controls};
+pub use effect::{Effect, Grain, Landing};
 pub use flat::{
     Align, EMPTY_CELL, Figure, Radio, SCREEN, Space, Sparks, Speech, Sprite, Text, Tiles, anchored,
 };
@@ -29,9 +31,10 @@ pub use ui::{Answers, BACK, Bar, Field, Menu, Mix, Press, Tunes, Widget, Widgets
 
 pub mod prelude {
     pub use crate::{
-        Actor, Align, Bar, Body, Button, Camera, Clock, Controls, Field, Figure, Frame, Gravity, Lamp, Level,
-        Look, Menu, Mix, Motion, Name, Person, Place, Press, Radio, Repeat, Shape, Sound, Space, Sparks,
-        Speech, Sprite, Text, Thing, Tiles, Touch, Touches, Track, Tunes, Weather, part, resource,
+        Actor, Align, Bar, Body, Button, Camera, Clock, Controls, Effect, Field, Figure, Frame, Grain,
+        Gravity, Lamp, Landing, Level, Look, Menu, Mix, Motion, Name, Person, Place, Press, Radio, Repeat,
+        Shape, Sound, Space, Sparks, Speech, Sprite, Text, Thing, Tiles, Touch, Touches, Track, Tunes,
+        Weather, part, resource,
     };
     pub use thrust_core::math::{EulerRot, Quat, Vec2, Vec3, Vec4};
     pub use thrust_core::{EventLog, Result};

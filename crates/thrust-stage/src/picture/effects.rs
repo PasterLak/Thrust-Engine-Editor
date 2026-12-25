@@ -1,0 +1,163 @@
+use super::Show;
+use crate::eye::matrix_of;
+use crate::finish::linear;
+use crate::widgets::above;
+use std::collections::HashMap;
+use thrust_core::Result;
+use thrust_core::math::Vec3;
+use thrust_ecs::{Entity, World};
+use thrust_gl::{Burst, Impact, ParticleKind, ParticleRoom, ParticleShape, SceneDesc};
+use thrust_play::{Clock, Effect, Grain, Landing};
+
+const KINDS: usize = 32;
+const CAPACITY: usize = 32_768;
+const SPRING: f32 = 0.45;
+const START: f32 = -1.0;
+
+#[derive(Default)]
+pub struct Effects {
+    slots: Vec<(ParticleKind, u32)>,
+    round: u32,
+    wanted: bool,
+    ready: bool,
+    shown: f32,
+    edited: bool,
+    left: f32,
+}
+
+fn kind(effect: &Effect) -> ParticleKind {
+    let shape = match effect.grain {
+        Grain::Soft => ParticleShape::Soft,
+        Grain::Streak => ParticleShape::Streak,
+        Grain::Chip => ParticleShape::Chip,
+    };
+    let impact = match effect.landing {
+        Landing::Pass => Impact::Pass,
+        Landing::Vanish => Impact::Vanish,
+        Landing::Stick => Impact::Stick,
+        Landing::Bounce => Impact::Bounce(SPRING),
+    };
+    ParticleKind {
+        shape,
+        color: [linear(effect.color), linear(effect.last_color)],
+        size: [effect.size.max(0.0), effect.last_size.max(0.0)],
+        glow: effect.glow.max(0.0),
+        opacity: effect.opacity.clamp(0.0, 1.0),
+        gravity: effect.pull,
+        drag: effect.drag.max(0.0),
+        wind: effect.wind.max(0.0),
+        impact,
+        stretch: if effect.grain == Grain::Streak { 0.03 } else { 0.0 },
+        spin: if effect.grain == Grain::Chip { 6.0 } else { 0.0 },
+        ..ParticleKind::default()
+    }
+}
+
+impl Effects {
+    pub fn lacks(&self) -> bool {
+        self.wanted && !self.ready
+    }
+
+    pub fn enter(&mut self, desc: &mut SceneDesc) {
+        self.slots.clear();
+        self.ready = self.wanted;
+        if self.wanted {
+            desc.particles = ParticleRoom {
+                kinds: vec![ParticleKind::default(); KINDS],
+                capacity: CAPACITY,
+            };
+        }
+    }
+
+    fn slot(&mut self, kind: ParticleKind) -> (usize, bool) {
+        if let Some(slot) = self.slots.iter().position(|(own, _)| *own == kind) {
+            self.slots[slot].1 = self.round;
+            return (slot, false);
+        }
+        if self.slots.len() < KINDS {
+            self.slots.push((kind, self.round));
+            return (self.slots.len() - 1, true);
+        }
+        let oldest = self.slots.iter().enumerate().min_by_key(|(_, (_, used))| *used);
+        let slot = oldest.map_or(0, |(slot, _)| slot);
+        self.slots[slot] = (kind, self.round);
+        (slot, true)
+    }
+}
+
+impl Show {
+    pub(super) fn find_effects(&mut self, world: &mut World) -> Result<Vec<Entity>> {
+        let mut query = world.query::<(Entity, &Effect), ()>()?;
+        let entities: Vec<_> = query.on(world)?.iter().map(|(entity, _)| entity).collect();
+        self.effects.wanted |= !entities.is_empty();
+        Ok(entities)
+    }
+
+    pub(super) fn throw(
+        &mut self,
+        world: &World,
+        places: &HashMap<u32, Entity>,
+        entities: &[Entity],
+        delta: f32,
+    ) -> Result<()> {
+        let clock = world
+            .resource::<Clock>()
+            .map_or((0, 0.0), |clock| (clock.step, clock.time));
+        let editing = clock.0 == 0;
+        let now = if editing {
+            self.effects.shown.max(0.0) + delta
+        } else {
+            clock.1
+        };
+        let from = if self.effects.edited == editing {
+            self.effects.shown
+        } else {
+            START
+        };
+        self.effects.edited = editing;
+        self.effects.shown = now;
+        self.effects.round = self.effects.round.wrapping_add(1);
+        self.effects.left = (self.effects.left - delta).max(0.0);
+        for entity in entities {
+            let chosen = |near| near == *entity || above(world, places, *entity).contains(&near);
+            let near = editing && self.near.is_some_and(chosen);
+            let Some(effect) = world.get::<Effect>(*entity).filter(|_| !editing || near) else {
+                continue;
+            };
+            self.previews |= editing;
+            let count = if editing && effect.rate <= 0.0 {
+                let turn = |time: f32| (time / effect.life.max(0.5)).floor();
+                if turn(now) > turn(from) { effect.burst } else { 0 }
+            } else {
+                effect.between(from, now)
+            };
+            let (slot, fresh) = self.effects.slot(kind(effect));
+            if fresh {
+                let kind = self.effects.slots[slot].0;
+                self.renderer.set_particle_kind(slot, &kind)?;
+            }
+            if count == 0 {
+                continue;
+            }
+            self.effects.left = self.effects.left.max(effect.life);
+            let matrix = matrix_of(world, places, *entity);
+            let size = matrix.matrix3.determinant().abs().cbrt();
+            let (speed, life) = (effect.speed.max(0.0) * size, effect.life.max(0.01));
+            let burst = Burst {
+                kind: slot,
+                count,
+                position: matrix.translation.into(),
+                radius: effect.radius.max(0.0) * size,
+                direction: matrix.transform_vector3(Vec3::Y).normalize_or(Vec3::Y),
+                spread: effect.spread.clamp(0.0, 180.0).to_radians(),
+                speed: [speed * 0.7, speed * 1.2],
+                life: [life * 0.6, life],
+            };
+            if self.renderer.burst(&burst).is_err() {
+                break;
+            }
+        }
+        self.previews |= editing && self.effects.left > 0.0;
+        Ok(())
+    }
+}

@@ -105,7 +105,11 @@ fn additions(work: &Work, out: &mut Vec<Entry>) {
     let shapes: Vec<_> = if work.flat {
         flat.into()
     } else {
-        SHAPES.into_iter().chain(["text", "person", "lamp"]).collect()
+        SHAPES
+            .into_iter()
+            .chain(["text", "person", "lamp"])
+            .chain(crate::effects::KINDS)
+            .collect()
     };
     for kind in shapes
         .into_iter()

@@ -23,6 +23,7 @@ Blocks, Rust and C# · live code · a timeline that goes back · export without 
 - **A list you can read.** Fifteen equal crates take one row, groups are folders, every kind has its color.
 - **Animation without code.** Drag the time, move the thing: a door, a lift or a platform is done.
 - **Characters that walk.** A model with a skeleton stands, walks and runs by its own speed, with soft changes.
+- **Fire, smoke, fountains.** Particles on the GPU, seen while you change them.
 - **Linked prefabs.** Change one copy, press one button, and all copies in all scenes follow.
 - **Files that stay connected.** Rename or move anything with a right click, scenes and materials follow.
 - **A game that crashes does not take the editor along.** The game runs in its own process.
@@ -41,8 +42,8 @@ Blocks, Rust and C# · live code · a timeline that goes back · export without 
 | **Keys of Blender.** Move, turn and scale with letters and numbers | **F1.** All keys at a glance |
 | ![The animation window](docs/pictures/animation.jpg) | ![A linked prefab](docs/pictures/prefab.jpg) |
 | **Animation.** Keys on a time line, seen at once in the scene | **Prefabs.** What differs is counted, one button brings it to all copies |
-| ![A pause menu in a game](docs/pictures/interface.jpg) | ![Two robots in the playground](docs/pictures/characters.jpg) |
-| **Menus.** One click adds a pause menu that works | **Characters.** Models play their own moves |
+| ![A pause menu in a game](docs/pictures/interface.jpg) | ![Robots and a bonfire in the playground](docs/pictures/characters.jpg) |
+| **Menus.** One click adds a pause menu that works | **Characters and particles.** Robots with own moves, a fire with smoke |
 
 ## Start
 

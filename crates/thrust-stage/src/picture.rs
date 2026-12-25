@@ -25,11 +25,13 @@ use thrust_play::{Lamp, Look, Place, Shape, Weather};
 #[cfg(feature = "live")]
 mod aim;
 pub(crate) mod cast;
+mod effects;
 mod gather;
 mod key;
 mod troupe;
 
 use cast::{Body, Cast};
+use effects::Effects;
 use key::Key;
 use troupe::Troupe;
 
@@ -84,6 +86,7 @@ pub struct Show {
     actors: HashMap<Entity, Actor>,
     troupe: Troupe,
     cast: Cast,
+    effects: Effects,
     bodies: HashMap<String, Arc<Body>>,
     begun: std::time::Instant,
     pub near: Option<Entity>,
@@ -141,6 +144,7 @@ impl Show {
             actors: HashMap::new(),
             troupe: Troupe::default(),
             cast: Cast::default(),
+            effects: Effects::default(),
             bodies: HashMap::new(),
             begun: std::time::Instant::now(),
             near: None,
@@ -185,6 +189,7 @@ impl Show {
             .collect();
         self.troupe.enter(&mut desc);
         self.cast.enter(&mut desc);
+        self.effects.enter(&mut desc);
         self.renderer.load_scene(&desc, &self.loader.store)?;
         self.stale = false;
         self.fresh = true;
@@ -415,17 +420,20 @@ impl Show {
         Ok(())
     }
 
-    pub fn sync(&mut self, world: &mut World, people: &People) -> Result<()> {
+    pub fn sync(&mut self, world: &mut World, people: &People, delta: f32) -> Result<()> {
         self.collect();
         let places = places(world)?;
         self.update_lamps(world, &places)?;
         self.gather_actors(world, &places)?;
         self.stale |= self.troupe.lacks(people.list().count()) | self.cast.lacks();
+        let effects = self.find_effects(world)?;
+        self.stale |= self.effects.lacks();
         if self.stale {
             self.rebuild()?;
         }
         self.troupe.play(&mut self.renderer, people);
         self.cast.play(&mut self.renderer);
+        self.throw(world, &places, &effects, delta)?;
         self.round = self.round.wrapping_add(1);
         let mut query = world.query::<(Entity, &Place, &Look), ()>()?;
         let entities: Vec<_> = query.on(world)?.iter().map(|(entity, ..)| entity).collect();
