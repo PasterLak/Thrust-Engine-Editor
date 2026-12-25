@@ -2705,6 +2705,7 @@ dependencies = [
  "fontdue",
  "thrust-asset",
  "thrust-core",
+ "thrust-spatial",
  "thrust-text",
 ]
 
