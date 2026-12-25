@@ -6,11 +6,6 @@ use thrust_core::{Error, Result};
 
 pub const SIDE: usize = 1024;
 const LARGEST: f32 = 160.0;
-const OTHER_FONTS: [&str; 3] = [
-    "/usr/share/fonts/liberation-sans-fonts/LiberationSans-Regular.ttf",
-    "/usr/share/fonts/liberation/LiberationSans-Regular.ttf",
-    "/usr/share/fonts/google-noto/NotoSans-Regular.ttf",
-];
 
 #[derive(Clone, Copy)]
 pub struct Letter {
@@ -35,7 +30,6 @@ fn rounded(pixels: f32) -> u32 {
 pub fn font_bytes(root: &Path) -> Option<Vec<u8>> {
     let own = std::fs::read(root.join("assets/font.ttf")).ok();
     own.or_else(thrust_platform::system_font)
-        .or_else(|| OTHER_FONTS.iter().find_map(|place| std::fs::read(place).ok()))
 }
 
 impl Letters {

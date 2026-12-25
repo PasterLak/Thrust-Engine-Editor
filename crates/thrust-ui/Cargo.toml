@@ -12,8 +12,5 @@ bytemuck.workspace = true
 fontdue.workspace = true
 glow.workspace = true
 
-[target.'cfg(target_os = "linux")'.dependencies]
-glutin.workspace = true
-
 [lints]
 workspace = true

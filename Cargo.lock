@@ -2403,7 +2403,6 @@ version = "0.1.0"
 dependencies = [
  "fontdue",
  "glow",
- "glutin",
  "image",
  "rapier3d",
  "serde_json",
@@ -2430,7 +2429,6 @@ dependencies = [
  "bytemuck",
  "fontdue",
  "glow",
- "glutin",
  "thrust-core",
  "thrust-platform",
 ]

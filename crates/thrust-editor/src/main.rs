@@ -127,15 +127,6 @@ fn argument(name: &str) -> Option<String> {
     std::env::args().skip_while(|word| word != name).nth(1)
 }
 
-fn other_font() -> Option<Vec<u8>> {
-    const PLACES: [&str; 3] = [
-        "/usr/share/fonts/liberation-sans-fonts/LiberationSans-Regular.ttf",
-        "/usr/share/fonts/liberation/LiberationSans-Regular.ttf",
-        "/usr/share/fonts/google-noto/NotoSans-Regular.ttf",
-    ];
-    PLACES.iter().find_map(|place| std::fs::read(place).ok())
-}
-
 fn code_font() -> Option<Vec<u8>> {
     const PLACES: [&str; 11] = [
         "C:/Windows/Fonts/consola.ttf",
@@ -154,8 +145,7 @@ fn code_font() -> Option<Vec<u8>> {
 }
 
 fn start() -> Result<()> {
-    let font = thrust_platform::system_font().or_else(other_font);
-    let font = font.ok_or_else(|| Error::new("editor.font", "no system font"))?;
+    let font = thrust_platform::system_font().ok_or_else(|| Error::new("editor.font", "no system font"))?;
     let mono = code_font();
     let size = argument("--size").and_then(|size| {
         let (width, height) = size.split_once('x')?;
