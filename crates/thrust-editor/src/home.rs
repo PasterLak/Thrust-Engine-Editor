@@ -16,6 +16,7 @@ pub struct Prefs {
     pub autosave: bool,
     pub code: String,
     pub letters: f32,
+    pub blender: bool,
 }
 
 impl Prefs {
@@ -38,6 +39,7 @@ impl Prefs {
                 .unwrap_or_default()
                 .to_owned(),
             letters: number("letters", 13.0).clamp(9.0, 28.0),
+            blender: on("blender", true),
         }
     }
 
@@ -45,6 +47,7 @@ impl Prefs {
         json!({
             "fly": self.fly, "snap": self.snap, "steps": self.steps, "grid": self.grid,
             "scale": self.scale, "autosave": self.autosave, "code": self.code, "letters": self.letters,
+            "blender": self.blender,
         })
     }
 }

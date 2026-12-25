@@ -257,6 +257,25 @@ impl Work {
         }
     }
 
+    pub fn hide(&mut self, ids: &[u32], hidden: bool) {
+        for kind in ["Look", "Sprite", "Text"] {
+            let own = ids.iter().copied().filter(|id| {
+                let part = self
+                    .document
+                    .state
+                    .find(*id)
+                    .and_then(|thing| thing.parts.get(kind));
+                let known = part.map(|part| part.get("hidden").and_then(Value::as_bool) == Some(true));
+                known.is_some_and(|known| known != hidden)
+            });
+            let own: Vec<_> = own.collect();
+            if !own.is_empty() {
+                let merge = format!("hide {:.1}", self.now);
+                self.set_fields(&own, kind, "hidden", &hidden.into(), &merge);
+            }
+        }
+    }
+
     pub(super) fn toggle_hidden(&mut self, id: u32) {
         let kinds = ["Look", "Sprite", "Text"];
         let kind = kinds.into_iter().find(|kind| self.has_part(id, kind));

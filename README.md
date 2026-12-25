@@ -17,6 +17,7 @@ Blocks, Rust and C# · live code · a timeline that goes back · export without 
 - **Play in the scene.** Press F5, change values while the game runs, drag the timeline back and go on from there.
 - **Live code.** Save a script and the running game takes it without a restart.
 - **Three ways to script.** Blocks as in Scratch, Rust, and C#. They work together in one project.
+- **Keys you know from Blender.** `G X 2`, `R Z 45`, `Shift+D`, middle button to look around. F1 shows them all.
 - **3D and 2D.** Physics, materials, lights, weather and an animated person on one side; sprites, tile maps, text and buttons on the other.
 - **Files that stay connected.** Rename or move anything with a right click, scenes and materials follow.
 - **A game that crashes does not take the editor along.** The game runs in its own process.
@@ -31,6 +32,8 @@ Blocks, Rust and C# · live code · a timeline that goes back · export without 
 | **Blocks.** One program as blocks, as nodes or as code | **Files.** Folders, drag and drop, right click everywhere |
 | ![Platformer](docs/pictures/platformer.jpg) | ![Start screen](docs/pictures/start.jpg) |
 | **2D.** Tile maps, sprites and buttons | **Templates.** Seven starting points for a new game |
+| ![Moving a thing along an axis](docs/pictures/move.jpg) | ![The list of keys](docs/pictures/keys.jpg) |
+| **Keys of Blender.** Move, turn and scale with letters and numbers | **F1.** All keys at a glance |
 
 ## Start
 

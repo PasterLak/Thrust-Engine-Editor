@@ -117,7 +117,7 @@ impl Work {
         ground.unwrap_or(ray.0 + ray.1 * 8.0)
     }
 
-    fn free_name(&self, wanted: &str, taken: &mut HashSet<String>) -> String {
+    pub fn free_name(&self, wanted: &str, taken: &mut HashSet<String>) -> String {
         if taken.is_empty() {
             let things = self.document.state.things.iter();
             taken.extend(things.map(|thing| thing.name().to_owned()));
@@ -347,6 +347,14 @@ impl Work {
     }
 
     pub fn duplicate(&mut self) {
+        self.duplicate_by(Vec3::X);
+    }
+
+    pub fn duplicate_here(&mut self) {
+        self.duplicate_by(Vec3::ZERO);
+    }
+
+    fn duplicate_by(&mut self, shift: Vec3) {
         let family = self.families();
         let things = self.document.state.things.iter();
         let source: Vec<_> = things
@@ -354,7 +362,7 @@ impl Work {
             .map(|thing| Thing::clone(thing))
             .collect();
         if !source.is_empty() {
-            self.put(&source, Vec3::X);
+            self.put(&source, shift);
         }
     }
 
@@ -488,6 +496,22 @@ impl Work {
             });
         });
         self.select(id);
+    }
+
+    pub fn frame_all(&mut self) {
+        let things = self.document.state.things.iter();
+        let placed = things.filter(|thing| thing.parts.contains_key("Place"));
+        let mut span = [Vec3::INFINITY, Vec3::NEG_INFINITY];
+        for thing in placed {
+            let center = Vec3::from(self.global(thing.id).translation);
+            span = [span[0].min(center), span[1].max(center)];
+        }
+        let [low, high] = span;
+        if low.is_finite() && high.is_finite() {
+            self.through_game = false;
+            self.flight
+                .look_at((low + high) * 0.5, ((high - low).length() * 0.5).max(3.0));
+        }
     }
 
     pub fn focus(&mut self) {

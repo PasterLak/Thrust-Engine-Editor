@@ -82,6 +82,7 @@ fn key(name: &str) -> Option<Typed> {
         "end" => Typed::End,
         "left" => Typed::Left,
         "right" => Typed::Right,
+        "f1" => Typed::Function(1),
         "f3" => Typed::Function(3),
         "f2" => Typed::Function(2),
         "f5" => Typed::Function(5),
@@ -223,16 +224,22 @@ impl Driver {
         let from = numbers::<2>(ends.first()).ok_or_else(|| failed("drag needs two points"))?;
         let to = numbers::<2>(ends.get(1)).ok_or_else(|| failed("drag needs two points"))?;
         let right = step.get("right").and_then(Value::as_bool) == Some(true);
+        let middle = step.get("middle").and_then(Value::as_bool) == Some(true);
         self.pointer.at = from;
+        self.pointer.modifiers.shift = text(step, "with") == "shift";
         self.frames(2)?;
-        self.pointer.right = right;
-        self.pointer.down = !right;
+        (self.pointer.right, self.pointer.middle) = (right, middle);
+        self.pointer.down = !right && !middle;
         self.frames(2)?;
         for part in 1..=10 {
             let part = part as f32 / 10.0;
             self.pointer.at = std::array::from_fn(|axis| from[axis] + (to[axis] - from[axis]) * part);
             self.frame()?;
         }
+        if let Some(path) = step.get("shot").and_then(Value::as_str) {
+            self.shoot(path)?;
+        }
+        self.pointer.middle = false;
         self.pointer.right = false;
         self.pointer.down = false;
         self.frames(2)
@@ -271,7 +278,7 @@ impl Driver {
         let now = self.begun.elapsed().as_secs_f64();
         let Some((name, value)) = step.as_object().and_then(|step| {
             step.iter()
-                .find(|(name, _)| !["seconds", "right", "with"].contains(&name.as_str()))
+                .find(|(name, _)| !["seconds", "right", "middle", "with"].contains(&name.as_str()))
         }) else {
             return Ok(());
         };
@@ -350,6 +357,10 @@ impl Driver {
             "fill" => self.fill(value.as_u64().unwrap_or(0) as u32)?,
             "click" => self.click(step)?,
             "drag" => self.drag(step)?,
+            "point" => {
+                self.pointer.at = numbers::<2>(Some(value)).unwrap_or(self.pointer.at);
+                self.frames(2)?;
+            }
             "pane" => {
                 let pane = PANES.iter().find(|(_, name)| *name == word);
                 let pane = pane.ok_or_else(|| failed(format!("no pane {word}")))?.0;
@@ -376,7 +387,8 @@ impl Driver {
             )?,
             "shortcut" => {
                 let modifiers = Modifiers {
-                    control: true,
+                    control: text(step, "with") != "alt",
+                    alt: text(step, "with") == "alt",
                     ..Modifiers::default()
                 };
                 self.typed(Typed::Shortcut(word.chars().next().unwrap_or('k')), modifiers)?;

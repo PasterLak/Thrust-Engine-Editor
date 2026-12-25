@@ -89,6 +89,9 @@ pub enum Act {
     Fetch(Cargo, Aim),
     CopyLog,
     ClearLog,
+    Arranging,
+    Arrange(crate::arrange::Order),
+    Keys,
     Widen(Pane),
     Shut(Pane),
     OpenCode,
@@ -213,6 +216,12 @@ pub struct Work {
     changed_at: f64,
     pub notice: Option<(String, f64, Mood)>,
     pub grab: Option<gizmo::Grab>,
+    pub grasp: Option<crate::grasp::Grasp>,
+    pub hushed: bool,
+    pub helping: bool,
+    pub framing: bool,
+    pub boxing: Option<[f32; 2]>,
+    pub circling: Option<Vec3>,
     pub rename: Option<u32>,
     pub closing: bool,
     pub switch_language: bool,
@@ -338,6 +347,12 @@ impl Work {
             changed_at: 0.0,
             notice: None,
             grab: None,
+            grasp: None,
+            hushed: false,
+            helping: false,
+            framing: false,
+            boxing: None,
+            circling: None,
             rename: None,
             closing: false,
             switch_language: false,
@@ -540,7 +555,7 @@ impl Work {
             "folders": self.folders, "folder": self.folder, "scripts": scripts,
             "notice": self.notice.as_ref().map(|(text, ..)| text),
         });
-        json!({
+        let mut state = json!({
             "project": self.project.name, "root": self.project.root, "things": self.document.state.things.len(),
             "selection": self.selection, "view": self.flight.view(), "chosen": self.chosen(), "prefabs": self.prefabs, "library": self.library.items.len(), "menu": self.menu.is_some(), "selected": self.selected().map(|thing| json!(thing.parts)),
             "playing": self.playing, "running": self.running, "through_game": self.through_game,
@@ -553,6 +568,8 @@ impl Work {
             "stage": self.stage.as_ref().map(Stage::pid), "unsaved": self.unsaved(), "exported": self.exported,
             "desk": self.desk.describe(), "graphs": self.graph_lengths(), "history": [self.document.notes().count(), self.document.place()], "views": self.count_views(), "rows": self.rows.is_some(),
             "catalogue": self.catalogue, "assets": self.assets, "files": files, "palette": self.palette.is_some(), "scene": self.scene, "scenes": self.scenes, "materials": *self.document.state.materials, "material": self.material, "away": self.away, "settings": self.settings.is_some(), "game": self.project.settings, "names": self.document.state.things.iter().map(|thing| thing.name()).collect::<Vec<_>>(),
-        })
+        });
+        state["grasping"] = self.grasp.is_some().into();
+        state
     }
 }

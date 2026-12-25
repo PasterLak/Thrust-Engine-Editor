@@ -19,6 +19,7 @@ pub struct Pointer {
     pub at: [f32; 2],
     pub down: bool,
     pub right: bool,
+    pub middle: bool,
     pub scroll: f32,
     pub modifiers: Modifiers,
     pub typed: Vec<Stroke>,
@@ -128,6 +129,10 @@ impl Ui {
 
     pub fn right_pressed(&self) -> bool {
         self.pointer.right && !self.before.right
+    }
+
+    pub fn middle_pressed(&self) -> bool {
+        self.pointer.middle && !self.before.middle
     }
 
     pub fn released(&self) -> bool {

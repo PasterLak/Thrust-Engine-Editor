@@ -343,6 +343,9 @@ pub fn show(ui: &mut Ui, work: &mut Work, lens: &Lens, usable: bool) -> bool {
     if !ui.pointer.down {
         work.grab = None;
     }
+    if let Some(grab) = &work.grab {
+        work.document.keep(&format!("gizmo {}", grab.number), work.now);
+    }
     let exact = ui.pointer.modifiers.control != work.prefs.snap;
     let Some(grab) = &work.grab else {
         return found.is_some();

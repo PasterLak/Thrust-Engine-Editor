@@ -109,6 +109,21 @@ impl Work {
         });
     }
 
+    pub fn set_places(&mut self, places: Vec<(u32, Value)>, merge: &str) {
+        if self.running && !self.away {
+            for (id, place) in &places {
+                self.say(json!({ "do": "set", "id": id, "parts": { "Place": place } }));
+            }
+        }
+        self.edit(merge, |state| {
+            for (id, place) in places {
+                state.change(id, |thing| {
+                    thing.parts.insert("Place".into(), place);
+                });
+            }
+        });
+    }
+
     pub fn set_world(&mut self, name: &str, field: &str, value: Value, merge: &str) {
         let blank = self.blank(name);
         self.edit(merge, |state| {

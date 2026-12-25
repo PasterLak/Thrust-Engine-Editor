@@ -51,6 +51,11 @@ impl Menu {
         Self::new([rect.x, rect.bottom() + 3.0], rect.w, vec![items.collect()])
     }
 
+    pub fn picked(mut self) -> Self {
+        self.chosen = Some(0);
+        self
+    }
+
     fn height(&self) -> f32 {
         let rows: usize = self.groups.iter().map(Vec::len).sum();
         rows as f32 * ROW + self.groups.len().saturating_sub(1) as f32 * GAP + 10.0
@@ -134,6 +139,7 @@ pub fn show(ui: &mut Ui, work: &mut Work) {
     ui.close_modal();
     match picked {
         Some(act) => {
+            work.menu_at = menu.at;
             work.act(act);
             if let Some(text) = work.clip.take() {
                 ui.clipboard.put(&text);
@@ -151,6 +157,7 @@ pub fn for_selection(work: &Work, at: [f32; 2]) -> Menu {
             own("act.focus", "F", Act::Focus),
             own("act.rename", "F2", Act::Rename),
             own("act.duplicate", "Ctrl+D", Act::Duplicate),
+            own("act.arrange", "", Act::Arranging),
             own("act.rows", "", Act::Rows),
             own("act.drop", "End", Act::Drop),
             own("act.copy", "Ctrl+C", Act::Copy),
@@ -253,11 +260,15 @@ pub fn top(work: &Work, index: usize, at: [f32; 2]) -> Menu {
                 own("act.copy", "Ctrl+C", Act::Copy),
                 own("act.paste", "Ctrl+V", Act::Paste),
                 own("act.duplicate", "Ctrl+D", Act::Duplicate),
+                own("act.arrange", "", Act::Arranging),
                 own("act.rows", "", Act::Rows),
                 own("act.drop", "End", Act::Drop),
                 own("act.delete", "Delete", Act::Delete),
             ],
-            vec![own("act.all", "Ctrl+A", Act::SelectAll)],
+            vec![
+                own("act.all", "Ctrl+A", Act::SelectAll),
+                own("keys", "F1", Act::Keys),
+            ],
         ],
         _ => vec![
             vec![

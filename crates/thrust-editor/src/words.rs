@@ -205,13 +205,13 @@ const WORDS: &[(&str, &str, &str)] = &[
     ),
     (
         "hint.selected",
-        "F look closer  ·  Shift or Ctrl select more  ·  Right click for actions",
-        "F показать ближе  ·  Shift или Ctrl выбрать ещё  ·  Правый щелчок: действия",
+        "G R S move, turn, scale  ·  F look closer  ·  Right click for actions  ·  F1 keys",
+        "G R S двигать, вращать, размер  ·  F показать ближе  ·  Правый щелчок: действия  ·  F1 клавиши",
     ),
     (
         "hint.free",
-        "Hold the right button to look, WASD to fly  ·  F9 files and library",
-        "Правая кнопка: осмотреться, WASD: лететь  ·  F9 файлы и библиотека",
+        "Hold the right button to look, WASD to fly  ·  F9 files and library  ·  F1 keys",
+        "Правая кнопка: осмотреться, WASD: лететь  ·  F9 файлы и библиотека  ·  F1 клавиши",
     ),
     (
         "hint.flat",
@@ -607,6 +607,109 @@ const WORDS: &[(&str, &str, &str)] = &[
     ("history.order", "New order", "Новый порядок"),
     ("drop.brought", "Added to the project", "Добавлено в проект"),
     ("log.empty", "No problems", "Проблем нет"),
+    ("act.arrange", "Arrange…", "Расставить…"),
+    ("arrange.group", "Group", "Сгруппировать"),
+    ("arrange.ungroup", "Ungroup", "Разгруппировать"),
+    ("arrange.name", "Group", "Группа"),
+    (
+        "arrange.line.x",
+        "Same X as the last selected",
+        "Одинаковый X, как у последнего",
+    ),
+    (
+        "arrange.line.y",
+        "Same Y as the last selected",
+        "Одинаковый Y, как у последнего",
+    ),
+    (
+        "arrange.line.z",
+        "Same Z as the last selected",
+        "Одинаковый Z, как у последнего",
+    ),
+    ("arrange.even.x", "Even spacing along X", "Равные промежутки по X"),
+    ("arrange.even.y", "Even spacing along Y", "Равные промежутки по Y"),
+    ("arrange.even.z", "Even spacing along Z", "Равные промежутки по Z"),
+    (
+        "arrange.mixed",
+        "Random turn and size",
+        "Случайный поворот и размер",
+    ),
+    ("arrange.alike", "Select alike", "Выделить похожие"),
+    ("arrange.children", "Select what is inside", "Выделить вложенные"),
+    (
+        "keys.parent",
+        "Put into the last selected, take out",
+        "Вложить в последний выбранный, вынуть",
+    ),
+    ("grasp.move", "Move", "Двигаю"),
+    ("grasp.turn", "Turn", "Поворачиваю"),
+    ("grasp.scale", "Scale", "Размер"),
+    ("grasp.own", "own", "свои"),
+    (
+        "grasp.hint",
+        "X Y Z axis  ·  numbers  ·  click or Enter keeps  ·  Esc takes back",
+        "X Y Z ось  ·  числа  ·  щелчок или Enter оставить  ·  Esc вернуть",
+    ),
+    (
+        "set.blender",
+        "Keys of Blender (F1 shows them)",
+        "Клавиши Blender (F1 покажет их)",
+    ),
+    ("keys", "Keys", "Клавиши"),
+    ("keys.general", "Editor", "Редактор"),
+    ("keys.view", "View and selection", "Вид и выделение"),
+    ("keys.blender", "As in Blender", "Как в Blender"),
+    (
+        "keys.off",
+        "The keys of Blender are off, see the editor settings",
+        "Клавиши Blender выключены, смотрите настройки редактора",
+    ),
+    ("keys.play", "Play or pause, stop", "Пуск или пауза, стоп"),
+    ("keys.undo", "Undo, redo", "Отменить, повторить"),
+    ("keys.copy", "Copy, paste", "Копировать, вставить"),
+    ("keys.fly", "Look and fly", "Осмотреться и лететь"),
+    ("keys.orbit", "Go round the selection", "Вокруг выбранного"),
+    ("keys.pan", "Move the view", "Сдвинуть вид"),
+    ("keys.zoom", "Closer, further", "Ближе, дальше"),
+    ("keys.frame", "Select with a frame", "Выделить рамкой"),
+    ("keys.more", "Select more", "Выбрать ещё"),
+    ("keys.grasp", "Move, turn, scale", "Двигать, вращать, размер"),
+    (
+        "keys.axis",
+        "Along one axis, again: its own axis",
+        "По одной оси, ещё раз: по своей",
+    ),
+    (
+        "keys.plane",
+        "In a plane, without this axis",
+        "В плоскости, без этой оси",
+    ),
+    ("keys.number", "The exact amount", "Точное значение"),
+    ("keys.fine", "Finer, snapped", "Точнее, по шагам"),
+    (
+        "keys.clear",
+        "Back to zero, scale to one",
+        "Сбросить в ноль, размер в один",
+    ),
+    ("keys.twin", "Duplicate and move", "Дублировать и двигать"),
+    ("keys.all", "Select all, nothing", "Выделить всё, ничего"),
+    ("keys.invert", "Turn the selection round", "Обратить выделение"),
+    (
+        "keys.box",
+        "Frame, also over things",
+        "Рамка, даже поверх объектов",
+    ),
+    ("keys.hide", "Hide, show all", "Скрыть, показать всё"),
+    ("keys.alone", "Hide all others", "Скрыть всё остальное"),
+    ("keys.sides", "Front, right, top", "Спереди, справа, сверху"),
+    ("keys.back", "The other side", "С другой стороны"),
+    ("keys.turn", "Turn the view by 15°", "Повернуть вид на 15°"),
+    (
+        "keys.near",
+        "Show the selection, everything",
+        "Показать выбранное, всё",
+    ),
+    ("keys.search", "All commands, play", "Все команды, пуск"),
     ("folder.new", "New folder", "Новая папка"),
     ("folder.open", "Open", "Открыть"),
     (
@@ -705,8 +808,16 @@ mod tests {
             include_str!("signs.rs"),
             include_str!("graphs.rs"),
             include_str!("work/extra.rs"),
+            include_str!("arrange.rs"),
+            include_str!("grasp.rs"),
+            include_str!("keys.rs"),
             include_str!("work/disk.rs"),
         ];
+        assert!(
+            crate::keys::words()
+                .chain(crate::arrange::ORDERS.map(|(_, key)| key))
+                .all(|key| keys.contains(key))
+        );
         for source in sources {
             for piece in source.split(".t(\"").skip(1) {
                 let key = piece.split('"').next().unwrap();

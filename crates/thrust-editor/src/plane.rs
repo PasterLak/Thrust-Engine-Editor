@@ -37,7 +37,7 @@ pub fn navigate(ui: &Ui, work: &mut Work, rect: Rect, over: bool) {
     let ground = |at: [f32; 2]| on_plane(Vec3::Z, Vec3::ZERO, lens.ray(at));
     let at = ui.pointer.at;
     let movement = ui.movement();
-    if ui.pointer.right && movement != [0.0; 2] {
+    if (ui.pointer.right && !work.hushed || ui.pointer.middle) && movement != [0.0; 2] {
         let before = [at[0] - movement[0], at[1] - movement[1]];
         if let (Some(from), Some(to)) = (ground(before), ground(at)) {
             work.flight.from += from - to;

@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod app;
+mod arrange;
 mod blocks;
 mod builder;
 mod carry;
@@ -14,8 +15,10 @@ mod drive;
 mod edits;
 mod gizmo;
 mod graphs;
+mod grasp;
 mod home;
 mod inspector;
+mod keys;
 mod kit;
 mod launch;
 mod library;
@@ -30,6 +33,7 @@ mod saver;
 mod sdk;
 mod settings;
 mod sharp;
+mod sight;
 mod signs;
 mod stage;
 mod start;

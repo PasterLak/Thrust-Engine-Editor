@@ -12,14 +12,16 @@ use crate::stage::{Spare, Stage};
 use crate::start::{Preparing, Start, Wish};
 use crate::viewport::{self, Flying};
 use crate::work::{Act, Work};
-use crate::{carry, code_view, colors, desk, drawer, inspector, menu, things, top};
+use crate::{carry, code_view, colors, desk, drawer, inspector, keys, menu, things, top};
 use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::Receiver;
+use std::time::Duration;
 use thrust_core::{Error, Result};
 use thrust_platform::{Input, Key};
 use thrust_ui::{Gpu, Pointer, Theme, Typed, Ui};
 
+const LAST_WAIT: Duration = Duration::from_secs(3);
 const BUTTONS: [(Key, u32); 13] = [
     (Key::Forward, 0),
     (Key::Back, 1),
@@ -70,6 +72,7 @@ impl Moment {
                 at: [place(0), place(1)],
                 down: input.held(Key::Click),
                 right: input.held(Key::SecondClick),
+                middle: input.held(Key::MiddleClick),
                 scroll: input.scroll,
                 modifiers: input.modifiers,
                 typed: input.typed.clone(),
@@ -87,6 +90,7 @@ impl Moment {
         a.at == b.at
             && a.down == b.down
             && a.right == b.right
+            && a.middle == b.middle
             && self.held == other.held
             && self.size == other.size
             && self.scale == other.scale
@@ -246,6 +250,15 @@ impl App {
                 .typed
                 .retain(|stroke| matches!(stroke.typed, Typed::Function(_)));
         }
+        if work.is_grasp_lost() {
+            work.let_go();
+        }
+        if work.grasp.is_some() {
+            return;
+        }
+        if !work.helping && ui.take(Typed::Function(1)) {
+            work.helping = true;
+        }
         let shift = ui.pointer.modifiers.shift;
         for (key, act) in [
             (5, if shift { Act::Stop } else { Act::Play }),
@@ -261,7 +274,8 @@ impl App {
                 work.act(act);
             }
         }
-        if ui.take_shortcut('k', false) || ui.take_shortcut('p', false) {
+        let parenting = work.prefs.blender && work.chosen().len() > 1;
+        if ui.take_shortcut('k', false) || (!parenting && ui.take_shortcut('p', false)) {
             ui.stop_typing();
             work.act(Act::Ask(Mode::All));
         }
@@ -272,6 +286,7 @@ impl App {
             || work.settings.is_some()
             || work.rows.is_some()
             || work.desk.focused
+            || work.helping
         {
             return;
         }
@@ -291,6 +306,12 @@ impl App {
                 work.act(act);
             }
         }
+        if work.prefs.blender {
+            keys::blender(ui, work);
+            if work.grasp.is_some() || work.menu.is_some() {
+                return;
+            }
+        }
         if ui.take(Typed::End) {
             work.act(Act::Drop);
         }
@@ -303,6 +324,9 @@ impl App {
                 .any(|letter| ui.take(Typed::Text(letter)))
         {
             work.act(Act::Focus);
+        }
+        if work.framing && ui.take(Typed::Escape) {
+            work.framing = false;
         }
         if !self.shell.is_dragging() && ui.take(Typed::Escape) {
             work.select(0);
@@ -378,8 +402,9 @@ impl App {
         palette::show(ui, work);
         settings::show(ui, work);
         menu::show(ui, work);
+        keys::show(ui, work);
         ui.draw_tip();
-        let typing = ui.is_typing() || work.palette.is_some() || work.desk.focused;
+        let typing = ui.is_typing() || work.grasp.is_some() || work.palette.is_some() || work.desk.focused;
         work.control(if typing { 0 } else { moment.held }, moment.look);
     }
 
@@ -477,6 +502,9 @@ impl App {
 
     pub fn finish(&mut self) {
         self.close_code();
+        if let Some(spare) = self.spare.take() {
+            drop(spare.recv_timeout(LAST_WAIT));
+        }
         if let Err(error) = self.home.save() {
             eprintln!("{error}");
         }

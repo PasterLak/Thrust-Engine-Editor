@@ -4,6 +4,8 @@ How the editor is used, part by part. The overview is in the [README](../README.
 
 ## Keys
 
+F1 shows all keys inside the editor.
+
 | Key | Action |
 | --- | --- |
 | Ctrl+K | every command |
@@ -13,15 +15,49 @@ How the editor is used, part by part. The overview is in the [README](../README.
 | F6 | look through the game camera |
 | F7, F8, F9 | build, problems, files and library |
 | Right button, W A S D, Space, C | fly |
+| Middle button, with Shift, with Ctrl | go round the selection, move the view, closer or further |
 | F, F2, Delete, Ctrl+D | show, rename, delete, duplicate |
 | End | drop to the surface below |
 | Shift or Ctrl + click | select several |
+| Drag over the ground | select with a frame; Shift or Ctrl adds to the selection |
 | Ctrl+C, Ctrl+V, Ctrl+A | copy, paste, select all |
 | Right click | actions for the thing; on a field name, its usual value or a graph |
 | Ctrl+S, Ctrl+G, Ctrl+, | save, snapping, editor settings |
 | Ctrl+Z, Ctrl+Y | undo, redo |
 
-Ctrl while dragging snaps, or the other way round when snapping is on. The steps are in the editor settings.
+Ctrl while dragging snaps, or the other way round when snapping is on. The steps are in the editor settings. The ball of axes in the corner of the view looks along the axis you click.
+
+### As in Blender
+
+On from the start; the switch is in the editor settings. The letters work in the Russian layout too. While the right button is held, W A S D still fly.
+
+| Key | Action |
+| --- | --- |
+| G, R, S | move, turn, scale the selection with the mouse |
+| then X, Y, Z | along this axis; again: along its own axis; a third time: free |
+| then Shift+X, Y, Z | in the plane without this axis |
+| then a number | the exact amount: `G X 2.5`, `R Z 45`, `S 2` |
+| then Shift, Ctrl | finer, snapped |
+| click, Enter, Space | keep; right click or Esc takes it back |
+| Alt+G, Alt+R, Alt+S | back to zero, scale to one |
+| Shift+D | duplicate and move |
+| X, Delete | delete: X asks first |
+| Shift+A | add |
+| A, Alt+A, Ctrl+I | select all, nothing, the others |
+| B | frame, also when it starts on a thing |
+| H, Shift+H, Alt+H | hide, hide all others, show all; this is the `Hidden` value and is saved |
+| M, Shift+G | group, select alike |
+| Ctrl+P, Alt+P | put into the last selected, take out |
+| 1, 3, 7, 9 | front, right, top, the other side |
+| 2, 4, 6, 8 | turn the view by 15° |
+| 0, `.`, Home | game camera, show the selection, show everything |
+| N, F3, Space | properties, every command, play |
+
+Ctrl+P with one thing or nothing selected still opens the commands. A turned thing inside a parent that is scaled unevenly gets skewed: group things instead of putting them into a stretched one.
+
+### Arrange
+
+The last button over the scene, or *Arrange…* in the right click menu: group and ungroup, the same X, Y or Z as the last selected, even spacing along an axis, random turn and size, select alike, select what is inside. Everything is one step to undo.
 
 ## Export
 

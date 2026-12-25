@@ -3,7 +3,7 @@ use crate::document::Thing;
 use crate::menu::Menu;
 use crate::view::Lens;
 use crate::work::{Act, Mood, Work};
-use crate::{carry, gizmo, graphs, menu, plane, rows};
+use crate::{carry, gizmo, graphs, grasp, menu, plane, rows, sight};
 use serde_json::{Value, json};
 use thrust_core::math::Vec3;
 use thrust_ui::{Icon, Rect, Theme, Ui, id, mix, with_alpha};
@@ -93,7 +93,7 @@ fn navigate(ui: &mut Ui, work: &mut Work, over: bool, flying: &Flying, delta: f3
     if work.through_game {
         return;
     }
-    if ui.pointer.right && over {
+    if ui.pointer.right && over && !work.hushed {
         let movement = ui.movement();
         if movement != [0.0; 2] {
             work.flight.turn(movement);
@@ -293,7 +293,7 @@ fn grid(ui: &mut Ui, work: &Work, lens: &Lens) {
 
 fn tools(ui: &mut Ui, work: &mut Work, rect: Rect) -> bool {
     let chosen = work.selected().is_some();
-    let wide = if chosen { 164.0 } else { 100.0 };
+    let wide = if chosen { 196.0 } else { 100.0 };
     let place = Rect::new(rect.x + 10.0, rect.y + 10.0, wide, 34.0);
     ui.draw.fill(place, 8.0, with_alpha(Theme::PANEL, 220));
     let mut inner = place.inset(4.0, 4.0);
@@ -320,9 +320,11 @@ fn tools(ui: &mut Ui, work: &mut Work, rect: Rect) -> bool {
         for (icon, key, act) in [
             (Icon::Floor, "act.drop", Act::Drop),
             (Icon::Rows, "act.rows", Act::Rows),
+            (Icon::Stack, "act.arrange", Act::Arranging),
         ] {
             inner.take_left(4.0);
             if ui.icon_button(("tool", key), inner.take_left(28.0), icon, quiet, work.t(key)) {
+                work.menu_at = [place.right() - 32.0, place.bottom() + 4.0];
                 work.act(act);
             }
         }
@@ -350,10 +352,14 @@ pub fn show(ui: &mut Ui, work: &mut Work, mut rect: Rect, flying: &Flying, delta
     let tools = graphs | (!work.through_game && tools(ui, work, rect));
     let tools = tools | rows::show(ui, work, rect);
     let tools = tools | (work.flat && plane::brushes(ui, work, rect));
-    let over = ui.over(rect) && !tools;
     let lens = Lens::new(&view, rect);
+    let tools = tools | (!work.flat && !work.through_game && sight::ball(ui, work, &lens, rect));
+    let over = ui.over(rect) && !tools;
     if !work.flat {
         navigate(ui, work, over, flying, delta);
+        if !work.through_game {
+            sight::drag(ui, work, over);
+        }
     } else if !work.through_game {
         plane::navigate(ui, work, rect, over);
     }
@@ -367,32 +373,41 @@ pub fn show(ui: &mut Ui, work: &mut Work, mut rect: Rect, flying: &Flying, delta
     if work.flat && !work.through_game {
         plane::borders(ui, work, &lens);
     }
-    let usable = over && !ui.pointer.right && !work.captured;
+    let grasped = grasp::show(ui, work, &lens, rect);
+    let usable = over && !ui.pointer.right && !work.captured && !grasped && !work.framing;
     let mark = if work.through_game {
         None
     } else {
         marks(ui, work, &lens, usable && work.grab.is_none())
     };
     rows::preview(ui, work, &lens);
-    let busy = plane::stroke(ui, work, &lens, usable) || gizmo::show(ui, work, &lens, usable);
+    let busy = plane::stroke(ui, work, &lens, usable) || gizmo::show(ui, work, &lens, usable) || grasped;
     let held = if tools {
         thrust_ui::Held::default()
     } else {
         ui.touch(id("viewport"), rect)
     };
-    if held.started && work.through_game && work.playing {
+    let framed = sight::frame(ui, work, &lens, held.down, rect);
+    if framed {
+    } else if held.started && work.through_game && work.playing {
         let buttons = work.status.get("buttons").and_then(Value::as_bool) == Some(true);
         work.captured = !work.flat && !buttons;
     } else if held.started && !busy {
         ui.stop_typing();
         let more = ui.pointer.modifiers.shift || ui.pointer.modifiers.control;
+        if !work.through_game && mark.is_none() {
+            work.boxing = Some(ui.pointer.at);
+        }
         match mark {
+            None if work.framing => {}
             Some(mark) if more => work.select_more(mark),
             Some(mark) => work.select(mark),
             None => pick(ui, work, &lens, if more { "add" } else { "select" }),
         }
     }
-    if over && ui.right_clicked() && !work.through_game {
+    let hushed = work.hushed;
+    work.hushed &= ui.pointer.right;
+    if over && ui.right_clicked() && !hushed && !work.through_game {
         work.menu_at = ui.pointer.at;
         pick(ui, work, &lens, "menu");
     }

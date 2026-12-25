@@ -1,3 +1,4 @@
+use crate::arrange::Order;
 use crate::dock::Pane;
 use crate::document::{Kind, Thing};
 use crate::drawer::Tab;
@@ -212,6 +213,11 @@ pub fn of_act(act: &Act) -> Option<Icon> {
         Act::Disk(Deed::Outside, _) => Icon::Leave,
         Act::Disk(Deed::CopyPath, _) | Act::CopyLog => Icon::Copy,
         Act::Restore => Icon::Undo,
+        Act::Arranging | Act::Arrange(Order::Group | Order::Ungroup) => Icon::Stack,
+        Act::Arrange(Order::Line(_) | Order::Even(_)) => Icon::Sliders,
+        Act::Arrange(Order::Mixed) => Icon::Redo,
+        Act::Arrange(Order::Alike | Order::Children) => Icon::Target,
+        Act::Keys => Icon::Command,
         Act::MaterialFrom(_) => Icon::Ball,
         Act::Fetch(..) => Icon::Plus,
         Act::ClearLog | Act::Shut(_) => Icon::Cross,

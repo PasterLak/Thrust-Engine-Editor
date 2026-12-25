@@ -1,3 +1,4 @@
+use crate::arrange::ORDERS;
 use crate::drawer::Tab;
 use crate::kit::Kit;
 use crate::library::Cargo;
@@ -188,6 +189,7 @@ fn commands(work: &Work, out: &mut Vec<Entry>) {
         (work.t("act.save"), "Ctrl+S", Act::Save),
         (work.t("set.snap"), "Ctrl+G", Act::Snap),
         (work.t("set.grid"), "", Act::Grid),
+        (work.t("keys"), "F1", Act::Keys),
         (work.t("side.top"), "", Act::LookFrom(0.0, -1.55)),
         (work.t("side.front"), "", Act::LookFrom(0.0, 0.0)),
         (
@@ -213,6 +215,13 @@ fn commands(work: &Work, out: &mut Vec<Entry>) {
             detail: keys.into(),
             act,
         });
+    }
+    if work.selected().is_some() {
+        out.extend(ORDERS.iter().map(|(order, key)| Entry {
+            title: work.t(key).into(),
+            detail: String::new(),
+            act: Act::Arrange(*order),
+        }));
     }
     for (system, title) in TARGETS {
         let kit = Kit::of(system);

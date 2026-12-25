@@ -113,6 +113,14 @@ impl Lens {
         depth * self.tan / (self.rect.h * 0.5)
     }
 
+    pub fn forward(&self) -> Vec3 {
+        self.axes.z_axis
+    }
+
+    pub fn sides(&self) -> [Vec3; 3] {
+        [self.axes.x_axis, self.axes.y_axis, self.axes.z_axis]
+    }
+
     pub fn eye(&self) -> Vec3 {
         self.from
     }
@@ -146,6 +154,11 @@ pub fn on_plane(normal: Vec3, center: Vec3, (from, way): (Vec3, Vec3)) -> Option
     let slope = way.dot(normal);
     let distance = (center - from).dot(normal) / slope;
     (slope.abs() > 1e-4 && distance > 0.0).then(|| from + way * distance)
+}
+
+pub fn along_ground(from: Vec3, way: Vec3) -> Vec3 {
+    let ground = on_plane(Vec3::Y, Vec3::ZERO, (from, way)).filter(|point| point.distance(from) < 60.0);
+    ground.unwrap_or(from + way * 10.0)
 }
 
 #[cfg(test)]

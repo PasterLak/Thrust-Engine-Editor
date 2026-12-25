@@ -401,6 +401,21 @@ impl Document {
         messages
     }
 
+    pub fn keep(&mut self, merge: &str, now: f64) {
+        if self.last.0 == merge {
+            self.last.1 = now;
+        }
+    }
+
+    pub fn cancel(&mut self, merge: &str) -> Vec<Value> {
+        if self.last.0 != merge {
+            return Vec::new();
+        }
+        let messages = self.travel(true);
+        self.redo.pop();
+        messages
+    }
+
     pub fn undo(&mut self) -> Vec<Value> {
         self.travel(true)
     }
