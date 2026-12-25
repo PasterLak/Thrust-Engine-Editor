@@ -112,11 +112,13 @@ pub struct Lamp {
     pub color: Vec3,
     pub power: f32,
     pub reach: f32,
+    pub by_day: bool,
 }
 part!(Lamp {
     color: Vec3::new(1.0, 0.85, 0.65),
     power: 10.0,
-    reach: 10.0
+    reach: 10.0,
+    by_day: false
 });
 
 pub struct Clock {

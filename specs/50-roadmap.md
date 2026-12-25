@@ -8,7 +8,7 @@ See the reports of `tools/drive.sh`. The list in `docs/manual.md` holds only wha
 
 | What | Why, and what it needs |
 | --- | --- |
-| Vulkan and ray traced picture | The stage draws with `thrust-gl`. A second backend behind the same `Show` interface |
+| Traced light in exported games | `Painter::Rays` is built only with the feature `rays`, which `live` turns on. A game needs compiled shaders in its data (`AssetStore` packs), a Vulkan window and the flat layer over it |
 | Animation: curves drawn by hand, several animations per thing, `Track` in C# | `Track` moves places, any numbers and the world, `thrust-play/src/track.rs` |
 | Characters: layers (wave while walking), sounds at steps, feet on slopes, things held in a hand | `Actor` plays one move at a time, `thrust-stage/src/picture/cast.rs`. `thrust-animation` has masks, cues and limbs |
 | Pictures inside GLB files, plain colors of glTF materials | `MaterialSource` in `thrust-asset` has neither; an import could write the pictures out |
@@ -33,7 +33,7 @@ See the reports of `tools/drive.sh`. The list in `docs/manual.md` holds only wha
 | Panes as separate system windows, dropping files outside Windows | `thrust-platform` has one window and no event for dropped files; on Windows the editor listens itself |
 | Scene editing for projects written in code | They have no scene file. Possible step: read and change parts of a running game through `thrust-agent` |
 | Prefabs inside prefabs, undo across scenes and prefab files | A link knows one prefab, `thrust-editor/src/links.rs` |
-| Lamps by day: the raster renderer lights them only at night. New or moving lamps without a scene rebuild, lamp shadows | Limits of the raster renderer |
+| Glare around lamps in traced light, spots and panels, choosing lamp shadows | The engine draws glare only for `SceneDesc::lights`; the editor uses `lamps`, which can move without loading the scene again |
 | Code editor: renaming a name everywhere, checked hints for C# | `desk/mind.rs` speaks to rust-analyzer; C# needs a server of its own |
 | Two programs that cook the same asset at once | `write_atomically` in `thrust-asset` uses one name for the unfinished file, so the second rename fails. The stage tries again, `loader.rs` |
 | File dialogs, waking the window from a thread | Missing in `thrust-platform` |

@@ -117,7 +117,11 @@ impl Screen {
     pub fn resize(&mut self, size: [u32; 2]) -> Result<()> {
         self.size = size;
         match &mut self.solid {
-            Some(solid) => solid.resize(size),
+            Some(solid) => {
+                #[cfg(feature = "live")]
+                solid.note_size(size);
+                solid.resize(size)
+            }
             None => Ok(()),
         }
     }
@@ -186,6 +190,20 @@ mod live {
 
         pub fn previews(&self) -> bool {
             !self.is_flat && self.solid.as_ref().is_some_and(|solid| solid.previews)
+        }
+
+        pub fn light_news(&mut self) -> Option<&'static str> {
+            self.solid.as_mut()?.light.news.take()
+        }
+
+        pub fn unsettle(&mut self) {
+            if let Some(solid) = &mut self.solid {
+                solid.unsettle();
+            }
+        }
+
+        pub fn is_settling(&self) -> bool {
+            !self.is_flat && self.solid.as_ref().is_some_and(|solid| solid.is_settling())
         }
 
         pub fn learn(&mut self, name: &str, value: &Value) {

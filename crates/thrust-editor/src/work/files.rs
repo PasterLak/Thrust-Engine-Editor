@@ -42,7 +42,7 @@ impl Work {
         if let Err(error) = self.project.save_settings() {
             self.tell(error.message, Mood::Bad);
         }
-        if name == "quality" && self.stage.is_some() {
+        if matches!(name, "quality" | "light") && self.stage.is_some() {
             self.start_stage();
         }
     }

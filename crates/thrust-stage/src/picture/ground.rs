@@ -1,4 +1,5 @@
 use super::Show;
+use super::painter::Painter;
 use crate::eye::matrix_of;
 use crate::finish::linear;
 use std::collections::HashMap;
@@ -6,7 +7,7 @@ use thrust_asset::{Mesh, Vertex, encode_normal};
 use thrust_core::Result;
 use thrust_core::math::{Affine3A, Vec3};
 use thrust_ecs::{Entity, World};
-use thrust_gl::{Instance, Material, MaterialFlags, Motion, Renderer, SceneMesh, SurfaceShader, Visibility};
+use thrust_gl::{Instance, Material, MaterialFlags, Motion, SceneMesh, SurfaceShader, Visibility};
 use thrust_play::{Land, Relief};
 
 const PATCH: usize = 16;
@@ -62,6 +63,13 @@ void dressSurface(inout Dress dress) {
     dress.metal = 0.0;
     dress.shade = mix(0.45, 1.0, up);
 }";
+
+pub fn looks() -> [SurfaceShader; 2] {
+    [("land", SOIL), ("land grass", BLADES)].map(|(name, source)| SurfaceShader {
+        name: name.into(),
+        source: format!("{MEADOW}{source}").into(),
+    })
+}
 
 struct Patch {
     mesh: usize,
@@ -184,7 +192,7 @@ fn slope(land: &Land) -> f32 {
 }
 
 impl Laid {
-    fn remove(self, renderer: &mut Renderer) -> Result<()> {
+    fn remove(self, renderer: &mut Painter) -> Result<()> {
         for patch in self.patches.into_iter().flatten() {
             renderer.remove_instance(patch.instance)?;
             renderer.remove_mesh(patch.mesh)?;
@@ -225,25 +233,18 @@ impl Grounds {
         ))
     }
 
-    fn shaders(&mut self, renderer: &mut Renderer) -> Result<[usize; 2]> {
+    fn shaders(&mut self, renderer: &mut Painter) -> Result<[usize; 2]> {
         if let Some(shaders) = self.shaders {
             return Ok(shaders);
         }
-        let soil = format!("{MEADOW}{SOIL}");
-        let soil = renderer.add_surface_shader(&SurfaceShader {
-            name: "land".into(),
-            source: soil.into(),
-        })?;
-        let blades = format!("{MEADOW}{BLADES}");
-        let blades = renderer.add_surface_shader(&SurfaceShader {
-            name: "land grass".into(),
-            source: blades.into(),
-        })?;
+        let [soil, blades] = looks();
+        let soil = renderer.add_surface_shader(&soil)?;
+        let blades = renderer.add_surface_shader(&blades)?;
         self.shaders = Some([soil, blades]);
         Ok([soil, blades])
     }
 
-    fn enter(&mut self, renderer: &mut Renderer, land: &Land, matrix: Affine3A) -> Result<Laid> {
+    fn enter(&mut self, renderer: &mut Painter, land: &Land, matrix: Affine3A) -> Result<Laid> {
         self.shaders(renderer)?;
         let material = Material {
             roughness: 1.0,
@@ -271,7 +272,7 @@ impl Grounds {
 
     fn show(
         &mut self,
-        renderer: &mut Renderer,
+        renderer: &mut Painter,
         entity: Entity,
         land: &Land,
         matrix: Affine3A,

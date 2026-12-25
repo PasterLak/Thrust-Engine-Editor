@@ -63,6 +63,9 @@ impl Stage {
             .stdin(Stdio::null())
             .stdout(Stdio::null())
             .stderr(Stdio::piped());
+        if let Some(tools) = sdk::shader_tools() {
+            command.env("VULKAN_SDK", tools);
+        }
         let mut child = quiet(&mut command).spawn().map_err(wrap("start"))?;
         let (complain, complaints) = channel();
         if let Some(pipe) = child.stderr.take() {

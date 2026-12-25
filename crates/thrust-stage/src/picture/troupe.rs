@@ -1,3 +1,4 @@
+use super::painter::Painter;
 use crate::people::People;
 #[cfg(feature = "live")]
 use crate::picking::{Ray, hit};
@@ -8,7 +9,7 @@ use std::sync::LazyLock;
 use thrust_character::Mannequin;
 use thrust_core::math::{Affine3A, Vec3};
 use thrust_ecs::Entity;
-use thrust_gl::{Instance, Motion, Renderer, SceneDesc, Visibility};
+use thrust_gl::{Instance, Motion, SceneDesc, Visibility};
 
 const AWAY: Vec3 = Vec3::new(0.0, -5000.0, 0.0);
 #[cfg(feature = "live")]
@@ -51,7 +52,7 @@ impl Troupe {
         }));
     }
 
-    pub fn play(&mut self, renderer: &mut Renderer, people: &People) {
+    pub fn play(&mut self, renderer: &mut Painter, people: &People) {
         self.shown.clear();
         for (slot, (entity, place, bones)) in people.list().take(self.room).enumerate() {
             renderer.guide(self.first + slot, Some(place));

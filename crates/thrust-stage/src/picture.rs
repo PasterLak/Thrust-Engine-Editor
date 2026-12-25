@@ -1,6 +1,6 @@
 use crate::actors::Moves;
 use crate::eye::{Eye, matrix_of, places};
-use crate::finish::{Finish, linear};
+use crate::finish::Finish;
 use crate::loader::{Loaded, Loader, Surfaces, Wanted};
 use crate::people::People;
 use crate::{physics, settings, shapes};
@@ -16,11 +16,11 @@ use thrust_ecs::{Entity, World};
 #[cfg(feature = "live")]
 use thrust_gl::FrameStats;
 use thrust_gl::{
-    Environment, Instance, LightSource, Material, Motion, Renderer, RendererConfig, SceneDesc, SceneMesh,
-    SceneRoom, View, Visibility,
+    Environment, Instance, Material, Motion, Renderer, RendererConfig, SceneDesc, SceneMesh, SceneRoom, View,
+    Visibility,
 };
 use thrust_platform::GlContext;
-use thrust_play::{Lamp, Look, Place, Shape, Weather};
+use thrust_play::{Look, Place, Shape, Weather};
 
 #[cfg(feature = "live")]
 mod aim;
@@ -29,11 +29,18 @@ mod effects;
 mod gather;
 mod ground;
 mod key;
+mod lamps;
+#[cfg(feature = "live")]
+mod light;
+pub(crate) mod painter;
+#[cfg(feature = "rays")]
+mod rays;
 mod troupe;
 
 use cast::{Body, Cast};
 use effects::Effects;
 use key::Key;
+use painter::Painter;
 use troupe::Troupe;
 
 const ROOM: SceneRoom = SceneRoom {
@@ -76,7 +83,7 @@ pub struct Outline {
 }
 
 pub struct Show {
-    renderer: Renderer,
+    renderer: Painter,
     loader: Loader,
     models: HashMap<String, Arc<Model>>,
     finishes: HashMap<String, (u32, Finish)>,
@@ -93,11 +100,13 @@ pub struct Show {
     begun: std::time::Instant,
     pub near: Option<Entity>,
     pub previews: bool,
-    lamps: Vec<[f32; 7]>,
+    lamps: lamps::Lamps,
     round: u32,
     stale: bool,
     fresh: bool,
     weather: [f32; 6],
+    #[cfg(feature = "live")]
+    pub light: light::Light,
     pub problems: Vec<String>,
     pub shapes: Vec<(String, Arc<physics::Solid>)>,
     pub moves: Vec<(String, Moves)>,
@@ -135,7 +144,7 @@ impl Show {
 
     pub fn with(renderer: Renderer, root: &Path, cache: &Path) -> Result<Self> {
         let mut show = Self {
-            renderer,
+            renderer: Painter::Plain(Box::new(renderer)),
             loader: Loader::new(&root.join("assets"), cache)?,
             models: HashMap::new(),
             finishes: HashMap::new(),
@@ -153,11 +162,13 @@ impl Show {
             near: None,
             previews: false,
             moves: Vec::new(),
-            lamps: Vec::new(),
+            lamps: lamps::Lamps::default(),
             round: 0,
             stale: false,
             fresh: true,
             weather: [f32::NAN; 6],
+            #[cfg(feature = "live")]
+            light: light::Light::default(),
             problems: Vec::new(),
             shapes: Vec::new(),
         };
@@ -182,15 +193,7 @@ impl Show {
             ..SceneDesc::default()
         };
         desc.materials.extend(self.known.iter().map(Surfaces::material));
-        desc.lights = self
-            .lamps
-            .iter()
-            .map(|&[x, y, z, red, green, blue, radius]| LightSource {
-                position: [x, y, z],
-                radius,
-                color: [red, green, blue],
-            })
-            .collect();
+        self.lamps.enter(&mut desc);
         self.troupe.enter(&mut desc);
         self.cast.enter(&mut desc);
         self.effects.enter(&mut desc);
@@ -206,6 +209,9 @@ impl Show {
     }
 
     pub fn collect(&mut self) -> bool {
+        #[cfg(feature = "live")]
+        let mut changed = self.switch_light();
+        #[cfg(not(feature = "live"))]
         let mut changed = false;
         while let Ok((wanted, outcome)) = self.loader.done.try_recv() {
             changed = true;
@@ -394,33 +400,6 @@ impl Show {
                 seen: self.round,
             },
         );
-        Ok(())
-    }
-
-    fn update_lamps(&mut self, world: &mut World, places: &HashMap<u32, Entity>) -> Result<()> {
-        let mut query = world.query::<(Entity, &Lamp), ()>()?;
-        let found: Vec<_> = query
-            .on(world)?
-            .iter()
-            .map(|(entity, lamp)| {
-                (
-                    entity,
-                    linear(lamp.color) * lamp.power.max(0.0),
-                    lamp.reach.max(0.01),
-                )
-            })
-            .collect();
-        let lamps: Vec<_> = found
-            .into_iter()
-            .map(|(entity, color, radius)| {
-                let [x, y, z] = matrix_of(world, places, entity).translation.to_array();
-                [x, y, z, color.x, color.y, color.z, radius]
-            })
-            .collect();
-        if lamps != self.lamps {
-            self.lamps = lamps;
-            self.stale = true;
-        }
         Ok(())
     }
 

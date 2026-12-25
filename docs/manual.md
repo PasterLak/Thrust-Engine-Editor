@@ -112,6 +112,20 @@ A glTF model with a skeleton and animations plays them with the part `Moves of t
 
 The start template `Meadow` shows all of it.
 
+## Light
+**Project settings > Light** chooses how the view is drawn.
+
+| Light | What |
+| --- | --- |
+| Ordinary | OpenGL, runs on every PC |
+| Traced rays | Vulkan: lamps throw shadows, light bounces between things. Needs a card with ray tracing |
+
+- The view starts with the ordinary light and changes by itself when the rays are ready. The very first time takes about a minute, later about a second. The line at the bottom shows it.
+- **Picture quality** sets how many pixels are traced, from half to all of them.
+- Traced light needs the shader compiler of the engine: run `tools/setup-sdk.sh` in `ThrustEngine` once. When it or a fitting card is missing, the ordinary light stays and a message says why.
+- Exported games always use the ordinary light so far.
+- A lamp shines at night. **Shines by day** in its properties lets it shine always.
+
 ## Speed
 
 The window `Speed` shows where the time of the game goes while it runs.
@@ -419,7 +433,7 @@ Vectors add, subtract, multiply and divide, and have `length()`, `distance(other
 | `materials/*.json` | materials; a `Look` names one, all its users change together |
 | `scripts/*.rs`, `scripts/*.cs` | parts and systems; new ones start from `templates/scripts` |
 | `assets`, `prefabs` | models, textures, sounds, saved groups of things |
-| `thrust.json` | name, window, picture quality, first scene |
+| `thrust.json` | name, window, picture quality, light, first scene |
 
 The windows Files, Scenes, Materials and Scripts each have a card that creates a new one.
 

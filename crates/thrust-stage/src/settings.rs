@@ -42,6 +42,18 @@ pub fn quality(root: &Path) -> Quality {
     }
 }
 
+#[cfg(feature = "live")]
+pub fn traced(root: &Path) -> Option<f32> {
+    let settings = read(&root.join("thrust.json")).unwrap_or_default();
+    let text = |name: &str| settings.get(name).and_then(Value::as_str);
+    (text("light") == Some("traced")).then(|| match text("quality") {
+        Some("low") => 0.5,
+        Some("medium") => 0.6,
+        Some("ultra") => 1.0,
+        _ => 0.75,
+    })
+}
+
 pub fn materials(root: &Path) -> Vec<(String, Value)> {
     let files = std::fs::read_dir(root.join("materials"))
         .into_iter()

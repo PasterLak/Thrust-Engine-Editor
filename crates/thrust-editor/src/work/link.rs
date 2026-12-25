@@ -13,6 +13,7 @@ impl Work {
                     self.send_scene();
                 }
             }
+            "light" => text(&message, "state").clone_into(&mut self.light),
             "moves" => {
                 let names = message.get("names").and_then(Value::as_array);
                 let names = names.into_iter().flatten().filter_map(Value::as_str);

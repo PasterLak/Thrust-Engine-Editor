@@ -28,6 +28,8 @@ thrust-character = { path = "../ThrustEngine/crates/thrust-character" }
 thrust-physics = { path = "../ThrustEngine/crates/thrust-physics" }
 thrust-audio = { path = "../ThrustEngine/crates/thrust-audio" }
 thrust-gl = { path = "../ThrustEngine/crates/thrust-gl" }
+thrust-gpu = { path = "../ThrustEngine/crates/thrust-gpu" }
+thrust-render = { path = "../ThrustEngine/crates/thrust-render" }
 bytemuck = { version = "1.25", features = ["derive"] }
 fontdue = "0.9"
 glow = "0.18"

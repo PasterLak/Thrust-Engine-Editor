@@ -164,6 +164,7 @@ pub struct Work {
     changes: Receiver<Changes>,
     pub catalogue: Value,
     pub moves: std::collections::HashMap<String, Vec<String>>,
+    pub light: String,
     pub status: Value,
     pub live: Value,
     pub selection: u32,
@@ -301,6 +302,7 @@ impl Work {
             spare,
             catalogue: Value::Null,
             moves: std::collections::HashMap::new(),
+            light: String::new(),
             status: Value::Null,
             live: Value::Null,
             selection: 0,
@@ -450,6 +452,7 @@ impl Work {
         self.playing = false;
         self.running = false;
         self.captured = false;
+        self.light.clear();
         self.told = None;
         self.fresh = false;
         self.status = Value::Null;
@@ -619,6 +622,7 @@ impl Work {
             "desk": self.desk.describe(), "graphs": self.graph_lengths(), "history": [self.document.notes().count(), self.document.place()], "views": self.count_views(), "rows": self.rows.is_some(),
             "catalogue": self.catalogue, "assets": self.assets, "files": files, "palette": self.palette.is_some(), "scene": self.scene, "scenes": self.scenes, "materials": *self.document.state.materials, "material": self.material, "away": self.away, "settings": self.settings.is_some(), "game": self.project.settings, "names": self.document.state.things.iter().map(|thing| thing.name()).collect::<Vec<_>>(),
         });
+        state["light"] = json!(self.light);
         state["motion"] = crate::motion::describe(self);
         state["bond"] = json!(self.bond_of(self.selection));
         state["tracks"] = json!(self.tracked());

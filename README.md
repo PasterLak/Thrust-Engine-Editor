@@ -53,7 +53,7 @@ Blocks, Lua, Rust and C# · live code · a timeline that goes back · export wit
 | **Menus.** One click adds a pause menu that works | **Characters and particles.** Robots with own moves, a fire with smoke |
 | ![Painting a landscape](docs/pictures/meadow.jpg) | ![A person walking on the stairs](docs/pictures/third-person.jpg) |
 | **Landscapes.** Hills, coats, grass and trees with brushes | **A person.** Moved by physics, not by clips |
-| ![A Lua script changes the running game](docs/pictures/lua.jpg) | |
+| ![A Lua script changes the running game](docs/pictures/lua.jpg) | ![A lamp in the evening with traced light](docs/pictures/light.jpg) |
 | **Lua.** The game runs on while its script is replaced | |
 
 ## Start

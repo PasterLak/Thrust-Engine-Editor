@@ -410,6 +410,9 @@ impl Server {
                     self.session.actors.learn(model, moves);
                 }
             }
+            if let Some(state) = self.show.light_news() {
+                self.link.say(json!({ "say": "light", "state": state }));
+            }
             if self.playing {
                 let eye = self.eye()?;
                 self.session.sounds.hear(&mut self.session.world, &eye.ear())?;
@@ -417,8 +420,12 @@ impl Server {
                 self.session.sounds.silence();
             }
             self.dirty |= !self.playing && self.show.previews();
-            let drew = self.dirty && self.credits > 0;
+            let settling = !self.playing && self.show.is_settling();
+            let drew = (self.dirty || settling) && self.credits > 0;
             if drew {
+                if self.dirty {
+                    self.show.unsettle();
+                }
                 self.draw()?;
             }
             if (drew || self.playing) && self.reported.elapsed() >= REPORT {
@@ -484,7 +491,10 @@ pub fn run(address: &str, token: &str, cache: &Path) -> Result<()> {
         drop(renderer);
         renderer = Renderer::new(context.clone(), &config)?;
     }
-    let solid = Show::with(renderer, &root, cache)?;
+    let mut solid = Show::with(renderer, &root, cache)?;
+    if let Some(scale) = settings::traced(&root) {
+        solid.trace(size, scale);
+    }
     let show = Screen::new(context, Some(solid), size, &root, cache)?;
     let session = match Session::live(&library, &root) {
         Ok(session) => session,

@@ -6,6 +6,7 @@ use thrust_ui::{Icon, Rect, Theme, Tone, Typed, Ui};
 use thrust_wire::numbers;
 
 const ROW: f32 = 36.0;
+const LIGHTS: [&str; 2] = ["plain", "traced"];
 const QUALITIES: [&str; 4] = ["low", "medium", "high", "ultra"];
 const SCALES: [f32; 5] = [0.85, 1.0, 1.15, 1.3, 1.5];
 
@@ -68,6 +69,11 @@ impl Form<'_> {
         }
         picked
     }
+
+    fn note(&mut self, text: &str) {
+        let place = self.rest.take_top(ROW);
+        self.ui.draw.label(place, text, Theme::SMALL, Theme::FAINT, 0.0);
+    }
 }
 
 fn project(form: &mut Form, work: &mut Work) {
@@ -97,12 +103,17 @@ fn project(form: &mut Form, work: &mut Work) {
     if let Some(index) = form.choice(work.t("set.quality"), &names, quality) {
         change = Some(("quality", json!(QUALITIES[index])));
     }
+    let traced = settings.get("light").and_then(Value::as_str) == Some("traced");
+    let lights = LIGHTS.map(|name| work.word("light", name));
+    if let Some(index) = form.choice(work.t("set.light"), &lights, usize::from(traced)) {
+        change = Some(("light", json!(LIGHTS[index])));
+    }
+    if traced {
+        form.note(work.t("set.light.hint"));
+    }
     let row = form.row(work.t("set.start"));
     form.ui.draw.label(row, &start, Theme::SIZE, Theme::TEXT, 0.0);
-    let hint = form.rest.take_top(ROW);
-    form.ui
-        .draw
-        .label(hint, work.t("set.start.hint"), Theme::SMALL, Theme::FAINT, 0.0);
+    form.note(work.t("set.start.hint"));
     if let Some((name, value)) = change {
         work.set_project(name, value);
     }

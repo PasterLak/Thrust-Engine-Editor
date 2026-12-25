@@ -1,4 +1,5 @@
 use super::key::Key;
+use super::painter::Painter;
 use crate::actors::Moves;
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -6,7 +7,7 @@ use thrust_animation::Pose;
 use thrust_asset::{Channel, Rig};
 use thrust_core::math::{Affine3A, Vec3};
 use thrust_ecs::Entity;
-use thrust_gl::{Instance, Material, Motion, Renderer, SceneDesc, SceneMesh, Skin, Visibility};
+use thrust_gl::{Instance, Material, Motion, SceneDesc, SceneMesh, Skin, Visibility};
 use thrust_play::{Actor, Look};
 
 const AWAY: Vec3 = Vec3::new(0.0, -5000.0, 0.0);
@@ -164,7 +165,7 @@ impl Cast {
         }
     }
 
-    pub fn play(&mut self, renderer: &mut Renderer) {
+    pub fn play(&mut self, renderer: &mut Painter) {
         for (key, group) in &mut self.groups {
             let mut count = 0;
             for playing in self.playing.iter().filter(|playing| playing.key == *key) {

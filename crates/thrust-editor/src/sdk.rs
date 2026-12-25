@@ -39,6 +39,11 @@ pub fn exports() -> PathBuf {
     sdk().join("export")
 }
 
+pub fn shader_tools() -> Option<PathBuf> {
+    let tools = editor_root().with_file_name("ThrustEngine/third_party/sdk/vulkan");
+    tools.is_dir().then_some(tools)
+}
+
 pub fn stages() -> PathBuf {
     sdk().join("stages")
 }

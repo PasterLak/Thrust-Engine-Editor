@@ -104,6 +104,14 @@ const WORDS: &[(&str, &str, &str)] = &[
         "Частота кадров как у экрана",
     ),
     ("set.quality", "Picture quality", "Качество картинки"),
+    ("set.light", "Light", "Свет"),
+    (
+        "set.light.hint",
+        "Needs a card with ray tracing. Exported games use the ordinary light so far.",
+        "Нужна видеокарта с трассировкой лучей. В готовых играх пока обычный свет.",
+    ),
+    ("light.plain", "Ordinary", "Обычный"),
+    ("light.traced", "Traced rays", "Трассировка лучей"),
     ("set.start", "First scene", "Первая сцена"),
     (
         "set.start.hint",
@@ -273,6 +281,7 @@ const WORDS: &[(&str, &str, &str)] = &[
     ("field.volume", "Volume", "Громкость"),
     ("field.pace", "Pace", "Темп"),
     ("field.reach", "Reach", "Дальность"),
+    ("field.by_day", "Shines by day", "Светит днём"),
     ("field.again", "Repeat", "Повторять"),
     ("field.playing", "Playing", "Играет"),
     ("field.at", "Time", "Время"),
@@ -477,6 +486,11 @@ const WORDS: &[(&str, &str, &str)] = &[
         "Работает последняя удачная версия",
     ),
     ("state.ready", "Ready", "Готово"),
+    (
+        "state.light",
+        "Preparing traced light",
+        "Готовлю трассировку лучей",
+    ),
     ("state.reloaded", "New code is live", "Новый код уже работает"),
     (
         "state.crashed",
