@@ -1,0 +1,222 @@
+use super::*;
+use crate::edits::{box_of, place_in};
+use crate::rows::Rows;
+use std::path::Path;
+
+const PLAYERS: [&str; 5] = ["Player", "Walker", "Hero", "Character", "Controller"];
+const MOST_VIEWS: usize = 9;
+
+impl Work {
+    pub fn open_code(&mut self, path: &Path, line: u32) {
+        if !self.prefs.code.is_empty() {
+            launch::code(&self.project.root, path, line, &self.prefs.code);
+        } else if let Err(error) = self.desk.open(path, line) {
+            self.tell(error.message, Mood::Bad);
+        }
+    }
+
+    pub(super) fn open_scripts(&mut self) {
+        let first = self.scripts.first().map(|(path, _)| path.clone());
+        if self.desk.pages.is_empty() {
+            match first {
+                Some(path) => self.open_code(&path, 1),
+                None => self.palette = Some(Palette::new(Mode::Script)),
+            }
+        } else {
+            (self.desk.visible, self.desk.focused) = (true, true);
+        }
+    }
+
+    pub(super) fn learn_words(&mut self) {
+        let mut words = Vec::new();
+        for group in ["parts", "world"] {
+            let kinds = self.catalogue.get(group).and_then(Value::as_array);
+            for kind in kinds.into_iter().flatten() {
+                let all = [text(kind, "name"), text(kind, "kind")];
+                let pieces = all
+                    .iter()
+                    .flat_map(|all| all.split(|letter: char| !(letter.is_alphanumeric() || letter == '_')));
+                words.extend(pieces.filter(|word| word.len() > 2).map(str::to_owned));
+            }
+        }
+        words.sort();
+        words.dedup();
+        self.desk.words = words;
+    }
+
+    pub(super) fn save_code(&mut self) {
+        if let Err(error) = self.desk.save() {
+            self.tell(error.message, Mood::Bad);
+        }
+    }
+
+    fn player(&self) -> Option<Arc<Thing>> {
+        let things = &self.document.state.things;
+        let has = |thing: &&Arc<Thing>| PLAYERS.iter().any(|part| thing.parts.contains_key(*part));
+        let named = |thing: &&Arc<Thing>| ["Player", "Игрок"].contains(&thing.name());
+        let seeing = |thing: &&Arc<Thing>| thing.parts.contains_key("Camera");
+        let found = things.iter().find(has).or_else(|| things.iter().find(named));
+        found.or_else(|| things.iter().find(seeing)).cloned()
+    }
+
+    pub(super) fn play_here(&mut self) {
+        let Some(player) = self.player() else {
+            let text = self.t("here.none");
+            return self.tell(text, Mood::Bad);
+        };
+        if self.stage.is_none() {
+            return self.revive();
+        }
+        self.stop();
+        self.running = true;
+        self.through_game = true;
+        let own = self.still(player.id);
+        let (scale, turn, _) = own.to_scale_rotation_translation();
+        let seeing = player.parts.contains_key("Camera");
+        let yaw = self.flight.yaw;
+        let turn = if seeing {
+            crate::view::turn_of(Vec3::new(self.flight.pitch, yaw, 0.0).map(f32::to_degrees))
+        } else {
+            turn
+        };
+        let mut things = self.document.state.things.iter();
+        let eyes = things.find(|thing| thing.parts.contains_key("Camera"));
+        let height = eyes.map_or(0.0, |eyes| self.still(eyes.id).translation.y - own.translation.y);
+        let height = if (0.0..3.0).contains(&height) { height } else { 0.0 };
+        let goal =
+            Affine3A::from_scale_rotation_translation(scale, turn, self.flight.from - Vec3::Y * height);
+        let mut parts = json!({ "Place": place_in(&self.still(player.parent), &goal) });
+        for name in PLAYERS {
+            if !player.parts.contains_key(name) {
+                continue;
+            }
+            let blank = self.blank(name);
+            for (field, angle) in [("yaw", yaw), ("pitch", self.flight.pitch)] {
+                if blank.get(field).is_some_and(Value::is_number) {
+                    parts[name][field] = json!(angle.to_degrees());
+                }
+            }
+        }
+        self.say(json!({ "do": "set", "id": player.id, "parts": parts }));
+        self.playing = true;
+        self.time("play");
+    }
+
+    pub(super) fn ask_drop(&mut self) {
+        let groups = self.tops().into_iter().map(|id| {
+            let at = Vec3::from(self.global(id).translation);
+            json!({ "id": id, "at": at.to_array(), "family": self.document.state.family(id) })
+        });
+        let groups: Vec<_> = groups.collect();
+        self.say(json!({ "do": "drop", "groups": groups }));
+    }
+
+    pub(super) fn dropped_down(&mut self, message: &Value) {
+        let list = message.get("list").and_then(Value::as_array);
+        let mut moves = Vec::new();
+        for row in list.into_iter().flatten() {
+            let (id, by) = (number(row, "id") as u32, number(row, "by") as f32);
+            let Some(thing) = self.document.state.find(id) else {
+                continue;
+            };
+            let mut goal = self.global(id);
+            goal.translation.y += by;
+            let place = place_in(&self.global(thing.parent), &goal);
+            moves.push((id, place["position"].clone()));
+        }
+        if moves.is_empty() {
+            let text = self.t("drop.none");
+            return self.tell(text, Mood::Bad);
+        }
+        if self.running && !self.away {
+            for (id, position) in &moves {
+                self.say(json!({ "do": "set", "id": id, "parts": { "Place": { "position": position } } }));
+            }
+        }
+        self.edit("", |state| {
+            for (id, position) in moves {
+                state.change(id, |thing| {
+                    if let Some(place) = thing.parts.get_mut("Place") {
+                        place["position"] = position;
+                    }
+                });
+            }
+        });
+    }
+
+    pub fn move_thing(&mut self, id: u32, at: Vec3) {
+        let Some(thing) = self.document.state.find(id).cloned() else {
+            return;
+        };
+        self.select(id);
+        let mut goal = self.still(id);
+        let (matrix, [low, high]) = (goal, self.bounds());
+        let corners = (0..8).map(|corner| {
+            let side = Vec3::from_array([1, 2, 4].map(|bit| f32::from(u8::from(corner & bit != 0))));
+            matrix.transform_point3(low + (high - low) * side).y
+        });
+        let lowest = corners.fold(f32::INFINITY, f32::min);
+        goal.translation = if self.flat {
+            at.with_z(goal.translation.z).into()
+        } else {
+            (at + Vec3::Y * (goal.translation.y - lowest)).into()
+        };
+        let place = place_in(&self.still(thing.parent), &goal);
+        self.set_field(id, "Place", "position", place["position"].clone(), "");
+    }
+
+    pub fn close_code(&mut self) {
+        self.save_code();
+        (self.desk.visible, self.desk.focused) = (false, false);
+    }
+
+    pub(super) fn ask_rows(&mut self) {
+        let mut span = [Vec3::INFINITY, Vec3::NEG_INFINITY];
+        let others = self.live.get("others").and_then(Value::as_array);
+        let mut boxes = vec![(self.global(self.selection), self.bounds())];
+        boxes.extend(others.into_iter().flatten().filter_map(box_of));
+        for (matrix, [low, high]) in boxes {
+            for corner in 0..8 {
+                let side = Vec3::from_array([1, 2, 4].map(|bit| f32::from(u8::from(corner & bit != 0))));
+                let point = matrix.transform_point3(low + (high - low) * side);
+                span = [span[0].min(point), span[1].max(point)];
+            }
+        }
+        self.rows = Some(Rows::new(span[1] - span[0]));
+    }
+
+    fn view_list(&self) -> Vec<Value> {
+        let own = self.views.get(&self.scene).and_then(Value::as_array);
+        own.cloned().unwrap_or_default()
+    }
+
+    pub fn count_views(&self) -> usize {
+        self.view_list().len()
+    }
+
+    pub(super) fn keep_view(&mut self) {
+        let mut list = self.view_list();
+        if list.len() >= MOST_VIEWS {
+            list.remove(0);
+        }
+        let ([x, y, z], flight) = (self.flight.from.to_array(), &self.flight);
+        list.push(json!([x, y, z, flight.yaw, flight.pitch]));
+        let text = format!("{} {}", self.t("view.kept"), list.len());
+        self.views.insert(self.scene.clone(), list.into());
+        self.tell(text, Mood::Good);
+    }
+
+    pub(super) fn go_view(&mut self, index: usize) {
+        let list = self.view_list();
+        let Some([x, y, z, yaw, pitch]) = numbers::<5>(list.get(index)) else {
+            return;
+        };
+        self.flight = Flight {
+            from: Vec3::new(x, y, z),
+            yaw,
+            pitch,
+            ..self.flight
+        };
+        self.through_game = false;
+    }
+}

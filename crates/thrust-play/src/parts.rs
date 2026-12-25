@@ -1,0 +1,258 @@
+use crate::{part, resource};
+use thrust_core::math::{Affine3A, EulerRot, Quat, Vec3};
+use thrust_ecs::Entity;
+use thrust_reflect::reflect;
+
+pub struct Thing {
+    pub id: u32,
+    pub parent: u32,
+}
+part!(Thing { id: 0, parent: 0 });
+
+pub struct Name {
+    pub text: String,
+}
+part!(Name { text: String::new() });
+
+pub struct Place {
+    pub position: Vec3,
+    pub rotation: Vec3,
+    pub scale: Vec3,
+}
+part!(Place {
+    position: Vec3::ZERO,
+    rotation: Vec3::ZERO,
+    scale: Vec3::ONE
+});
+
+impl Place {
+    pub fn at(position: Vec3) -> Self {
+        Self {
+            position,
+            ..Self::default()
+        }
+    }
+
+    pub fn turn(&self) -> Quat {
+        let [x, y, z] = self.rotation.to_array().map(f32::to_radians);
+        Quat::from_euler(EulerRot::YXZ, y, x, z)
+    }
+
+    pub fn set_turn(&mut self, turn: Quat) {
+        let (y, x, z) = turn.to_euler(EulerRot::YXZ);
+        self.rotation = Vec3::new(x, y, z).map(f32::to_degrees);
+    }
+
+    pub fn forward(&self) -> Vec3 {
+        self.turn() * Vec3::NEG_Z
+    }
+
+    pub fn matrix(&self) -> Affine3A {
+        Affine3A::from_scale_rotation_translation(self.scale, self.turn(), self.position)
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+pub enum Shape {
+    Box,
+    Ball,
+    Cylinder,
+    Cone,
+    Plane,
+    Model,
+}
+reflect!(
+    enum Shape {
+        Box,
+        Ball,
+        Cylinder,
+        Cone,
+        Plane,
+        Model,
+    }
+);
+
+pub struct Look {
+    pub shape: Shape,
+    pub model: String,
+    pub material: String,
+    pub texture: String,
+    pub color: Vec3,
+    pub roughness: f32,
+    pub metal: f32,
+    pub glow: f32,
+    pub tiles: f32,
+    pub hidden: bool,
+}
+part!(Look {
+    shape: Shape::Box,
+    model: String::new(),
+    material: String::new(),
+    texture: String::new(),
+    color: Vec3::splat(0.7),
+    roughness: 0.7,
+    metal: 0.0,
+    glow: 0.0,
+    tiles: 1.0,
+    hidden: false,
+});
+
+pub struct Camera {
+    pub angle: f32,
+    pub height: f32,
+    pub active: bool,
+}
+part!(Camera {
+    angle: 60.0,
+    height: 10.0,
+    active: true
+});
+
+pub struct Lamp {
+    pub color: Vec3,
+    pub power: f32,
+    pub reach: f32,
+}
+part!(Lamp {
+    color: Vec3::new(1.0, 0.85, 0.65),
+    power: 10.0,
+    reach: 10.0
+});
+
+pub struct Clock {
+    pub delta: f32,
+    pub time: f32,
+    pub step: u32,
+}
+resource!(Clock {
+    delta: 1.0 / 60.0,
+    time: 0.0,
+    step: 0
+});
+
+pub struct Weather {
+    pub hour: f32,
+    pub clouds: f32,
+    pub mist: f32,
+    pub rain: f32,
+    pub snow: f32,
+    pub wind: f32,
+}
+resource!(Weather {
+    hour: 10.0,
+    clouds: 0.25,
+    mist: 0.1,
+    rain: 0.0,
+    snow: 0.0,
+    wind: 0.3
+});
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+pub enum Motion {
+    Fixed,
+    Free,
+    Carried,
+}
+reflect!(
+    enum Motion {
+        Fixed,
+        Free,
+        Carried,
+    }
+);
+
+pub struct Body {
+    pub motion: Motion,
+    pub density: f32,
+    pub friction: f32,
+    pub bounce: f32,
+    pub drag: f32,
+    pub upright: bool,
+    pub trigger: bool,
+    pub velocity: Vec3,
+    pub spin: Vec3,
+    pub grounded: bool,
+}
+part!(Body {
+    motion: Motion::Free,
+    density: 1.0,
+    friction: 0.6,
+    bounce: 0.1,
+    drag: 0.05,
+    upright: false,
+    trigger: false,
+    velocity: Vec3::ZERO,
+    spin: Vec3::ZERO,
+    grounded: false,
+});
+
+pub struct Sound {
+    pub file: String,
+    pub volume: f32,
+    pub pace: f32,
+    pub reach: f32,
+    pub again: bool,
+    pub playing: bool,
+    pub at: f32,
+}
+part!(Sound {
+    file: String::new(),
+    volume: 1.0,
+    pace: 1.0,
+    reach: 20.0,
+    again: false,
+    playing: false,
+    at: 0.0,
+});
+
+impl Sound {
+    pub fn start(&mut self) {
+        self.playing = true;
+        self.at = 0.0;
+    }
+}
+
+pub struct Gravity {
+    pub pull: Vec3,
+}
+resource!(Gravity {
+    pull: Vec3::new(0.0, -9.81, 0.0)
+});
+
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub struct Touch {
+    pub first: Entity,
+    pub second: Entity,
+    pub speed: f32,
+}
+reflect!(struct Touch { first, second, speed });
+
+impl Touch {
+    pub fn other(&self, own: Entity) -> Option<Entity> {
+        if self.first == own {
+            Some(self.second)
+        } else {
+            (self.second == own).then_some(self.first)
+        }
+    }
+}
+
+pub struct Touches {
+    pub list: Vec<Touch>,
+}
+resource!(Touches { list: Vec::new() });
+
+pub struct Level {
+    pub name: String,
+    pub next: String,
+}
+resource!(Level {
+    name: String::new(),
+    next: String::new()
+});
+
+impl Level {
+    pub fn go(&mut self, name: &str) {
+        name.clone_into(&mut self.next);
+    }
+}

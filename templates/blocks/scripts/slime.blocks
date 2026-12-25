@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "variables": [],
+  "stacks": [
+    {
+      "at": [
+        40,
+        40
+      ],
+      "blocks": [
+        {
+          "is": "when_start"
+        },
+        {
+          "is": "forever",
+          "arms": [
+            [
+              {
+                "is": "glide",
+                "slots": [
+                  "2.5",
+                  {
+                    "is": "random",
+                    "slots": [
+                      "-7",
+                      "7"
+                    ]
+                  },
+                  {
+                    "is": "random",
+                    "slots": [
+                      "-3",
+                      "3"
+                    ]
+                  }
+                ]
+              },
+              {
+                "is": "wait",
+                "slots": [
+                  "0.5"
+                ]
+              }
+            ]
+          ]
+        }
+      ]
+    }
+  ]
+}

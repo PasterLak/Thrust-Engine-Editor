@@ -1,0 +1,147 @@
+use crate::builder::quiet;
+use crate::sdk;
+use serde_json::{Value, json};
+use std::collections::hash_map::RandomState;
+use std::hash::{BuildHasher, Hasher};
+use std::io::{BufRead, BufReader};
+use std::path::{Path, PathBuf};
+use std::process::{Child, Command, Stdio};
+use std::sync::mpsc::{Receiver, channel};
+use std::thread;
+use std::time::{Duration, Instant};
+use thrust_core::{Error, Result};
+use thrust_wire::{ADDRESS, Link, Message, TOKEN, listen, text};
+
+const PATIENCE: Duration = Duration::from_secs(20);
+
+pub type Spare = Receiver<Result<Stage>>;
+
+pub struct Stage {
+    child: Child,
+    program: PathBuf,
+    links: Receiver<Link>,
+    link: Option<Link>,
+    waiting: Vec<Value>,
+    pub complaints: Receiver<String>,
+    pub started: Instant,
+}
+
+fn token() -> String {
+    let part = || RandomState::new().build_hasher().finish();
+    format!("{:016x}{:016x}", part(), part())
+}
+
+impl Stage {
+    pub fn warm() -> Result<Self> {
+        let wrap = |what: &'static str| Error::wrap::<std::io::Error>("editor.stage", what);
+        let end = std::env::consts::EXE_SUFFIX;
+        let own = sdk::stages();
+        std::fs::create_dir_all(&own).map_err(wrap("folder"))?;
+        for old in std::fs::read_dir(&own).into_iter().flatten().flatten() {
+            let _ = std::fs::remove_file(old.path());
+        }
+        let name = format!("stage-{}-{}{end}", std::process::id(), &token()[..8]);
+        let program = own.join(name);
+        std::fs::copy(sdk::stage_program(), &program).map_err(wrap("copy the stage"))?;
+        let (listener, address) = listen()?;
+        let secret = token();
+        let mut command = Command::new(&program);
+        command
+            .arg(sdk::cache())
+            .env(ADDRESS, address.to_string())
+            .env(TOKEN, &secret)
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::piped());
+        let mut child = quiet(&mut command).spawn().map_err(wrap("start"))?;
+        let (complain, complaints) = channel();
+        if let Some(pipe) = child.stderr.take() {
+            thread::spawn(move || {
+                for line in BufReader::new(pipe).lines().map_while(std::result::Result::ok) {
+                    if complain.send(line).is_err() {
+                        break;
+                    }
+                }
+            });
+        }
+        let (deliver, links) = channel();
+        thread::spawn(move || {
+            for stream in listener.incoming().flatten() {
+                let Ok(link) = Link::new(stream) else { continue };
+                let first = link.incoming.recv_timeout(PATIENCE);
+                if matches!(first, Ok(Message::Text(hello)) if text(&hello, "token") == secret) {
+                    let _ = deliver.send(link);
+                    break;
+                }
+            }
+        });
+        Ok(Self {
+            child,
+            program,
+            links,
+            link: None,
+            waiting: Vec::new(),
+            complaints,
+            started: Instant::now(),
+        })
+    }
+
+    pub fn warm_aside() -> Spare {
+        let (deliver, spare) = channel();
+        thread::spawn(move || {
+            let _ = deliver.send(Self::warm());
+        });
+        spare
+    }
+
+    pub fn start(spare: Option<Spare>, root: &Path, slug: &str) -> Result<Self> {
+        let ready = spare.and_then(|spare| spare.recv().ok()?.ok());
+        let mut stage = match ready.map(|mut stage| (stage.ended(), stage)) {
+            Some((false, stage)) => stage,
+            _ => Self::warm()?,
+        };
+        stage.started = Instant::now();
+        stage.say(json!({ "do": "open", "root": root, "library": sdk::library(slug) }));
+        Ok(stage)
+    }
+
+    pub fn say(&mut self, message: Value) {
+        match &self.link {
+            Some(link) => link.say(message),
+            None => self.waiting.push(message),
+        }
+    }
+
+    pub fn poll(&mut self) -> Vec<Message> {
+        if self.link.is_none()
+            && let Ok(link) = self.links.try_recv()
+        {
+            self.waiting.drain(..).for_each(|message| link.say(message));
+            self.link = Some(link);
+        }
+        let link = self.link.iter();
+        link.flat_map(|link| link.incoming.try_iter()).collect()
+    }
+
+    pub fn give_back(&self, buffer: Vec<u8>) {
+        if let Some(link) = &self.link {
+            link.give_back(buffer);
+        }
+    }
+
+    pub fn ended(&mut self) -> bool {
+        !matches!(self.child.try_wait(), Ok(None))
+    }
+
+    pub fn pid(&self) -> u32 {
+        self.child.id()
+    }
+}
+
+impl Drop for Stage {
+    fn drop(&mut self) {
+        let _ = self.child.kill();
+        let _ = self.child.wait();
+        let _ = std::fs::remove_file(&self.program);
+    }
+}

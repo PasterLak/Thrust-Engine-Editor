@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "variables": [
+    {
+      "name": "count",
+      "kind": "number",
+      "start": "0",
+      "shared": false
+    }
+  ],
+  "stacks": [
+    {
+      "at": [
+        40,
+        40
+      ],
+      "blocks": [
+        {
+          "is": "when_touch",
+          "slots": [
+            "Player"
+          ]
+        },
+        {
+          "is": "change",
+          "slots": [
+            "count",
+            "1"
+          ]
+        },
+        {
+          "is": "say_for",
+          "slots": [
+            {
+              "is": "join",
+              "slots": [
+                "Touches: ",
+                {
+                  "is": "variable",
+                  "slots": [
+                    "count"
+                  ]
+                }
+              ]
+            },
+            "1"
+          ]
+        }
+      ]
+    }
+  ]
+}

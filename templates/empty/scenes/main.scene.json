@@ -1,0 +1,74 @@
+{
+  "version": 1,
+  "world": {},
+  "things": [
+    {
+      "id": 1,
+      "parent": 0,
+      "parts": {
+        "Name": {
+          "text": "Ground"
+        },
+        "Place": {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            40,
+            1,
+            40
+          ]
+        },
+        "Look": {
+          "shape": "Plane",
+          "color": [
+            0.45,
+            0.47,
+            0.48
+          ],
+          "roughness": 0.95
+        },
+        "Body": {
+          "motion": "Fixed"
+        }
+      }
+    },
+    {
+      "id": 2,
+      "parent": 0,
+      "parts": {
+        "Name": {
+          "text": "Camera"
+        },
+        "Place": {
+          "position": [
+            0,
+            3,
+            8
+          ],
+          "rotation": [
+            -15,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        "Camera": {
+          "angle": 60.0,
+          "active": true
+        }
+      }
+    }
+  ]
+}

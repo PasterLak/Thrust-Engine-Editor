@@ -1,0 +1,297 @@
+use super::canvas::{Canvas, ink_of};
+use super::tree::{Ref, free_block, free_name, lists, rename};
+use super::{Bench, Known, ask};
+use crate::words::{Language, find};
+use thrust_play_build::blocks::{Block, Fill, Form, Group, KINDS, Program, Slot, Type, Variable, type_name};
+use thrust_ui::{Icon, Rect, Theme, Tone, Ui, id, with_alpha};
+
+pub const STRIP: f32 = 66.0;
+pub const LIST: f32 = 250.0;
+const HEAD: f32 = 30.0;
+const ROW: f32 = 40.0;
+const VARIABLE: f32 = 70.0;
+
+enum Line {
+    Head(Group),
+    Block(Block),
+    Add,
+    Variable(usize),
+}
+
+impl Line {
+    fn high(&self) -> f32 {
+        match self {
+            Self::Head(_) => HEAD,
+            Self::Block(block) => match block.is.form {
+                Form::Wrap(arms) => ROW + arms.len() as f32 * 48.0 - 8.0,
+                Form::Event => ROW + 8.0,
+                _ => ROW,
+            },
+            Self::Add => 38.0,
+            Self::Variable(_) => VARIABLE,
+        }
+    }
+}
+
+pub fn fresh(kind: &'static thrust_play_build::blocks::Kind, program: &Program, known: &Known) -> Block {
+    let mut block = Block::new(kind);
+    for (slot, fill) in kind.slots.iter().zip(&mut block.slots) {
+        let first = match slot {
+            Slot::Thing("") => known.things.first(),
+            Slot::Picture => known.pictures.first(),
+            Slot::Sound => known.sounds.first(),
+            Slot::Scene => known.scenes.first(),
+            Slot::Variable => program.variables.first().map(|variable| &variable.name),
+            Slot::List => lists(program).next().map(|variable| &variable.name),
+            _ => None,
+        };
+        if let Some(first) = first {
+            *fill = Fill::Plain(first.clone());
+        }
+    }
+    let heads = program.stacks.iter().filter_map(|stack| stack.blocks.first());
+    match kind.id {
+        "define" => block.slots[0] = Fill::Plain(free_block(program, "dance")),
+        "do" | "do_with" => {
+            if let Some(head) = heads.into_iter().find(|head| head.is.id == "define") {
+                block.slots[0] = head.slots[0].clone();
+            }
+        }
+        _ => {}
+    }
+    block
+}
+
+pub fn ensure_variable(program: &mut Program, block: &mut Block) {
+    for (slot, fill) in block.is.slots.iter().zip(&mut block.slots) {
+        if *fill != Fill::Plain(String::new()) {
+            continue;
+        }
+        if matches!(slot, Slot::List) {
+            if lists(program).next().is_none() {
+                program.variables.push(Variable {
+                    name: free_name(program, "list"),
+                    kind: Type::List,
+                    start: String::new(),
+                    shared: false,
+                });
+            }
+            let first = lists(program).next().map(|known| known.name.clone());
+            *fill = Fill::Plain(first.unwrap_or_default());
+        }
+        if matches!(slot, Slot::Variable) {
+            if program.variables.is_empty() {
+                program.variables.push(blank(program));
+            }
+            *fill = Fill::Plain(program.variables[0].name.clone());
+        }
+    }
+}
+
+fn blank(program: &Program) -> Variable {
+    Variable {
+        name: free_name(program, "score"),
+        kind: Type::Number,
+        start: "0".into(),
+        shared: false,
+    }
+}
+
+fn lines(program: &Program, known: &Known, wanted: &str) -> Vec<Line> {
+    let wanted = wanted.to_lowercase();
+    let mut all = Vec::new();
+    for group in Group::ALL {
+        let kinds = KINDS.iter().filter(|kind| kind.group == group);
+        let fits = kinds.filter(|kind| ask::title(kind).to_lowercase().contains(&wanted));
+        let blocks: Vec<_> = fits
+            .map(|kind| Line::Block(fresh(kind, program, known)))
+            .collect();
+        if blocks.is_empty() {
+            continue;
+        }
+        all.push(Line::Head(group));
+        if group == Group::Data && wanted.is_empty() {
+            all.push(Line::Add);
+            all.extend((0..program.variables.len()).map(Line::Variable));
+        }
+        all.extend(blocks);
+    }
+    all
+}
+
+fn variable(ui: &mut Ui, program: &mut Program, index: usize, place: Rect, language: Language) -> bool {
+    let t = |key: &'static str| find(language, key).unwrap_or(key);
+    let own = program.variables[index].clone();
+    ui.draw.fill(place, 6.0, with_alpha(ink_of(Group::Data), 50));
+    let mut rest = place.inset(6.0, 5.0);
+    let mut line = rest.take_top(27.0);
+    rest.take_top(5.0);
+    let mut changed = false;
+    if ui.icon_button(
+        ("var-trash", index),
+        line.take_right(26.0),
+        Icon::Trash,
+        Tone::Quiet,
+        t("act.delete"),
+    ) {
+        program.variables.remove(index);
+        return true;
+    }
+    let tone = if own.shared { Tone::Main } else { Tone::Quiet };
+    if ui.icon_button(
+        ("var-all", index),
+        line.take_right(26.0),
+        Icon::Globe,
+        tone,
+        t("blocks.shared"),
+    ) {
+        program.variables[index].shared = !own.shared;
+        changed = true;
+    }
+    line.take_right(4.0);
+    if let Some(name) = ui.text_field(("var-name", index), line, &own.name, "") {
+        changed |= rename(program, &own.name, &name);
+    }
+    let kinds = [Type::Number, Type::Text, Type::Flag, Type::List];
+    if ui.button(
+        ("var-kind", index),
+        rest.take_left(92.0),
+        type_name(own.kind),
+        Tone::Plain,
+    ) {
+        let now = kinds.iter().position(|kind| *kind == own.kind).unwrap_or(0);
+        let next = kinds[(now + 1) % kinds.len()];
+        program.variables[index].kind = next;
+        let start = match next {
+            Type::Number => "0",
+            Type::Text | Type::List => "",
+            Type::Flag => "no",
+        };
+        start.clone_into(&mut program.variables[index].start);
+        return true;
+    }
+    rest.take_left(5.0);
+    if own.kind == Type::Flag {
+        let on = own.start == "yes";
+        if ui.toggle(("var-start", index), rest, on) {
+            program.variables[index].start = if on { "no" } else { "yes" }.into();
+            changed = true;
+        }
+        return changed;
+    }
+    let hint = t(if own.kind == Type::List {
+        "blocks.items"
+    } else {
+        "blocks.start"
+    });
+    if let Some(start) = ui.text_field(("var-start", index), rest, &own.start, hint) {
+        program.variables[index].start = start;
+        changed = true;
+    }
+    changed
+}
+
+impl Bench {
+    pub(super) fn shelf(
+        &mut self,
+        ui: &mut Ui,
+        program: &mut Program,
+        known: &Known,
+        (mut strip, list): (Rect, Option<Rect>),
+        language: Language,
+    ) -> (bool, Option<(Block, [f32; 2], bool)>) {
+        ui.draw.fill(strip, 0.0, Theme::GROUND);
+        let edge = Rect::new(strip.right() - 1.0, strip.y, 1.0, strip.h);
+        ui.draw.fill(edge, 0.0, Theme::EDGE);
+        let all = lines(program, known, &self.wanted);
+        strip.take_top(4.0);
+        for group in Group::ALL {
+            let place = strip.take_top(46.0);
+            let held = ui.touch(id(("bench-group", group.title())), place);
+            if held.over {
+                ui.draw.fill(place.inset(3.0, 1.0), 6.0, Theme::RAISED);
+            }
+            let [x, y] = place.center();
+            ui.draw.dot([x, y - 8.0], 8.0, ink_of(group));
+            let name = Rect::new(place.x, y + 3.0, place.w, 14.0);
+            ui.draw.label(name, group.title(), 11.0, Theme::SOFT, 0.5);
+            if held.clicked {
+                let before = all
+                    .iter()
+                    .take_while(|line| !matches!(line, Line::Head(own) if *own == group));
+                let top: f32 = before.map(Line::high).sum();
+                ui.scroll_to("bench-shelf", top);
+                self.flyout = !self.flyout || list.is_none();
+            }
+        }
+        let Some(mut rest) = list else {
+            return (false, None);
+        };
+        let rect = rest;
+        ui.draw.fill(rect, 0.0, Theme::PANEL);
+        let mut head = rest.take_top(38.0).inset(6.0, 5.0);
+        let mark = head.take_left(20.0);
+        ui.icon(Icon::Search, mark.center(), 12.0, Theme::SOFT);
+        let hint = find(language, "blocks.find").unwrap_or_default();
+        if ui.typed_in("bench-find").is_some() {
+            ui.live_field("bench-find", head, hint);
+            self.wanted = ui.typed_in("bench-find").unwrap_or_default().to_owned();
+            if ui.take(thrust_ui::Typed::Escape) || (ui.pressed() && !head.contains(ui.pointer.at)) {
+                ui.stop_typing();
+            }
+        } else {
+            ui.text_field("bench-find", head, &self.wanted, hint);
+        }
+        let content: f32 = all.iter().map(Line::high).sum::<f32>() + rest.h * 0.6;
+        let offset = ui.scroll("bench-shelf", rest, content);
+        ui.draw.push_clip(rest);
+        let mut y = rest.y - offset;
+        let (mut changed, mut taken) = (false, None);
+        for line in &all {
+            let high = line.high();
+            let place = Rect::new(rest.x + 8.0, y, rest.w - 16.0, high);
+            y += high;
+            if place.bottom() < rest.y || place.y > rest.bottom() {
+                continue;
+            }
+            match line {
+                Line::Head(group) => ui
+                    .draw
+                    .label(place, group.title(), Theme::SMALL, Theme::SOFT, 0.0),
+                Line::Add => {
+                    let button = Rect::new(place.x, place.y + 2.0, place.w, 30.0);
+                    let title = find(language, "blocks.variable").unwrap_or_default();
+                    if ui.sign_button("var-add", button, Icon::Plus, title, Tone::Plain) {
+                        program.variables.push(blank(program));
+                        changed = true;
+                    }
+                }
+                Line::Variable(index) if *index < program.variables.len() => {
+                    let place = Rect::new(place.x, place.y, place.w, high - 6.0);
+                    changed |= variable(ui, program, *index, place, language);
+                }
+                Line::Variable(_) => {}
+                Line::Block(block) => {
+                    let own = id(("bench-shelf-block", block.is.id));
+                    let held = ui.touch(own, place);
+                    let corner = [place.x, place.y + 3.0];
+                    let mut canvas = Canvas::new(ui, corner, 0.94);
+                    canvas.block(block, [0.0, 0.0], &Ref::new(0, 0));
+                    let grip = [ui.pointer.at[0] - corner[0], ui.pointer.at[1] - corner[1]];
+                    if held.down && ui.travelled() && self.drag.is_none() {
+                        taken = Some((block.clone(), grip, true));
+                    } else if held.clicked && !ui.travelled() {
+                        taken = Some((block.clone(), grip, false));
+                    }
+                }
+            }
+        }
+        ui.draw.pop_clip();
+        ui.draw.fill(
+            Rect::new(rect.right() - 1.0, rect.y, 1.0, rect.h),
+            0.0,
+            Theme::EDGE,
+        );
+        (changed, taken)
+    }
+}

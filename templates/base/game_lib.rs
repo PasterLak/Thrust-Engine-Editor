@@ -1,0 +1,1 @@
+thrust_play::game!();

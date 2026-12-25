@@ -1,0 +1,211 @@
+{
+  "version": 1,
+  "variables": [
+    {
+      "name": "coins",
+      "kind": "number",
+      "start": "0",
+      "shared": true
+    }
+  ],
+  "stacks": [
+    {
+      "at": [
+        40,
+        40
+      ],
+      "blocks": [
+        {
+          "is": "when_start"
+        },
+        {
+          "is": "forever",
+          "arms": [
+            [
+              {
+                "is": "run_jump",
+                "slots": [
+                  "5",
+                  "9.5"
+                ]
+              },
+              {
+                "is": "if_else",
+                "slots": [
+                  {
+                    "is": "same",
+                    "slots": [
+                      {
+                        "is": "speed_x"
+                      },
+                      "0"
+                    ]
+                  }
+                ],
+                "arms": [
+                  [
+                    {
+                      "is": "animate",
+                      "slots": [
+                        "0",
+                        "1",
+                        "2"
+                      ]
+                    }
+                  ],
+                  [
+                    {
+                      "is": "animate",
+                      "slots": [
+                        "2",
+                        "3",
+                        "10"
+                      ]
+                    }
+                  ]
+                ]
+              },
+              {
+                "is": "if",
+                "slots": [
+                  {
+                    "is": "less",
+                    "slots": [
+                      {
+                        "is": "y"
+                      },
+                      "-9"
+                    ]
+                  }
+                ],
+                "arms": [
+                  [
+                    {
+                      "is": "send",
+                      "slots": [
+                        "ouch"
+                      ]
+                    }
+                  ]
+                ]
+              }
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "at": [
+        560,
+        40
+      ],
+      "blocks": [
+        {
+          "is": "when_touch",
+          "slots": [
+            "Spikes"
+          ]
+        },
+        {
+          "is": "send",
+          "slots": [
+            "ouch"
+          ]
+        }
+      ]
+    },
+    {
+      "at": [
+        560,
+        140
+      ],
+      "blocks": [
+        {
+          "is": "when_touch",
+          "slots": [
+            "Slime"
+          ]
+        },
+        {
+          "is": "send",
+          "slots": [
+            "ouch"
+          ]
+        }
+      ]
+    },
+    {
+      "at": [
+        560,
+        240
+      ],
+      "blocks": [
+        {
+          "is": "when_hear",
+          "slots": [
+            "ouch"
+          ]
+        },
+        {
+          "is": "play_sound",
+          "slots": [
+            "sounds/knock.wav"
+          ]
+        },
+        {
+          "is": "set_speed",
+          "slots": [
+            "0",
+            "0"
+          ]
+        },
+        {
+          "is": "go",
+          "slots": [
+            "-4.5",
+            "-2.5"
+          ]
+        },
+        {
+          "is": "say_for",
+          "slots": [
+            "Once more!",
+            "1.5"
+          ]
+        }
+      ]
+    },
+    {
+      "at": [
+        560,
+        430
+      ],
+      "blocks": [
+        {
+          "is": "when_touch",
+          "slots": [
+            "Flag"
+          ]
+        },
+        {
+          "is": "say_for",
+          "slots": [
+            {
+              "is": "join",
+              "slots": [
+                "You won! Coins: ",
+                {
+                  "is": "variable",
+                  "slots": [
+                    "coins"
+                  ]
+                }
+              ]
+            },
+            "5"
+          ]
+        }
+      ]
+    }
+  ]
+}

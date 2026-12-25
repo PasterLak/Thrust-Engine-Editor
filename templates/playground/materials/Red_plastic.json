@@ -1,0 +1,14 @@
+{
+  "texture": "",
+  "normal": "",
+  "arm": "",
+  "color": [
+    0.8,
+    0.05,
+    0.04
+  ],
+  "roughness": 0.25,
+  "metal": 0.0,
+  "glow": 0.0,
+  "tiles": 1.0
+}

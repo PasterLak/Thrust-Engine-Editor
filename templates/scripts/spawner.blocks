@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "variables": [],
+  "stacks": [
+    {
+      "at": [
+        40,
+        40
+      ],
+      "blocks": [
+        {
+          "is": "when_start"
+        },
+        {
+          "is": "repeat",
+          "slots": [
+            "20"
+          ],
+          "arms": [
+            [
+              {
+                "is": "copy_me"
+              },
+              {
+                "is": "wait",
+                "slots": [
+                  "1"
+                ]
+              }
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "at": [
+        40,
+        240
+      ],
+      "blocks": [
+        {
+          "is": "when_copied"
+        },
+        {
+          "is": "change_x",
+          "slots": [
+            {
+              "is": "random",
+              "slots": [
+                "-3",
+                "3"
+              ]
+            }
+          ]
+        },
+        {
+          "is": "release"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,236 @@
+use super::*;
+use crate::tongue::Tongue;
+
+impl Work {
+    pub(super) fn hear(&mut self, message: Value) {
+        match text(&message, "say") {
+            "catalogue" => {
+                self.catalogue = message;
+                self.learn_words();
+                self.give_pending();
+            }
+            "level" => {
+                let name = text(&message, "name").to_owned();
+                self.away = name != self.scene || self.away;
+                self.live = Value::Null;
+                self.watch();
+                let words = format!("{}: {name}", self.t("scene.game"));
+                self.tell(words, Mood::Good);
+            }
+            "status" => {
+                let playing = message.get("playing").and_then(Value::as_bool) == Some(true);
+                if self.playing && !playing && number(&message, "step") > 0.0 && self.halted(&message) {
+                    self.playing = false;
+                    self.captured = false;
+                }
+                self.status = message;
+            }
+            "watched" => {
+                if number(&message, "id") as u32 == self.selection {
+                    self.live = message;
+                    if self.focusing {
+                        self.focus();
+                    }
+                }
+            }
+            "picked" => {
+                let id = number(&message, "id") as u32;
+                match text(&message, "why") {
+                    "add" => self.select_more(id),
+                    "menu" => {
+                        if !self.is_chosen(id) || id == 0 {
+                            self.select(id);
+                        }
+                        self.menu = Some(for_selection(self, self.menu_at));
+                    }
+                    "drop" => self.land(id, numbers::<3>(message.get("point"))),
+                    _ => self.select(id),
+                }
+            }
+            "samples" => self.hear_samples(&message),
+            "dropped" => self.dropped_down(&message),
+            "reloaded" => {
+                self.reloads += 1;
+                let text = self.t("state.reloaded");
+                self.tell(text, Mood::Good);
+            }
+            "event" => {
+                let bad = text(&message, "level") == "error";
+                let (code, words) = (text(&message, "code"), text(&message, "text"));
+                if bad {
+                    self.tell(words, Mood::Bad);
+                }
+                self.event(bad, format!("{code}  {words}"));
+                if bad && matches!(code, "reload.panic" | "script.error" | "script.runtime") {
+                    self.playing = false;
+                    self.captured = false;
+                }
+            }
+            _ => {}
+        }
+    }
+
+    pub fn drop_at(&mut self, cargo: Cargo, (from, way): (Vec3, Vec3)) {
+        let skip = match cargo {
+            Cargo::Thing(id) => self.document.state.family(id),
+            _ => Vec::new(),
+        };
+        self.dropping = Some(cargo);
+        self.say(json!({ "do": "pick", "why": "drop", "skip": skip, "from": from.to_array(), "way": way.to_array() }));
+    }
+
+    pub(super) fn land(&mut self, id: u32, point: Option<[f32; 3]>) {
+        let Some(cargo) = self.dropping.take() else { return };
+        let paints = match &cargo {
+            Cargo::Texture(_) if self.flat => false,
+            Cargo::Texture(_) | Cargo::Material(_) | Cargo::Set(_) | Cargo::Part(_) | Cargo::Color(_) => true,
+            Cargo::Library(index) => self.library.items.get(*index).is_some_and(|item| item.texture),
+            _ => false,
+        };
+        if let Cargo::Files(_) = cargo {
+            return self.fetch(cargo, Aim::Drop(id, point));
+        }
+        if paints {
+            self.select(id);
+        }
+        self.put_cargo(cargo, point.map(Vec3::from));
+    }
+
+    pub(super) fn poll_library(&mut self) -> bool {
+        let brought = self.library.poll();
+        let news = !brought.is_empty();
+        for outcome in brought {
+            match outcome {
+                Ok((cargo, aim)) => self.arrive(cargo, aim),
+                Err(error) => self.tell(error.message, Mood::Bad),
+            }
+        }
+        self.thumbs.poll() | news
+    }
+
+    pub(super) fn halted(&self, message: &Value) -> bool {
+        number(message, "step") == number(&self.status, "step")
+    }
+
+    pub(super) fn poll_build(&mut self) {
+        while let Ok(news) = self.builder.news.try_recv() {
+            match news {
+                News::Began(job) => {
+                    self.building = Building {
+                        job: Some(job),
+                        since: self.now,
+                        failed: self.building.failed,
+                        ..Building::default()
+                    };
+                }
+                News::Compiled(name) => {
+                    self.building.name = name;
+                    self.building.count += 1;
+                }
+                News::Ended(job, good, problems, seconds) => {
+                    self.building.job = None;
+                    self.building.failed = !good;
+                    self.event(!good, format!("build  {job:?} {seconds:.1} s"));
+                    self.problems = problems;
+                    if !good && !self.desk.visible {
+                        self.reveals.push((Pane::Drawer(Tab::Problems), false));
+                    } else if good && job == Job::Live {
+                        self.fresh = true;
+                        self.revive();
+                    }
+                }
+                News::Exported(Ok(path)) => {
+                    let text = format!("{} {}", self.t("state.exported"), path.display());
+                    self.event(false, text.clone());
+                    self.tell(text, Mood::Good);
+                    self.exported = Some(path);
+                }
+                News::Exported(Err(error)) => self.tell(error.message, Mood::Bad),
+            }
+        }
+    }
+
+    pub(super) fn poll_files(&mut self) {
+        while let Ok(changes) = self.changes.try_recv() {
+            if let Some(scripts) = changes.scripts {
+                self.desk.refresh();
+                if self.watching {
+                    self.builder.order(Job::Live);
+                }
+                let marked = |path: &PathBuf| {
+                    if Tongue::of(path) == Tongue::Blocks {
+                        let stem = path.file_stem().unwrap_or_default().to_string_lossy();
+                        return vec![thrust_play_build::blocks::part_name(&stem)];
+                    }
+                    let text = std::fs::read_to_string(path).unwrap_or_default();
+                    Tongue::of(path).parts(&text)
+                };
+                let known = |path: &PathBuf| Tongue::known(path);
+                let scripts = scripts
+                    .into_iter()
+                    .filter(known)
+                    .map(|path| (path.clone(), marked(&path)));
+                self.scripts = scripts.collect();
+                self.watching = true;
+            }
+            if let Some(scenes) = changes.scenes {
+                self.scenes = scenes;
+            }
+            if let Some(prefabs) = changes.prefabs {
+                self.prefabs = prefabs;
+            }
+            if let Some(assets) = changes.assets {
+                self.assets = assets;
+                self.thumbs.forget(&self.project.root);
+                self.say(json!({ "do": "assets", "touched": changes.touched }));
+            }
+        }
+        while let Ok(outcome) = self.saver.done.try_recv() {
+            match outcome {
+                Ok(number) => self.saved = number,
+                Err(error) => self.tell(error.message, Mood::Bad),
+            }
+        }
+    }
+
+    pub(super) fn poll_stage(&mut self) -> bool {
+        let Some(stage) = &mut self.stage else {
+            return false;
+        };
+        let messages = stage.poll();
+        let complaints: Vec<_> = stage.complaints.try_iter().collect();
+        let (ended, age) = (stage.ended(), stage.started.elapsed().as_secs_f32());
+        let busy = !messages.is_empty();
+        for message in messages {
+            match message {
+                Message::Picture(picture) => {
+                    self.pictures += 1;
+                    self.shown = Some(picture.view);
+                    if let Some(old) = self.picture.replace(picture)
+                        && let Some(stage) = &self.stage
+                    {
+                        stage.give_back(old.rgba);
+                    }
+                    self.say(json!({ "do": "seen" }));
+                }
+                Message::Text(value) => self.hear(value),
+            }
+        }
+        for line in complaints {
+            self.event(true, line);
+        }
+        if ended {
+            self.stage = None;
+            let text = self.t("state.crashed");
+            self.event(true, text.to_owned());
+            self.tell(text, Mood::Bad);
+            self.playing = false;
+            self.running = false;
+            self.captured = false;
+            if age > YOUNG || self.fresh {
+                self.start_stage();
+            }
+        }
+        busy || ended
+    }
+}

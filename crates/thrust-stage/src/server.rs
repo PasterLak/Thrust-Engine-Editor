@@ -1,0 +1,498 @@
+use crate::eye::{Eye, matrix_of, places};
+use crate::picture::Show;
+use crate::probes::{Probes, drops};
+use crate::screen::{Screen, is_flat};
+use crate::session::{STEP, Session};
+use crate::{scene, settings};
+use serde_json::{Value, json};
+use std::path::{Path, PathBuf};
+use std::sync::mpsc::{RecvTimeoutError, TryRecvError};
+use std::time::{Duration, Instant};
+use thrust_core::math::{Affine3A, Vec3};
+use thrust_core::{Error, EventLog, Result};
+use thrust_ecs::Entity;
+use thrust_gl::{Renderer, RendererConfig};
+use thrust_platform::{GlConfig, GlContext, GlFlavor};
+use thrust_play::Thing;
+use thrust_wire::{Link, Message, Picture, number, numbers, text};
+
+const IDLE: Duration = Duration::from_millis(25);
+const BUSY: Duration = Duration::from_micros(500);
+const REPORT: Duration = Duration::from_millis(66);
+const CREDITS: u32 = 2;
+const MOST_STEPS: u32 = 5;
+const LISTED: usize = 200;
+
+struct Server {
+    link: Link,
+    session: Session,
+    show: Screen,
+    eye: Eye,
+    size: [u32; 2],
+    through_game: bool,
+    playing: bool,
+    dirty: bool,
+    credits: u32,
+    watched: u32,
+    others: Vec<u32>,
+    probes: Probes,
+    held: u32,
+    look: [f32; 2],
+    cursor: [f32; 2],
+    buttons: bool,
+    speed: f32,
+    owed: f32,
+    last: Instant,
+    reported: Instant,
+    events: u64,
+    step_time: Duration,
+    frame_time: Duration,
+}
+
+fn rows(matrix: &Affine3A) -> [f32; 12] {
+    matrix.to_cols_array()
+}
+
+impl Server {
+    fn problem(&self, code: &str, message: &str) {
+        self.link
+            .say(json!({ "say": "event", "level": "error", "code": code, "text": message }));
+    }
+
+    fn catalogue(&mut self) {
+        let (_, registry) = self.session.parts();
+        let catalogue = scene::catalogue(registry);
+        self.link.say(catalogue);
+    }
+
+    fn changed(&mut self, outcome: Result<Vec<String>>) {
+        self.dirty = true;
+        match outcome {
+            Ok(problems) => problems.iter().for_each(|text| self.problem("scene.part", text)),
+            Err(error) => self.problem(error.code, &error.message),
+        }
+    }
+
+    fn time(&mut self, mode: &str, message: &Value) -> Result<()> {
+        match mode {
+            "play" => {
+                self.playing = true;
+                self.last = Instant::now();
+                self.owed = 0.0;
+            }
+            "pause" => self.playing = false,
+            "step" => {
+                self.playing = false;
+                self.advance()?;
+            }
+            "speed" => self.speed = (number(message, "speed") as f32).clamp(0.05, 8.0),
+            "rewind" => {
+                self.playing = false;
+                self.session.rewind(number(message, "to") as u32)?;
+            }
+            _ => return Err(Error::new("stage.message", format!("unknown time mode {mode}"))),
+        }
+        self.dirty = true;
+        self.reported = Instant::now() - REPORT;
+        Ok(())
+    }
+
+    fn pick(&mut self, message: &Value) {
+        let (Some(from), Some(way)) = (
+            numbers::<3>(message.get("from")),
+            numbers::<3>(message.get("way")),
+        ) else {
+            return;
+        };
+        let way = Vec3::from(way).normalize_or(Vec3::NEG_Z);
+        let skip = message.get("skip").and_then(Value::as_array);
+        let skip = skip.into_iter().flatten().filter_map(Value::as_u64);
+        let skip: Vec<_> = skip
+            .filter_map(|id| scene::find(&self.session.world, id as u32))
+            .collect();
+        let found = self.show.pick(from.into(), way, |entity| !skip.contains(&entity));
+        let id = found.and_then(|(entity, _)| Some(self.session.world.get::<Thing>(entity)?.id));
+        self.link.say(json!({
+            "say": "picked", "why": text(message, "why"), "id": id.unwrap_or(0),
+            "point": found.map(|(_, point)| point.to_array()),
+        }));
+    }
+
+    fn hear(&mut self, message: &Value) -> Result<bool> {
+        match text(message, "do") {
+            "scene" => {
+                self.playing = false;
+                let outcome = self.session.load(message.get("scene").unwrap_or(&Value::Null));
+                self.changed(outcome);
+            }
+            "set" => {
+                let (world, registry) = self.session.parts();
+                let outcome = scene::set(world, registry, message);
+                self.changed(outcome);
+            }
+            "remove" => {
+                if let Some(entity) = scene::find(&self.session.world, number(message, "id") as u32) {
+                    self.session.world.despawn(entity);
+                }
+                self.dirty = true;
+            }
+            "world" => {
+                let (world, registry) = self.session.parts();
+                let outcome = scene::set_world(world, registry, message).map(|()| Vec::new());
+                self.changed(outcome);
+            }
+            "time" => self.time(text(message, "mode"), message)?,
+            "view" => {
+                if let Some([x, y, z, right, up, back, angle]) = numbers::<7>(message.get("view")) {
+                    self.eye = Eye {
+                        from: Vec3::new(x, y, z),
+                        forward: Vec3::new(right, up, back).normalize_or(Vec3::NEG_Z),
+                        angle,
+                    };
+                }
+                if let Some(size) = numbers::<2>(message.get("size")) {
+                    self.size = size.map(|side| (side as u32).clamp(64, 8192));
+                    self.show.resize(self.size)?;
+                }
+                self.through_game = message.get("game").and_then(Value::as_bool).unwrap_or(false);
+                self.dirty = true;
+            }
+            "material" => {
+                let name = text(message, "name");
+                match message.get("value").filter(|value| !value.is_null()) {
+                    Some(value) => self.show.learn(name, value),
+                    None => self.show.unlearn(name),
+                }
+                self.dirty = true;
+            }
+            "watch" => {
+                self.watched = number(message, "id") as u32;
+                let also = message.get("also").and_then(Value::as_array);
+                let ids = also.into_iter().flatten().filter_map(Value::as_u64);
+                self.others = ids.map(|id| id as u32).collect();
+                self.reported = Instant::now() - REPORT;
+            }
+            "controls" => {
+                self.held = number(message, "held") as u32;
+                let [x, y] = numbers::<2>(message.get("look")).unwrap_or_default();
+                self.look[0] += x;
+                self.look[1] += y;
+                if let Some(at) = numbers::<2>(message.get("at")) {
+                    self.cursor = at;
+                }
+            }
+            "graphs" => self.probes.learn(message),
+            "drop" => self.link.say(drops(&self.show, &self.session.world, message)),
+            "pick" => self.pick(message),
+            "seen" => self.credits = (self.credits + 1).min(CREDITS),
+            "assets" => {
+                let touched = message.get("touched").and_then(Value::as_array);
+                let touched = touched.into_iter().flatten().filter_map(Value::as_str);
+                self.show.assets_changed(&touched.collect::<Vec<_>>());
+                self.session.sounds.forget();
+                self.dirty = true;
+            }
+            "quit" => return Ok(false),
+            other => self.problem("stage.message", &format!("unknown message {other}")),
+        }
+        Ok(true)
+    }
+
+    fn advance(&mut self) -> Result<()> {
+        let eye = self.eye()?;
+        let frame = self.show.look(&self.session.world, &eye, self.through_game);
+        let fed = (self.held, std::mem::take(&mut self.look), self.cursor);
+        self.buttons = self.session.hover(&self.show, &frame, fed)?;
+        let start = Instant::now();
+        let outcome = self.session.step();
+        self.step_time = start.elapsed();
+        let at = self.session.at();
+        let (world, registry) = self.session.parts();
+        self.probes.sample(world, registry, at);
+        self.dirty = true;
+        if let Err(error) = outcome {
+            self.playing = false;
+            self.reported = Instant::now() - REPORT;
+            self.problem(error.code, &error.message);
+        }
+        match self.session.travel() {
+            Ok(Some((name, problems))) => {
+                self.link.say(json!({ "say": "level", "name": name }));
+                self.changed(Ok(problems));
+            }
+            Ok(None) => {}
+            Err(error) => self.problem(error.code, &error.message),
+        }
+        Ok(())
+    }
+
+    fn play(&mut self) -> Result<()> {
+        self.owed += self.last.elapsed().as_secs_f32() * self.speed;
+        self.last = Instant::now();
+        let mut steps = 0;
+        while self.owed >= STEP && self.playing {
+            if steps == MOST_STEPS {
+                self.owed = 0.0;
+                break;
+            }
+            self.owed -= STEP;
+            self.advance()?;
+            steps += 1;
+        }
+        Ok(())
+    }
+
+    fn eye(&mut self) -> Result<Eye> {
+        let game = if self.through_game {
+            let world = &mut self.session.world;
+            let plain = is_flat(world).then(|| Eye::flat(10.0));
+            self.show.camera(world)?.or(plain)
+        } else {
+            None
+        };
+        Ok(game.unwrap_or(self.eye))
+    }
+
+    fn draw(&mut self) -> Result<()> {
+        let start = Instant::now();
+        let eye = self.eye()?;
+        let time = self.session.at() as f32 * STEP;
+        let how = [self.through_game, self.playing];
+        self.session.settle()?;
+        let (world, people) = (&mut self.session.world, &self.session.people);
+        self.show.draw(world, people, eye, how, time, STEP)?;
+        let rgba = self.show.read()?;
+        let [x, y, z] = eye.from.to_array();
+        let [right, up, back] = eye.forward.to_array();
+        self.link.show(Picture {
+            size: self.size,
+            view: [x, y, z, right, up, back, eye.angle],
+            rgba,
+        });
+        self.frame_time = start.elapsed();
+        self.credits -= 1;
+        self.dirty = false;
+        let silent = std::mem::take(&mut self.session.sounds.problems);
+        for problem in std::mem::take(&mut self.show.problems).into_iter().chain(silent) {
+            self.problem("stage.asset", &problem);
+        }
+        Ok(())
+    }
+
+    fn watched_entity(&self) -> Option<Entity> {
+        if self.watched == 0 {
+            return None;
+        }
+        scene::find(&self.session.world, self.watched)
+    }
+
+    fn report(&mut self) -> Result<()> {
+        self.reported = Instant::now();
+        if let Some(samples) = self.probes.take() {
+            self.link.say(samples);
+        }
+        let world = &self.session.world;
+        if let Some(log) = world.resource::<EventLog>() {
+            for event in log.since(self.events) {
+                self.link.say(json!({
+                    "say": "event", "level": "note", "code": event.code, "text": event.text,
+                }));
+            }
+            self.events = log.cursor();
+        }
+        let (gpu, [triangles, draws]) = self.show.stats();
+        self.link.say(json!({
+            "say": "status", "step": self.session.at(), "playing": self.playing,
+            "kept": self.session.history.range(), "count": world.len(),
+            "step_ms": self.step_time.as_secs_f64() * 1000.0,
+            "frame_ms": self.frame_time.as_secs_f64() * 1000.0,
+            "gpu_ms": gpu, "triangles": triangles, "draws": draws, "flat": is_flat(world), "buttons": self.buttons,
+            "spawned": scene::spawned(world, LISTED),
+        }));
+        let Some(entity) = self.watched_entity() else {
+            return Ok(());
+        };
+        let known = places(&mut self.session.world)?;
+        let matrix = matrix_of(&self.session.world, &known, entity);
+        let outline = self.show.outline(entity);
+        let [low, high] = outline
+            .as_ref()
+            .map_or([Vec3::ZERO; 2], |outline| [outline.low, outline.high]);
+        let matrix = outline.map_or(matrix, |outline| outline.matrix);
+        let id = self.watched;
+        let others: Vec<_> = self
+            .others
+            .iter()
+            .filter_map(|id| self.show.outline(scene::find(&self.session.world, *id)?))
+            .map(|outline| {
+                json!({
+                    "matrix": rows(&outline.matrix), "low": outline.low.to_array(),
+                    "high": outline.high.to_array(),
+                })
+            })
+            .collect();
+        let (world, registry) = self.session.parts();
+        let message = json!({
+            "say": "watched", "id": id, "others": others, "parts": scene::parts_of(world, registry, entity),
+            "world": scene::resources(world, registry),
+            "matrix": rows(&matrix), "low": low.to_array(), "high": high.to_array(),
+        });
+        self.link.say(message);
+        Ok(())
+    }
+
+    fn poll_code(&mut self) {
+        match self.session.poll() {
+            Ok(Some(reload)) => {
+                self.link.say(reload);
+                self.catalogue();
+                self.dirty = true;
+            }
+            Ok(None) => {}
+            Err(error) => self.problem(error.code, &error.message),
+        }
+    }
+
+    fn run(&mut self) -> Result<()> {
+        loop {
+            loop {
+                match self.link.incoming.try_recv() {
+                    Ok(Message::Text(message)) => {
+                        if !self.hear(&message)? {
+                            return Ok(());
+                        }
+                    }
+                    Ok(Message::Picture(_)) => {}
+                    Err(TryRecvError::Empty) => break,
+                    Err(TryRecvError::Disconnected) => return Ok(()),
+                }
+            }
+            self.poll_code();
+            if self.playing {
+                self.play()?;
+            }
+            if self.show.collect() {
+                self.dirty = true;
+                for (model, shape) in self.show.shapes.drain(..) {
+                    self.session.physics.learn(model, shape);
+                }
+            }
+            if self.playing {
+                let eye = self.eye()?;
+                self.session.sounds.hear(&mut self.session.world, &eye.ear())?;
+            } else {
+                self.session.sounds.silence();
+            }
+            let drew = self.dirty && self.credits > 0;
+            if drew {
+                self.draw()?;
+            }
+            if (drew || self.playing) && self.reported.elapsed() >= REPORT {
+                self.report()?;
+            }
+            if drew {
+                continue;
+            }
+            let pause = if self.playing { BUSY } else { IDLE };
+            match self.link.incoming.recv_timeout(pause) {
+                Ok(Message::Text(message)) => {
+                    if !self.hear(&message)? {
+                        return Ok(());
+                    }
+                }
+                Err(RecvTimeoutError::Disconnected) => return Ok(()),
+                _ => {}
+            }
+            if !self.playing && self.reported.elapsed() >= REPORT * 4 {
+                self.report()?;
+            }
+        }
+    }
+}
+
+fn offscreen() -> Result<GlContext> {
+    GlContext::offscreen(GlConfig {
+        flavor: GlFlavor::Desktop,
+        debug: false,
+        vertical_sync: false,
+    })
+}
+
+fn wait_for_project(link: &Link) -> Option<(PathBuf, PathBuf)> {
+    loop {
+        match link.incoming.recv() {
+            Ok(Message::Text(message)) if text(&message, "do") == "open" => {
+                let path = |name: &str| PathBuf::from(text(&message, name));
+                return Some((path("root"), path("library")));
+            }
+            Ok(_) => {}
+            Err(_) => return None,
+        }
+    }
+}
+
+pub fn run(address: &str, token: &str, cache: &Path) -> Result<()> {
+    let link = Link::connect(address, token)?;
+    let size = [640, 360];
+    let mut config = RendererConfig {
+        output: size,
+        quality: settings::usual_quality(),
+        coding: None,
+    };
+    let context = offscreen()?;
+    let mut renderer = Renderer::new(context.clone(), &config)?;
+    let Some((root, library)) = wait_for_project(&link) else {
+        return Ok(());
+    };
+    let quality = settings::quality(&root);
+    if quality != config.quality {
+        config.quality = quality;
+        drop(renderer);
+        renderer = Renderer::new(context.clone(), &config)?;
+    }
+    let solid = Show::with(renderer, &root, cache)?;
+    let show = Screen::new(context, Some(solid), size, &root, cache)?;
+    let session = match Session::live(&library, &root) {
+        Ok(session) => session,
+        Err(error) => {
+            link.say(json!({
+                "say": "event", "level": "error", "code": error.code, "text": error.message,
+            }));
+            std::thread::sleep(Duration::from_millis(200));
+            return Err(error);
+        }
+    };
+    let now = Instant::now();
+    let mut server = Server {
+        link,
+        session,
+        show,
+        eye: Eye {
+            from: Vec3::new(6.0, 5.0, 9.0),
+            forward: Vec3::new(-0.5, -0.4, -0.8),
+            angle: 60f32.to_radians(),
+        },
+        size,
+        through_game: false,
+        playing: false,
+        dirty: false,
+        credits: CREDITS,
+        watched: 0,
+        others: Vec::new(),
+        probes: Probes::default(),
+        held: 0,
+        look: [0.0; 2],
+        cursor: [0.5; 2],
+        buttons: false,
+        speed: 1.0,
+        owed: 0.0,
+        last: now,
+        reported: now,
+        events: 0,
+        step_time: Duration::ZERO,
+        frame_time: Duration::ZERO,
+    };
+    server.link.say(json!({ "say": "ready" }));
+    server.catalogue();
+    server.run()
+}

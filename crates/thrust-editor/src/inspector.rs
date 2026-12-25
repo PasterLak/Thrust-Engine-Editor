@@ -1,0 +1,534 @@
+use crate::colors::Picker;
+use crate::library::Cargo;
+use crate::menu::{Item, Menu, item};
+use crate::palette::Mode;
+use crate::work::{Act, MATERIAL, Work, blank_material};
+use crate::{carry, graphs, signs};
+use serde_json::{Value, json};
+use thrust_ui::{Icon, Rect, Theme, Tone, Ui, id};
+use thrust_wire::text;
+
+const LABEL: f32 = 104.0;
+const GAP: f32 = 4.0;
+
+#[derive(Clone, Debug, PartialEq)]
+enum Kind {
+    Number(bool),
+    Toggle,
+    Text,
+    Choice(Vec<String>),
+    List,
+    Numbers(usize),
+    Other,
+}
+
+pub struct Card {
+    name: String,
+    removable: bool,
+    fields: Vec<(String, Kind, Value)>,
+}
+
+fn kind_of(text: &str) -> Kind {
+    match text {
+        "bool" => Kind::Toggle,
+        "[String]" | "[text]" | "[string]" => Kind::List,
+        "String" | "text" | "string" => Kind::Text,
+        "f32" | "f64" => Kind::Number(false),
+        "Vec2" => Kind::Numbers(2),
+        "Vec3" => Kind::Numbers(3),
+        "Vec4" | "Quat" => Kind::Numbers(4),
+        _ if text.contains('|') => Kind::Choice(text.split('|').map(str::to_owned).collect()),
+        _ if text.starts_with(['u', 'i']) && text[1..].parse::<u32>().is_ok() => Kind::Number(true),
+        _ => Kind::Other,
+    }
+}
+
+fn split(kind: &str) -> Vec<(String, String)> {
+    let Some(inner) = kind.strip_prefix('{').and_then(|kind| kind.strip_suffix('}')) else {
+        return if kind.is_empty() {
+            Vec::new()
+        } else {
+            vec![(String::new(), kind.to_owned())]
+        };
+    };
+    let (mut depth, mut start, mut pieces) = (0, 0, Vec::new());
+    for (index, letter) in inner.char_indices() {
+        match letter {
+            '{' | '[' | '<' | '(' => depth += 1,
+            '}' | ']' | '>' | ')' => depth -= 1,
+            ',' if depth == 0 => {
+                pieces.push(&inner[start..index]);
+                start = index + 1;
+            }
+            _ => {}
+        }
+    }
+    pieces.push(&inner[start..]);
+    let named = pieces
+        .into_iter()
+        .filter_map(|piece| piece.trim().split_once(": "));
+    named
+        .map(|(name, kind)| (name.to_owned(), kind.to_owned()))
+        .collect()
+}
+
+fn card(name: &str, kind: &str, blank: &Value, value: &Value, removable: bool) -> Card {
+    let fields = split(kind).into_iter().map(|(field, kind)| {
+        let found = if field.is_empty() {
+            Some(value)
+        } else {
+            value.get(&field)
+        };
+        let found = found
+            .or_else(|| blank.get(&field))
+            .cloned()
+            .unwrap_or(Value::Null);
+        let kind = match (kind_of(&kind), &found) {
+            (Kind::Other, Value::String(_)) => Kind::Text,
+            (Kind::Other, Value::Number(_)) => Kind::Number(false),
+            (Kind::Other, Value::Bool(_)) => Kind::Toggle,
+            (kind, _) => kind,
+        };
+        (field, kind, found)
+    });
+    Card {
+        name: name.to_owned(),
+        removable,
+        fields: fields.collect(),
+    }
+}
+
+fn cards(work: &Work) -> Vec<Card> {
+    if let Some(value) = work.material_value() {
+        return vec![card("Material", MATERIAL, &blank_material(), &value, false)];
+    }
+    let group = if work.selection == 0 { "world" } else { "parts" };
+    let kinds = work.catalogue.get(group).and_then(Value::as_array);
+    let mut found = Vec::new();
+    for kind in kinds.into_iter().flatten() {
+        let (name, blank) = (text(kind, "name"), kind.get("value").unwrap_or(&Value::Null));
+        if work.is_flat() && name == "Weather" {
+            continue;
+        }
+        let value = if work.selection == 0 {
+            Some(
+                work.document
+                    .state
+                    .world
+                    .get(name)
+                    .cloned()
+                    .unwrap_or_else(|| blank.clone()),
+            )
+        } else if name == "Name" {
+            None
+        } else {
+            work.part(work.selection, name)
+        };
+        if let Some(value) = value {
+            let shaped = name != "Look" || text(&value, "shape") == "Model";
+            let mut card = card(name, text(kind, "kind"), blank, &value, work.selection != 0);
+            let finished = name == "Look" && !text(&value, "material").is_empty();
+            let own = ["texture", "color", "roughness", "metal", "glow", "tiles"];
+            card.fields.retain(|(field, ..)| {
+                (shaped || field != "model")
+                    && field != "memory"
+                    && (name, field.as_str()) != ("Tiles", "map")
+                    && !(finished && own.contains(&field.as_str()))
+            });
+            if name == "Press" {
+                let scenes = std::iter::once(String::new()).chain(work.scenes.iter().cloned());
+                for (_, kind, _) in card.fields.iter_mut().filter(|(field, ..)| field == "scene") {
+                    *kind = Kind::Choice(scenes.clone().collect());
+                }
+            }
+            found.push(card);
+        }
+    }
+    found
+}
+
+fn speed(field: &str) -> f64 {
+    match field {
+        "rotation" | "angle" => 0.5,
+        "hour" => 0.03,
+        "power" | "speed" => 0.1,
+        "tiles" => 0.01,
+        "roughness" | "metal" | "clouds" | "mist" | "rain" | "snow" | "wind" => 0.004,
+        _ => 0.02,
+    }
+}
+
+fn is_color(field: &str) -> bool {
+    field.contains("color") || field.contains("colour")
+}
+
+struct Change {
+    part: String,
+    field: String,
+    value: Value,
+    merge: bool,
+}
+
+fn numbers(
+    ui: &mut Ui,
+    work: &mut Work,
+    name: (&str, &str, u32),
+    rect: Rect,
+    value: &Value,
+    count: usize,
+) -> Option<(Value, bool)> {
+    let list = value.as_array()?;
+    let mut rest = rect;
+    let field = name.1;
+    if is_color(field) && count == 3 {
+        let swatch = rest.take_left(22.0);
+        let color = |index: usize| (list[index].as_f64().unwrap_or(0.0).clamp(0.0, 1.0) * 255.0) as u8;
+        ui.draw
+            .fill(swatch.inset(1.0, 4.0), 4.0, [color(0), color(1), color(2), 255]);
+        rest.take_left(GAP);
+        let held = ui.touch(id((name, "swatch")), swatch);
+        if held.over {
+            ui.draw.frame(swatch.inset(0.0, 3.0), 5.0, 1.0, Theme::TEXT);
+        }
+        let own = thrust_wire::numbers::<3>(Some(value)).unwrap_or_default();
+        carry::start(ui, work, held, || {
+            (Cargo::Color(own), own.map(|side| format!("{side:.2}")).join(" "))
+        });
+        if held.clicked && !ui.travelled() {
+            work.picker = Some(Picker::new(name.0, field, rect, own));
+        }
+    }
+    let width = (rest.w - GAP * (count as f32 - 1.0)) / count as f32;
+    let step = if is_color(field) { 0.004 } else { speed(field) };
+    let mut out = None;
+    for index in 0..count.min(list.len()) {
+        let place = Rect::new(rest.x + index as f32 * (width + GAP), rest.y, width, rest.h);
+        let mark = Theme::AXES.get(index).copied();
+        let own = list[index].as_f64().unwrap_or(0.0);
+        if let Some(mut next) = ui.number((name, index), place, own, step, mark) {
+            if is_color(field) {
+                next = next.clamp(0.0, 1.0);
+            }
+            let mut list = list.clone();
+            list[index] = json!(next);
+            out = Some((Value::Array(list), true));
+        }
+    }
+    out
+}
+
+fn control(
+    ui: &mut Ui,
+    work: &mut Work,
+    name: (&str, &str, u32),
+    rect: Rect,
+    kind: &Kind,
+    value: &Value,
+) -> Option<(Value, bool)> {
+    match kind {
+        Kind::Number(whole) => {
+            let own = value.as_f64().unwrap_or(0.0);
+            let next = ui.number(name, rect, own, if *whole { 0.1 } else { speed(name.1) }, None)?;
+            Some(if *whole {
+                (json!(next.round() as i64), true)
+            } else {
+                (json!(next), true)
+            })
+        }
+        Kind::Toggle => {
+            let on = value.as_bool().unwrap_or(false);
+            ui.toggle(name, rect, on).then(|| (json!(!on), false))
+        }
+        Kind::List => {
+            let items = value.as_array().into_iter().flatten().filter_map(Value::as_str);
+            let own = items.collect::<Vec<_>>().join(", ");
+            let next = ui.text_field(name, rect, &own, work.t("blocks.items"))?;
+            let items = next.split(',').map(str::trim).filter(|item| !item.is_empty());
+            Some((items.collect(), false))
+        }
+        Kind::Text => {
+            let own = value.as_str().unwrap_or_default();
+            if matches!(
+                (name.0, name.1),
+                ("Look", "model" | "texture" | "material")
+                    | ("Sound", "file")
+                    | ("Sprite" | "Tiles", "picture")
+                    | ("Material", "texture" | "normal" | "arm")
+            ) {
+                let mut rest = rect;
+                let pick = rest.take_right(28.0);
+                rest.take_right(GAP);
+                if ui.icon_button(
+                    (name, "pick"),
+                    pick,
+                    Icon::Folder,
+                    Tone::Plain,
+                    work.t("palette.pick"),
+                ) {
+                    work.act(Act::Ask(Mode::File(name.0.into(), name.1.into())));
+                }
+                if name.1 == "material" && !own.is_empty() {
+                    let edit = rest.take_right(28.0);
+                    rest.take_right(GAP);
+                    let tip = work.t("material.edit");
+                    if ui.icon_button((name, "edit"), edit, Icon::Pen, Tone::Plain, tip) {
+                        work.act(Act::EditMaterial(own.to_owned()));
+                    }
+                }
+                return ui
+                    .text_field(name, rest, own, "—")
+                    .map(|text| (text.into(), false));
+            }
+            ui.text_field(name, rect, own, "")
+                .map(|text| (text.into(), false))
+        }
+        Kind::Choice(choices) => {
+            let own = value.as_str().unwrap_or_default();
+            let shown = work.word("add", own);
+            let held = ui.touch(id(name), rect);
+            ui.draw.fill(
+                rect,
+                Theme::RADIUS,
+                if held.over { Theme::HOVER } else { Theme::RAISED },
+            );
+            let mut inner = rect.inset(8.0, 0.0);
+            let mark = inner.take_right(14.0);
+            ui.icon(Icon::Down, mark.center(), 9.0, Theme::SOFT);
+            if name.1 == "shape" {
+                let mark = inner.take_left(16.0);
+                ui.icon(signs::of_kind(own), mark.center(), 13.0, Theme::ACCENT);
+                inner.take_left(6.0);
+            }
+            ui.draw.label(inner, &shown, Theme::SIZE, Theme::TEXT, 0.0);
+            if held.clicked {
+                let act =
+                    |choice: &String| Act::SetField(name.0.into(), name.1.into(), choice.clone().into());
+                let rows = choices
+                    .iter()
+                    .map(|choice| (work.word("add", choice), act(choice), choice == own));
+                let menu = Menu::choices(rect, rows.collect());
+                work.menu = Some(menu);
+            }
+            None
+        }
+        Kind::Numbers(count) => numbers(ui, work, name, rect, value, *count),
+        Kind::Other => {
+            ui.draw
+                .label(rect, &value.to_string(), Theme::SMALL, Theme::FAINT, 0.0);
+            None
+        }
+    }
+}
+
+pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect) {
+    ui.draw.fill(rect, 0.0, Theme::PANEL);
+    let mut rest = rect.inset(12.0, 10.0);
+    let selection = work.selection;
+    let head = rest.take_top(30.0);
+    if let Some(material) = work.material.clone() {
+        let mut head = head;
+        let tip = work.t("material.delete");
+        if ui.icon_button(
+            "material-delete",
+            head.take_right(28.0),
+            Icon::Trash,
+            Tone::Quiet,
+            tip,
+        ) {
+            work.act(Act::DeleteMaterial(material.clone()));
+        }
+        ui.draw
+            .label(head, &material.replace('_', " "), 16.0, Theme::TEXT, 0.0);
+    } else if let Some(thing) = work.selected() {
+        let name = thing.name().to_owned();
+        if let Some(text) = ui.text_field(("name", selection), head, &name, work.t("things.unnamed")) {
+            work.set_field(selection, "Name", "text", text.into(), "");
+        }
+    } else {
+        let mut head = head;
+        let mark = head.take_left(18.0);
+        ui.icon(Icon::Globe, mark.center(), 16.0, Theme::ACCENT);
+        head.take_left(8.0);
+        ui.draw.label(head, work.t("world"), 16.0, Theme::TEXT, 0.0);
+    }
+    let count = work.chosen().len();
+    if count > 1 {
+        let text = format!("{}: {count}", work.t("inspector.many"));
+        ui.draw
+            .label(rest.take_top(24.0), &text, Theme::SMALL, Theme::ACCENT, 0.0);
+    }
+    if work.running {
+        let tip = rest.take_top(24.0);
+        ui.draw.dot([tip.x + 5.0, tip.center()[1]], 3.5, Theme::LIVE);
+        let mut line = tip;
+        line.take_left(16.0);
+        ui.draw
+            .label(line, work.t("inspector.live"), 11.0, Theme::SOFT, 0.0);
+        let held = ui.touch(id("live-tip"), tip);
+        ui.tooltip(held, tip, work.t("inspector.live"));
+    }
+    rest.take_top(6.0);
+    let cards = cards(work);
+    let rows = cards.iter().map(|card| card.fields.len());
+    let content = rows
+        .map(|rows| 46.0 + rows as f32 * (Theme::ROW + GAP))
+        .sum::<f32>()
+        + 48.0;
+    let offset = ui.scroll(("inspector", selection), rest, content);
+    ui.draw.push_clip(rest);
+    let mut y = rest.y - offset;
+    let mut change: Option<Change> = None;
+    let mut act = None;
+    let mut given = None;
+    for card in &cards {
+        let mut head = Rect::new(rest.x, y, rest.w - 6.0, 30.0);
+        y += 34.0;
+        ui.draw
+            .fill(Rect::new(head.x, head.y, head.w, 1.0), 0.0, Theme::EDGE);
+        let known = matches!(
+            card.name.as_str(),
+            "Place"
+                | "Look"
+                | "Camera"
+                | "Lamp"
+                | "Weather"
+                | "Name"
+                | "Body"
+                | "Sound"
+                | "Gravity"
+                | "Material"
+                | "Sprite"
+                | "Text"
+                | "Tiles"
+                | "Press"
+                | "Person"
+                | "Sparks"
+                | "Space"
+                | "Everyone"
+        );
+        if card.removable {
+            let place = head.take_right(26.0).inset(1.0, 3.0);
+            if ui.icon_button(
+                ("remove", &card.name),
+                place,
+                Icon::Cross,
+                Tone::Quiet,
+                work.t("inspector.remove"),
+            ) {
+                act = Some(Act::RemovePart(card.name.clone()));
+            }
+        }
+        if !known {
+            let place = head.take_right(26.0).inset(1.0, 3.0);
+            if ui.icon_button(
+                ("script", &card.name),
+                place,
+                Icon::Code,
+                Tone::Quiet,
+                work.t("inspector.script"),
+            ) && let Some(path) = work.script_of(&card.name)
+            {
+                act = Some(Act::OpenFile(path, 1));
+            }
+        }
+        let mark = head.take_left(16.0);
+        ui.icon(signs::of_part(&card.name), mark.center(), 14.0, Theme::ACCENT);
+        head.take_left(8.0);
+        ui.draw.label(
+            head,
+            &work.word("part", &card.name),
+            Theme::SIZE,
+            Theme::SOFT,
+            0.0,
+        );
+        for (field, kind, value) in &card.fields {
+            let mut line = Rect::new(rest.x, y, rest.w - 6.0, Theme::ROW);
+            y += Theme::ROW + GAP;
+            if line.bottom() < rest.y || line.y > rest.bottom() {
+                continue;
+            }
+            let label = line.take_left(LABEL.min(line.w * 0.4));
+            ui.draw
+                .label(label, &work.word("field", field), 13.0, Theme::FAINT, 0.0);
+            if ui.over(label) && ui.right_clicked() && !field.is_empty() {
+                let act = Act::Reset(card.name.clone(), field.clone());
+                let mut rows = vec![item(work.t("inspector.reset"), "", act)];
+                if let Some(act) = graphs::act_for(work, &card.name, field) {
+                    rows.push(Item {
+                        marked: work.has_graph(&card.name, field),
+                        ..item(work.t("inspector.graph"), "", act)
+                    });
+                }
+                work.menu = Some(Menu::new(ui.pointer.at, 220.0, vec![rows]));
+            }
+            let name = (card.name.as_str(), field.as_str(), selection);
+            let fits = |cargo: &Cargo| {
+                carry::fits_field(name.0, name.1, cargo)
+                    || matches!(cargo, Cargo::Files(_) | Cargo::Library(_)) && matches!(kind, Kind::Text)
+            };
+            if let Some(cargo) = carry::accept(ui, work, line, fits) {
+                given = Some((name.0.to_owned(), name.1.to_owned(), cargo));
+            }
+            if let Some((value, merge)) = control(ui, work, name, line, kind, value) {
+                change = Some(Change {
+                    part: card.name.clone(),
+                    field: field.clone(),
+                    value,
+                    merge,
+                });
+            }
+        }
+        y += 12.0;
+    }
+    if work.selected().is_some() {
+        let place = Rect::new(rest.x, y + 4.0, rest.w - 6.0, 32.0);
+        if ui.sign_button(
+            "add-part",
+            place,
+            Icon::Plus,
+            work.t("inspector.add"),
+            Tone::Plain,
+        ) {
+            act = Some(Act::Ask(Mode::Part));
+        }
+    }
+    ui.draw.pop_clip();
+    if let Some((part, field, cargo)) = given {
+        work.give_field(&part, &field, cargo);
+    }
+    if selection != 0
+        && let Some(cargo) = carry::accept(ui, work, rect, |cargo| {
+            !matches!(cargo, Cargo::Thing(_) | Cargo::Scene(_))
+        })
+    {
+        work.give_thing(selection, cargo);
+    }
+    if let Some(change) = change {
+        work.change(&change.part, &change.field, change.value, change.merge);
+    }
+    if let Some(act) = act {
+        work.act(act);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn descriptions_of_parts_become_controls() {
+        let fields = split("{shape: Box|Ball, color: Vec3, list: Vec<(u32, u32)>, on: bool}");
+        let names: Vec<_> = fields.iter().map(|(name, _)| name.as_str()).collect();
+        assert_eq!(names, ["shape", "color", "list", "on"]);
+        assert_eq!(
+            kind_of(&fields[0].1),
+            Kind::Choice(vec!["Box".into(), "Ball".into()])
+        );
+        assert_eq!(
+            [kind_of("Vec3"), kind_of("u32"), kind_of("bool")],
+            [Kind::Numbers(3), Kind::Number(true), Kind::Toggle]
+        );
+        assert!(split("{}").is_empty());
+        assert_eq!(split("f32"), [(String::new(), "f32".to_owned())]);
+    }
+}

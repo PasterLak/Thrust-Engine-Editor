@@ -1,0 +1,268 @@
+use crate::palette::{is_model, is_picture, is_sound};
+use serde_json::Value;
+use std::collections::HashSet;
+use std::path::{Path, PathBuf};
+use std::sync::mpsc::{Receiver, Sender, channel};
+use std::thread;
+use thrust_core::{Error, Result};
+
+#[derive(Clone, PartialEq, Debug)]
+pub enum Cargo {
+    Model(String),
+    Texture(String),
+    Sound(String),
+    Prefab(PathBuf),
+    Set(String),
+    Material(String),
+    Part(String),
+    Library(usize),
+    Scene(String),
+    Thing(u32),
+    Color([f32; 3]),
+    Files(Vec<PathBuf>),
+}
+
+#[derive(Clone, PartialEq, Debug)]
+pub enum Aim {
+    Spot(Option<[f32; 3]>),
+    Thing(u32),
+    Drop(u32, Option<[f32; 3]>),
+    Field(String, String),
+    Nowhere,
+}
+
+pub struct Item {
+    pub name: String,
+    pub texture: bool,
+    pub preview: PathBuf,
+    source: PathBuf,
+}
+
+type Brought = (Cargo, Aim);
+
+pub struct Library {
+    pub items: Vec<Item>,
+    pub folder: PathBuf,
+    listing: Option<Receiver<Vec<Item>>>,
+    deliver: Sender<Result<Brought>>,
+    brought: Receiver<Result<Brought>>,
+    busy: HashSet<usize>,
+}
+
+fn list(folder: &Path) -> Vec<Item> {
+    let mut items = Vec::new();
+    for (group, texture) in [("models", false), ("textures", true)] {
+        let found = std::fs::read_dir(folder.join(group))
+            .into_iter()
+            .flatten()
+            .flatten();
+        for source in found.map(|entry| entry.path()).filter(|path| path.is_dir()) {
+            let Some(name) = source.file_name().map(|name| name.to_string_lossy().into_owned()) else {
+                continue;
+            };
+            items.push(Item {
+                preview: folder.join("previews").join(format!("{name}.png")),
+                name,
+                texture,
+                source,
+            });
+        }
+    }
+    items.sort_by_key(|item| (item.texture, item.name.to_lowercase()));
+    items
+}
+
+fn copy(from: &Path, to: &Path) -> std::io::Result<()> {
+    std::fs::create_dir_all(to)?;
+    for entry in std::fs::read_dir(from)? {
+        let entry = entry?;
+        let target = to.join(entry.file_name());
+        if entry.file_type()?.is_dir() {
+            copy(&entry.path(), &target)?;
+        } else if !target.exists() {
+            std::fs::copy(entry.path(), target)?;
+        }
+    }
+    Ok(())
+}
+
+fn bring(source: &Path, name: &str, texture: bool, assets: &Path) -> Result<Cargo> {
+    let failed = || Error::wrap("editor.library", name);
+    if texture {
+        let place = assets.join("textures").join(name);
+        std::fs::create_dir_all(&place).map_err(failed())?;
+        for map in ["albedo.jpg", "normal.jpg", "arm.jpg"] {
+            std::fs::copy(source.join(map), place.join(map)).map_err(failed())?;
+        }
+        return Ok(Cargo::Set(name.to_owned()));
+    }
+    let place = assets.join("models").join(name);
+    copy(source, &place).map_err(failed())?;
+    let files = std::fs::read_dir(&place).map_err(failed())?.flatten();
+    let names = files.map(|file| file.file_name().to_string_lossy().into_owned());
+    let model = names
+        .into_iter()
+        .find(|name| name.ends_with(".gltf") || name.ends_with(".glb"));
+    let model = model.ok_or_else(|| Error::new("editor.library", format!("{name} has no model")))?;
+    Ok(Cargo::Model(format!("models/{name}/{model}")))
+}
+
+fn needs(model: &Path) -> Vec<String> {
+    let text = std::fs::read(model).unwrap_or_default();
+    let value: Value = serde_json::from_slice(&text).unwrap_or(Value::Null);
+    let lists = ["buffers", "images"].iter();
+    let lists = lists.filter_map(|name| value.get(name)?.as_array());
+    let paths = lists.flatten().filter_map(|item| item.get("uri")?.as_str());
+    let own = |path: &&str| !path.starts_with("data:") && !path.contains("..") && !path.contains(':');
+    paths.filter(own).map(|path| path.replace("%20", " ")).collect()
+}
+
+fn import(file: &Path, assets: &Path, scripts: &Path) -> Result<Option<Cargo>> {
+    let (Some(name), Some(stem)) = (file.file_name(), file.file_stem()) else {
+        return Ok(None);
+    };
+    let (name, stem) = (name.to_string_lossy(), stem.to_string_lossy());
+    let failed = || Error::wrap::<std::io::Error>("editor.import", file.display());
+    let put = |from: &Path, to: &Path| -> Result<()> {
+        std::fs::create_dir_all(to.parent().unwrap_or(to)).map_err(failed())?;
+        if from != to {
+            std::fs::copy(from, to).map_err(failed())?;
+        }
+        Ok(())
+    };
+    if file.is_dir() {
+        let mut inner = std::fs::read_dir(file)
+            .map_err(failed())?
+            .flatten()
+            .map(|entry| entry.path());
+        let model = inner.find(|path| is_model(&path.to_string_lossy()));
+        return model.map_or(Ok(None), |model| import(&model, assets, scripts));
+    }
+    if is_model(&name) {
+        let folder = assets.join("models").join(&*stem);
+        for path in needs(file) {
+            put(&file.with_file_name(&path), &folder.join(&path))?;
+        }
+        put(file, &folder.join(&*name))?;
+        return Ok(Some(Cargo::Model(format!("models/{stem}/{name}"))));
+    }
+    if is_picture(&name) {
+        put(file, &assets.join("textures").join(&*name))?;
+        return Ok(Some(Cargo::Texture(format!("textures/{name}"))));
+    }
+    if is_sound(&name) {
+        put(file, &assets.join("sounds").join(&*name))?;
+        return Ok(Some(Cargo::Sound(format!("sounds/{name}"))));
+    }
+    if crate::tongue::Tongue::known(file) {
+        let target = scripts.join(&*name);
+        if target.exists() {
+            return Err(Error::new(
+                "editor.import",
+                format!("{name}: a script with this name exists"),
+            ));
+        }
+        put(file, &target)?;
+        return Ok(None);
+    }
+    Err(Error::new(
+        "editor.import",
+        format!("{name}: glTF, PNG, JPEG, WAV, RS or CS"),
+    ))
+}
+
+impl Library {
+    pub fn new(folder: PathBuf) -> Self {
+        let (deliver, brought) = channel();
+        let (tell, listing) = channel();
+        let place = folder.clone();
+        thread::spawn(move || tell.send(list(&place)));
+        Self {
+            items: Vec::new(),
+            folder,
+            listing: Some(listing),
+            deliver,
+            brought,
+            busy: HashSet::new(),
+        }
+    }
+
+    pub fn take(&mut self, index: usize, assets: &Path, aim: Aim) {
+        let Some(item) = self.items.get(index) else { return };
+        if !self.busy.insert(index) {
+            return;
+        }
+        let (source, name, texture) = (item.source.clone(), item.name.clone(), item.texture);
+        let (assets, deliver) = (assets.to_owned(), self.deliver.clone());
+        thread::spawn(move || {
+            deliver.send(bring(&source, &name, texture, &assets).map(|cargo| (cargo, aim)))
+        });
+    }
+
+    pub fn import(&self, files: Vec<PathBuf>, assets: &Path, scripts: &Path, aim: Aim) {
+        let (assets, scripts, deliver) = (assets.to_owned(), scripts.to_owned(), self.deliver.clone());
+        thread::spawn(move || {
+            for file in files {
+                if let Some(outcome) = import(&file, &assets, &scripts).transpose() {
+                    let _ = deliver.send(outcome.map(|cargo| (cargo, aim.clone())));
+                }
+            }
+        });
+    }
+
+    pub fn is_busy(&self) -> bool {
+        !self.busy.is_empty()
+    }
+
+    pub fn poll(&mut self) -> Vec<Result<Brought>> {
+        if let Some(items) = self.listing.as_ref().and_then(|listing| listing.try_recv().ok()) {
+            self.items = items;
+            self.listing = None;
+        }
+        let brought: Vec<_> = self.brought.try_iter().collect();
+        if !brought.is_empty() {
+            self.busy.clear();
+        }
+        brought
+    }
+
+    pub fn preview_of(&self, path: &str) -> Option<PathBuf> {
+        let name = path.rsplit('/').next()?.split('.').next()?;
+        let item = self
+            .items
+            .iter()
+            .find(|item| !item.texture && item.name == name)?;
+        Some(item.preview.clone())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_set_is_listed_and_copied_into_the_project() {
+        let root = std::env::temp_dir().join(format!("thrust-library-{}", std::process::id()));
+        let chair = root.join("library/models/Chair");
+        std::fs::create_dir_all(chair.join("textures")).unwrap();
+        std::fs::write(chair.join("Chair.gltf"), "{}").unwrap();
+        std::fs::write(chair.join("textures/wood.jpg"), "x").unwrap();
+        let items = list(&root.join("library"));
+        assert_eq!((items.len(), items[0].name.as_str()), (1, "Chair"));
+        let assets = root.join("assets");
+        let cargo = bring(&items[0].source, "Chair", false, &assets).unwrap();
+        assert_eq!(cargo, Cargo::Model("models/Chair/Chair.gltf".into()));
+        assert!(assets.join("models/Chair/textures/wood.jpg").is_file());
+        let from = root.join("in/Old Lamp");
+        std::fs::create_dir_all(from.join("maps")).unwrap();
+        let text = r#"{ "buffers": [{ "uri": "a.bin" }], "images": [{ "uri": "maps/a%20b.png" }] }"#;
+        std::fs::write(from.join("lamp.gltf"), text).unwrap();
+        std::fs::write(from.join("a.bin"), "x").unwrap();
+        std::fs::write(from.join("maps/a b.png"), "x").unwrap();
+        let cargo = import(&from, &assets, &root.join("scripts")).unwrap();
+        assert_eq!(cargo, Some(Cargo::Model("models/lamp/lamp.gltf".into())));
+        assert!(assets.join("models/lamp/maps/a b.png").is_file());
+        assert!(import(&from.join("a.bin"), &assets, &root).is_err());
+        std::fs::remove_dir_all(root).unwrap();
+    }
+}

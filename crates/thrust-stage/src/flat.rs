@@ -1,0 +1,516 @@
+mod gpu;
+mod letters;
+mod pictures;
+mod sparks;
+
+use crate::eye::{Eye, camera_height, matrix_of};
+use gpu::{Gpu, Quad};
+use letters::Letters;
+use pictures::Pictures;
+use std::collections::HashMap;
+use std::path::Path;
+use thrust_core::Result;
+use thrust_core::math::{Affine3A, Vec2, Vec3};
+use thrust_ecs::{Entity, World};
+use thrust_platform::GlContext;
+use thrust_play::{
+    Align, Clock, Figure, Press, SCREEN, Space, Sparks, Speech, Sprite, Text, Tiles, anchored,
+};
+
+const TOP: i32 = i32::MAX;
+const LINE: f32 = 1.2;
+const PLAIN: f32 = 0.0;
+const PICTURE: f32 = 3.0;
+const LETTER: f32 = 4.0;
+const ROUND: f32 = 5.0;
+const MISSING: [f32; 4] = [1.0, 1.0, 1.0, 0.25];
+
+struct Piece {
+    layer: i32,
+    picture: u32,
+    quad: Quad,
+}
+
+#[cfg_attr(not(feature = "live"), allow(dead_code))]
+struct Item {
+    entity: Entity,
+    matrix: Affine3A,
+    low: Vec2,
+    high: Vec2,
+    layer: i32,
+    cells: Option<String>,
+}
+
+pub struct Flat {
+    gpu: Gpu,
+    letters: Letters,
+    pictures: Pictures,
+    pieces: Vec<Piece>,
+    names: Vec<String>,
+    items: Vec<Item>,
+    quads: Vec<Quad>,
+    pub problems: Vec<String>,
+}
+
+#[derive(Clone, Copy)]
+pub struct Frame {
+    pub middle: Vec2,
+    pub half: Vec2,
+    pub game: bool,
+    pub only_screen: bool,
+}
+
+impl Frame {
+    pub fn of(eye: &Eye, size: [u32; 2], game: bool) -> Self {
+        let high = eye.from.z.abs().max(0.05) * (eye.angle * 0.5).tan();
+        let wide = high * size[0] as f32 / size[1].max(1) as f32;
+        Self {
+            middle: eye.from.truncate(),
+            half: Vec2::new(wide, high),
+            game,
+            only_screen: false,
+        }
+    }
+
+    pub fn point(&self, cursor: [f32; 2]) -> Vec2 {
+        let side = Vec2::new(cursor[0] * 2.0 - 1.0, 1.0 - cursor[1] * 2.0);
+        self.middle + side * self.half
+    }
+
+    pub fn screen(size: [u32; 2]) -> Self {
+        let half = SCREEN * 0.5;
+        Self {
+            middle: Vec2::ZERO,
+            half: Vec2::new(half * size[0] as f32 / size[1].max(1) as f32, half),
+            game: true,
+            only_screen: true,
+        }
+    }
+}
+
+fn quad(
+    matrix: &Affine3A,
+    center: Vec2,
+    half: Vec2,
+    traits: [f32; 2],
+    source: [f32; 4],
+    color: [f32; 4],
+) -> Quad {
+    let across = matrix.transform_vector3(Vec3::X * half.x);
+    let up = matrix.transform_vector3(Vec3::Y * half.y);
+    let place = matrix.transform_point3(center.extend(0.0));
+    Quad {
+        axes: [across.x, across.y, up.x, up.y],
+        place: [place.x, place.y, traits[0], traits[1]],
+        source,
+        color,
+    }
+}
+
+impl Flat {
+    pub fn new(context: GlContext, root: &Path) -> Result<Self> {
+        Ok(Self {
+            gpu: Gpu::new(context)?,
+            letters: Letters::new(root)?,
+            pictures: Pictures::new(root)?,
+            pieces: Vec::new(),
+            names: Vec::new(),
+            items: Vec::new(),
+            quads: Vec::new(),
+            problems: Vec::new(),
+        })
+    }
+
+    #[cfg(feature = "live")]
+    pub fn assets_changed(&mut self, touched: &[&str]) {
+        self.pictures.renew(touched);
+    }
+
+    pub fn collect(&mut self) -> bool {
+        self.pictures.collect(&self.gpu, &mut self.problems)
+    }
+
+    fn name(&mut self, picture: &str) -> u32 {
+        let known = self.names.iter().position(|name| name == picture);
+        let place = known.unwrap_or_else(|| {
+            self.names.push(picture.to_owned());
+            self.names.len() - 1
+        });
+        place as u32 + 1
+    }
+
+    fn cell(
+        &mut self,
+        picture: &str,
+        [column, row]: [u32; 2],
+        [columns, rows]: [u32; 2],
+    ) -> Option<[f32; 4]> {
+        let (_, pixels) = self.pictures.get(picture)?;
+        let size = Vec2::new(pixels.size[0] as f32, pixels.size[1] as f32);
+        let cell = Vec2::new(1.0 / columns.max(1) as f32, 1.0 / rows.max(1) as f32);
+        let from = Vec2::new(column as f32, row as f32) * cell;
+        let edge = if columns * rows > 1 {
+            0.5 / size
+        } else {
+            Vec2::ZERO
+        };
+        let (low, high) = (from + edge, from + cell - edge);
+        Some([low.x, low.y, high.x, high.y])
+    }
+
+    fn sprite(&mut self, matrix: &Affine3A, sprite: &Sprite, time: f32) {
+        let [red, green, blue] = sprite.color.to_array();
+        let mut color = [red, green, blue, sprite.opacity.clamp(0.0, 1.0)];
+        let (mut kind, mut picture) = (sprite.figure as u32 as f32, 0);
+        let mut source = [0.0, 0.0, 1.0, 1.0];
+        if !sprite.picture.is_empty() {
+            let grid = [sprite.columns, sprite.rows];
+            match self.cell(&sprite.picture, sprite.cell(time), grid) {
+                Some(found) => {
+                    (kind, source) = (PICTURE, found);
+                    picture = self.name(&sprite.picture);
+                    if sprite.mirror {
+                        source.swap(0, 2);
+                    }
+                }
+                None => (kind, color) = (PLAIN, MISSING),
+            }
+        }
+        let mut corner = 0.0;
+        if kind == Figure::Rounded as u32 as f32 && sprite.picture.is_empty() {
+            let sides = [Vec3::X, Vec3::Y].map(|side| matrix.transform_vector3(side).length());
+            (kind, corner) = (ROUND, sides[0].min(sides[1]) * 0.25);
+        }
+        let quad = quad(
+            matrix,
+            Vec2::ZERO,
+            Vec2::splat(0.5),
+            [kind, corner],
+            source,
+            color,
+        );
+        self.pieces.push(Piece {
+            layer: sprite.layer,
+            picture,
+            quad,
+        });
+    }
+
+    fn tiles(&mut self, matrix: &Affine3A, tiles: &Tiles) {
+        let [red, green, blue] = tiles.color.to_array();
+        let color = [red, green, blue, 1.0];
+        let grid = [tiles.columns.max(1), tiles.rows.max(1)];
+        let picture = if tiles.picture.is_empty() {
+            0
+        } else {
+            self.name(&tiles.picture)
+        };
+        for (middle, cell) in Tiles::cells(&tiles.map) {
+            let cell = cell % (grid[0] * grid[1]);
+            let place = [cell % grid[0], cell / grid[0]];
+            let (kind, source) = match self.cell(&tiles.picture, place, grid) {
+                Some(source) => (PICTURE, source),
+                None => (PLAIN, [0.0, 0.0, 1.0, 1.0]),
+            };
+            let half = Vec2::splat(0.5 + 1e-3);
+            self.pieces.push(Piece {
+                layer: tiles.layer,
+                picture,
+                quad: quad(matrix, middle, half, [kind, 0.0], source, color),
+            });
+        }
+    }
+
+    fn words(
+        &mut self,
+        matrix: &Affine3A,
+        text: &str,
+        look: (f32, [f32; 4], Align, i32),
+        pixel: f32,
+    ) -> [Vec2; 2] {
+        let (size, color, align, layer) = look;
+        let scale = matrix.transform_vector3(Vec3::Y).length();
+        let pixels = size * scale / pixel;
+        let lines: Vec<_> = text.split('\n').collect();
+        let mut low = Vec2::splat(f32::MAX);
+        let mut high = Vec2::splat(f32::MIN);
+        let top = (lines.len() as f32 - 1.0) * 0.5 * LINE * size;
+        for (index, line) in lines.iter().enumerate() {
+            let wide = self.letters.width(line) * size;
+            let mut x = match align {
+                Align::Left => 0.0,
+                Align::Center => -wide * 0.5,
+                Align::Right => -wide,
+            };
+            let y = top - index as f32 * LINE * size;
+            low = low.min(Vec2::new(x, y - size * 0.5));
+            high = high.max(Vec2::new(x + wide, y + size * 0.5));
+            for letter in line.chars() {
+                let Some(found) = self.letters.get(letter, pixels, &self.gpu) else {
+                    continue;
+                };
+                let [left, bottom, wide, high] = found.place.map(|side| side * size);
+                let half = Vec2::new(wide, high) * 0.5;
+                if wide * high > 0.0 {
+                    let middle = Vec2::new(x + left, y - size * 0.35 + bottom) + half;
+                    self.pieces.push(Piece {
+                        layer,
+                        picture: 0,
+                        quad: quad(matrix, middle, half, [LETTER, 0.0], found.source, color),
+                    });
+                }
+                x += found.advance * size;
+            }
+        }
+        [low, high]
+    }
+
+    fn speech(&mut self, head: Vec3, words: &str, frame: &Frame) {
+        let size = frame.half.y * 0.085;
+        let pixel = frame.half.y;
+        let wide = words
+            .split('\n')
+            .map(|line| self.letters.width(line))
+            .fold(0.0, f32::max)
+            * size;
+        let high = words.split('\n').count() as f32 * LINE * size;
+        let half = Vec2::new(wide * 0.5 + size * 0.7, high * 0.5 + size * 0.35);
+        let room = (frame.half - half - size * 0.3).max(Vec2::ZERO);
+        let middle = Vec2::new(head.x, head.y + half.y + size * 0.7);
+        let middle = middle.clamp(frame.middle - room, frame.middle + room);
+        let matrix = Affine3A::from_translation(middle.extend(0.0));
+        let paper = [1.0, 1.0, 1.0, 1.0];
+        let tail = Affine3A::from_scale_rotation_translation(
+            Vec3::new(size * 0.8, -size * 0.8, 1.0),
+            thrust_core::math::Quat::IDENTITY,
+            Vec3::new(head.x, head.y + size * 0.45, 0.0),
+        );
+        for quad in [
+            quad(&tail, Vec2::ZERO, Vec2::splat(0.5), [2.0, 0.0], [0.0; 4], paper),
+            quad(&matrix, Vec2::ZERO, half, [ROUND, size * 0.5], [0.0; 4], paper),
+        ] {
+            self.pieces.push(Piece {
+                layer: TOP,
+                picture: 0,
+                quad,
+            });
+        }
+        let look = (size, [0.13, 0.14, 0.18, 1.0], Align::Center, TOP);
+        self.words(&matrix, words, look, pixel * 2.0 / 720.0);
+    }
+
+    fn placed(&self, matrix: Affine3A, on_screen: bool, frame: &Frame) -> Affine3A {
+        if !on_screen || !frame.game {
+            return matrix;
+        }
+        let scale = frame.half.y / (SCREEN * 0.5);
+        let mut own = matrix;
+        own.translation.x = anchored(own.translation.x, frame.half.x / scale);
+        Affine3A::from_translation(frame.middle.extend(0.0)) * Affine3A::from_scale(Vec3::splat(scale)) * own
+    }
+
+    pub fn sync(
+        &mut self,
+        world: &mut World,
+        places: &HashMap<u32, Entity>,
+        frame: &Frame,
+        size: [u32; 2],
+    ) -> Result<bool> {
+        self.collect();
+        self.letters.renew();
+        self.pieces.clear();
+        self.names.clear();
+        self.items.clear();
+        let crisp = world.resource::<Space>().is_some_and(|space| space.crisp);
+        self.pictures.set_crisp(crisp, &self.gpu)?;
+        let time = world.resource::<Clock>().map_or(0.0, |clock| clock.time);
+        let pixel = frame.half.y * 2.0 / size[1].max(1) as f32;
+        let mut query = world.query::<(
+            Entity,
+            Option<&Sprite>,
+            Option<&Text>,
+            Option<&Tiles>,
+            Option<&Speech>,
+            Option<&Sparks>,
+        ), ()>()?;
+        let found = query.on(world)?;
+        let found = found.iter().filter(|(_, sprite, text, tiles, speech, sparks)| {
+            sprite.is_some() || text.is_some() || tiles.is_some() || speech.is_some() || sparks.is_some()
+        });
+        let entities: Vec<_> = found.map(|(entity, ..)| entity).collect();
+        for entity in entities {
+            let press = world.get::<Press>(entity).map_or(1.0, Press::size);
+            let matrix = matrix_of(world, places, entity) * Affine3A::from_scale(Vec3::splat(press));
+            let mut top = matrix.translation.y;
+            if let Some(tiles) = world.get::<Tiles>(entity).filter(|_| !frame.only_screen) {
+                self.tiles(&matrix, tiles);
+                let corners = Tiles::blocks(&tiles.map);
+                let low = corners.iter().fold(Vec2::ZERO, |low, corner| low.min(corner[0]));
+                let high = corners
+                    .iter()
+                    .fold(Vec2::ZERO, |high, corner| high.max(corner[1]));
+                self.items.push(Item {
+                    entity,
+                    matrix,
+                    low,
+                    high,
+                    layer: tiles.layer,
+                    cells: Some(tiles.map.clone()),
+                });
+            }
+            if let Some(sparks) = world.get::<Sparks>(entity).filter(|_| !frame.only_screen) {
+                self.sparks(&matrix, sparks, time);
+            }
+            let sprite = world.get::<Sprite>(entity);
+            if let Some(sprite) =
+                sprite.filter(|sprite| !sprite.hidden && (sprite.on_screen || !frame.only_screen))
+            {
+                let matrix = self.placed(matrix, sprite.on_screen, frame);
+                self.sprite(&matrix, sprite, time);
+                let up = matrix.matrix3.abs() * thrust_core::math::Vec3A::splat(0.5);
+                top = matrix.translation.y + up.y;
+                self.items.push(Item {
+                    entity,
+                    matrix,
+                    low: Vec2::splat(-0.5),
+                    high: Vec2::splat(0.5),
+                    layer: sprite.layer,
+                    cells: None,
+                });
+            }
+            let text = world.get::<Text>(entity);
+            if let Some(text) = text.filter(|text| !text.hidden && (text.on_screen || !frame.only_screen)) {
+                let mut matrix = self.placed(matrix, text.on_screen, frame);
+                if sprite.is_some() {
+                    let size = Vec3::splat(press).to_array().map(|size| {
+                        size * if text.on_screen && frame.game {
+                            frame.half.y / (SCREEN * 0.5)
+                        } else {
+                            1.0
+                        }
+                    });
+                    for (axis, size) in [&mut matrix.matrix3.x_axis, &mut matrix.matrix3.y_axis]
+                        .into_iter()
+                        .zip(size)
+                    {
+                        *axis = axis.normalize_or_zero() * size;
+                    }
+                }
+                let [red, green, blue] = text.color.to_array();
+                let look = (
+                    text.size.max(0.01),
+                    [red, green, blue, 1.0],
+                    text.align,
+                    text.layer,
+                );
+                let [low, high] = self.words(&matrix, &text.words, look, pixel);
+                if sprite.is_none() {
+                    self.items.push(Item {
+                        entity,
+                        matrix,
+                        low,
+                        high,
+                        layer: text.layer,
+                        cells: None,
+                    });
+                }
+            }
+            let speech = world.get::<Speech>(entity).filter(|_| !frame.only_screen);
+            if let Some(speech) = speech.filter(|speech| speech.until > time && !speech.text.is_empty()) {
+                let head = Vec3::new(matrix.translation.x, top, 0.0);
+                self.speech(head, &speech.text, frame);
+            }
+        }
+        self.pieces.sort_by_key(|piece| piece.layer);
+        Ok(!self.pieces.is_empty())
+    }
+
+    pub fn draw(&mut self, frame: &Frame, size: [u32; 2], back: Option<Vec3>) -> Result<()> {
+        self.quads.clear();
+        self.quads.extend(self.pieces.iter().map(|piece| piece.quad));
+        let mut runs: Vec<(u32, usize)> = Vec::new();
+        for (index, piece) in self.pieces.iter().enumerate() {
+            match runs.last_mut() {
+                Some((picture, end)) if piece.picture == 0 || *picture == 0 || *picture == piece.picture => {
+                    *picture = (*picture).max(piece.picture);
+                    *end = index + 1;
+                }
+                _ => runs.push((piece.picture, index + 1)),
+            }
+        }
+        for name in &self.names {
+            self.pictures.get(name);
+        }
+        let texture = |picture: u32| {
+            let name = self.names.get((picture as usize).checked_sub(1)?)?;
+            self.pictures.texture(name)
+        };
+        let runs: Vec<_> = runs
+            .into_iter()
+            .map(|(picture, end)| (texture(picture), end))
+            .collect();
+        let view = [frame.middle.x, frame.middle.y, frame.half.x, frame.half.y];
+        self.gpu
+            .draw(size, back.map(|back| back.to_array()), view, &self.quads, &runs)
+    }
+
+    #[cfg(feature = "live")]
+    pub fn read(&self, size: [u32; 2]) -> Result<Vec<u8>> {
+        self.gpu.read(size)
+    }
+
+    #[cfg(feature = "live")]
+    pub fn counts(&self) -> [usize; 2] {
+        [self.items.len(), self.quads.len()]
+    }
+
+    pub fn present(&mut self, size: [u32; 2]) -> Result<()> {
+        self.gpu.present(size)
+    }
+
+    pub fn pick(&self, from: Vec3, way: Vec3, fits: impl Fn(Entity) -> bool) -> Option<(Entity, Vec3)> {
+        if way.z.abs() < 1e-5 {
+            return None;
+        }
+        let point = from - way * (from.z / way.z);
+        let holds = |item: &&Item| {
+            let own = item.matrix.inverse().transform_point3(point).truncate();
+            let inside = own.cmpge(item.low).all() && own.cmple(item.high).all();
+            let solid = |map: &String| {
+                Tiles::blocks(map)
+                    .iter()
+                    .any(|[low, high]| own.cmpge(*low).all() && own.cmple(*high).all())
+            };
+            inside && fits(item.entity) && item.cells.as_ref().is_none_or(solid)
+        };
+        let mut best: Option<&Item> = None;
+        for item in self.items.iter().filter(holds) {
+            if best.is_none_or(|best| item.layer >= best.layer) {
+                best = Some(item);
+            }
+        }
+        best.map(|item| (item.entity, point))
+    }
+
+    #[cfg(feature = "live")]
+    pub fn outline(&self, entity: Entity) -> Option<crate::picture::Outline> {
+        let item = self.items.iter().find(|item| item.entity == entity)?;
+        Some(crate::picture::Outline {
+            matrix: item.matrix,
+            low: item.low.extend(0.0),
+            high: item.high.extend(0.0),
+        })
+    }
+}
+
+pub fn eye(world: &mut World) -> Result<Option<Eye>> {
+    let Some((eye, height)) = camera_height(world)? else {
+        return Ok(None);
+    };
+    let away = height.max(0.1) * 0.5 / (eye.angle * 0.5).tan();
+    Ok(Some(Eye {
+        from: eye.from.with_z(away),
+        forward: Vec3::NEG_Z,
+        angle: eye.angle,
+    }))
+}

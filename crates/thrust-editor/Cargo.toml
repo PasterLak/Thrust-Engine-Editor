@@ -1,0 +1,20 @@
+[package]
+name = "thrust-editor"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+thrust-agent.workspace = true
+thrust-ui.workspace = true
+thrust-wire.workspace = true
+thrust-play-build.workspace = true
+thrust-core.workspace = true
+thrust-platform.workspace = true
+serde_json.workspace = true
+png.workspace = true
+image.workspace = true
+
+[lints]
+workspace = true

@@ -1,0 +1,640 @@
+{
+  "version": 1,
+  "world": {
+    "Weather": {
+      "hour": 9.5,
+      "clouds": 0.25,
+      "mist": 0.1,
+      "rain": 0.0,
+      "snow": 0.0,
+      "wind": 0.3
+    }
+  },
+  "things": [
+    {
+      "id": 1,
+      "parent": 0,
+      "parts": {
+        "Name": {
+          "text": "Ground"
+        },
+        "Place": {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            40,
+            1,
+            40
+          ]
+        },
+        "Look": {
+          "shape": "Plane",
+          "model": "",
+          "texture": "",
+          "color": [
+            0.34,
+            0.4,
+            0.3
+          ],
+          "roughness": 0.95,
+          "metal": 0.0,
+          "glow": 0.0,
+          "tiles": 1.0
+        },
+        "Body": {
+          "motion": "Fixed",
+          "density": 1.0,
+          "friction": 0.6,
+          "bounce": 0.1,
+          "drag": 0.05,
+          "upright": false,
+          "velocity": [
+            0,
+            0,
+            0
+          ],
+          "spin": [
+            0,
+            0,
+            0
+          ],
+          "grounded": false
+        }
+      }
+    },
+    {
+      "id": 2,
+      "parent": 0,
+      "parts": {
+        "Name": {
+          "text": "Player"
+        },
+        "Place": {
+          "position": [
+            0,
+            0.5,
+            2
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        "Look": {
+          "shape": "Box",
+          "model": "",
+          "texture": "",
+          "color": [
+            1.0,
+            0.42,
+            0.14
+          ],
+          "roughness": 0.5,
+          "metal": 0.0,
+          "glow": 0.0,
+          "tiles": 1.0
+        },
+        "Walker": {
+          "speed": 5.0,
+          "jump": 6.0
+        },
+        "Body": {
+          "motion": "Free",
+          "density": 1.0,
+          "friction": 0.0,
+          "bounce": 0.0,
+          "drag": 0.0,
+          "upright": true,
+          "velocity": [
+            0,
+            0,
+            0
+          ],
+          "spin": [
+            0,
+            0,
+            0
+          ],
+          "grounded": false
+        },
+        "Sound": {
+          "file": "sounds/hop.wav",
+          "volume": 0.6,
+          "pace": 1.0,
+          "reach": 20.0,
+          "again": false,
+          "playing": false,
+          "at": 0.0
+        }
+      }
+    },
+    {
+      "id": 3,
+      "parent": 0,
+      "parts": {
+        "Name": {
+          "text": "Tower"
+        },
+        "Place": {
+          "position": [
+            -3,
+            1.5,
+            -2
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.4,
+            3,
+            1.4
+          ]
+        },
+        "Look": {
+          "shape": "Cylinder",
+          "model": "",
+          "texture": "",
+          "color": [
+            0.62,
+            0.62,
+            0.66
+          ],
+          "roughness": 0.6,
+          "metal": 0.0,
+          "glow": 0.0,
+          "tiles": 1.0
+        },
+        "Body": {
+          "motion": "Fixed",
+          "density": 1.0,
+          "friction": 0.6,
+          "bounce": 0.1,
+          "drag": 0.05,
+          "upright": false,
+          "velocity": [
+            0,
+            0,
+            0
+          ],
+          "spin": [
+            0,
+            0,
+            0
+          ],
+          "grounded": false
+        }
+      }
+    },
+    {
+      "id": 4,
+      "parent": 0,
+      "parts": {
+        "Name": {
+          "text": "Roof"
+        },
+        "Place": {
+          "position": [
+            -3,
+            3.6,
+            -2
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            2.0,
+            1.2,
+            2.0
+          ]
+        },
+        "Look": {
+          "shape": "Cone",
+          "model": "",
+          "texture": "",
+          "color": [
+            0.55,
+            0.16,
+            0.13
+          ],
+          "roughness": 0.7,
+          "metal": 0.0,
+          "glow": 0.0,
+          "tiles": 1.0
+        },
+        "Body": {
+          "motion": "Fixed",
+          "density": 1.0,
+          "friction": 0.6,
+          "bounce": 0.1,
+          "drag": 0.05,
+          "upright": false,
+          "velocity": [
+            0,
+            0,
+            0
+          ],
+          "spin": [
+            0,
+            0,
+            0
+          ],
+          "grounded": false
+        }
+      }
+    },
+    {
+      "id": 5,
+      "parent": 0,
+      "parts": {
+        "Name": {
+          "text": "Sculpture"
+        },
+        "Place": {
+          "position": [
+            3,
+            1.2,
+            -1.5
+          ],
+          "rotation": [
+            35,
+            0,
+            45
+          ],
+          "scale": [
+            1.2,
+            1.2,
+            1.2
+          ]
+        },
+        "Look": {
+          "shape": "Box",
+          "model": "",
+          "texture": "",
+          "color": [
+            0.85,
+            0.72,
+            0.35
+          ],
+          "roughness": 0.25,
+          "metal": 1.0,
+          "glow": 0.0,
+          "tiles": 1.0
+        },
+        "Spin": {
+          "speed": 45.0
+        },
+        "Body": {
+          "motion": "Carried",
+          "density": 1.0,
+          "friction": 0.6,
+          "bounce": 0.1,
+          "drag": 0.05,
+          "upright": false,
+          "velocity": [
+            0,
+            0,
+            0
+          ],
+          "spin": [
+            0,
+            0,
+            0
+          ],
+          "grounded": false
+        }
+      }
+    },
+    {
+      "id": 6,
+      "parent": 0,
+      "parts": {
+        "Name": {
+          "text": "Ball"
+        },
+        "Place": {
+          "position": [
+            1.4,
+            0.4,
+            -3.5
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            0.8,
+            0.8,
+            0.8
+          ]
+        },
+        "Look": {
+          "shape": "Ball",
+          "model": "",
+          "texture": "",
+          "color": [
+            0.2,
+            0.45,
+            0.85
+          ],
+          "roughness": 0.2,
+          "metal": 0.0,
+          "glow": 0.0,
+          "tiles": 1.0
+        },
+        "Body": {
+          "motion": "Free",
+          "density": 0.4,
+          "friction": 0.6,
+          "bounce": 0.7,
+          "drag": 0.05,
+          "upright": false,
+          "velocity": [
+            0,
+            0,
+            0
+          ],
+          "spin": [
+            0,
+            0,
+            0
+          ],
+          "grounded": false
+        },
+        "Sound": {
+          "file": "sounds/knock.wav",
+          "volume": 1.0,
+          "pace": 1.6,
+          "reach": 20.0,
+          "again": false,
+          "playing": false,
+          "at": 0.0
+        },
+        "Knock": {
+          "quiet": 1.0
+        }
+      }
+    },
+    {
+      "id": 7,
+      "parent": 0,
+      "parts": {
+        "Name": {
+          "text": "Camera"
+        },
+        "Place": {
+          "position": [
+            0,
+            4.2,
+            10
+          ],
+          "rotation": [
+            -20,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        "Camera": {
+          "angle": 55.0,
+          "active": true
+        }
+      }
+    },
+    {
+      "id": 8,
+      "parent": 0,
+      "parts": {
+        "Name": {
+          "text": "Crate 1"
+        },
+        "Place": {
+          "position": [
+            -0.45000000000000007,
+            0.45,
+            -1.6
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            0.9,
+            0.9,
+            0.9
+          ]
+        },
+        "Look": {
+          "shape": "Box",
+          "model": "",
+          "texture": "",
+          "color": [
+            0.62,
+            0.43,
+            0.24
+          ],
+          "roughness": 0.8,
+          "metal": 0.0,
+          "glow": 0.0,
+          "tiles": 1.0
+        },
+        "Body": {
+          "motion": "Free",
+          "density": 0.5,
+          "friction": 0.6,
+          "bounce": 0.1,
+          "drag": 0.05,
+          "upright": false,
+          "velocity": [
+            0,
+            0,
+            0
+          ],
+          "spin": [
+            0,
+            0,
+            0
+          ],
+          "grounded": false
+        },
+        "Sound": {
+          "file": "sounds/knock.wav",
+          "volume": 1.0,
+          "pace": 1.0,
+          "reach": 20.0,
+          "again": false,
+          "playing": false,
+          "at": 0.0
+        },
+        "Knock": {
+          "quiet": 1.0
+        }
+      }
+    },
+    {
+      "id": 9,
+      "parent": 0,
+      "parts": {
+        "Name": {
+          "text": "Crate 2"
+        },
+        "Place": {
+          "position": [
+            0.55,
+            0.45,
+            -1.6
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            0.9,
+            0.9,
+            0.9
+          ]
+        },
+        "Look": {
+          "shape": "Box",
+          "model": "",
+          "texture": "",
+          "color": [
+            0.62,
+            0.43,
+            0.24
+          ],
+          "roughness": 0.8,
+          "metal": 0.0,
+          "glow": 0.0,
+          "tiles": 1.0
+        },
+        "Body": {
+          "motion": "Free",
+          "density": 0.5,
+          "friction": 0.6,
+          "bounce": 0.1,
+          "drag": 0.05,
+          "upright": false,
+          "velocity": [
+            0,
+            0,
+            0
+          ],
+          "spin": [
+            0,
+            0,
+            0
+          ],
+          "grounded": false
+        },
+        "Sound": {
+          "file": "sounds/knock.wav",
+          "volume": 1.0,
+          "pace": 1.0,
+          "reach": 20.0,
+          "again": false,
+          "playing": false,
+          "at": 0.0
+        },
+        "Knock": {
+          "quiet": 1.0
+        }
+      }
+    },
+    {
+      "id": 10,
+      "parent": 0,
+      "parts": {
+        "Name": {
+          "text": "Crate 3"
+        },
+        "Place": {
+          "position": [
+            0.05,
+            1.35,
+            -1.6
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            0.9,
+            0.9,
+            0.9
+          ]
+        },
+        "Look": {
+          "shape": "Box",
+          "model": "",
+          "texture": "",
+          "color": [
+            0.62,
+            0.43,
+            0.24
+          ],
+          "roughness": 0.8,
+          "metal": 0.0,
+          "glow": 0.0,
+          "tiles": 1.0
+        },
+        "Body": {
+          "motion": "Free",
+          "density": 0.5,
+          "friction": 0.6,
+          "bounce": 0.1,
+          "drag": 0.05,
+          "upright": false,
+          "velocity": [
+            0,
+            0,
+            0
+          ],
+          "spin": [
+            0,
+            0,
+            0
+          ],
+          "grounded": false
+        },
+        "Sound": {
+          "file": "sounds/knock.wav",
+          "volume": 1.0,
+          "pace": 1.0,
+          "reach": 20.0,
+          "again": false,
+          "playing": false,
+          "at": 0.0
+        },
+        "Knock": {
+          "quiet": 1.0
+        }
+      }
+    }
+  ]
+}

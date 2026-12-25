@@ -1,0 +1,14 @@
+{
+  "texture": "textures/quatrefoil_jacquard_fabric/albedo.jpg",
+  "normal": "textures/quatrefoil_jacquard_fabric/normal.jpg",
+  "arm": "textures/quatrefoil_jacquard_fabric/arm.jpg",
+  "color": [
+    1,
+    1,
+    1
+  ],
+  "roughness": 1.0,
+  "metal": 0.0,
+  "glow": 0.0,
+  "tiles": 2
+}

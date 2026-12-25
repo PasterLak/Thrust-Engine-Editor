@@ -1,0 +1,19 @@
+[workspace]
+resolver = "3"
+members = ["code/game", "code/host"]
+
+[workspace.dependencies]
+thrust-play = { path = "@CRATES@/thrust-play" }
+thrust-play-build = { path = "@CRATES@/thrust-play-build" }
+thrust-stage = { path = "@CRATES@/thrust-stage" }
+
+[profile.dev]
+opt-level = 1
+debug = false
+
+[profile.dev.package."*"]
+opt-level = 3
+
+[profile.release]
+lto = "thin"
+codegen-units = 4

@@ -1,0 +1,266 @@
+use crate::clipboard::Clipboard;
+use crate::draw::Draw;
+use crate::rect::Rect;
+use std::collections::HashMap;
+use std::hash::{DefaultHasher, Hash, Hasher};
+use thrust_core::Result;
+use thrust_platform::{Modifiers, Stroke, Typed};
+
+const DOUBLE: f64 = 0.35;
+
+pub fn id(name: impl Hash) -> u64 {
+    let mut hasher = DefaultHasher::new();
+    name.hash(&mut hasher);
+    hasher.finish().max(1)
+}
+
+#[derive(Clone, Default, Debug)]
+pub struct Pointer {
+    pub at: [f32; 2],
+    pub down: bool,
+    pub right: bool,
+    pub scroll: f32,
+    pub modifiers: Modifiers,
+    pub typed: Vec<Stroke>,
+}
+
+#[derive(Clone, Copy, Default, PartialEq, Debug)]
+pub struct Held {
+    pub over: bool,
+    pub down: bool,
+    pub started: bool,
+    pub clicked: bool,
+    pub doubled: bool,
+    pub moved: [f32; 2],
+}
+
+pub(crate) struct Typing {
+    pub id: u64,
+    pub text: String,
+    pub caret: usize,
+    pub all: bool,
+}
+
+pub struct Ui {
+    pub draw: Draw,
+    pub screen: Rect,
+    pub pointer: Pointer,
+    pub clipboard: Clipboard,
+    pub(crate) typing: Option<Typing>,
+    pub covers: Vec<Rect>,
+    pub(crate) sheets: HashMap<u64, Rect>,
+    pub(crate) scrolls: HashMap<u64, f32>,
+    before: Pointer,
+    active: u64,
+    travelled: bool,
+    pressed_at: [f32; 2],
+    right_at: [f32; 2],
+    right_travelled: bool,
+    last_click: (u64, f64),
+    now: f64,
+    modal: Option<Rect>,
+    next_modal: Option<Rect>,
+    inside_modal: bool,
+    pub tip: Option<(Rect, String)>,
+}
+
+impl Ui {
+    pub fn new(font: &[u8], mono: Option<&[u8]>) -> Result<Self> {
+        Ok(Self {
+            draw: Draw::new(font, mono)?,
+            screen: Rect::default(),
+            pointer: Pointer::default(),
+            clipboard: Clipboard::default(),
+            typing: None,
+            covers: Vec::new(),
+            sheets: HashMap::new(),
+            scrolls: HashMap::new(),
+            before: Pointer::default(),
+            active: 0,
+            travelled: false,
+            pressed_at: [0.0; 2],
+            right_at: [0.0; 2],
+            right_travelled: false,
+            last_click: (0, -1.0),
+            now: 0.0,
+            modal: None,
+            next_modal: None,
+            inside_modal: false,
+            tip: None,
+        })
+    }
+
+    pub fn begin(&mut self, size: [u32; 2], scale: f32, pointer: Pointer, now: f64) {
+        self.screen = Rect::new(0.0, 0.0, size[0] as f32 / scale, size[1] as f32 / scale);
+        self.draw.begin(self.screen, scale);
+        self.before = std::mem::replace(&mut self.pointer, pointer);
+        self.now = now;
+        self.modal = self.next_modal.take();
+        self.inside_modal = false;
+        self.tip = None;
+        self.covers.clear();
+        if self.pressed() {
+            self.pressed_at = self.pointer.at;
+            self.travelled = false;
+        }
+        if self.right_pressed() {
+            self.right_at = self.pointer.at;
+            self.right_travelled = false;
+        }
+        let [x, y] = self.right_at;
+        self.right_travelled |= (self.pointer.at[0] - x).hypot(self.pointer.at[1] - y) > 4.0;
+        let [x, y] = self.pressed_at;
+        if (self.pointer.at[0] - x).abs() + (self.pointer.at[1] - y).abs() > 4.0 {
+            self.travelled = true;
+        }
+    }
+
+    pub fn end(&mut self) {
+        if !self.pointer.down {
+            self.active = 0;
+        }
+        self.draw.finish();
+    }
+
+    pub fn pressed(&self) -> bool {
+        self.pointer.down && !self.before.down
+    }
+
+    pub fn right_pressed(&self) -> bool {
+        self.pointer.right && !self.before.right
+    }
+
+    pub fn released(&self) -> bool {
+        !self.pointer.down && self.before.down
+    }
+
+    pub fn right_clicked(&self) -> bool {
+        !self.pointer.right && self.before.right && !self.right_travelled
+    }
+
+    pub fn movement(&self) -> [f32; 2] {
+        [
+            self.pointer.at[0] - self.before.at[0],
+            self.pointer.at[1] - self.before.at[1],
+        ]
+    }
+
+    pub fn is_typing(&self) -> bool {
+        self.typing.is_some()
+    }
+
+    pub fn is_dragging(&self) -> bool {
+        self.active != 0
+    }
+
+    pub fn pressed_place(&self) -> [f32; 2] {
+        self.pressed_at
+    }
+
+    pub fn travelled(&self) -> bool {
+        self.travelled
+    }
+
+    pub fn now(&self) -> f64 {
+        self.now
+    }
+
+    pub fn stop_typing(&mut self) {
+        self.typing = None;
+    }
+
+    pub fn open_modal(&mut self, rect: Rect) {
+        self.next_modal = Some(rect);
+        self.inside_modal = true;
+        self.draw.lift(true);
+        self.draw.push_clip(self.screen);
+    }
+
+    pub fn close_modal(&mut self) {
+        self.draw.pop_clip();
+        self.draw.lift(false);
+        self.inside_modal = false;
+    }
+
+    pub fn blocked(&self) -> bool {
+        self.modal.is_some() && !self.inside_modal
+    }
+
+    pub fn over(&self, rect: Rect) -> bool {
+        let at = self.pointer.at;
+        let covered = !self.inside_modal && self.covers.iter().any(|cover| cover.contains(at));
+        !self.blocked() && !covered && rect.contains(at) && self.draw.clip().contains(at)
+    }
+
+    pub fn touch(&mut self, id: u64, rect: Rect) -> Held {
+        let over = self.over(rect);
+        let mut held = Held {
+            over: over && (self.active == 0 || self.active == id),
+            ..Held::default()
+        };
+        if over && self.pressed() && self.active == 0 {
+            self.active = id;
+            held.started = true;
+        }
+        if self.active != id {
+            return held;
+        }
+        held.down = self.pointer.down;
+        held.moved = self.movement();
+        if !self.pointer.down && over {
+            held.clicked = true;
+            held.doubled = self.last_click.0 == id && self.now - self.last_click.1 < DOUBLE;
+            self.last_click = (id, self.now);
+        }
+        held
+    }
+
+    pub fn take(&mut self, wanted: Typed) -> bool {
+        let found = self
+            .pointer
+            .typed
+            .iter()
+            .position(|stroke| stroke.typed == wanted);
+        found.map(|index| self.pointer.typed.remove(index)).is_some()
+    }
+
+    pub fn take_shortcut(&mut self, letter: char, shift: bool) -> bool {
+        let found = self.pointer.typed.iter().position(|stroke| {
+            let modifiers = stroke.modifiers;
+            stroke.typed == Typed::Shortcut(letter) && modifiers.control && modifiers.shift == shift
+        });
+        found.map(|index| self.pointer.typed.remove(index)).is_some()
+    }
+
+    pub fn scroll(&mut self, name: impl Hash, view: Rect, content: f32) -> f32 {
+        self.roll(id(name), view, content, false)
+    }
+
+    pub fn scroll_to(&mut self, name: impl Hash, place: f32) {
+        self.scrolls.insert(id(name), place);
+    }
+
+    pub fn scroll_from_end(&mut self, name: impl Hash, view: Rect, content: f32) -> f32 {
+        self.roll(id(name), view, content, true)
+    }
+
+    fn roll(&mut self, id: u64, view: Rect, content: f32, from_end: bool) -> f32 {
+        let most = (content - view.h).max(0.0);
+        let turned = if self.over(view) {
+            self.pointer.scroll * 48.0
+        } else {
+            0.0
+        };
+        let place = self.scrolls.entry(id).or_insert(0.0);
+        let turned = if from_end { -turned } else { turned };
+        *place = (*place - turned).clamp(0.0, most);
+        let place = if from_end { most - *place } else { *place };
+        if most > 0.0 {
+            let height = (view.h * view.h / content).max(24.0);
+            let top = view.y + (view.h - height) * place / most;
+            let bar = Rect::new(view.right() - 5.0, top, 3.0, height);
+            self.draw.fill(bar, 1.5, [255, 255, 255, 40]);
+        }
+        place
+    }
+}

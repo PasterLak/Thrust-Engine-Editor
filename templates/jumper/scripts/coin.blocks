@@ -1,0 +1,58 @@
+{
+  "version": 1,
+  "variables": [
+    {
+      "name": "coins",
+      "kind": "number",
+      "start": "0",
+      "shared": true
+    }
+  ],
+  "stacks": [
+    {
+      "at": [
+        40,
+        40
+      ],
+      "blocks": [
+        {
+          "is": "when_touch",
+          "slots": [
+            "Player"
+          ]
+        },
+        {
+          "is": "change",
+          "slots": [
+            "coins",
+            "1"
+          ]
+        },
+        {
+          "is": "play_sound",
+          "slots": [
+            "sounds/hop.wav"
+          ]
+        },
+        {
+          "is": "hide"
+        },
+        {
+          "is": "burst",
+          "slots": [
+            "14"
+          ]
+        },
+        {
+          "is": "wait",
+          "slots": [
+            "1"
+          ]
+        },
+        {
+          "is": "remove"
+        }
+      ]
+    }
+  ]
+}

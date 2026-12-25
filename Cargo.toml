@@ -1,0 +1,54 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.90"
+publish = false
+
+[workspace.dependencies]
+thrust-play = { path = "crates/thrust-play" }
+thrust-wire = { path = "crates/thrust-wire" }
+thrust-play-build = { path = "crates/thrust-play-build" }
+thrust-ui = { path = "crates/thrust-ui" }
+thrust-core = { path = "../ThrustEngine/crates/thrust-core" }
+thrust-jobs = { path = "../ThrustEngine/crates/thrust-jobs" }
+thrust-ecs = { path = "../ThrustEngine/crates/thrust-ecs" }
+thrust-reflect = { path = "../ThrustEngine/crates/thrust-reflect" }
+thrust-reload = { path = "../ThrustEngine/crates/thrust-reload" }
+thrust-agent = { path = "../ThrustEngine/crates/thrust-agent" }
+thrust-asset = { path = "../ThrustEngine/crates/thrust-asset" }
+thrust-scene = { path = "../ThrustEngine/crates/thrust-scene" }
+thrust-platform = { path = "../ThrustEngine/crates/thrust-platform", features = ["gl"] }
+thrust-character = { path = "../ThrustEngine/crates/thrust-character" }
+thrust-physics = { path = "../ThrustEngine/crates/thrust-physics" }
+thrust-audio = { path = "../ThrustEngine/crates/thrust-audio" }
+thrust-gl = { path = "../ThrustEngine/crates/thrust-gl" }
+bytemuck = { version = "1.25", features = ["derive"] }
+fontdue = "0.9"
+glow = "0.18"
+png = "0.18"
+image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }
+rapier3d = { version = "0.36", default-features = false, features = ["dim3", "f32", "std"] }
+serde_json = "1.0"
+
+[workspace.lints.rust]
+unsafe_code = "deny"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+unwrap_used = "warn"
+expect_used = "warn"
+
+[profile.dev]
+opt-level = 1
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+opt-level = 3
+
+[profile.release]
+lto = "thin"
+codegen-units = 4

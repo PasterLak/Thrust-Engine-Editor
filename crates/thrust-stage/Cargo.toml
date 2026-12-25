@@ -1,0 +1,34 @@
+[package]
+name = "thrust-stage"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+thrust-play.workspace = true
+thrust-wire = { workspace = true, optional = true }
+thrust-core.workspace = true
+thrust-jobs.workspace = true
+thrust-ecs.workspace = true
+thrust-reflect.workspace = true
+thrust-reload.workspace = true
+thrust-asset.workspace = true
+thrust-scene.workspace = true
+thrust-platform.workspace = true
+thrust-gl.workspace = true
+thrust-audio.workspace = true
+thrust-character.workspace = true
+thrust-physics.workspace = true
+fontdue.workspace = true
+glow.workspace = true
+image.workspace = true
+rapier3d.workspace = true
+serde_json.workspace = true
+
+[features]
+default = []
+live = ["dep:thrust-wire"]
+
+[lints]
+workspace = true

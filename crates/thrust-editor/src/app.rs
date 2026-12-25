@@ -1,0 +1,502 @@
+use crate::code::{Code, is_code};
+use crate::dock::{Dock, Pane};
+use crate::drawer::Tab;
+use crate::home::Home;
+use crate::library::Cargo;
+use crate::palette::{self, Mode};
+use crate::panes::Shell;
+use crate::project::Project;
+use crate::sdk::{self, Step};
+use crate::settings::{self, Page};
+use crate::stage::{Spare, Stage};
+use crate::start::{Preparing, Start, Wish};
+use crate::viewport::{self, Flying};
+use crate::work::{Act, Work};
+use crate::{carry, code_view, colors, desk, drawer, inspector, menu, things, top};
+use serde_json::{Value, json};
+use std::path::{Path, PathBuf};
+use std::sync::mpsc::Receiver;
+use thrust_core::{Error, Result};
+use thrust_platform::{Input, Key};
+use thrust_ui::{Gpu, Pointer, Theme, Typed, Ui};
+
+const BUTTONS: [(Key, u32); 13] = [
+    (Key::Forward, 0),
+    (Key::Back, 1),
+    (Key::Left, 2),
+    (Key::Right, 3),
+    (Key::Up, 4),
+    (Key::Down, 5),
+    (Key::Crouch, 5),
+    (Key::Sprint, 6),
+    (Key::Interact, 7),
+    (Key::Click, 8),
+    (Key::SecondClick, 9),
+    (Key::Accept, 10),
+    (Key::Escape, 11),
+];
+
+#[derive(Clone, Default)]
+pub struct Moment {
+    pub pointer: Pointer,
+    pub held: u32,
+    pub look: [f32; 2],
+    pub size: [u32; 2],
+    pub scale: f32,
+    pub now: f64,
+}
+
+pub struct App {
+    pub ui: Ui,
+    home: Home,
+    start: Start,
+    pub work: Option<Work>,
+    pub code: Option<Code>,
+    filter: String,
+    sought: String,
+    shell: Shell,
+    spare: Option<Spare>,
+    last: Option<Moment>,
+    quiet: u32,
+    sdk: Option<Receiver<Step>>,
+}
+
+impl Moment {
+    pub fn read(input: &Input, size: [u32; 2], scale: f32, now: f64) -> Self {
+        let place = |axis: usize| input.cursor[axis] * size[axis] as f32 / scale;
+        let held = BUTTONS.iter().filter(|(key, _)| input.held(*key));
+        Self {
+            pointer: Pointer {
+                at: [place(0), place(1)],
+                down: input.held(Key::Click),
+                right: input.held(Key::SecondClick),
+                scroll: input.scroll,
+                modifiers: input.modifiers,
+                typed: input.typed.clone(),
+            },
+            held: held.fold(0, |held, (_, bit)| held | 1 << bit),
+            look: input.look,
+            size,
+            scale,
+            now,
+        }
+    }
+
+    fn same(&self, other: &Self) -> bool {
+        let (a, b) = (&self.pointer, &other.pointer);
+        a.at == b.at
+            && a.down == b.down
+            && a.right == b.right
+            && self.held == other.held
+            && self.size == other.size
+            && self.scale == other.scale
+            && self.pointer.scroll == 0.0
+            && self.pointer.typed.is_empty()
+            && self.look == [0.0; 2]
+    }
+
+    fn bit(&self, bit: u32) -> f32 {
+        f32::from(u8::from(self.held & (1 << bit) != 0))
+    }
+}
+
+impl App {
+    pub fn new(font: &[u8], mono: Option<&[u8]>) -> Result<Self> {
+        Ok(Self {
+            ui: Ui::new(font, mono)?,
+            home: Home::load(),
+            start: Start::default(),
+            work: None,
+            code: None,
+            filter: String::new(),
+            sought: String::new(),
+            shell: Shell::default(),
+            spare: None,
+            last: None,
+            quiet: 0,
+            sdk: (!sdk::is_ready()).then(sdk::prepare_aside),
+        })
+    }
+
+    pub fn zoom(&self) -> f32 {
+        self.work.as_ref().map_or(self.home.prefs.scale, |work| {
+            if work.settings.is_some() {
+                self.home.prefs.scale
+            } else {
+                work.prefs.scale
+            }
+        })
+    }
+
+    fn warm_stage(&mut self) {
+        if self.code.is_some() {
+            self.spare = None;
+        } else if self.work.is_none() && self.spare.is_none() && self.sdk.is_none() {
+            self.spare = Some(Stage::warm_aside());
+        }
+    }
+
+    fn poll_sdk(&mut self) -> bool {
+        self.warm_stage();
+        let Some(steps) = &self.sdk else { return false };
+        let steps: Vec<_> = steps.try_iter().collect();
+        let news = !steps.is_empty();
+        if matches!(self.start.sdk, Preparing::Ready) {
+            self.start.sdk = Preparing::Busy(String::new(), 0);
+        }
+        for step in steps {
+            self.start.sdk = match (step, &self.start.sdk) {
+                (Step::Compiled(name), Preparing::Busy(_, count)) => Preparing::Busy(name, count + 1),
+                (Step::Compiled(name), _) => Preparing::Busy(name, 1),
+                (Step::Done(Ok(_)), _) => Preparing::Ready,
+                (Step::Done(Err(error)), _) => Preparing::Failed(error.message),
+            };
+        }
+        if news && !matches!(self.start.sdk, Preparing::Busy(..)) {
+            self.sdk = None;
+        }
+        news
+    }
+
+    pub fn open(&mut self, project: Result<Project>, now: f64) {
+        let root = project.as_ref().ok().map(|project| project.root.clone());
+        let opened = project.and_then(|project| {
+            Work::open(
+                project,
+                self.home.language,
+                self.home.library.clone(),
+                self.home.prefs.clone(),
+                now,
+                self.spare.take(),
+            )
+        });
+        match opened {
+            Ok(mut work) => {
+                work.fold_crowds();
+                let place = root.as_ref().map(|root| root.to_string_lossy().into_owned());
+                let views = place.and_then(|place| self.home.views.get(&place)?.as_object().cloned());
+                work.views = views.unwrap_or_default();
+                self.work = Some(work);
+                self.start.trouble = None;
+                self.filter.clear();
+                if let Some(root) = root {
+                    self.remember(&root);
+                }
+            }
+            Err(error) => self.start.trouble = Some(error.message),
+        }
+    }
+
+    fn remember(&mut self, root: &Path) {
+        if let Err(error) = self.home.remember(root) {
+            eprintln!("{error}");
+        }
+    }
+
+    pub fn open_folder(&mut self, root: &Path, now: f64) {
+        if Project::is_here(root) {
+            return self.open(Project::open(root), now);
+        }
+        let saved = self.home.code.get(&*root.to_string_lossy());
+        let opened = if is_code(root) {
+            Code::open(root, self.home.language, saved, now)
+        } else {
+            let text = format!("{}: no thrust.json, no Cargo.toml", root.display());
+            Err(Error::new("editor.project", text))
+        };
+        match opened {
+            Ok(mut code) => {
+                code.editor.clone_from(&self.home.prefs.code);
+                code.desk.size = self.home.prefs.letters;
+                self.code = Some(code);
+                self.start.trouble = None;
+                self.remember(root);
+            }
+            Err(error) => self.start.trouble = Some(error.message),
+        }
+    }
+
+    pub fn captured(&self) -> bool {
+        self.work.as_ref().is_some_and(|work| work.captured)
+    }
+
+    pub fn title(&self) -> String {
+        let code = self.code.as_ref().map(|code| code.name.as_str());
+        let name = self.work.as_ref().map(|work| work.project.name.as_str()).or(code);
+        name.map_or_else(
+            || "Thrust Editor".to_owned(),
+            |name| format!("{name} - Thrust Editor"),
+        )
+    }
+
+    pub fn is_active(&self) -> bool {
+        self.work.as_ref().is_some_and(|work| {
+            work.playing || work.building.job.is_some() || !work.has_stage() || self.ui.is_dragging()
+        })
+    }
+
+    fn shortcuts(&mut self) {
+        let ui = &mut self.ui;
+        let Some(work) = &mut self.work else { return };
+        if work.captured {
+            if ui.take(Typed::Escape) {
+                work.captured = false;
+            }
+            ui.pointer
+                .typed
+                .retain(|stroke| matches!(stroke.typed, Typed::Function(_)));
+        }
+        let shift = ui.pointer.modifiers.shift;
+        for (key, act) in [
+            (5, if shift { Act::Stop } else { Act::Play }),
+            (6, if shift { Act::PlayHere } else { Act::Game }),
+            (4, Act::OpenCode),
+            (7, Act::Build),
+            (8, Act::Log),
+            (9, Act::Open(Tab::Files)),
+            (10, Act::Step),
+            (2, Act::Rename),
+        ] {
+            if ui.take(Typed::Function(key)) {
+                work.act(act);
+            }
+        }
+        if ui.take_shortcut('k', false) || ui.take_shortcut('p', false) {
+            ui.stop_typing();
+            work.act(Act::Ask(Mode::All));
+        }
+        if ui.is_typing()
+            || work.palette.is_some()
+            || work.menu.is_some()
+            || work.picker.is_some()
+            || work.settings.is_some()
+            || work.rows.is_some()
+            || work.desk.focused
+        {
+            return;
+        }
+        for (letter, shift, act) in [
+            ('z', false, Act::Undo),
+            ('z', true, Act::Redo),
+            ('y', false, Act::Redo),
+            ('d', false, Act::Duplicate),
+            ('c', false, Act::Copy),
+            ('v', false, Act::Paste),
+            ('a', false, Act::SelectAll),
+            ('s', false, Act::Save),
+            ('g', false, Act::Snap),
+            (',', false, Act::Settings(Page::Editor)),
+        ] {
+            if ui.take_shortcut(letter, shift) {
+                work.act(act);
+            }
+        }
+        if ui.take(Typed::End) {
+            work.act(Act::Drop);
+        }
+        if ui.take(Typed::Delete) {
+            work.act(Act::Delete);
+        }
+        if !ui.pointer.right
+            && ['f', 'F', 'а', 'А']
+                .into_iter()
+                .any(|letter| ui.take(Typed::Text(letter)))
+        {
+            work.act(Act::Focus);
+        }
+        if !self.shell.is_dragging() && ui.take(Typed::Escape) {
+            work.select(0);
+        }
+    }
+
+    fn draw(&mut self, moment: &Moment, delta: f32) {
+        let ui = &mut self.ui;
+        if let Some(code) = &mut self.code {
+            code_view::show(ui, code, moment.now);
+            ui.draw_tip();
+            return;
+        }
+        let Some(work) = &mut self.work else {
+            let wish = self.start.show(ui, &mut self.home);
+            match wish {
+                Some(Wish::Create(folder, name, template)) => {
+                    self.open(Project::create(&folder, &name, template), moment.now);
+                }
+                Some(Wish::Language) => {
+                    self.home.language = self.home.language.other();
+                }
+                Some(Wish::Open(path)) => self.open_folder(&path, moment.now),
+                None => {}
+            }
+            return;
+        };
+        let mut rest = ui.screen;
+        let bar = rest.take_top(46.0);
+        let status = rest.take_bottom(26.0);
+        let flying = Flying {
+            way: [
+                moment.bit(3) - moment.bit(2),
+                moment.bit(4) - moment.bit(5),
+                moment.bit(1) - moment.bit(0),
+            ],
+            fast: moment.bit(6) > 0.0,
+        };
+        let dock = &mut self.home.dock;
+        if std::mem::take(&mut work.usual_layout) {
+            *dock = Dock::default();
+        }
+        if work.desk.visible != dock.has(Pane::Code) {
+            if work.desk.visible {
+                dock.reveal(Pane::Code);
+            } else {
+                dock.remove(Pane::Code);
+            }
+        }
+        if std::mem::take(&mut work.desk.raised) {
+            dock.reveal(Pane::Code);
+        }
+        for (pane, toggled) in std::mem::take(&mut work.reveals) {
+            if toggled {
+                dock.toggle(pane);
+            } else {
+                dock.reveal(pane);
+            }
+        }
+        let (filter, sought) = (&mut self.filter, &mut self.sought);
+        self.shell
+            .show(ui, work, dock, rest, |ui, work, pane, rect| match pane {
+                Pane::View => viewport::show(ui, work, rect, &flying, delta),
+                Pane::Things => things::show(ui, work, rect, filter),
+                Pane::Inspector => inspector::show(ui, work, rect),
+                Pane::Code => desk::panel(ui, work, rect),
+                Pane::Drawer(tab) => drawer::show(ui, work, rect, tab, sought),
+            });
+        carry::finish(ui, work);
+        top::bar(ui, work, bar);
+        top::status(ui, work, status);
+        colors::show(ui, work);
+        palette::show(ui, work);
+        settings::show(ui, work);
+        menu::show(ui, work);
+        ui.draw_tip();
+        let typing = ui.is_typing() || work.palette.is_some() || work.desk.focused;
+        work.control(if typing { 0 } else { moment.held }, moment.look);
+    }
+
+    pub fn drop_files(&mut self, files: Vec<PathBuf>) {
+        if let Some(work) = &mut self.work {
+            let name = files.first().and_then(|file| file.file_name());
+            let name = name.map(|name| name.to_string_lossy().into_owned());
+            work.cargo = Some((Cargo::Files(files), name.unwrap_or_default()));
+            self.quiet = 0;
+        }
+    }
+
+    pub fn frame(&mut self, moment: Moment) -> bool {
+        let news = self.poll_sdk()
+            | self.work.as_mut().is_some_and(|work| work.poll(moment.now))
+            | self.code.as_mut().is_some_and(|code| code.poll(moment.now));
+        let same = self.last.as_ref().is_some_and(|last| moment.same(last));
+        self.quiet = if same && !news { self.quiet + 1 } else { 0 };
+        let delta = self
+            .last
+            .as_ref()
+            .map_or(0.016, |last| (moment.now - last.now) as f32);
+        self.last = Some(moment.clone());
+        if self.quiet > 2 {
+            return false;
+        }
+        self.ui
+            .begin(moment.size, moment.scale, moment.pointer.clone(), moment.now);
+        self.shortcuts();
+        self.draw(&moment, delta.min(0.1));
+        self.ui.end();
+        self.settle();
+        true
+    }
+
+    fn close_code(&mut self) {
+        if let Some(mut code) = self.code.take() {
+            code.save_code();
+            let place = code.root.to_string_lossy().into_owned();
+            self.home.code.insert(place, code.saved());
+            if let Err(error) = self.home.save() {
+                eprintln!("{error}");
+            }
+        }
+    }
+
+    fn settle(&mut self) {
+        if self.code.as_ref().is_some_and(|code| code.closing) {
+            self.close_code();
+        }
+        let Some(work) = &mut self.work else { return };
+        if std::mem::take(&mut work.switch_language) {
+            let next = work.language.other();
+            work.language = next;
+            self.home.language = next;
+            if let Err(error) = self.home.save() {
+                eprintln!("{error}");
+            }
+        }
+        if work.prefs != self.home.prefs && !self.ui.pointer.down {
+            self.home.prefs = work.prefs.clone();
+            if let Err(error) = self.home.save() {
+                eprintln!("{error}");
+            }
+        }
+        let place = work.project.root.to_string_lossy().into_owned();
+        let known = self.home.views.get(&place).and_then(Value::as_object);
+        if known.map_or(!work.views.is_empty(), |known| *known != work.views) {
+            self.home.views.insert(place, work.views.clone().into());
+            if let Err(error) = self.home.save() {
+                eprintln!("{error}");
+            }
+        }
+        if work.closing {
+            work.finish();
+            self.work = None;
+        }
+    }
+
+    pub fn paint(&mut self, gpu: &mut Gpu, size: [u32; 2]) -> Result<()> {
+        if let Some(work) = &mut self.work
+            && let Some(picture) = &mut work.picture
+            && !picture.rgba.is_empty()
+        {
+            gpu.show_picture(picture.size, &picture.rgba);
+            work.recycle();
+        }
+        if let Some(work) = &mut self.work {
+            for (cell, picture) in work.thumbs.fresh.drain(..) {
+                gpu.put_thumb(cell, &picture);
+            }
+        }
+        gpu.paint(&mut self.ui.draw, size, Theme::GROUND)
+    }
+
+    pub fn finish(&mut self) {
+        self.close_code();
+        if let Err(error) = self.home.save() {
+            eprintln!("{error}");
+        }
+        if let Some(work) = &mut self.work {
+            work.finish();
+        }
+        self.work = None;
+    }
+
+    pub fn describe(&self) -> Value {
+        if let Some(code) = &self.code {
+            return code.describe();
+        }
+        match &self.work {
+            Some(work) => {
+                let mut state = work.describe();
+                state["dock"] = self.home.dock.save();
+                state
+            }
+            None => json!({ "start": true, "trouble": self.start.trouble }),
+        }
+    }
+}

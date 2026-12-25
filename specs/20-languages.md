@@ -1,0 +1,73 @@
+# Script languages
+
+Status: a plan. Only Rust works now. This fixes the boundary, so that a new language is an added crate and not a change in the engine, the stage or the editor.
+
+## What every language shares
+
+The world is the common ground. Parts and resources are described by `thrust-reflect`, by name, with typed fields and defaults. The inspector, scene files, undo, rewind and reload work with these descriptions and never with a language.
+So a part declared in one language is visible to all others.
+
+## Two kinds
+
+- **Built** (Rust, C#; later Zig, C++): compiled ahead into the game library.
+- **Run** (Lua; later others): source is loaded by a virtual machine at run time and replaced without a build.
+
+## The boundary
+
+One crate per language, `thrust-script-<name>`, implementing:
+
+```rust
+pub trait Language: Send {
+    fn name(&self) -> &'static str;
+    fn endings(&self) -> &'static [&'static str];
+    fn load(&mut self, file: &str, source: &str) -> Result<Loaded>;
+}
+
+pub struct Loaded {
+    pub parts: Vec<PartKind>,
+    pub systems: Vec<Box<dyn System>>,
+}
+```
+
+- `PartKind` is a name, fields and defaults, the same data `part!` gives in Rust.
+- A script declares what it reads and writes. The scheduler sees an ordinary system, so scripts run in parallel with others when they do not touch the same parts.
+- Data crosses in whole columns of a chunk, not one field at a time. This decides the speed of every interpreted language.
+- A script never keeps a reference to the world between steps. Its own state lives in parts and resources, otherwise rewind and reload would lose it.
+- An error carries file, line and text and becomes a `Problem` in the editor, exactly like one from cargo.
+
+## What it needs from the engine
+
+Parts whose type is known only at run time: `thrust-ecs` stores Rust types today. This is the one real engine change (dynamic components with a layout made from a description). It comes before Lua.
+
+## What it needs from the editor
+
+One table per language: file ending, template of a new script, how to find the parts declared in a file. It is `tongue.rs`, with rows for Rust and C#.
+
+## Cost for games
+
+The code of a language enters an exported game only if `scripts/` has files of that language. A game without Lua files contains no virtual machine.
+
+## Order
+
+1. Dynamic components in the engine, measured against Rust ones.
+2. The traits above, with Lua as the first user. The boundary is accepted only after a second language fits without changing it.
+3. C#: done before the others, because it needs no dynamic components, see below.
+
+## C# as built
+
+`thrust-play-build` reads `scripts/*.cs`. For each `[Part]` it writes an ordinary Rust part, so storage, properties, saving, rewinding and hot reload need nothing new. For each `[Run]` it writes a Rust system that copies the wanted columns into plain rows, calls C# once with pointers to them, and writes back only rows that differ. Orders (`Game`) come back as bytes and are applied after the call.
+
+The C# compiler of the installed SDK is called directly (under a second). The assembly is put into the game library, so reloading that library reloads C# too; each build has its own assembly name, old ones stay in memory until the stage ends. The runtime starts at the first call, from `dotnet/` beside an exported game or from the SDK in the editor.
+
+NativeAOT would remove the runtime from exports. It needs the ILCompiler package from NuGet and a platform linker.
+
+## Blocks as built
+
+- `thrust-play-build/src/blocks`: `catalog.rs` is the only list of blocks (words, slots, code), `model.rs` the file, `make.rs` the compiler. The editor uses the same crate, so it cannot show a block the game does not know.
+- A `.blocks` file becomes a part with its variables as fields, and one system. Shared variables of all files are fields of one resource, `Everyone`.
+- A stack that begins with an event is a flow: a state machine with a number, a timer and a few counters in `Memory`, a field of the part. So a flow that waits is ordinary data, and rewinding, saving and reloading work without anything special. When the code of the file changes, its flows start again.
+- Every round of `forever` and `repeat` takes one step of the game. `at once` does not wait.
+- Stacks without an event are kept in the file and not compiled.
+- A block of one's own is compiled into every flow that calls it, once. `Flow.calls` holds where to return, `Flow.kept` the numbers of each call. A flow makes at most 200 000 jumps in a step and goes on in the next one.
+- The editor finds the lit block by compiling the same program and looking up the state number of the flow.
+- Blocks and Nodes draw the same tree. There is no second format for the graph, so the views cannot drift apart. The price: a value has one reader; to use it twice, put it in a variable.

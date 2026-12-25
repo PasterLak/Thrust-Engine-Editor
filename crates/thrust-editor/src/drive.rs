@@ -1,0 +1,453 @@
+use crate::app::{App, Moment};
+use crate::code::Task;
+use crate::dock::PANES;
+use crate::home::{read, write};
+use crate::project::Project;
+use crate::tongue::Tongue;
+use crate::work::{Act, Work};
+use serde_json::{Value, json};
+use std::path::{Path, PathBuf};
+use std::time::{Duration, Instant};
+use thrust_core::{Error, Result};
+use thrust_platform::{GlConfig, GlContext, GlFlavor};
+use thrust_ui::{Gpu, Modifiers, Pointer, Stroke, Typed};
+use thrust_wire::{number, numbers, text};
+
+const PAUSE: Duration = Duration::from_millis(3);
+
+struct Driver {
+    app: App,
+    gpu: Gpu,
+    size: [u32; 2],
+    begun: Instant,
+    pointer: Pointer,
+    held: u32,
+    look: [f32; 2],
+    times: Vec<f32>,
+}
+
+fn failed(text: impl std::fmt::Display) -> Error {
+    Error::new("drive", text)
+}
+
+fn named(name: &str) -> Option<Act> {
+    Some(match name {
+        "play" => Act::Play,
+        "stop" => Act::Stop,
+        "step" => Act::Step,
+        "undo" => Act::Undo,
+        "redo" => Act::Redo,
+        "delete" => Act::Delete,
+        "duplicate" => Act::Duplicate,
+        "focus" => Act::Focus,
+        "game" => Act::Game,
+        "camera" => Act::Camera,
+        "close" => Act::Close,
+        "log" => Act::Log,
+        "prefab" => Act::SavePrefab,
+        "files" => Act::Open(crate::drawer::Tab::Files),
+        "library" => Act::Open(crate::drawer::Tab::Library),
+        "scenes" => Act::Open(crate::drawer::Tab::Scenes),
+        "materials" => Act::Open(crate::drawer::Tab::Materials),
+        "scripts" => Act::Open(crate::drawer::Tab::Scripts),
+        "project" => Act::Settings(crate::settings::Page::Project),
+        "editor" => Act::Settings(crate::settings::Page::Editor),
+        "history" => Act::Open(crate::drawer::Tab::History),
+        "here" => Act::PlayHere,
+        "drop" => Act::Drop,
+        "rows" => Act::Rows,
+        "usual" => Act::UsualLayout,
+        "code" => Act::OpenCode,
+        "keep" => Act::KeepView,
+        "view" => Act::GoView(0),
+        "save" => Act::Save,
+        "copy" => Act::Copy,
+        "paste" => Act::Paste,
+        "export" => Act::Export(std::env::consts::OS),
+        _ => return None,
+    })
+}
+
+fn key(name: &str) -> Option<Typed> {
+    Some(match name {
+        "enter" => Typed::Enter,
+        "escape" => Typed::Escape,
+        "down" => Typed::Down,
+        "up" => Typed::Up,
+        "delete" => Typed::Delete,
+        "backspace" => Typed::Backspace,
+        "tab" => Typed::Tab,
+        "home" => Typed::Home,
+        "end" => Typed::End,
+        "left" => Typed::Left,
+        "right" => Typed::Right,
+        "f3" => Typed::Function(3),
+        "f2" => Typed::Function(2),
+        "f5" => Typed::Function(5),
+        "f9" => Typed::Function(9),
+        _ => return None,
+    })
+}
+
+impl Driver {
+    fn frame(&mut self) -> Result<()> {
+        let moment = Moment {
+            pointer: self.pointer.clone(),
+            held: self.held,
+            look: std::mem::take(&mut self.look),
+            size: self.size,
+            scale: self.app.zoom(),
+            now: self.begun.elapsed().as_secs_f64(),
+        };
+        self.pointer.typed.clear();
+        self.pointer.scroll = 0.0;
+        let start = Instant::now();
+        if self.app.frame(moment) {
+            self.app.paint(&mut self.gpu, self.size)?;
+            self.times.push(start.elapsed().as_secs_f32() * 1000.0);
+        }
+        std::thread::sleep(PAUSE);
+        Ok(())
+    }
+
+    fn frames(&mut self, count: u32) -> Result<()> {
+        (0..count).try_for_each(|_| self.frame())
+    }
+
+    fn typed(&mut self, typed: Typed, modifiers: Modifiers) -> Result<()> {
+        self.pointer.modifiers = modifiers;
+        self.pointer.typed.push(Stroke { typed, modifiers });
+        self.frame()?;
+        self.pointer.modifiers = Modifiers::default();
+        self.frame()
+    }
+
+    fn holds(&self, rule: &Value) -> bool {
+        let state = self.app.describe();
+        let found = state.pointer(text(rule, "at")).cloned().unwrap_or(Value::Null);
+        let value = found.as_f64();
+        rule.get("is").is_none_or(|wanted| *wanted == found)
+            && rule
+                .get("above")
+                .and_then(Value::as_f64)
+                .is_none_or(|low| value.is_some_and(|value| value > low))
+            && rule
+                .get("below")
+                .and_then(Value::as_f64)
+                .is_none_or(|high| value.is_some_and(|value| value < high))
+            && rule
+                .get("has")
+                .and_then(Value::as_str)
+                .is_none_or(|word| found.to_string().contains(word))
+    }
+
+    fn wait(&mut self, step: &Value) -> Result<()> {
+        let limit = step.get("seconds").and_then(Value::as_f64).unwrap_or(10.0);
+        let start = Instant::now();
+        let rule = &step["wait"];
+        while !self.holds(rule) {
+            if start.elapsed().as_secs_f64() > limit {
+                let mut state = self.app.describe();
+                state["catalogue"] = Value::Null;
+                return Err(failed(format!("waited {limit} s for {rule} in {state:.3000}")));
+            }
+            self.frame()?;
+        }
+        println!(
+            "{:>7.2} s  {rule} after {:.2} s",
+            self.begun.elapsed().as_secs_f32(),
+            start.elapsed().as_secs_f32()
+        );
+        Ok(())
+    }
+
+    fn work(&mut self) -> Result<&mut Work> {
+        self.app.work.as_mut().ok_or_else(|| failed("no project is open"))
+    }
+
+    fn code(&mut self, value: &Value) -> Result<()> {
+        let code = self
+            .app
+            .code
+            .as_mut()
+            .ok_or_else(|| failed("no code project is open"))?;
+        if let Some(arguments) = value.get("arguments").and_then(Value::as_str) {
+            arguments.clone_into(&mut code.settings.arguments);
+        }
+        if let Some(follow) = value.get("follow").and_then(Value::as_bool) {
+            code.settings.follow = follow;
+        }
+        if let Some(release) = value.get("release").and_then(Value::as_bool) {
+            code.settings.release = release;
+        }
+        match text(value, "do") {
+            "run" => code.order(Task::Run),
+            "test" => code.order(Task::Test),
+            "stop" => code.stop(),
+            "pause" | "resume" | "step" => {
+                let agent = code.agent.as_mut().ok_or_else(|| failed("no live connection"))?;
+                match text(value, "do") {
+                    "step" => agent.step(),
+                    word => agent.pause(word == "pause"),
+                }
+            }
+            _ => {}
+        }
+        Ok(())
+    }
+
+    fn click(&mut self, step: &Value) -> Result<()> {
+        self.pointer.at = numbers::<2>(step.get("click")).ok_or_else(|| failed("click needs a point"))?;
+        let right = step.get("right").and_then(Value::as_bool) == Some(true);
+        self.pointer.modifiers = Modifiers {
+            control: text(step, "with") == "control",
+            shift: text(step, "with") == "shift",
+            ..Modifiers::default()
+        };
+        self.frames(2)?;
+        self.pointer.right = right;
+        self.pointer.down = !right;
+        self.frames(2)?;
+        self.pointer.right = false;
+        self.pointer.down = false;
+        self.frames(2)?;
+        self.pointer.modifiers = Modifiers::default();
+        Ok(())
+    }
+
+    fn drag(&mut self, step: &Value) -> Result<()> {
+        let ends = step["drag"]
+            .as_array()
+            .ok_or_else(|| failed("drag needs two points"))?;
+        let from = numbers::<2>(ends.first()).ok_or_else(|| failed("drag needs two points"))?;
+        let to = numbers::<2>(ends.get(1)).ok_or_else(|| failed("drag needs two points"))?;
+        let right = step.get("right").and_then(Value::as_bool) == Some(true);
+        self.pointer.at = from;
+        self.frames(2)?;
+        self.pointer.right = right;
+        self.pointer.down = !right;
+        self.frames(2)?;
+        for part in 1..=10 {
+            let part = part as f32 / 10.0;
+            self.pointer.at = std::array::from_fn(|axis| from[axis] + (to[axis] - from[axis]) * part);
+            self.frame()?;
+        }
+        self.pointer.right = false;
+        self.pointer.down = false;
+        self.frames(2)
+    }
+
+    fn shoot(&mut self, path: &str) -> Result<()> {
+        self.pointer.at[0] += 0.01;
+        self.frame()?;
+        let pixels = self.gpu.read(self.size);
+        let file = std::fs::File::create(path).map_err(Error::wrap("drive", path))?;
+        let mut encoder = png::Encoder::new(file, self.size[0], self.size[1]);
+        encoder.set_color(png::ColorType::Rgba);
+        encoder.set_depth(png::BitDepth::Eight);
+        let mut writer = encoder.write_header().map_err(Error::wrap("drive", path))?;
+        writer
+            .write_image_data(&pixels)
+            .map_err(Error::wrap("drive", path))
+    }
+
+    fn times(&mut self) {
+        let mut times = std::mem::take(&mut self.times);
+        times.sort_by(f32::total_cmp);
+        if let Some(last) = times.len().checked_sub(1) {
+            let at = |part: f32| times[(last as f32 * part) as usize];
+            println!(
+                "editor frames {}: median {:.2} ms, p99 {:.2} ms, worst {:.2} ms",
+                times.len(),
+                at(0.5),
+                at(0.99),
+                at(1.0)
+            );
+        }
+    }
+
+    fn step(&mut self, step: &Value) -> Result<()> {
+        let now = self.begun.elapsed().as_secs_f64();
+        let Some((name, value)) = step.as_object().and_then(|step| {
+            step.iter()
+                .find(|(name, _)| !["seconds", "right", "with"].contains(&name.as_str()))
+        }) else {
+            return Ok(());
+        };
+        let word = value.as_str().unwrap_or_default();
+        match name.as_str() {
+            "new" => {
+                let project = Project::create(
+                    Path::new(text(value, "folder")),
+                    text(value, "name"),
+                    value.get("template").and_then(Value::as_str).unwrap_or("start"),
+                );
+                self.app.open(project, now);
+            }
+            "open" => self.app.open_folder(Path::new(word), now),
+            "code" => self.code(value)?,
+            "wait" => self.wait(step)?,
+            "expect" => {
+                if !self.holds(value) {
+                    let state = self.app.describe();
+                    let found = state.pointer(text(value, "at"));
+                    return Err(failed(format!("{value} does not hold: {found:?}")));
+                }
+                println!("{:>7.2} s  {value}", now);
+            }
+            "act" => {
+                let act = named(word).ok_or_else(|| failed(format!("no act {word}")))?;
+                self.work()?.act(act);
+            }
+            "select" => {
+                let id = value.as_u64().unwrap_or(0) as u32;
+                self.work()?.select(id);
+            }
+            "file" => {
+                let root = self.work()?.project.root.clone();
+                let line = number(value, "line") as u32;
+                self.work()?
+                    .act(Act::OpenFile(root.join(text(value, "path")), line.max(1)));
+            }
+            "graph" => {
+                let act = Act::Graph(text(value, "part").into(), text(value, "field").into());
+                self.work()?.act(act);
+            }
+            "jump" => {
+                let place = value.as_u64().unwrap_or(0) as usize;
+                self.work()?.act(Act::Jump(place));
+            }
+            "rewind" => {
+                let step = value.as_u64().unwrap_or(0) as u32;
+                self.work()?.act(Act::Rewind(step));
+            }
+            "set" => {
+                let (id, part, field) = (
+                    number(value, "id") as u32,
+                    text(value, "part"),
+                    text(value, "field"),
+                );
+                let new = value.get("value").cloned().unwrap_or(Value::Null);
+                self.work()?.set_field(id, part, field, new, "");
+            }
+            "scene" => self.work()?.act(Act::OpenScene(word.to_owned())),
+            "script" => self.work()?.act(Act::MakeScript(
+                word.to_owned(),
+                "spawner",
+                if step.get("sharp").is_some() {
+                    Tongue::Sharp
+                } else {
+                    Tongue::Rust
+                },
+            )),
+            "look" => self.look = numbers::<2>(Some(value)).unwrap_or_default(),
+            "fill" => self.fill(value.as_u64().unwrap_or(0) as u32)?,
+            "click" => self.click(step)?,
+            "drag" => self.drag(step)?,
+            "pane" => {
+                let pane = PANES.iter().find(|(_, name)| *name == word);
+                let pane = pane.ok_or_else(|| failed(format!("no pane {word}")))?.0;
+                self.work()?.act(Act::Pane(pane));
+            }
+            "bring" => {
+                self.pointer.at = numbers::<2>(step.get("to")).unwrap_or(self.pointer.at);
+                let files = value.as_array().into_iter().flatten().filter_map(Value::as_str);
+                self.app.drop_files(files.map(Into::into).collect());
+            }
+            "hold" => self.held = value.as_u64().unwrap_or(0) as u32,
+            "type" => {
+                for letter in word.chars() {
+                    self.pointer.typed.push(Stroke {
+                        typed: Typed::Text(letter),
+                        modifiers: Modifiers::default(),
+                    });
+                }
+                self.frames(2)?;
+            }
+            "key" => self.typed(
+                key(word).ok_or_else(|| failed(format!("no key {word}")))?,
+                Modifiers::default(),
+            )?,
+            "shortcut" => {
+                let modifiers = Modifiers {
+                    control: true,
+                    ..Modifiers::default()
+                };
+                self.typed(Typed::Shortcut(word.chars().next().unwrap_or('k')), modifiers)?;
+            }
+            "frames" => self.frames(value.as_u64().unwrap_or(1) as u32)?,
+            "write" => {
+                let path = PathBuf::from(text(value, "file"));
+                let mut content = text(value, "text").to_owned();
+                if let Some(from) = value.get("swap").and_then(Value::as_str) {
+                    let old = std::fs::read_to_string(&path).map_err(Error::wrap("drive", path.display()))?;
+                    if !old.contains(from) {
+                        return Err(failed(format!("{} has no {from}", path.display())));
+                    }
+                    content = old.replace(from, &content);
+                }
+                write(&path, content.as_bytes())?;
+            }
+            "shot" => self.shoot(word)?,
+            "times" => self.times(),
+            "say" => {
+                let state = self.app.describe();
+                println!("{word} {}", state.pointer(word).unwrap_or(&Value::Null));
+            }
+            other => return Err(failed(format!("unknown step {other}"))),
+        }
+        self.frame()
+    }
+
+    fn fill(&mut self, count: u32) -> Result<()> {
+        let work = self.work()?;
+        let ids: Vec<_> = (0..count).map(|_| work.document.fresh_id()).collect();
+        let side = f64::from(count).sqrt().ceil() as u32;
+        work.edit("", |state| {
+            for (index, id) in ids.into_iter().enumerate() {
+                let (x, z) = (index as u32 % side, index as u32 / side);
+                let place = |value: u32| (f64::from(value) - f64::from(side) / 2.0) * 1.5;
+                let parts = json!({
+                    "Name": { "text": format!("Block {index}") },
+                    "Place": { "position": [place(x), 0.5, place(z) - 20.0], "rotation": [0.0, 0.0, 0.0], "scale": [1.0, 1.0, 1.0] },
+                    "Look": { "shape": "Box", "color": [f64::from(x % 4) * 0.25, 0.5, f64::from(z % 4) * 0.25] },
+                    "Spin": { "speed": 60.0 },
+                });
+                let parts = parts.as_object().cloned().unwrap_or_default();
+                state.things.push(std::sync::Arc::new(crate::document::Thing { id, parent: 0, parts }));
+            }
+        });
+        Ok(())
+    }
+}
+
+pub fn run(script: &Path, size: [u32; 2], (font, mono): (&[u8], Option<&[u8]>)) -> Result<()> {
+    let steps = read(script)?;
+    let context = GlContext::offscreen(GlConfig {
+        flavor: GlFlavor::Desktop,
+        debug: false,
+        vertical_sync: false,
+    })?;
+    let mut app = App::new(font, mono)?;
+    app.ui.clipboard = thrust_ui::Clipboard::private();
+    let mut driver = Driver {
+        app,
+        gpu: Gpu::new(context)?,
+        size,
+        begun: Instant::now(),
+        pointer: Pointer::default(),
+        held: 0,
+        look: [0.0; 2],
+        times: Vec::new(),
+    };
+    let steps = steps
+        .as_array()
+        .ok_or_else(|| failed("the script is not a list"))?;
+    let outcome = steps.iter().enumerate().try_for_each(|(index, step)| {
+        driver
+            .step(step)
+            .map_err(|error| failed(format!("step {index}: {}", error.message)))
+    });
+    driver.app.finish();
+    outcome
+}

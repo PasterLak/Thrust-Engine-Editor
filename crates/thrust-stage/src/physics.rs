@@ -1,0 +1,529 @@
+mod near;
+
+use crate::eye::{matrix_of, places};
+use rapier3d::prelude::{
+    ColliderBuilder, ColliderHandle, PhysicsWorld, Pose, RigidBodyBuilder, RigidBodyHandle, Rotation,
+    SharedShape, Vector,
+};
+use std::collections::{HashMap, HashSet};
+use std::sync::Arc;
+use thrust_asset::Mesh;
+use thrust_core::Result;
+use thrust_core::math::{Affine3A, Quat, Vec3};
+use thrust_ecs::{Entity, World};
+use thrust_play::{
+    Body, Figure, Gravity, Look, Motion, Person, Place, Shape, Sprite, Text, Thing, Tiles, Touch, Touches,
+};
+
+const THICK: f32 = 0.05;
+const STEEPEST: f32 = 0.6;
+const SMALLEST: f32 = 0.001;
+const FLAT: f32 = 0.5;
+const LIFTED: f32 = 0.35;
+const TALL: f32 = 1.8;
+const WIDE: f32 = 0.28;
+
+pub struct Solid {
+    points: Vec<Vec3>,
+    triangles: Vec<[u32; 3]>,
+}
+
+#[derive(Clone, Copy, PartialEq)]
+enum Form {
+    Solid(Shape),
+    Flat(Figure),
+    Tiles,
+    Person,
+}
+
+#[derive(Clone, PartialEq)]
+struct Key {
+    form: Form,
+    model: String,
+    size: Vec3,
+    motion: Motion,
+    numbers: [f32; 4],
+    upright: bool,
+    trigger: bool,
+    edition: u32,
+}
+
+#[derive(Clone, Copy, PartialEq)]
+struct State {
+    place: (Vec3, Quat),
+    velocity: Vec3,
+    spin: Vec3,
+}
+
+struct Kept {
+    handle: RigidBodyHandle,
+    key: Key,
+    state: State,
+    shown: (Vec3, Vec3),
+    round: u32,
+}
+
+struct Found {
+    entity: Entity,
+    key: Key,
+    state: State,
+    shown: (Vec3, Vec3),
+}
+
+#[derive(Default)]
+pub struct Physics {
+    world: PhysicsWorld,
+    kept: HashMap<Entity, Kept>,
+    owners: HashMap<ColliderHandle, Entity>,
+    pairs: HashSet<(Entity, Entity)>,
+    solids: HashMap<String, Arc<Solid>>,
+    edition: u32,
+    round: u32,
+}
+
+impl Form {
+    fn is_flat(self) -> bool {
+        matches!(self, Self::Flat(_) | Self::Tiles)
+    }
+}
+
+fn vector(value: Vec3) -> Vector {
+    Vector::from_array(value.to_array())
+}
+
+fn plain(value: Vector) -> Vec3 {
+    Vec3::from_array(value.to_array())
+}
+
+fn pose((position, turn): (Vec3, Quat)) -> Pose {
+    Pose::from_parts(vector(position), Rotation::from_array(turn.to_array()))
+}
+
+pub use near::Near;
+
+impl Solid {
+    pub fn new<'a>(meshes: impl Iterator<Item = &'a Mesh>) -> Self {
+        let (mut points, mut triangles) = (Vec::new(), Vec::new());
+        for mesh in meshes {
+            let first = points.len() as u32;
+            points.extend(mesh.vertices.iter().map(|vertex| Vec3::from(vertex.position)));
+            let corners = mesh.indices.as_chunks::<3>().0;
+            triangles.extend(corners.iter().map(|corners| corners.map(|index| index + first)));
+        }
+        Self { points, triangles }
+    }
+}
+
+fn flat(figure: Figure, half: Vec3) -> Option<ColliderBuilder> {
+    Some(match figure {
+        Figure::Square | Figure::Rounded => ColliderBuilder::cuboid(half.x, half.y, FLAT),
+        Figure::Circle => ColliderBuilder::ball(half.x.max(half.y)),
+        Figure::Triangle => {
+            let corners = [(-half.x, -half.y), (half.x, -half.y), (0.0, half.y)];
+            let points: Vec<_> = corners
+                .iter()
+                .flat_map(|(x, y)| [-FLAT, FLAT].map(|z| Vector::new(*x, *y, z)))
+                .collect();
+            ColliderBuilder::new(SharedShape::convex_hull(&points)?)
+        }
+    })
+}
+
+fn tiles(key: &Key) -> Option<ColliderBuilder> {
+    let scale = key.size.abs().max(Vec3::splat(SMALLEST));
+    let blocks = Tiles::blocks(&key.model);
+    let shapes: Vec<_> = blocks
+        .into_iter()
+        .map(|[low, high]| {
+            let half = (high - low) * 0.5 * scale.truncate();
+            let middle = (low + high) * 0.5 * scale.truncate();
+            let place = pose((middle.extend(0.0), Quat::IDENTITY));
+            (place, SharedShape::cuboid(half.x, half.y, FLAT))
+        })
+        .collect();
+    (!shapes.is_empty()).then(|| ColliderBuilder::compound(shapes))
+}
+
+fn shape(key: &Key, solid: Option<&Solid>) -> Option<ColliderBuilder> {
+    let size = key.size.abs().max(Vec3::splat(SMALLEST));
+    let half = size * 0.5;
+    let round = half.x.max(half.z);
+    let shape = match key.form {
+        Form::Solid(shape) => shape,
+        Form::Flat(figure) => return flat(figure, half),
+        Form::Tiles => return tiles(key),
+        Form::Person => {
+            let [low, high] = [LIFTED + WIDE, TALL - WIDE].map(|y| vector(Vec3::Y * y));
+            return Some(ColliderBuilder::new(SharedShape::capsule(low, high, WIDE)));
+        }
+    };
+    Some(match shape {
+        Shape::Box => ColliderBuilder::cuboid(half.x, half.y, half.z),
+        Shape::Ball => ColliderBuilder::ball(half.max_element()),
+        Shape::Cylinder => ColliderBuilder::cylinder(half.y, round),
+        Shape::Cone => ColliderBuilder::cone(half.y, round),
+        Shape::Plane => ColliderBuilder::cuboid(half.x, THICK, half.z).translation(vector(Vec3::Y * -THICK)),
+        Shape::Model => {
+            let solid = solid?;
+            let points: Vec<_> = solid
+                .points
+                .iter()
+                .map(|point| vector(*point * key.size))
+                .collect();
+            if key.motion == Motion::Free {
+                ColliderBuilder::new(SharedShape::convex_hull(&points)?)
+            } else {
+                ColliderBuilder::trimesh(points, solid.triangles.clone()).ok()?
+            }
+        }
+    })
+}
+
+fn split(matrix: &Affine3A) -> (Vec3, (Vec3, Quat)) {
+    let (size, turn, position) = matrix.to_scale_rotation_translation();
+    (size, (position, turn.normalize()))
+}
+
+impl Physics {
+    pub fn learn(&mut self, model: String, solid: Arc<Solid>) {
+        self.edition += 1;
+        self.solids.insert(model, solid);
+    }
+
+    pub fn clear(&mut self) {
+        let (solids, edition) = (std::mem::take(&mut self.solids), self.edition);
+        *self = Self {
+            solids,
+            edition,
+            ..Self::default()
+        };
+    }
+
+    fn gather(&self, world: &mut World) -> Result<(Vec<Found>, HashMap<u32, Entity>)> {
+        let mut query = world.query::<(Entity, &Person), ()>()?;
+        let people = query.on(world)?;
+        let people: HashMap<_, _> = people
+            .iter()
+            .map(|(entity, person)| (entity, person.fallen))
+            .collect();
+        let mut query = world.query::<(
+            Entity,
+            &Place,
+            &Body,
+            Option<&Look>,
+            Option<&Thing>,
+            Option<&Sprite>,
+            Option<&Tiles>,
+            Option<&Text>,
+        ), ()>()?;
+        let mut nested = false;
+        let mut found: Vec<_> = query
+            .on(world)?
+            .iter()
+            .map(|(entity, place, body, look, thing, sprite, tiles, text)| {
+                nested |= thing.is_some_and(|thing| thing.parent != 0);
+                let person = people.get(&entity);
+                let shape = look.map_or(Shape::Box, |look| look.shape);
+                let model = look.filter(|_| shape == Shape::Model);
+                let form = match (look, tiles, sprite) {
+                    _ if person.is_some() => Form::Person,
+                    (None, Some(_), _) => Form::Tiles,
+                    (None, None, Some(sprite)) => Form::Flat(sprite.figure),
+                    (None, None, None) if text.is_some() => Form::Flat(Figure::Square),
+                    _ => Form::Solid(shape),
+                };
+                let map = tiles
+                    .filter(|_| form == Form::Tiles)
+                    .map(|tiles| tiles.map.clone());
+                Found {
+                    entity,
+                    key: Key {
+                        form,
+                        model: map
+                            .or_else(|| model.map(|look| look.model.clone()))
+                            .unwrap_or_default(),
+                        size: place.scale,
+                        motion: if person.is_some() {
+                            Motion::Free
+                        } else {
+                            body.motion
+                        },
+                        numbers: [body.density, body.friction, body.bounce, body.drag],
+                        upright: body.upright || person.is_some(),
+                        trigger: body.trigger || person.is_some_and(|down| *down),
+                        edition: if model.is_some() { self.edition } else { 0 },
+                    },
+                    state: State {
+                        place: (place.position, place.turn()),
+                        velocity: body.velocity,
+                        spin: body.spin,
+                    },
+                    shown: (place.position, place.rotation),
+                }
+            })
+            .collect();
+        let known = if nested { places(world)? } else { HashMap::new() };
+        for found in found.iter_mut().filter(|_| nested) {
+            if world
+                .get::<Thing>(found.entity)
+                .is_some_and(|thing| thing.parent != 0)
+            {
+                (found.key.size, found.state.place) = split(&matrix_of(world, &known, found.entity));
+            }
+        }
+        for found in &mut found {
+            if found.key.form.is_flat() {
+                found.state.place.0.z = 0.0;
+            }
+        }
+        Ok((found, known))
+    }
+
+    fn insert(&mut self, found: &Found) -> Option<RigidBodyHandle> {
+        let key = &found.key;
+        let collider = shape(key, self.solids.get(&key.model).map(Arc::as_ref))?;
+        let [density, friction, bounce, drag] = key.numbers.map(|value| value.max(0.0));
+        let builder = match key.motion {
+            Motion::Fixed => RigidBodyBuilder::fixed(),
+            Motion::Free => RigidBodyBuilder::dynamic(),
+            Motion::Carried => RigidBodyBuilder::kinematic_position_based(),
+        };
+        let mut builder = builder
+            .pose(pose(found.state.place))
+            .linvel(vector(found.state.velocity))
+            .angvel(vector(found.state.spin.map(f32::to_radians)))
+            .linear_damping(drag)
+            .angular_damping(drag)
+            .ccd_enabled(key.motion == Motion::Free);
+        if key.upright {
+            builder = builder.lock_rotations();
+        }
+        if key.form == Form::Person {
+            builder = builder.gravity_scale(0.0).linear_damping(0.0).can_sleep(false);
+        }
+        if key.form.is_flat() {
+            builder =
+                builder
+                    .enabled_translations(true, true, false)
+                    .enabled_rotations(false, false, !key.upright);
+        }
+        let handle = self.world.bodies.insert(builder);
+        let collider = collider
+            .density(density.max(SMALLEST))
+            .friction(friction)
+            .restitution(bounce)
+            .sensor(key.trigger);
+        let world = &mut self.world;
+        let collider = world
+            .colliders
+            .insert_with_parent(collider, handle, &mut world.bodies);
+        self.owners.insert(collider, found.entity);
+        Some(handle)
+    }
+
+    fn remove(&mut self, handle: RigidBodyHandle) {
+        if let Some(body) = self.world.bodies.get(handle) {
+            for collider in body.colliders() {
+                self.owners.remove(collider);
+            }
+        }
+        self.world.remove_body(handle);
+    }
+
+    fn put(&mut self, found: Found) {
+        let same = self
+            .kept
+            .get_mut(&found.entity)
+            .filter(|kept| kept.key == found.key);
+        let Some(kept) = same else {
+            if let Some(old) = self.kept.remove(&found.entity) {
+                self.remove(old.handle);
+            }
+            if let Some(handle) = self.insert(&found) {
+                let Found {
+                    entity,
+                    key,
+                    state,
+                    shown,
+                } = found;
+                let round = self.round;
+                self.kept.insert(
+                    entity,
+                    Kept {
+                        handle,
+                        key,
+                        state,
+                        shown,
+                        round,
+                    },
+                );
+            }
+            return;
+        };
+        kept.round = self.round;
+        let Some(body) = self.world.bodies.get_mut(kept.handle) else {
+            return;
+        };
+        let nested = found.state.place.0.truncate() != found.shown.0.truncate();
+        let moved = if nested {
+            found.state.place.0.distance(kept.state.place.0) > 1e-4
+                || found.state.place.1.angle_between(kept.state.place.1) > 1e-3
+        } else {
+            found.shown != kept.shown
+        };
+        if moved {
+            if kept.key.motion == Motion::Carried {
+                body.set_next_kinematic_position(pose(found.state.place));
+            } else {
+                body.set_position(pose(found.state.place), true);
+            }
+            (kept.state.place, kept.shown) = (found.state.place, found.shown);
+        }
+        if kept.key.motion == Motion::Free {
+            if found.state.velocity != kept.state.velocity {
+                body.set_linvel(vector(found.state.velocity), true);
+            }
+            if found.state.spin != kept.state.spin {
+                body.set_angvel(vector(found.state.spin.map(f32::to_radians)), true);
+            }
+        }
+    }
+
+    fn contacts(&mut self, grounded: &mut HashSet<Entity>) -> Vec<Touch> {
+        let mut touches = Vec::new();
+        let mut pairs = HashSet::with_capacity(self.pairs.len());
+        for pair in self.world.narrow_phase.contact_pairs() {
+            if !pair.has_any_active_contact() {
+                continue;
+            }
+            let owner = |collider| self.owners.get(&collider).copied();
+            let Some((first, second)) = owner(pair.collider1).zip(owner(pair.collider2)) else {
+                continue;
+            };
+            let mut normal = Vec3::ZERO;
+            for manifold in pair.manifolds() {
+                normal = plain(manifold.data.normal);
+                if normal.y > STEEPEST {
+                    grounded.insert(second);
+                } else if normal.y < -STEEPEST {
+                    grounded.insert(first);
+                }
+            }
+            if !self.pairs.contains(&(first, second)) {
+                let speed = |entity| {
+                    self.kept
+                        .get(&entity)
+                        .map_or(Vec3::ZERO, |kept| kept.state.velocity)
+                };
+                touches.push(Touch {
+                    first,
+                    second,
+                    speed: (speed(first) - speed(second)).dot(normal).abs(),
+                });
+            }
+            pairs.insert((first, second));
+        }
+        for (one, two, inside) in self.world.narrow_phase.intersection_pairs() {
+            let owner = |collider| self.owners.get(&collider).copied();
+            if inside && let Some((first, second)) = owner(one).zip(owner(two)) {
+                if !self.pairs.contains(&(first, second)) {
+                    touches.push(Touch {
+                        first,
+                        second,
+                        speed: 0.0,
+                    });
+                }
+                pairs.insert((first, second));
+            }
+        }
+        self.pairs = pairs;
+        touches
+    }
+
+    pub fn step(&mut self, world: &mut World, delta: f32) -> Result<()> {
+        let (found, known) = self.gather(world)?;
+        if found.is_empty() && self.kept.is_empty() {
+            return Ok(());
+        }
+        self.round = self.round.wrapping_add(1);
+        found.into_iter().for_each(|found| self.put(found));
+        let round = self.round;
+        let gone: Vec<_> = self.kept.extract_if(|_, kept| kept.round != round).collect();
+        for (_, kept) in gone {
+            self.remove(kept.handle);
+        }
+        let pull = world
+            .resource::<Gravity>()
+            .map_or(Vec3::ZERO, |gravity| gravity.pull);
+        self.world.gravity = vector(pull);
+        self.world.integration_parameters.dt = delta;
+        self.world.step();
+        let mut grounded = HashSet::new();
+        let list = self.contacts(&mut grounded);
+        for (entity, kept) in &mut self.kept {
+            let Some(body) = self.world.bodies.get(kept.handle) else {
+                continue;
+            };
+            if kept.key.motion != Motion::Free {
+                continue;
+            }
+            let on_ground = grounded.contains(entity);
+            let still =
+                body.is_sleeping() && kept.state.velocity == Vec3::ZERO && kept.state.spin == Vec3::ZERO;
+            if still {
+                continue;
+            }
+            let position = body.position();
+            let turn = Quat::from_array(position.rotation.to_array()).normalize();
+            let (velocity, spin) = if body.is_sleeping() {
+                (Vec3::ZERO, Vec3::ZERO)
+            } else {
+                (plain(body.linvel()), plain(body.angvel()).map(f32::to_degrees))
+            };
+            kept.state = State {
+                place: (plain(position.translation), turn),
+                velocity,
+                spin,
+            };
+            let above = world.get::<Thing>(*entity).map_or(0, |thing| thing.parent);
+            let above = known.get(&above).map(|parent| matrix_of(world, &known, *parent));
+            if let Some(mut place) = world.get_mut::<Place>(*entity) {
+                match above {
+                    Some(above) => {
+                        let global = Affine3A::from_scale_rotation_translation(
+                            kept.key.size,
+                            turn,
+                            kept.state.place.0,
+                        );
+                        let (_, (position, turn)) = split(&(above.inverse() * global));
+                        place.position = position;
+                        place.set_turn(turn);
+                    }
+                    None => {
+                        let depth = place.position.z;
+                        place.position = kept.state.place.0;
+                        if kept.key.form.is_flat() {
+                            place.position.z = depth;
+                        }
+                        if !kept.key.upright {
+                            place.set_turn(turn);
+                        }
+                    }
+                }
+                kept.shown = (place.position, place.rotation);
+            }
+            if let Some(mut own) = world.get_mut::<Body>(*entity) {
+                let on_ground = on_ground || (kept.key.form == Form::Person && own.grounded);
+                (own.velocity, own.spin, own.grounded) = (velocity, spin, on_ground);
+            }
+        }
+        if let Some(mut touches) = world.resource_mut::<Touches>() {
+            touches.list = list;
+        }
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used)]
+mod tests;

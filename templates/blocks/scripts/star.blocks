@@ -1,0 +1,83 @@
+{
+  "version": 1,
+  "variables": [
+    {
+      "name": "score",
+      "kind": "number",
+      "start": "0",
+      "shared": true
+    }
+  ],
+  "stacks": [
+    {
+      "at": [
+        40,
+        40
+      ],
+      "blocks": [
+        {
+          "is": "when_start"
+        },
+        {
+          "is": "forever",
+          "arms": [
+            [
+              {
+                "is": "turn_right",
+                "slots": [
+                  "1.5"
+                ]
+              }
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "at": [
+        40,
+        190
+      ],
+      "blocks": [
+        {
+          "is": "when_touch",
+          "slots": [
+            "Fox"
+          ]
+        },
+        {
+          "is": "play_sound",
+          "slots": [
+            "sounds/hop.wav"
+          ]
+        },
+        {
+          "is": "change",
+          "slots": [
+            "score",
+            "1"
+          ]
+        },
+        {
+          "is": "go",
+          "slots": [
+            {
+              "is": "random",
+              "slots": [
+                "-7",
+                "7"
+              ]
+            },
+            {
+              "is": "random",
+              "slots": [
+                "-3",
+                "3"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

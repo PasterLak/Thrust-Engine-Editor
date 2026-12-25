@@ -1,0 +1,527 @@
+mod acts;
+mod extra;
+mod files;
+mod link;
+mod scene;
+
+use crate::builder::{Builder, Job, News, Problem};
+use crate::colors::Picker;
+use crate::desk::Desk;
+use crate::dock::Pane;
+use crate::document::{Document, State, Thing};
+use crate::drawer::Tab;
+use crate::graphs::Graph;
+use crate::home::Prefs;
+pub use crate::library::Aim;
+use crate::library::{Cargo, Library};
+use crate::menu::{Menu, for_selection};
+use crate::palette::{Mode, Palette};
+use crate::project::Project;
+use crate::rows::Rows;
+use crate::saver::Saver;
+use crate::settings::Page;
+use crate::stage::{Spare, Stage};
+use crate::things::Listed;
+use crate::thumbs::Thumbs;
+use crate::tongue::Tongue;
+use crate::view::{Flight, matrix};
+use crate::watch::{Changes, watch};
+use crate::words::{Language, find};
+use crate::{gizmo, launch};
+pub use files::{MATERIAL, blank_material};
+use serde_json::{Map, Value, json};
+use std::collections::{HashSet, VecDeque};
+use std::path::PathBuf;
+use std::sync::Arc;
+use std::sync::mpsc::{Receiver, channel};
+use thrust_core::Result;
+use thrust_core::math::{Affine3A, Vec3};
+use thrust_wire::{Message, Picture, View, number, numbers, text};
+
+const MOST_EVENTS: usize = 300;
+const SAVE_PAUSE: f64 = 0.4;
+const NOTICE: f64 = 4.0;
+const YOUNG: f32 = 3.0;
+
+#[derive(Clone, PartialEq, Debug)]
+pub enum Act {
+    Play,
+    PlayHere,
+    Stop,
+    Step,
+    Rewind(u32),
+    Undo,
+    Redo,
+    Delete,
+    Duplicate,
+    Rows,
+    Drop,
+    Focus,
+    Rename,
+    Game,
+    Ask(Mode),
+    MakeScript(String, &'static str, Tongue),
+    NewScene(String, bool),
+    OpenScene(String),
+    StartWith(String),
+    NewMaterial(String),
+    EditMaterial(String),
+    DeleteMaterial(String),
+    Settings(Page),
+    Save,
+    Snap,
+    Grid,
+    LookFrom(f32, f32),
+    KeepView,
+    GoView(usize),
+    ForgetViews,
+    Hide(u32),
+    OpenAssets,
+    OpenCode,
+    OpenOutside,
+    OpenFile(PathBuf, u32),
+    Build,
+    Close,
+    Language,
+    Log,
+    Open(Tab),
+    Pane(Pane),
+    UsualLayout,
+    SetParent(u32),
+    Camera,
+    Export(&'static str),
+    Add(&'static str),
+    Put(Cargo),
+    Copy,
+    Paste,
+    SavePrefab,
+    SelectAll,
+    Speed(f32),
+    AddPart(String),
+    RemovePart(String),
+    SetField(String, String, Value),
+    Reset(String, String),
+    Graph(String, String),
+    Jump(usize),
+    Select(u32),
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Mood {
+    Good,
+    Bad,
+}
+
+pub struct Event {
+    pub bad: bool,
+    pub text: String,
+    pub count: u32,
+}
+
+#[derive(Default)]
+pub struct Building {
+    pub job: Option<Job>,
+    pub name: String,
+    pub count: u32,
+    pub since: f64,
+    pub failed: bool,
+}
+
+pub struct Work {
+    pub project: Project,
+    pub document: Document,
+    pub language: Language,
+    saver: Saver,
+    builder: Builder,
+    stage: Option<Stage>,
+    spare: Option<Spare>,
+    changes: Receiver<Changes>,
+    pub catalogue: Value,
+    pub status: Value,
+    pub live: Value,
+    pub selection: u32,
+    pub focusing: bool,
+    pub also: Vec<u32>,
+    pub problems: Vec<Problem>,
+    pub events: VecDeque<Event>,
+    pub building: Building,
+    pub flight: Flight,
+    pub through_game: bool,
+    pub captured: bool,
+    pub playing: bool,
+    pub running: bool,
+    pub assets: Vec<String>,
+    scripts: Vec<(PathBuf, Vec<String>)>,
+    pub scene: String,
+    pub folded: HashSet<u32>,
+    pub listed: Listed,
+    pub marks: (u64, Vec<(u32, thrust_ui::Icon)>),
+    pub scenes: Vec<String>,
+    pub material: Option<String>,
+    pub settings: Option<Page>,
+    pub prefs: Prefs,
+    pub desk: Desk,
+    pub bench: crate::blocks::Bench,
+    pub graphs: Vec<Graph>,
+    pub rows: Option<Rows>,
+    pub views: Map<String, Value>,
+    away: bool,
+    watching: bool,
+    pending: Option<(String, Vec<u32>)>,
+    fresh: bool,
+    starting: Option<Receiver<Result<Stage>>>,
+    pub palette: Option<Palette>,
+    pub reveals: Vec<(Pane, bool)>,
+    pub usual_layout: bool,
+    pub aimed: bool,
+    pub menu: Option<Menu>,
+    pub picker: Option<Picker>,
+    pub library: Library,
+    pub thumbs: Thumbs,
+    pub prefabs: Vec<PathBuf>,
+    pub copies: Vec<Thing>,
+    pub cargo: Option<(Cargo, String)>,
+    dropping: Option<Cargo>,
+    pub menu_at: [f32; 2],
+    pub speed: f32,
+    pub picture: Option<Picture>,
+    pub shown: Option<View>,
+    pub size: [u32; 2],
+    told: Option<(View, [u32; 2], bool)>,
+    saved: u64,
+    ordered: u64,
+    changed_at: f64,
+    pub notice: Option<(String, f64, Mood)>,
+    pub grab: Option<gizmo::Grab>,
+    pub rename: Option<u32>,
+    pub closing: bool,
+    pub switch_language: bool,
+    pub now: f64,
+    pub pictures: u64,
+    pub reloads: u64,
+    pub exported: Option<PathBuf>,
+    controls: (u32, bool, [f32; 2]),
+    pub mouse: [f32; 2],
+    pub flat: bool,
+    pub brush: Option<char>,
+    pub stroke: Option<u64>,
+}
+
+fn vector(value: &Value, name: &str, fallback: Vec3) -> Vec3 {
+    numbers::<3>(value.get(name)).map_or(fallback, Vec3::from)
+}
+
+pub fn triple(value: Vec3) -> Value {
+    let round = |value: f32| (f64::from(value) * 1000.0).round() / 1000.0;
+    json!(value.to_array().map(round))
+}
+
+pub fn local_of(place: &Value) -> [Vec3; 3] {
+    [
+        vector(place, "position", Vec3::ZERO),
+        vector(place, "rotation", Vec3::ZERO),
+        vector(place, "scale", Vec3::ONE),
+    ]
+}
+
+impl Work {
+    pub fn open(
+        project: Project,
+        language: Language,
+        library: PathBuf,
+        prefs: Prefs,
+        now: f64,
+        spare: Option<Spare>,
+    ) -> Result<Self> {
+        let mut document = Document::open(&project.scene)?;
+        document.state.materials = Self::first_materials(&project);
+        let project_scene = project.scene_name();
+        let builder = Builder::new(&project.root, &project.slug, &project.name)?;
+        builder.order(Job::Live);
+        let built = crate::sdk::is_built(&project.root, &project.slug);
+        let mut work = Self {
+            saver: Saver::new(
+                project.scene.clone(),
+                &project.root,
+                document.state.materials.clone(),
+            )?,
+            changes: watch(&project.root)?,
+            builder,
+            document,
+            project,
+            language,
+            stage: None,
+            spare,
+            catalogue: Value::Null,
+            status: Value::Null,
+            live: Value::Null,
+            selection: 0,
+            focusing: false,
+            also: Vec::new(),
+            problems: Vec::new(),
+            events: VecDeque::new(),
+            building: Building {
+                since: now,
+                job: Some(Job::Live),
+                ..Building::default()
+            },
+            flight: Flight::default(),
+            through_game: false,
+            captured: false,
+            playing: false,
+            running: false,
+            assets: Vec::new(),
+            scripts: Vec::new(),
+            scene: project_scene,
+            folded: HashSet::new(),
+            listed: Listed::default(),
+            marks: (0, Vec::new()),
+            scenes: Vec::new(),
+            material: None,
+            settings: None,
+            desk: Desk::new(prefs.autosave, prefs.letters),
+            prefs,
+            graphs: Vec::new(),
+            rows: None,
+            views: Map::new(),
+            away: false,
+            watching: false,
+            pending: None,
+            fresh: false,
+            starting: None,
+            palette: None,
+            reveals: Vec::new(),
+            usual_layout: false,
+            aimed: false,
+            menu: None,
+            picker: None,
+            library: Library::new(library),
+            thumbs: Thumbs::new()?,
+            prefabs: Vec::new(),
+            copies: Vec::new(),
+            cargo: None,
+            dropping: None,
+            menu_at: [0.0; 2],
+            speed: 1.0,
+            picture: None,
+            shown: None,
+            size: [640, 360],
+            told: None,
+            saved: 0,
+            ordered: 0,
+            changed_at: 0.0,
+            notice: None,
+            grab: None,
+            rename: None,
+            closing: false,
+            switch_language: false,
+            now,
+            pictures: 0,
+            reloads: 0,
+            exported: None,
+            controls: (0, false, [0.5; 2]),
+            mouse: [0.5; 2],
+            flat: false,
+            bench: crate::blocks::Bench::default(),
+            brush: None,
+            stroke: None,
+        };
+        if built {
+            work.start_stage();
+        }
+        Ok(work)
+    }
+
+    pub fn t(&self, key: &'static str) -> &'static str {
+        find(self.language, key).unwrap_or(key)
+    }
+
+    pub fn word(&self, group: &str, name: &str) -> String {
+        find(self.language, &format!("{group}.{name}")).map_or_else(|| name.replace('_', " "), str::to_owned)
+    }
+
+    pub fn tell(&mut self, text: impl Into<String>, mood: Mood) {
+        self.notice = Some((text.into(), self.now + NOTICE, mood));
+    }
+
+    fn event(&mut self, bad: bool, text: String) {
+        if let Some(last) = self.events.back_mut()
+            && last.text == text
+        {
+            last.count += 1;
+            return;
+        }
+        self.events.push_back(Event { bad, text, count: 1 });
+        if self.events.len() > MOST_EVENTS {
+            self.events.pop_front();
+        }
+    }
+
+    pub fn has_stage(&self) -> bool {
+        self.shown.is_some()
+    }
+
+    pub fn say(&mut self, message: Value) {
+        if let Some(stage) = &mut self.stage {
+            stage.say(message);
+        }
+    }
+
+    fn send_scene(&mut self) {
+        self.away = false;
+        let scene = self.document.state.show();
+        self.say(json!({ "do": "scene", "scene": scene }));
+        self.watch();
+        self.tell_graphs();
+        self.say(json!({ "do": "time", "mode": "speed", "speed": self.speed }));
+    }
+
+    fn start_stage(&mut self) {
+        self.stage = None;
+        self.playing = false;
+        self.running = false;
+        self.captured = false;
+        self.told = None;
+        self.fresh = false;
+        self.status = Value::Null;
+        self.live = Value::Null;
+        let (root, slug) = (self.project.root.clone(), self.project.slug.clone());
+        let spare = self.spare.take();
+        let (deliver, starting) = channel();
+        self.starting = Some(starting);
+        std::thread::spawn(move || {
+            let _ = deliver.send(Stage::start(spare, &root, &slug));
+        });
+    }
+
+    fn poll_start(&mut self) {
+        let Some(outcome) = self
+            .starting
+            .as_ref()
+            .and_then(|starting| starting.try_recv().ok())
+        else {
+            return;
+        };
+        self.starting = None;
+        match outcome {
+            Ok(stage) => {
+                self.stage = Some(stage);
+                self.material_messages();
+                self.send_scene();
+            }
+            Err(error) => self.event(true, error.to_string()),
+        }
+    }
+
+    fn revive(&mut self) {
+        let gone = self.stage.is_none() && self.starting.is_none();
+        if gone && self.building.job.is_none() && !self.building.failed {
+            self.start_stage();
+        }
+    }
+
+    pub fn commit(&mut self, messages: Vec<Value>) {
+        if messages.is_empty() {
+            return;
+        }
+        self.changed_at = self.now;
+        let messages = messages.into_iter();
+        let away = self.away;
+        let messages = messages.filter(|message| !away || text(message, "do") == "material");
+        messages
+            .collect::<Vec<_>>()
+            .into_iter()
+            .for_each(|message| self.say(message));
+    }
+
+    pub fn edit(&mut self, merge: &str, work: impl FnOnce(&mut State)) {
+        let messages = self.document.edit(merge, self.now, work);
+        self.commit(messages);
+    }
+
+    fn save_now(&mut self) {
+        if self.ordered != self.document.changes {
+            self.ordered = self.document.changes;
+            self.saver.save(self.ordered, &self.document.state);
+        }
+    }
+
+    pub fn unsaved(&self) -> bool {
+        self.saved != self.document.changes
+    }
+
+    pub fn script_of(&self, part: &str) -> Option<PathBuf> {
+        let holds = |(_, parts): &&(PathBuf, Vec<String>)| parts.iter().any(|known| known == part);
+        self.scripts.iter().find(holds).map(|(path, _)| path.clone())
+    }
+
+    pub fn recycle(&mut self) {
+        if let Some(picture) = &mut self.picture {
+            let buffer = std::mem::take(&mut picture.rgba);
+            if let Some(stage) = &self.stage {
+                stage.give_back(buffer);
+            }
+        }
+    }
+
+    pub fn control(&mut self, held: u32, look: [f32; 2]) {
+        let wanted = self.playing && self.through_game;
+        let held = if wanted { held } else { 0 };
+        let moved = wanted && self.captured && look != [0.0; 2];
+        let at = if wanted { self.mouse } else { self.controls.2 };
+        if held != self.controls.0 || moved || at != self.controls.2 {
+            let look = if moved { look } else { [0.0; 2] };
+            self.say(json!({ "do": "controls", "held": held, "look": look, "at": at }));
+        }
+        self.controls = (held, moved, at);
+    }
+
+    pub fn poll(&mut self, now: f64) -> bool {
+        self.now = now;
+        self.poll_build();
+        self.poll_files();
+        self.poll_start();
+        let busy = self.poll_stage() | self.poll_library();
+        let wanted = (self.flight.view(), self.size, self.through_game);
+        if self.stage.is_some() && self.told != Some(wanted) {
+            self.told = Some(wanted);
+            self.say(json!({ "do": "view", "view": wanted.0, "size": wanted.1, "game": wanted.2 }));
+        }
+        if self.prefs.autosave && self.ordered != self.document.changes && now - self.changed_at > SAVE_PAUSE
+        {
+            self.save_now();
+        }
+        if self.notice.as_ref().is_some_and(|(_, until, _)| now > *until) {
+            self.notice = None;
+            return true;
+        }
+        (self.desk.live, self.desk.size) = (self.prefs.autosave, self.prefs.letters);
+        if let Err(error) = self.desk.poll(now) {
+            self.tell(error.message, Mood::Bad);
+        }
+        busy || self.building.job.is_some() || self.desk.is_waiting()
+    }
+
+    pub fn finish(&mut self) {
+        self.save_code();
+        self.save_now();
+        self.say(json!({ "do": "quit" }));
+    }
+
+    pub fn describe(&self) -> Value {
+        json!({
+            "project": self.project.name, "root": self.project.root, "things": self.document.state.things.len(),
+            "selection": self.selection, "view": self.flight.view(), "chosen": self.chosen(), "prefabs": self.prefabs, "library": self.library.items.len(), "menu": self.menu.is_some(), "selected": self.selected().map(|thing| json!(thing.parts)),
+            "playing": self.playing, "running": self.running, "through_game": self.through_game,
+            "building": self.building.job.is_some(), "failed": self.building.failed,
+            "problems": self.problems.iter().map(|problem| json!({
+                "text": problem.text, "file": problem.file, "line": problem.line,
+            })).collect::<Vec<_>>(),
+            "events": self.events.iter().map(|event| &event.text).collect::<Vec<_>>(),
+            "status": self.status, "live": self.live, "pictures": self.pictures, "reloads": self.reloads,
+            "stage": self.stage.as_ref().map(Stage::pid), "unsaved": self.unsaved(), "exported": self.exported,
+            "desk": self.desk.describe(), "graphs": self.graph_lengths(), "history": [self.document.notes().count(), self.document.place()], "views": self.count_views(), "rows": self.rows.is_some(),
+            "catalogue": self.catalogue, "assets": self.assets, "palette": self.palette.is_some(), "scene": self.scene, "scenes": self.scenes, "materials": *self.document.state.materials, "material": self.material, "away": self.away, "settings": self.settings.is_some(), "game": self.project.settings, "names": self.document.state.things.iter().map(|thing| thing.name()).collect::<Vec<_>>(),
+        })
+    }
+}

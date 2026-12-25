@@ -1,0 +1,296 @@
+use super::*;
+use crate::edits::merged;
+use crate::project::{file_name, read_materials};
+use crate::tongue::Tongue;
+use std::collections::HashMap;
+
+const CROWD: usize = 6;
+
+pub const MATERIAL: &str = "{texture: text, normal: text, arm: text, color: Vec3, roughness: f32, metal: f32, glow: f32, tiles: f32}";
+
+pub fn blank_material() -> Value {
+    json!({
+        "texture": "", "normal": "", "arm": "", "color": [0.5, 0.5, 0.5],
+        "roughness": 0.7, "metal": 0.0, "glow": 0.0, "tiles": 1.0,
+    })
+}
+
+impl Work {
+    pub fn usual(&self, part: &str, field: &str) -> Value {
+        let group = if self.selection == 0 { "world" } else { "parts" };
+        let kinds = self.catalogue.get(group).and_then(Value::as_array);
+        let mut kinds = kinds.into_iter().flatten();
+        let blank = if part == "Material" {
+            Some(blank_material())
+        } else {
+            kinds
+                .find(|kind| text(kind, "name") == part)
+                .and_then(|kind| kind.get("value").cloned())
+        };
+        blank
+            .and_then(|blank| blank.get(field).cloned())
+            .unwrap_or(Value::Null)
+    }
+
+    pub fn set_project(&mut self, name: &str, value: Value) {
+        self.project.settings[name] = value.clone();
+        if name == "name" {
+            value
+                .as_str()
+                .unwrap_or_default()
+                .clone_into(&mut self.project.name);
+        }
+        if let Err(error) = self.project.save_settings() {
+            self.tell(error.message, Mood::Bad);
+        }
+        if name == "quality" && self.stage.is_some() {
+            self.start_stage();
+        }
+    }
+
+    pub fn open_scene(&mut self, name: &str) {
+        let path = self.project.scene_path(name);
+        let mut document = match Document::open(&path) {
+            Ok(document) => document,
+            Err(error) => return self.tell(error.message, Mood::Bad),
+        };
+        self.stop();
+        self.save_now();
+        document.state.materials = self.document.state.materials.clone();
+        match Saver::new(path, &self.project.root, document.state.materials.clone()) {
+            Ok(saver) => self.saver = saver,
+            Err(error) => return self.tell(error.message, Mood::Bad),
+        }
+        self.document = document;
+        (self.saved, self.ordered) = (0, 0);
+        name.clone_into(&mut self.scene);
+        self.grab = None;
+        self.rename = None;
+        self.fold_crowds();
+        self.choose(vec![0]);
+        self.send_scene();
+    }
+
+    pub fn fold_crowds(&mut self) {
+        let mut counts = HashMap::new();
+        for thing in &self.document.state.things {
+            *counts.entry(thing.parent).or_insert(0) += 1;
+        }
+        counts.remove(&0);
+        let crowds = counts.into_iter().filter(|(_, count)| *count > CROWD);
+        self.folded = crowds.map(|(id, _)| id).collect();
+    }
+
+    pub(super) fn unfold(&mut self, id: u32) {
+        let mut above = self.document.state.find(id).map_or(0, |thing| thing.parent);
+        while above != 0 {
+            self.folded.remove(&above);
+            above = self.document.state.find(above).map_or(0, |thing| thing.parent);
+        }
+    }
+
+    pub(super) fn new_scene(&mut self, name: &str, copied: bool) {
+        self.save_now();
+        self.saver.settle();
+        let from = copied.then(|| self.project.scene_path(&self.scene));
+        match self.project.add_scene(name, from.as_deref()) {
+            Ok(name) => {
+                self.scenes.push(name.clone());
+                self.scenes.sort();
+                self.open_scene(&name);
+                self.reveals.push((Pane::Drawer(Tab::Scenes), false));
+            }
+            Err(error) => self.tell(error.message, Mood::Bad),
+        }
+    }
+
+    pub(super) fn start_with(&mut self, name: &str) {
+        self.project.scene = self.project.scene_path(name);
+        self.set_project(
+            "scene",
+            format!("scenes/{name}{}", crate::project::SCENE_END).into(),
+        );
+        let text = format!("{}: {name}", self.t("scene.first"));
+        self.tell(text, Mood::Good);
+    }
+
+    pub fn put_material(&mut self, name: &str, value: Value, used: bool) {
+        let ids: Vec<_> = self
+            .chosen()
+            .into_iter()
+            .filter(|id| used && self.has_part(*id, "Look"))
+            .collect();
+        let name = name.to_owned();
+        self.edit("", |state| {
+            Arc::make_mut(&mut state.materials)
+                .entry(name.clone())
+                .or_insert(value);
+            for id in ids {
+                state.change(id, |thing| {
+                    if let Some(look) = thing.parts.get_mut("Look") {
+                        look["material"] = name.clone().into();
+                    }
+                });
+            }
+        });
+    }
+
+    pub(super) fn new_material(&mut self, name: &str) {
+        let name = file_name(name);
+        if self.document.state.materials.contains_key(&name) {
+            let text = format!("{name}: {}", self.t("material.taken"));
+            return self.tell(text, Mood::Bad);
+        }
+        let look = self
+            .document
+            .state
+            .find(self.selection)
+            .and_then(|thing| thing.parts.get("Look"));
+        let mut value = blank_material();
+        for (field, own) in look.and_then(Value::as_object).into_iter().flatten() {
+            if value.get(field).is_some() {
+                value[field] = own.clone();
+            }
+        }
+        self.put_material(&name, value, true);
+        self.edit_material(Some(name));
+        self.reveals.push((Pane::Drawer(Tab::Materials), false));
+    }
+
+    pub fn edit_material(&mut self, name: Option<String>) {
+        self.choose(vec![0]);
+        self.material = name;
+    }
+
+    pub fn material_value(&self) -> Option<Value> {
+        let name = self.material.as_ref()?;
+        self.document.state.materials.get(name).cloned()
+    }
+
+    pub(super) fn change_material(&mut self, field: &str, value: Value, merge: &str) {
+        let Some(name) = self.material.clone() else { return };
+        self.edit(merge, |state| {
+            if let Some(material) = Arc::make_mut(&mut state.materials).get_mut(&name) {
+                material[field] = value;
+            }
+        });
+    }
+
+    pub(super) fn delete_material(&mut self, name: &str) {
+        self.edit("", |state| {
+            Arc::make_mut(&mut state.materials).remove(name);
+        });
+        self.material = None;
+    }
+
+    pub fn use_material(&mut self, name: &str) {
+        let ids: Vec<_> = self
+            .chosen()
+            .into_iter()
+            .filter(|id| self.has_part(*id, "Look"))
+            .collect();
+        if ids.is_empty() {
+            let text = self.t("drawer.paint");
+            return self.tell(text, Mood::Bad);
+        }
+        self.set_fields(&ids, "Look", "material", &name.into(), "");
+    }
+
+    pub(super) fn make_script(&mut self, name: &str, recipe: &str, tongue: Tongue) {
+        match self.project.add_script(name, recipe, tongue) {
+            Ok((path, kind)) => {
+                self.pending = self.selected().is_some().then_some((kind, self.chosen()));
+                self.open_code(&path, 1);
+                let text = format!("{}: {name}", self.t("script.made"));
+                self.tell(text, Mood::Good);
+            }
+            Err(error) => self.tell(error.message, Mood::Bad),
+        }
+    }
+
+    pub(super) fn give_pending(&mut self) {
+        let Some((kind, ids)) = self.pending.take() else {
+            return;
+        };
+        let kinds = self.catalogue.get("parts").and_then(Value::as_array);
+        if !kinds.into_iter().flatten().any(|part| text(part, "name") == kind) {
+            self.pending = Some((kind, ids));
+            return;
+        }
+        let blank = self.blank(&kind);
+        self.edit("", |state| {
+            for id in ids {
+                state.change(id, |thing| {
+                    thing.parts.entry(kind.clone()).or_insert_with(|| blank.clone());
+                });
+            }
+        });
+    }
+
+    pub fn own_tongue(&self) -> Option<Tongue> {
+        let count = |tongue: &Tongue| {
+            self.scripts
+                .iter()
+                .filter(|(path, _)| Tongue::of(path) == *tongue)
+                .count()
+        };
+        Tongue::ALL
+            .into_iter()
+            .filter(|tongue| count(tongue) > 0)
+            .max_by_key(count)
+    }
+
+    pub fn script_list(&self) -> impl Iterator<Item = &(PathBuf, Vec<String>)> {
+        self.scripts.iter()
+    }
+
+    pub(super) fn look_from(&mut self, yaw: f32, pitch: f32) {
+        if self.flat {
+            return self.focus();
+        }
+        (self.flight.yaw, self.flight.pitch) = (yaw, pitch);
+        if self.selection == 0 {
+            self.through_game = false;
+            self.flight.look_at(Vec3::ZERO, 10.0);
+        } else {
+            self.focus();
+        }
+    }
+
+    pub(super) fn toggle_hidden(&mut self, id: u32) {
+        let kinds = ["Look", "Sprite", "Text"];
+        let kind = kinds.into_iter().find(|kind| self.has_part(id, kind));
+        let kind = kind.unwrap_or("Look");
+        let look = self
+            .document
+            .state
+            .find(id)
+            .and_then(|thing| thing.parts.get(kind));
+        let hidden = look
+            .and_then(|look| look.get("hidden")?.as_bool())
+            .unwrap_or(false);
+        let ids: Vec<_> = if self.is_chosen(id) {
+            self.chosen()
+        } else {
+            vec![id]
+        };
+        let ids: Vec<_> = ids.into_iter().filter(|id| self.has_part(*id, kind)).collect();
+        self.set_fields(&ids, kind, "hidden", &(!hidden).into(), "");
+    }
+
+    pub(super) fn material_messages(&mut self) {
+        let materials = self.document.state.materials.clone();
+        for (name, value) in materials.iter() {
+            self.say(json!({ "do": "material", "name": name, "value": value }));
+        }
+    }
+
+    pub(super) fn first_materials(project: &Project) -> Arc<serde_json::Map<String, Value>> {
+        let known = read_materials(&project.root).into_iter();
+        Arc::new(
+            known
+                .map(|(name, value)| (name, merged(blank_material(), &value)))
+                .collect(),
+        )
+    }
+}

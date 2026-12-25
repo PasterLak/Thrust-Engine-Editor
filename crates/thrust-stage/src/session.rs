@@ -1,0 +1,244 @@
+use crate::flat::Frame;
+#[cfg(feature = "live")]
+use crate::history::History;
+use crate::people::People;
+use crate::physics::Physics;
+use crate::screen::Screen;
+use crate::sound::Sounds;
+use crate::{scene, settings};
+use serde_json::Value;
+#[cfg(feature = "live")]
+use serde_json::json;
+use std::path::{Path, PathBuf};
+use thrust_core::math::Vec2;
+use thrust_core::{Error, EventLog, Result};
+use thrust_ecs::{Entity, Schedule, With, World, WorldLimits};
+use thrust_jobs::{Jobs, JobsConfig};
+use thrust_play::{Button, Clock, Controls, Level, Press, Radio};
+use thrust_reflect::Registry;
+use thrust_reload::Project;
+#[cfg(feature = "live")]
+use thrust_reload::Reloader;
+
+pub const STEP: f32 = 1.0 / 60.0;
+
+enum Code {
+    #[cfg(feature = "live")]
+    Live(Box<Reloader>),
+    Built(Box<(Schedule, Registry)>),
+}
+
+pub struct Session {
+    pub world: World,
+    #[cfg(feature = "live")]
+    pub history: History,
+    code: Code,
+    jobs: Jobs,
+    pub physics: Physics,
+    pub people: People,
+    pub sounds: Sounds,
+    root: PathBuf,
+}
+
+fn jobs() -> Result<Jobs> {
+    let workers = std::thread::available_parallelism().map_or(1, usize::from);
+    Jobs::new(JobsConfig {
+        workers,
+        guests: workers + 1,
+    })
+    .map_err(|error| Error::new(error.code(), error))
+}
+
+impl Session {
+    #[cfg(feature = "live")]
+    pub fn live(library: &Path, root: &Path) -> Result<Self> {
+        let mut world = World::new(WorldLimits::default());
+        let reloader = Reloader::open(library, &mut world)?;
+        Ok(Self {
+            world,
+            #[cfg(feature = "live")]
+            history: History::default(),
+            code: Code::Live(Box::new(reloader)),
+            jobs: jobs()?,
+            physics: Physics::default(),
+            people: People::default(),
+            sounds: Sounds::new(&root.join("assets")),
+            root: root.to_owned(),
+        })
+    }
+
+    pub fn built(project: &Project, root: &Path) -> Result<Self> {
+        let mut world = World::new(WorldLimits::default());
+        let schedule = project.begin(&mut world)?;
+        let mut registry = Registry::default();
+        (project.types)(&mut registry);
+        Ok(Self {
+            world,
+            #[cfg(feature = "live")]
+            history: History::default(),
+            code: Code::Built(Box::new((schedule, registry))),
+            jobs: jobs()?,
+            physics: Physics::default(),
+            people: People::default(),
+            sounds: Sounds::new(&root.join("assets")),
+            root: root.to_owned(),
+        })
+    }
+
+    pub fn parts(&mut self) -> (&mut World, &Registry) {
+        let registry = match &self.code {
+            #[cfg(feature = "live")]
+            Code::Live(reloader) => reloader.types(),
+            Code::Built(built) => &built.1,
+        };
+        (&mut self.world, registry)
+    }
+
+    #[cfg(feature = "live")]
+    pub fn poll(&mut self) -> Result<Option<Value>> {
+        let Code::Live(reloader) = &mut self.code else {
+            return Ok(None);
+        };
+        let Some(reload) = reloader.poll(&mut self.world)? else {
+            return Ok(None);
+        };
+        if !reload.migrated.is_empty() || !reload.removed.is_empty() {
+            self.history.clear();
+        }
+        Ok(Some(json!({
+            "say": "reloaded", "number": reload.number, "migrated": reload.migrated, "removed": reload.removed,
+        })))
+    }
+
+    pub fn feed(&mut self, held: u32, look: [f32; 2], cursor: [f32; 2], frame: &Frame) {
+        if let Some(mut controls) = self.world.resource_mut::<Controls>() {
+            controls.point = frame.point(cursor);
+            (controls.middle, controls.half) = (frame.middle, frame.half);
+            controls.feed(held, Vec2::from(look));
+        }
+    }
+
+    pub fn settle(&mut self) -> Result<()> {
+        self.people.settle(&mut self.world, &mut self.physics)
+    }
+
+    pub fn load(&mut self, value: &Value) -> Result<Vec<String>> {
+        #[cfg(feature = "live")]
+        self.history.clear();
+        self.physics.clear();
+        self.people.clear();
+        self.sounds.silence();
+        let (world, registry) = self.parts();
+        let problems = scene::load(world, registry, value)?;
+        world.insert_resource(Controls::default());
+        Ok(problems)
+    }
+
+    pub fn travel(&mut self) -> Result<Option<(String, Vec<String>)>> {
+        let next = self.world.resource_mut::<Level>();
+        let next = next
+            .map(|mut level| std::mem::take(&mut level.next))
+            .unwrap_or_default();
+        if next.is_empty() {
+            return Ok(None);
+        }
+        let scene = settings::read(&settings::scene_path(&self.root, &next))?;
+        let problems = self.load(&scene)?;
+        if let Some(mut level) = self.world.resource_mut::<Level>() {
+            level.name.clone_from(&next);
+        }
+        Ok(Some((next, problems)))
+    }
+
+    pub fn hover(
+        &mut self,
+        screen: &Screen,
+        frame: &Frame,
+        (held, look, cursor): (u32, [f32; 2], [f32; 2]),
+    ) -> Result<bool> {
+        self.feed(held, look, cursor, frame);
+        let query = self.world.query::<Entity, With<Press>>();
+        let buttons = query?.on(&mut self.world)?.iter().collect::<Vec<_>>();
+        if buttons.is_empty() {
+            return Ok(false);
+        }
+        let over = screen.button(&self.world, frame.point(cursor));
+        for button in buttons {
+            if let Some(mut press) = self.world.get_mut::<Press>(button) {
+                press.over = over == Some(button);
+            }
+        }
+        Ok(true)
+    }
+
+    fn press(&mut self) -> Result<()> {
+        let controls = self.world.resource::<Controls>().copied();
+        let controls = controls.unwrap_or_default();
+        let (pressed, held) = (controls.pressed(Button::Fire), controls.held(Button::Fire));
+        let mut query = self.world.query::<&mut Press, ()>()?;
+        let mut clicked = Vec::new();
+        for press in query.on(&mut self.world)?.iter_mut() {
+            press.feel(pressed, held);
+            if press.clicked {
+                clicked.push((press.scene.clone(), press.message.clone()));
+            }
+        }
+        for (scene, message) in clicked {
+            if let Some(mut level) = self.world.resource_mut::<Level>().filter(|_| !scene.is_empty()) {
+                level.next = scene;
+            }
+            if let Some(mut radio) = self.world.resource_mut::<Radio>().filter(|_| !message.is_empty()) {
+                radio.heard.push(message);
+            }
+        }
+        Ok(())
+    }
+
+    pub fn step(&mut self) -> Result<()> {
+        let number = self.world.resource::<Clock>().map_or(0, |clock| clock.step);
+        #[cfg(feature = "live")]
+        if let Code::Live(reloader) = &self.code {
+            self.history
+                .keep(number, &self.world, reloader.types().codecs())?;
+        }
+        if let Some(mut clock) = self.world.resource_mut::<Clock>() {
+            clock.step += 1;
+            clock.delta = STEP;
+            clock.time = clock.step as f32 * STEP;
+        }
+        if let Some(mut log) = self.world.resource_mut::<EventLog>() {
+            log.set_step(u64::from(number) + 1);
+        }
+        if let Some(mut radio) = self.world.resource_mut::<Radio>() {
+            radio.turn();
+        }
+        self.press()?;
+        match &mut self.code {
+            #[cfg(feature = "live")]
+            Code::Live(reloader) => reloader.run(&mut self.world, &self.jobs)?,
+            Code::Built(built) => built.0.run(&mut self.world, &self.jobs)?,
+        }
+        self.people.step(&mut self.world, &mut self.physics)?;
+        self.physics.step(&mut self.world, STEP)?;
+        self.people.after(&mut self.world, &self.physics);
+        self.sounds.step(&mut self.world, STEP)?;
+        if let Some(mut controls) = self.world.resource_mut::<Controls>() {
+            controls.settle();
+        }
+        Ok(())
+    }
+
+    #[cfg(feature = "live")]
+    pub fn rewind(&mut self, step: u32) -> Result<()> {
+        let registry = match &self.code {
+            #[cfg(feature = "live")]
+            Code::Live(reloader) => reloader.types(),
+            Code::Built(built) => &built.1,
+        };
+        self.history.restore(step, &mut self.world, registry.codecs())
+    }
+
+    pub fn at(&self) -> u32 {
+        self.world.resource::<Clock>().map_or(0, |clock| clock.step)
+    }
+}

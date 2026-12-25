@@ -1,0 +1,547 @@
+use super::{CopyPart, copy_part};
+use crate::{
+    Body, Button, Camera, Clock, Controls, Figure, Lamp, Level, Look, Motion, Name, Person, Place, Press,
+    Radio, Sound, Space, Sparks, Speech, Sprite, Text, Thing, Tiles,
+};
+use thrust_core::EventLog;
+use thrust_core::math::{Vec2, Vec3};
+use thrust_ecs::{Component, Entity, World};
+
+const FOREVER: f32 = 1e9;
+const ENGINE: [CopyPart; 14] = [
+    copy_part::<Name>,
+    copy_part::<Place>,
+    copy_part::<Look>,
+    copy_part::<Sprite>,
+    copy_part::<Text>,
+    copy_part::<Tiles>,
+    copy_part::<Body>,
+    copy_part::<Sound>,
+    copy_part::<Press>,
+    copy_part::<Person>,
+    copy_part::<Sparks>,
+    copy_part::<Lamp>,
+    copy_part::<Camera>,
+    copy_part::<Speech>,
+];
+
+pub struct Me<'w> {
+    pub(super) world: &'w mut World,
+    pub(super) own: Entity,
+    copies: &'static [CopyPart],
+    pub made: bool,
+    pub copied: bool,
+    pub gone: bool,
+    pub flat: bool,
+    pub delta: f32,
+    pub time: f32,
+    twins: Vec<Entity>,
+}
+
+fn towards(from: Vec3, to: Vec3, step: f32) -> Vec3 {
+    let way = to - from;
+    if way.length() <= step {
+        to
+    } else {
+        from + way.normalize_or_zero() * step
+    }
+}
+
+impl<'w> Me<'w> {
+    pub(super) fn new(
+        world: &'w mut World,
+        own: Entity,
+        copies: &'static [CopyPart],
+        [made, copied]: [bool; 2],
+    ) -> Self {
+        let flat = world.resource::<Space>().is_some_and(|space| space.flat);
+        let clock = world.resource::<Clock>();
+        let (delta, time) = clock.map_or((0.0, 0.0), |clock| (clock.delta, clock.time));
+        Self {
+            world,
+            own,
+            copies,
+            made,
+            copied,
+            gone: false,
+            flat,
+            delta,
+            time,
+            twins: Vec::new(),
+        }
+    }
+
+    pub(super) fn finish(self) -> (bool, Vec<Entity>) {
+        (self.gone, self.twins)
+    }
+
+    pub(super) fn change<T: Component>(&mut self, work: impl FnOnce(&mut T)) -> bool {
+        match self.world.get_mut::<T>(self.own) {
+            Some(mut part) => {
+                work(&mut part);
+                true
+            }
+            None => false,
+        }
+    }
+
+    fn needs<T: Component + Default>(&mut self) {
+        if self.world.get::<T>(self.own).is_none() {
+            let _ = self.world.insert(self.own, (T::default(),));
+        }
+    }
+
+    pub fn position(&self) -> Vec3 {
+        self.world
+            .get::<Place>(self.own)
+            .map_or(Vec3::ZERO, |place| place.position)
+    }
+
+    pub fn put(&mut self, position: Vec3) {
+        if position.is_finite() {
+            self.change::<Place>(|place| place.position = position);
+        }
+    }
+
+    pub fn shift(&mut self, x: f32, y: f32, z: f32) {
+        self.put(self.position() + Vec3::new(x, y, z));
+    }
+
+    pub fn set_x(&mut self, x: f32) {
+        self.put(self.position().with_x(x));
+    }
+
+    pub fn set_y(&mut self, y: f32) {
+        self.put(self.position().with_y(y));
+    }
+
+    pub fn set_z(&mut self, z: f32) {
+        self.put(self.position().with_z(z));
+    }
+
+    fn way(&self) -> Vec3 {
+        let Some(place) = self.world.get::<Place>(self.own) else {
+            return Vec3::X;
+        };
+        if self.flat {
+            place.turn() * Vec3::X
+        } else {
+            place.forward()
+        }
+    }
+
+    pub fn forward(&mut self, steps: f32) {
+        self.put(self.position() + self.way() * steps);
+    }
+
+    pub fn turn(&mut self, degrees: f32) {
+        let flat = self.flat;
+        self.change::<Place>(|place| {
+            if flat {
+                place.rotation.z = (place.rotation.z - degrees).rem_euclid(360.0);
+            } else {
+                place.rotation.y = (place.rotation.y - degrees).rem_euclid(360.0);
+            }
+        });
+    }
+
+    pub fn direction(&self) -> f32 {
+        let turn = self
+            .world
+            .get::<Place>(self.own)
+            .map_or(Vec3::ZERO, |place| place.rotation);
+        if self.flat { turn.z } else { turn.y }
+    }
+
+    pub fn set_direction(&mut self, degrees: f32) {
+        let flat = self.flat;
+        self.change::<Place>(|place| {
+            if flat {
+                place.rotation.z = degrees;
+            } else {
+                place.rotation.y = degrees;
+            }
+        });
+    }
+
+    pub fn face(&mut self, name: &str) {
+        if let Some(spot) = self.spot_of(name) {
+            let way = spot - self.position();
+            if way.length() > 1e-4 {
+                let angle = if self.flat {
+                    way.y.atan2(way.x)
+                } else {
+                    (-way.x).atan2(-way.z)
+                };
+                self.set_direction(angle.to_degrees());
+            }
+        }
+    }
+
+    pub fn go_to(&mut self, name: &str) {
+        if let Some(spot) = self.spot_of(name) {
+            self.put(spot);
+        }
+    }
+
+    pub fn glide(&mut self, left: f32, to: [f32; 3]) {
+        let from = self.position();
+        let part = if left <= self.delta + 1e-5 {
+            1.0
+        } else {
+            self.delta / left
+        };
+        self.put(from + (Vec3::from(to) - from) * part);
+    }
+
+    pub fn follow(&mut self, name: &str, speed: f32) {
+        if let Some(mut spot) = self.spot_of(name) {
+            let from = self.position();
+            if self.flat {
+                spot.z = from.z;
+            } else {
+                spot.y = from.y;
+            }
+            self.put(towards(from, spot, speed.max(0.0) * self.delta));
+        }
+    }
+
+    pub fn trail(&mut self, name: &str, softness: f32) {
+        if let Some(mut spot) = self.spot_of(name) {
+            let from = self.position();
+            if self.flat {
+                spot.z = from.z;
+            }
+            let part = 1.0 - (-self.delta / softness.max(0.001)).exp();
+            self.put(from + (spot - from) * part);
+        }
+    }
+
+    fn keys(&self) -> Vec3 {
+        let way = self
+            .world
+            .resource::<Controls>()
+            .map_or(Vec3::ZERO, Controls::walk);
+        if self.flat {
+            Vec3::new(way.x, -way.z, 0.0)
+        } else {
+            way
+        }
+    }
+
+    pub fn walk(&mut self, speed: f32) {
+        let (way, flat) = (self.keys() * speed, self.flat);
+        let pushed = self.change::<Body>(|body| {
+            body.velocity.x = way.x;
+            if flat {
+                body.velocity.y = way.y;
+            } else {
+                body.velocity.z = way.z;
+            }
+        });
+        if !pushed {
+            self.put(self.position() + way * self.delta);
+        }
+    }
+
+    pub fn run_and_jump(&mut self, speed: f32, jump: f32) {
+        if self.world.get::<Body>(self.own).is_none() {
+            let body = Body {
+                upright: true,
+                friction: 0.0,
+                ..Body::default()
+            };
+            let _ = self.world.insert(self.own, (body,));
+        }
+        let controls = self.world.resource::<Controls>().copied().unwrap_or_default();
+        let up = controls.pressed(Button::Jump) || (self.flat && controls.pressed(Button::Forward));
+        let (way, flat) = (self.keys() * speed, self.flat);
+        self.change::<Body>(|body| {
+            body.velocity.x = way.x;
+            if !flat {
+                body.velocity.z = way.z;
+            }
+            if up && body.grounded {
+                body.velocity.y = jump;
+            }
+        });
+        if flat && way.x != 0.0 {
+            self.mirror(way.x < 0.0);
+        }
+    }
+
+    pub fn push(&mut self, x: f32, y: f32) {
+        self.needs::<Body>();
+        self.change::<Body>(|body| body.velocity += Vec3::new(x, y, 0.0));
+    }
+
+    pub fn set_speed(&mut self, x: f32, y: f32) {
+        self.needs::<Body>();
+        self.change::<Body>(|body| (body.velocity.x, body.velocity.y) = (x, y));
+    }
+
+    pub fn jump(&mut self, speed: f32) {
+        self.needs::<Body>();
+        self.change::<Body>(|body| {
+            if body.grounded {
+                body.velocity.y = speed;
+            }
+        });
+    }
+
+    pub fn fall_over(&mut self, x: f32, y: f32) {
+        if let Some(mut person) = self.world.get_mut::<Person>(self.own) {
+            person.fall(Vec3::new(x, y, 0.0));
+        }
+    }
+
+    pub fn hold_still(&mut self, still: bool) {
+        self.change::<Body>(|body| body.motion = if still { Motion::Fixed } else { Motion::Free });
+    }
+
+    pub fn bounce(&mut self) {
+        let Some([low, high]) = self.view() else {
+            return;
+        };
+        let Some([own_low, own_high]) = self.bounds(self.own) else {
+            return;
+        };
+        let out = [
+            own_low.x < low.x,
+            own_high.x > high.x,
+            own_low.y < low.y,
+            own_high.y > high.y,
+        ];
+        if out == [false; 4] {
+            return;
+        }
+        let mut position = self.position();
+        position.x += (low.x - own_low.x).max(0.0) - (own_high.x - high.x).max(0.0);
+        position.y += (low.y - own_low.y).max(0.0) - (own_high.y - high.y).max(0.0);
+        self.put(position);
+        let turned = |mut way: Vec3| {
+            if (out[0] && way.x < 0.0) || (out[1] && way.x > 0.0) {
+                way.x = -way.x;
+            }
+            if (out[2] && way.y < 0.0) || (out[3] && way.y > 0.0) {
+                way.y = -way.y;
+            }
+            way
+        };
+        if !self.change::<Body>(|body| body.velocity = turned(body.velocity)) {
+            let way = turned(self.way());
+            self.set_direction(way.y.atan2(way.x).to_degrees());
+        }
+    }
+
+    pub fn stay_on_screen(&mut self) {
+        if let (Some([low, high]), Some([own_low, own_high])) = (self.view(), self.bounds(self.own)) {
+            let half = (own_high - own_low) * 0.5;
+            let mut position = self.position();
+            let inside = |value: f32, low: f32, high: f32| value.max(low).min(high.max(low));
+            position.x = inside(position.x, low.x + half.x, high.x - half.x);
+            position.y = inside(position.y, low.y + half.y, high.y - half.y);
+            self.put(position);
+        }
+    }
+
+    pub fn color(&mut self, red: f32, green: f32, blue: f32) {
+        let color = Vec3::new(red, green, blue);
+        self.change::<Look>(|look| look.color = color);
+        self.change::<Sprite>(|sprite| sprite.color = color);
+        self.change::<Text>(|text| text.color = color);
+        self.change::<Lamp>(|lamp| lamp.color = color);
+    }
+
+    pub fn see_through(&mut self, percent: f32) {
+        let opacity = (1.0 - percent / 100.0).clamp(0.0, 1.0);
+        self.change::<Sprite>(|sprite| sprite.opacity = opacity);
+    }
+
+    pub fn grow(&mut self, percent: f32) {
+        let factor = (1.0 + percent / 100.0).max(0.01);
+        self.change::<Place>(|place| place.scale = (place.scale * factor).clamp_length(0.001, 1e4));
+    }
+
+    pub fn set_size(&mut self, size: f32) {
+        self.change::<Place>(|place| {
+            let most = place.scale.abs().max_element().max(1e-4);
+            place.scale *= size.max(0.001) / most;
+        });
+    }
+
+    pub fn size(&self) -> f32 {
+        let place = self.world.get::<Place>(self.own);
+        place.map_or(1.0, |place| place.scale.abs().max_element())
+    }
+
+    pub fn hide(&mut self, hidden: bool) {
+        self.change::<Look>(|look| look.hidden = hidden);
+        self.change::<Sprite>(|sprite| sprite.hidden = hidden);
+        self.change::<Text>(|text| text.hidden = hidden);
+    }
+
+    pub fn picture(&mut self, file: &str) {
+        self.change::<Look>(|look| file.clone_into(&mut look.texture));
+        self.change::<Sprite>(|sprite| file.clone_into(&mut sprite.picture));
+    }
+
+    pub fn figure(&mut self, name: &str) {
+        let figure = match name {
+            "circle" => Figure::Circle,
+            "rounded square" => Figure::Rounded,
+            "triangle" => Figure::Triangle,
+            _ => Figure::Square,
+        };
+        self.change::<Sprite>(|sprite| (sprite.figure, sprite.picture) = (figure, String::new()));
+    }
+
+    pub fn frame(&mut self, frame: f32) {
+        self.change::<Sprite>(|sprite| (sprite.frame, sprite.frames) = (frame.max(0.0) as u32, 1));
+    }
+
+    pub fn sparks(&mut self, rate: f32) {
+        self.needs::<Sparks>();
+        if let Some(mut sparks) = self.world.get_mut::<Sparks>(self.own) {
+            sparks.rate = rate.clamp(0.0, 1e4);
+        }
+    }
+
+    pub fn burst(&mut self, count: f32) {
+        if self.world.get::<Sparks>(self.own).is_none() {
+            self.sparks(0.0);
+        }
+        let time = self.world.resource::<Clock>().map_or(0.0, |clock| clock.time);
+        if let Some(mut sparks) = self.world.get_mut::<Sparks>(self.own) {
+            sparks.burst = count.clamp(0.0, Sparks::MOST as f32) as u32;
+            sparks.burst_at = time;
+        }
+    }
+
+    pub fn next_frame(&mut self) {
+        self.change::<Sprite>(|sprite| {
+            sprite.frame = (sprite.frame + 1) % (sprite.columns.max(1) * sprite.rows.max(1));
+            sprite.frames = 1;
+        });
+    }
+
+    pub fn animate(&mut self, first: f32, last: f32, pace: f32) {
+        let (first, last) = (first.max(0.0) as u32, last.max(0.0) as u32);
+        self.change::<Sprite>(|sprite| {
+            (sprite.frame, sprite.frames) = (first, last.max(first) - first + 1);
+            sprite.pace = pace;
+        });
+    }
+
+    pub fn mirror(&mut self, mirror: bool) {
+        self.change::<Sprite>(|sprite| sprite.mirror = mirror);
+    }
+
+    pub fn layer(&mut self, layer: f32) {
+        let layer = layer.round() as i32;
+        self.change::<Sprite>(|sprite| sprite.layer = layer);
+        self.change::<Text>(|text| text.layer = layer);
+    }
+
+    pub fn write(&mut self, words: &str) {
+        self.needs::<Text>();
+        self.change::<Text>(|text| words.clone_into(&mut text.words));
+    }
+
+    pub fn say(&mut self, words: &str, seconds: Option<f32>) {
+        self.needs::<Speech>();
+        let until = seconds.map_or(FOREVER, |seconds| self.time + seconds.max(0.0));
+        self.change::<Speech>(|speech| {
+            words.clone_into(&mut speech.text);
+            speech.until = until;
+        });
+    }
+
+    pub fn log(&mut self, words: &str) {
+        if let Some(mut log) = self.world.resource_mut::<EventLog>() {
+            log.push("script.log", words);
+        }
+    }
+
+    pub fn sound(&mut self, file: &str) {
+        self.needs::<Sound>();
+        self.change::<Sound>(|sound| {
+            file.clone_into(&mut sound.file);
+            sound.start();
+        });
+    }
+
+    pub fn quiet(&mut self) {
+        self.change::<Sound>(|sound| sound.playing = false);
+    }
+
+    pub fn volume(&mut self, percent: f32) {
+        self.needs::<Sound>();
+        self.change::<Sound>(|sound| sound.volume = (percent / 100.0).clamp(0.0, 4.0));
+    }
+
+    pub fn send(&mut self, message: &str) {
+        if let Some(mut radio) = self.world.resource_mut::<Radio>() {
+            radio.send(message);
+        }
+    }
+
+    pub fn random(&mut self, low: f32, high: f32) -> f32 {
+        let luck = self
+            .world
+            .resource_mut::<Radio>()
+            .map_or(0.5, |mut radio| radio.luck());
+        let (low, high) = (low.min(high), low.max(high));
+        if low.fract() == 0.0 && high.fract() == 0.0 {
+            (low + (luck * (high - low + 1.0)).floor()).min(high)
+        } else {
+            low + luck * (high - low)
+        }
+    }
+
+    pub fn scene(&mut self, name: &str) {
+        if let Some(mut level) = self.world.resource_mut::<Level>() {
+            level.go(name);
+        }
+    }
+
+    pub fn restart(&mut self) {
+        if let Some(mut level) = self.world.resource_mut::<Level>() {
+            let name = if level.name.is_empty() {
+                "main".into()
+            } else {
+                level.name.clone()
+            };
+            level.go(&name);
+        }
+    }
+
+    pub fn copy(&mut self, name: &str) {
+        let from = if name.is_empty() {
+            Some(self.own)
+        } else {
+            self.find(name)
+        };
+        let Some(from) = from else {
+            return;
+        };
+        let parent = self.world.get::<Thing>(from).map_or(0, |thing| thing.parent);
+        let Ok(twin) = self.world.spawn((Thing { id: 0, parent },)) else {
+            return;
+        };
+        for part in ENGINE.iter().chain(self.copies) {
+            let _ = part(self.world, from, twin);
+        }
+        if from == self.own {
+            self.twins.push(twin);
+        }
+    }
+
+    pub fn camera_height(&mut self, height: f32) {
+        self.change::<Camera>(|camera| camera.height = height.max(0.1));
+    }
+
+    pub fn at(&self) -> Vec2 {
+        self.position().truncate()
+    }
+}

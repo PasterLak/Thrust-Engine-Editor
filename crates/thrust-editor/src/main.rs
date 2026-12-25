@@ -1,0 +1,186 @@
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+mod app;
+mod blocks;
+mod builder;
+mod carry;
+mod code;
+mod code_view;
+mod colors;
+mod desk;
+mod dock;
+mod document;
+mod drawer;
+mod drive;
+mod edits;
+mod gizmo;
+mod graphs;
+mod home;
+mod inspector;
+mod launch;
+mod library;
+mod menu;
+mod palette;
+mod panes;
+mod plane;
+mod project;
+mod rows;
+mod saver;
+mod sdk;
+mod settings;
+mod sharp;
+mod signs;
+mod stage;
+mod start;
+mod things;
+mod thumbs;
+mod tongue;
+mod top;
+mod view;
+mod viewport;
+mod watch;
+mod words;
+mod work;
+
+use app::{App, Moment};
+use std::path::PathBuf;
+use std::process::ExitCode;
+use std::time::{Duration, Instant};
+use thrust_core::{Error, Result};
+use thrust_platform::{Flow, GlConfig, GlContext, GlFlavor, Host, Input, Window, WindowConfig};
+use thrust_ui::Gpu;
+use thrust_ui::drops;
+
+const BUSY: Duration = Duration::from_millis(4);
+const CALM: Duration = Duration::from_millis(30);
+
+struct Editor {
+    app: App,
+    gpu: Option<Gpu>,
+    begun: Instant,
+    title: String,
+    attached: bool,
+    first: Option<PathBuf>,
+    frames: Option<u32>,
+}
+
+impl Host for Editor {
+    fn start(&mut self, window: &Window) -> Result<()> {
+        let config = GlConfig {
+            flavor: GlFlavor::Desktop,
+            debug: false,
+            vertical_sync: true,
+        };
+        self.gpu = Some(Gpu::new(GlContext::for_window(window, config)?)?);
+        if let Some(root) = self.first.take() {
+            self.app.open_folder(&root, 0.0);
+        }
+        Ok(())
+    }
+
+    fn frame(&mut self, window: &Window, input: &Input) -> Result<Flow> {
+        let Some(gpu) = &mut self.gpu else {
+            return Ok(Flow::Exit);
+        };
+        let size = window.size();
+        if size.contains(&0) {
+            return Ok(Flow::WaitAtMost(CALM));
+        }
+        let now = self.begun.elapsed().as_secs_f64();
+        if !std::mem::replace(&mut self.attached, true) {
+            drops::attach();
+        }
+        let mut moment = Moment::read(input, size, window.scale() as f32 * self.app.zoom(), now);
+        if let Some(dropped) = drops::poll() {
+            moment.pointer.at = dropped.at.map(|side| side / moment.scale);
+            self.app.drop_files(dropped.files);
+        }
+        if self.app.frame(moment) {
+            self.app.paint(gpu, size)?;
+            gpu.present(size)?;
+        }
+        let title = self.app.title();
+        if title != self.title {
+            window.set_title(&title);
+            self.title = title;
+        }
+        if let Some(frames) = &mut self.frames {
+            *frames = frames.saturating_sub(1);
+            if *frames == 0 {
+                return Ok(Flow::Exit);
+            }
+        }
+        Ok(Flow::WaitAtMost(if self.app.is_active() { BUSY } else { CALM }))
+    }
+
+    fn menu_open(&self) -> Option<bool> {
+        Some(!self.app.captured())
+    }
+}
+
+fn argument(name: &str) -> Option<String> {
+    std::env::args().skip_while(|word| word != name).nth(1)
+}
+
+fn code_font() -> Option<Vec<u8>> {
+    const PLACES: [&str; 7] = [
+        "C:/Windows/Fonts/consola.ttf",
+        "C:/Windows/Fonts/cour.ttf",
+        "/System/Library/Fonts/SFNSMono.ttf",
+        "/System/Library/Fonts/Supplemental/Courier New.ttf",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf",
+        "/usr/share/fonts/TTF/DejaVuSansMono.ttf",
+        "/usr/share/fonts/dejavu-sans-mono-fonts/DejaVuSansMono.ttf",
+    ];
+    PLACES.iter().find_map(|place| std::fs::read(place).ok())
+}
+
+fn start() -> Result<()> {
+    let font = thrust_platform::system_font().ok_or_else(|| Error::new("editor.font", "no system font"))?;
+    let mono = code_font();
+    let size = argument("--size").and_then(|size| {
+        let (width, height) = size.split_once('x')?;
+        Some([width.parse().ok()?, height.parse().ok()?])
+    });
+    let size = size.unwrap_or([1600, 900]);
+    if std::env::args().any(|word| word == "--prepare") {
+        let seconds = sdk::prepare(|name| println!("{name}"))?;
+        println!("ready in {seconds:.1} s");
+        return Ok(());
+    }
+    if let Some(script) = argument("--drive") {
+        return drive::run(&PathBuf::from(script), size, (&font, mono.as_deref()));
+    }
+    let mut editor = Editor {
+        app: App::new(&font, mono.as_deref())?,
+        gpu: None,
+        begun: Instant::now(),
+        title: String::new(),
+        attached: false,
+        first: std::env::args_os()
+            .nth(1)
+            .filter(|word| !word.to_string_lossy().starts_with("--"))
+            .map(PathBuf::from),
+        frames: argument("--frames").and_then(|frames| frames.parse().ok()),
+    };
+    let config = WindowConfig {
+        title: "Thrust Editor".into(),
+        width: size[0],
+        height: size[1],
+    };
+    let outcome = thrust_platform::run(config, &mut editor);
+    editor.app.finish();
+    outcome
+}
+
+fn main() -> ExitCode {
+    match start() {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(error) => {
+            eprintln!("{error}");
+            if argument("--drive").is_none() {
+                thrust_platform::show_error("Thrust Editor", &error.to_string());
+            }
+            ExitCode::FAILURE
+        }
+    }
+}

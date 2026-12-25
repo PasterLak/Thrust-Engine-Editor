@@ -1,0 +1,242 @@
+use crate::eye::{Eye, camera, places};
+use crate::flat::{self, Flat, Frame};
+use crate::people::People;
+use crate::picture::Show;
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use thrust_core::Result;
+use thrust_core::math::{Vec2, Vec3};
+use thrust_ecs::{Entity, World};
+use thrust_platform::GlContext;
+use thrust_play::{Press, Space};
+
+type Shapes = Vec<(String, Arc<crate::physics::Solid>)>;
+
+pub struct Screen {
+    context: GlContext,
+    root: PathBuf,
+    cache: PathBuf,
+    solid: Option<Show>,
+    flat: Flat,
+    size: [u32; 2],
+    is_flat: bool,
+    frame: Frame,
+    over: bool,
+    stale: bool,
+    learned: HashMap<String, serde_json::Value>,
+    pub shapes: Shapes,
+    pub problems: Vec<String>,
+}
+
+pub fn is_flat(world: &World) -> bool {
+    world.resource::<Space>().is_some_and(|space| space.flat)
+}
+
+impl Screen {
+    pub fn new(
+        context: GlContext,
+        solid: Option<Show>,
+        size: [u32; 2],
+        root: &Path,
+        cache: &Path,
+    ) -> Result<Self> {
+        Ok(Self {
+            flat: Flat::new(context.clone(), root)?,
+            context,
+            root: root.to_owned(),
+            cache: cache.to_owned(),
+            solid,
+            size,
+            is_flat: false,
+            frame: Frame::screen(size),
+            over: false,
+            stale: false,
+            learned: HashMap::new(),
+            shapes: Vec::new(),
+            problems: Vec::new(),
+        })
+    }
+
+    fn solid(&mut self) -> Result<&mut Show> {
+        if self.solid.is_none() {
+            let mut show = Show::new(self.context.clone(), self.size, &self.root, &self.cache)?;
+            for (name, value) in &self.learned {
+                show.learn(name, value);
+            }
+            self.solid = Some(show);
+        }
+        let missing = || thrust_core::Error::new("stage.picture", "the renderer is missing");
+        self.solid.as_mut().ok_or_else(missing)
+    }
+
+    pub fn camera(&self, world: &mut World) -> Result<Option<Eye>> {
+        if is_flat(world) {
+            flat::eye(world)
+        } else {
+            camera(world)
+        }
+    }
+
+    pub fn look(&self, world: &World, eye: &Eye, game: bool) -> Frame {
+        if is_flat(world) {
+            Frame::of(eye, self.size, game)
+        } else {
+            Frame::screen(self.size)
+        }
+    }
+
+    pub fn button(&self, world: &World, point: Vec2) -> Option<Entity> {
+        let fits = |entity| world.get::<Press>(entity).is_some();
+        let found = self.flat.pick(point.extend(1.0), Vec3::NEG_Z, fits);
+        found.map(|(entity, _)| entity)
+    }
+
+    #[cfg_attr(not(feature = "live"), allow(dead_code))]
+    pub fn collect(&mut self) -> bool {
+        self.gather() | std::mem::take(&mut self.stale)
+    }
+
+    fn gather(&mut self) -> bool {
+        let mut changed = self.flat.collect();
+        if let Some(solid) = &mut self.solid {
+            changed |= solid.collect();
+            self.shapes.append(&mut solid.shapes);
+            self.problems.append(&mut solid.problems);
+        }
+        self.problems.append(&mut self.flat.problems);
+        changed
+    }
+
+    pub fn resize(&mut self, size: [u32; 2]) -> Result<()> {
+        self.size = size;
+        match &mut self.solid {
+            Some(solid) => solid.resize(size),
+            None => Ok(()),
+        }
+    }
+
+    pub fn draw(
+        &mut self,
+        world: &mut World,
+        people: &People,
+        eye: Eye,
+        [game, playing]: [bool; 2],
+        time: f32,
+        delta: f32,
+    ) -> Result<()> {
+        let (size, known) = (self.size, places(world)?);
+        self.is_flat = is_flat(world);
+        self.frame = self.look(world, &eye, game);
+        let shown = self.is_flat || game || playing;
+        let any = self.flat.sync(world, &known, &self.frame, size)?;
+        self.over = !self.is_flat && shown && any;
+        if self.is_flat {
+            let back = world.resource::<Space>().map_or(Vec3::ZERO, |space| space.back);
+            self.flat.draw(&self.frame, size, Some(back))?;
+        } else {
+            let show = self.solid()?;
+            show.sync(world, people)?;
+            show.render(world, eye, time, delta)?;
+            if self.over {
+                self.flat.draw(&self.frame, size, None)?;
+            }
+        }
+        self.stale |= self.gather();
+        Ok(())
+    }
+
+    pub fn present(&mut self) -> Result<()> {
+        match &mut self.solid {
+            Some(solid) if !self.is_flat => solid.present(),
+            _ => self.flat.present(self.size),
+        }
+    }
+}
+
+#[cfg(feature = "live")]
+mod live {
+    use super::Screen;
+    use crate::picture::Outline;
+    use serde_json::Value;
+    use thrust_core::Result;
+    use thrust_core::math::Vec3;
+    use thrust_ecs::Entity;
+
+    impl Screen {
+        pub fn assets_changed(&mut self, touched: &[&str]) {
+            self.flat.assets_changed(touched);
+            if let Some(solid) = &mut self.solid {
+                solid.assets_changed(touched);
+            }
+        }
+
+        pub fn learn(&mut self, name: &str, value: &Value) {
+            self.learned.insert(name.to_owned(), value.clone());
+            if let Some(solid) = &mut self.solid {
+                solid.learn(name, value);
+            }
+        }
+
+        pub fn unlearn(&mut self, name: &str) {
+            self.learned.remove(name);
+            if let Some(solid) = &mut self.solid {
+                solid.unlearn(name);
+            }
+        }
+
+        pub fn read(&self) -> Result<Vec<u8>> {
+            let Some(solid) = self.solid.as_ref().filter(|_| !self.is_flat) else {
+                return self.flat.read(self.size);
+            };
+            let mut below = solid.read()?;
+            if self.over {
+                let above = self.flat.read(self.size)?;
+                for (below, above) in below
+                    .as_chunks_mut::<4>()
+                    .0
+                    .iter_mut()
+                    .zip(above.as_chunks::<4>().0)
+                {
+                    if above[3] > 0 {
+                        let rest = 255 - u32::from(above[3]);
+                        for (below, above) in below[..3].iter_mut().zip(above) {
+                            *below = (u32::from(*above) + u32::from(*below) * rest / 255).min(255) as u8;
+                        }
+                    }
+                }
+            }
+            Ok(below)
+        }
+
+        pub fn stats(&self) -> (f64, [usize; 2]) {
+            match &self.solid {
+                Some(solid) if !self.is_flat => {
+                    let stats = solid.stats();
+                    (
+                        f64::from(stats.gpu_milliseconds.unwrap_or_default()),
+                        [stats.triangles as usize, stats.draws as usize],
+                    )
+                }
+                _ => {
+                    let [items, quads] = self.flat.counts();
+                    (0.0, [quads * 2, items])
+                }
+            }
+        }
+
+        pub fn pick(&self, from: Vec3, way: Vec3, fits: impl Fn(Entity) -> bool) -> Option<(Entity, Vec3)> {
+            match &self.solid {
+                Some(solid) if !self.is_flat => solid.pick(from, way, fits),
+                _ => self.flat.pick(from, way, fits),
+            }
+        }
+
+        pub fn outline(&self, entity: Entity) -> Option<Outline> {
+            match &self.solid {
+                Some(solid) if !self.is_flat => solid.outline(entity),
+                _ => self.flat.outline(entity),
+            }
+        }
+    }
+}

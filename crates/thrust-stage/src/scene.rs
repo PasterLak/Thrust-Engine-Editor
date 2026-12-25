@@ -1,0 +1,191 @@
+#[cfg(feature = "live")]
+use serde_json::Map;
+use serde_json::{Value, json};
+#[cfg(feature = "live")]
+use thrust_core::Error;
+use thrust_core::Result;
+use thrust_ecs::{Entity, World};
+#[cfg(feature = "live")]
+use thrust_play::Name;
+use thrust_play::Thing;
+use thrust_reflect::{ComponentType, Registry};
+
+fn id_of(value: &Value) -> u32 {
+    value.get("id").and_then(Value::as_u64).unwrap_or(0) as u32
+}
+
+#[cfg(feature = "live")]
+pub fn find(world: &World, id: u32) -> Option<Entity> {
+    let same = |entity: &Entity| world.get::<Thing>(*entity).is_some_and(|thing| thing.id == id);
+    world.entities().find(same)
+}
+
+fn without_old_fields(kind: &ComponentType, value: &Value) -> Result<Value> {
+    let known = (kind.adapt)(&json!({}))?;
+    let mut value = value.clone();
+    if let (Value::Object(fields), Value::Object(known)) = (&mut value, known) {
+        fields.retain(|name, _| known.contains_key(name));
+    }
+    Ok(value)
+}
+
+fn put_parts(
+    world: &mut World,
+    registry: &Registry,
+    entity: Entity,
+    parts: Option<&Value>,
+    problems: &mut Vec<String>,
+) {
+    let Some(Value::Object(parts)) = parts else {
+        return;
+    };
+    for (name, value) in parts {
+        let outcome = registry
+            .find_component(name)
+            .and_then(|kind| (kind.patch)(world, entity, &without_old_fields(kind, value)?));
+        if let Err(error) = outcome {
+            problems.push(format!("{name}: {}", error.message));
+        }
+    }
+}
+
+fn spawn(world: &mut World, registry: &Registry, value: &Value, problems: &mut Vec<String>) -> Result<()> {
+    let parent = value.get("parent").and_then(Value::as_u64).unwrap_or(0) as u32;
+    let entity = world.spawn((Thing {
+        id: id_of(value),
+        parent,
+    },))?;
+    put_parts(world, registry, entity, value.get("parts"), problems);
+    Ok(())
+}
+
+pub fn load(world: &mut World, registry: &Registry, scene: &Value) -> Result<Vec<String>> {
+    let mut problems = Vec::new();
+    let old: Vec<_> = world.entities().collect();
+    for entity in old {
+        if world.contains(entity) {
+            world.despawn(entity);
+        }
+    }
+    let given = scene.get("world");
+    for kind in registry.resources() {
+        (kind.patch)(world, &(kind.adapt)(&json!({}))?)?;
+        if let Some(value) = given.and_then(|given| given.get(kind.name))
+            && let Err(error) = (kind.patch)(world, value)
+        {
+            problems.push(format!("{}: {}", kind.name, error.message));
+        }
+    }
+    let things = scene.get("things").and_then(Value::as_array);
+    for thing in things.into_iter().flatten() {
+        spawn(world, registry, thing, &mut problems)?;
+    }
+    Ok(problems)
+}
+
+#[cfg(feature = "live")]
+pub fn set(world: &mut World, registry: &Registry, change: &Value) -> Result<Vec<String>> {
+    let mut problems = Vec::new();
+    let Some(entity) = find(world, id_of(change)) else {
+        spawn(world, registry, change, &mut problems)?;
+        return Ok(problems);
+    };
+    if let Some(parent) = change.get("parent").and_then(Value::as_u64)
+        && let Some(mut thing) = world.get_mut::<Thing>(entity)
+    {
+        thing.parent = parent as u32;
+    }
+    for name in change.get("gone").and_then(Value::as_array).into_iter().flatten() {
+        let kind = registry.find_component(name.as_str().unwrap_or_default())?;
+        if (kind.has)(world, entity) {
+            (kind.remove)(world, entity)?;
+        }
+    }
+    put_parts(world, registry, entity, change.get("parts"), &mut problems);
+    Ok(problems)
+}
+
+#[cfg(feature = "live")]
+pub fn set_world(world: &mut World, registry: &Registry, change: &Value) -> Result<()> {
+    let name = change.get("name").and_then(Value::as_str).unwrap_or_default();
+    let value = change
+        .get("value")
+        .ok_or_else(|| Error::new("stage.message", "the value is missing"))?;
+    (registry.find_resource(name)?.patch)(world, value)
+}
+
+#[cfg(feature = "live")]
+pub fn parts_of(world: &World, registry: &Registry, entity: Entity) -> Value {
+    let kinds = registry.components().iter().filter(|kind| kind.name != "Thing");
+    let parts: Map<_, _> = kinds
+        .filter_map(|kind| Some((kind.name.to_owned(), (kind.pick)(world, entity, &[])?)))
+        .collect();
+    Value::Object(parts)
+}
+
+#[cfg(feature = "live")]
+pub fn resources(world: &World, registry: &Registry) -> Value {
+    let kinds = registry.resources().iter();
+    let all: Map<_, _> = kinds
+        .filter_map(|kind| Some((kind.name.to_owned(), (kind.pick)(world, &[])?)))
+        .collect();
+    Value::Object(all)
+}
+
+#[cfg(feature = "live")]
+pub fn catalogue(registry: &Registry) -> Value {
+    let blank = json!({});
+    let entry = |name: &str, kind: String, value: Result<Value>| json!({ "name": name, "kind": kind, "value": value.unwrap_or(Value::Null) });
+    let parts = registry.components().iter();
+    let parts: Vec<_> = parts
+        .filter(|kind| !matches!(kind.name, "Thing" | "Speech"))
+        .map(|kind| entry(kind.name, (kind.kind)(), (kind.adapt)(&blank)))
+        .collect();
+    let world = registry.resources().iter();
+    let world: Vec<_> = world
+        .filter(|kind| !matches!(kind.name, "Clock" | "Controls" | "Touches" | "Level" | "Radio"))
+        .map(|kind| entry(kind.name, (kind.kind)(), (kind.adapt)(&blank)))
+        .collect();
+    json!({ "say": "catalogue", "parts": parts, "world": world })
+}
+
+#[cfg(feature = "live")]
+pub fn spawned(world: &World, limit: usize) -> Value {
+    let mut rows = Vec::new();
+    let mut count = 0;
+    for entity in world.entities() {
+        if world.get::<Thing>(entity).is_some_and(|thing| thing.id != 0) {
+            continue;
+        }
+        count += 1;
+        if rows.len() < limit {
+            let name = world.get::<Name>(entity).map_or("", |name| name.text.as_str());
+            rows.push(json!({ "entity": entity.to_bits(), "name": name }));
+        }
+    }
+    json!({ "count": count, "rows": rows })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use thrust_play::Lamp;
+
+    #[test]
+    fn fields_a_part_no_longer_has_are_left_out() {
+        let mut registry = Registry::default();
+        thrust_play::engine_types(&mut registry);
+        let mut world = World::new(thrust_ecs::WorldLimits::default());
+        thrust_play::begin(&mut world).unwrap();
+        let lamp = json!({ "power": 3.0, "radius": 0.1 });
+        let scene = json!({ "things": [{ "id": 1, "parts": { "Lamp": lamp } }] });
+        assert_eq!(load(&mut world, &registry, &scene).unwrap(), Vec::<String>::new());
+        let lamp = world
+            .entities()
+            .find_map(|entity| world.get::<Lamp>(entity))
+            .unwrap();
+        assert_eq!((lamp.power, lamp.reach), (3.0, 10.0));
+        let wrong = json!({ "things": [{ "id": 1, "parts": { "Lamp": { "power": "much" } } }] });
+        assert_eq!(load(&mut world, &registry, &wrong).unwrap().len(), 1);
+    }
+}

@@ -1,0 +1,413 @@
+use crate::builder::Job;
+use crate::document::Thing;
+use crate::menu::Menu;
+use crate::view::Lens;
+use crate::work::{Act, Mood, Work};
+use crate::{carry, gizmo, graphs, menu, plane, rows};
+use serde_json::{Value, json};
+use thrust_core::math::Vec3;
+use thrust_ui::{Icon, Rect, Theme, Ui, id, mix, with_alpha};
+use thrust_wire::{number, numbers};
+
+pub struct Flying {
+    pub way: [f32; 3],
+    pub fast: bool,
+}
+
+fn waiting(ui: &mut Ui, work: &Work, rect: Rect) {
+    let card = rect.middle(460.0f32.min(rect.w - 20.0), 132.0);
+    ui.draw.fill(rect, 0.0, Theme::GROUND);
+    ui.draw.fill(card, 12.0, Theme::PANEL);
+    ui.draw.frame(card, 12.0, 1.0, Theme::EDGE);
+    let mut rest = card.inset(22.0, 18.0);
+    let failed = work.building.job.is_none() && work.building.failed;
+    let title = match work.building.job {
+        Some(Job::Live) => format!("{}  {}", work.t("state.building"), work.building.name),
+        Some(Job::Export) => work.t("state.exporting").to_owned(),
+        None if failed => work.t("state.failed").to_owned(),
+        None => work.t("state.starting").to_owned(),
+    };
+    ui.draw.label(rest.take_top(26.0), &title, 17.0, Theme::TEXT, 0.0);
+    let hint = if failed { "" } else { work.t("state.first") };
+    ui.draw
+        .label(rest.take_top(26.0), hint, Theme::SMALL, Theme::SOFT, 0.0);
+    rest.take_top(16.0);
+    let track = rest.take_top(4.0);
+    ui.draw.fill(track, 2.0, Theme::RAISED);
+    if !failed {
+        let place = (work.now * 0.6).fract() as f32;
+        ui.draw.push_clip(track);
+        let bar = Rect::new(track.x + (track.w + 120.0) * place - 120.0, track.y, 120.0, 4.0);
+        ui.draw.fill(bar, 2.0, Theme::ACCENT);
+        ui.draw.pop_clip();
+    }
+}
+
+fn mark_of(thing: &Thing) -> Option<Icon> {
+    let has = |name: &str| thing.parts.contains_key(name);
+    if has("Lamp") {
+        Some(Icon::Lamp)
+    } else if has("Camera") {
+        Some(Icon::Camera)
+    } else if ["Look", "Person", "Sprite", "Tiles", "Text"].into_iter().any(has)
+        || !(has("Sound") || has("Place"))
+    {
+        None
+    } else {
+        Some(if has("Sound") { Icon::Sound } else { Icon::Dot })
+    }
+}
+
+fn marks(ui: &mut Ui, work: &mut Work, lens: &Lens, usable: bool) -> Option<u32> {
+    if work.marks.0 != work.document.edition {
+        let things = work.document.state.things.iter();
+        let marked = things.filter_map(|thing| Some((thing.id, mark_of(thing)?)));
+        work.marks = (work.document.edition, marked.collect());
+    }
+    let mut chosen = None;
+    let mut found = Vec::new();
+    for (id, icon) in &work.marks.1 {
+        let center = Vec3::from(work.global(*id).translation);
+        if let Some(place) = lens.show(center) {
+            found.push((*id, *icon, place));
+        }
+    }
+    for (own, icon, place) in found {
+        let over = usable && (ui.pointer.at[0] - place[0]).hypot(ui.pointer.at[1] - place[1]) < 13.0;
+        let active = over || work.selection == own;
+        ui.draw.dot(place, 12.0, with_alpha(Theme::PANEL, 200));
+        ui.icon(
+            icon,
+            place,
+            13.0,
+            if active { Theme::ACCENT } else { Theme::TEXT },
+        );
+        if over {
+            chosen = Some(own);
+        }
+    }
+    chosen
+}
+
+fn navigate(ui: &mut Ui, work: &mut Work, over: bool, flying: &Flying, delta: f32) {
+    if work.through_game {
+        return;
+    }
+    if ui.pointer.right && over {
+        let movement = ui.movement();
+        if movement != [0.0; 2] {
+            work.flight.turn(movement);
+        }
+        let way = Vec3::from(flying.way);
+        if way != Vec3::ZERO {
+            let speed = work.prefs.fly * if flying.fast { 3.5 } else { 1.0 };
+            work.flight.fly(way.normalize(), speed * delta);
+        }
+    }
+    if over && ui.pointer.scroll != 0.0 {
+        let center = Vec3::from(work.global(work.selection).translation);
+        let away = if work.selection == 0 {
+            10.0
+        } else {
+            center.distance(work.flight.from)
+        };
+        work.flight
+            .fly(Vec3::NEG_Z, ui.pointer.scroll * (away * 0.12).clamp(0.3, 12.0));
+    }
+}
+
+fn notice(ui: &mut Ui, work: &Work, rect: Rect) {
+    let Some((text, until, mood)) = &work.notice else {
+        return;
+    };
+    let ink = match mood {
+        Mood::Good => Theme::LIVE,
+        Mood::Bad => Theme::BAD,
+    };
+    let fade = ((until - work.now) * 3.0).clamp(0.0, 1.0) as f32;
+    let width = (ui.draw.width(text, Theme::SIZE) + 44.0).min(rect.w - 40.0);
+    let card = Rect::new(rect.center()[0] - width * 0.5, rect.y + 14.0, width, 34.0);
+    ui.draw
+        .fill(card, 17.0, with_alpha(Theme::PANEL, (240.0 * fade) as u8));
+    ui.draw.dot(
+        [card.x + 18.0, card.center()[1]],
+        4.0,
+        with_alpha(ink, (255.0 * fade) as u8),
+    );
+    let mut inner = card.inset(12.0, 0.0);
+    inner.take_left(18.0);
+    ui.draw.label(
+        inner,
+        text,
+        Theme::SIZE,
+        with_alpha(Theme::TEXT, (255.0 * fade) as u8),
+        0.0,
+    );
+}
+
+fn timeline(ui: &mut Ui, work: &mut Work, rect: Rect) {
+    let kept = numbers::<2>(work.status.get("kept")).unwrap_or_default();
+    let step = number(&work.status, "step") as f32;
+    let track = Rect::new(rect.x, rect.center()[1] - 2.0, rect.w, 4.0);
+    ui.draw.fill(track, 2.0, Theme::RAISED);
+    let last = kept[1].max(step);
+    if !work.running || last <= kept[0] {
+        return;
+    }
+    let held = ui.touch(id("timeline"), rect);
+    let part = ((step - kept[0]) / (last - kept[0])).clamp(0.0, 1.0);
+    let done = Rect::new(track.x, track.y, track.w * part, 4.0);
+    ui.draw
+        .fill(done, 2.0, if work.playing { Theme::LIVE } else { Theme::ACCENT });
+    ui.draw.dot(
+        [done.right(), track.center()[1]],
+        if held.over || held.down { 7.0 } else { 5.0 },
+        Theme::TEXT,
+    );
+    if held.down && (held.started || held.moved[0] != 0.0) {
+        let wanted = ((ui.pointer.at[0] - rect.x) / rect.w.max(1.0)).clamp(0.0, 1.0);
+        let step = kept[0] + (last - kept[0]) * wanted;
+        work.act(Act::Rewind(step.round() as u32));
+    }
+}
+
+fn transport(ui: &mut Ui, work: &mut Work, rect: Rect) {
+    ui.draw.fill(rect, 0.0, Theme::PANEL);
+    let mut rest = rect.inset(10.0, 7.0);
+    let play = rest.take_left(44.0);
+    let (icon, tip) = if work.playing {
+        (Icon::Pause, "act.pause")
+    } else {
+        (Icon::Play, "act.play")
+    };
+    let tone = if work.running {
+        thrust_ui::Tone::Live
+    } else {
+        thrust_ui::Tone::Main
+    };
+    let tip = format!("{}  F5", work.t(tip));
+    if ui.icon_button("play", play, icon, tone, &tip) {
+        work.act(Act::Play);
+    }
+    rest.take_left(6.0);
+    let tip = format!("{}  F10", work.t("act.step"));
+    if ui.icon_button(
+        "step",
+        rest.take_left(34.0),
+        Icon::Step,
+        thrust_ui::Tone::Quiet,
+        &tip,
+    ) {
+        work.act(Act::Step);
+    }
+    let tip = format!("{}  Shift+F5", work.t("act.stop"));
+    if ui.icon_button(
+        "stop",
+        rest.take_left(34.0),
+        Icon::Stop,
+        thrust_ui::Tone::Quiet,
+        &tip,
+    ) {
+        work.act(Act::Stop);
+    }
+    let tip = format!("{}  Shift+F6", work.t("act.here"));
+    if ui.icon_button(
+        "here",
+        rest.take_left(34.0),
+        Icon::Flag,
+        thrust_ui::Tone::Quiet,
+        &tip,
+    ) {
+        work.act(Act::PlayHere);
+    }
+    let camera = rest.take_right(34.0);
+    let tone = if work.through_game {
+        thrust_ui::Tone::Plain
+    } else {
+        thrust_ui::Tone::Quiet
+    };
+    let tip = format!("{}  F6", work.t("act.game"));
+    if ui.icon_button("game", camera, Icon::Camera, tone, &tip) {
+        work.act(Act::Game);
+    }
+    rest.take_right(4.0);
+    speeds(ui, work, rest.take_right(40.0));
+    let time = number(&work.status, "step") / 60.0;
+    let text = format!("{:02}:{:05.2}", (time / 60.0) as u32, time % 60.0);
+    rest.take_right(8.0);
+    ui.draw
+        .label(rest.take_right(72.0), &text, Theme::SIZE, Theme::SOFT, 1.0);
+    timeline(ui, work, rest.inset(14.0, 0.0));
+}
+
+fn pick(ui: &Ui, work: &mut Work, lens: &Lens, why: &str) {
+    let (from, way) = lens.ray(ui.pointer.at);
+    work.say(json!({ "do": "pick", "why": why, "from": from.to_array(), "way": way.to_array() }));
+}
+
+fn speeds(ui: &mut Ui, work: &mut Work, rect: Rect) {
+    let title = |speed: f32| format!("{speed}×");
+    let held = ui.touch(id("speed"), rect);
+    let ink = if held.over || work.speed != 1.0 {
+        Theme::TEXT
+    } else {
+        Theme::SOFT
+    };
+    ui.draw.label(rect, &title(work.speed), Theme::SIZE, ink, 0.5);
+    ui.tooltip(held, rect, work.t("act.speed"));
+    if held.clicked {
+        let speeds = [0.1f32, 0.25, 0.5, 1.0, 2.0, 4.0];
+        let choices = speeds.map(|speed| (title(speed), Act::Speed(speed), speed == work.speed));
+        work.menu = Some(Menu::choices(rect, choices.into()));
+    }
+}
+
+fn grid(ui: &mut Ui, work: &Work, lens: &Lens) {
+    let eye = work.flight.from;
+    let cell = if eye.y.abs() > 40.0 { 10.0 } else { 1.0 };
+    let (x, z) = ((eye.x / cell).round() * cell, (eye.z / cell).round() * cell);
+    let reach = 24.0 * cell;
+    for line in -24..=24 {
+        let away = line as f32 * cell;
+        let fade = 1.0 - (line as f32 / 25.0).abs();
+        for (from, to, own) in [
+            (
+                Vec3::new(x + away, 0.0, z - reach),
+                Vec3::new(x + away, 0.0, z + reach),
+                x + away,
+            ),
+            (
+                Vec3::new(x - reach, 0.0, z + away),
+                Vec3::new(x + reach, 0.0, z + away),
+                z + away,
+            ),
+        ] {
+            let bold = (own / cell).rem_euclid(10.0) < 0.5;
+            let alpha = if bold { 70.0 } else { 30.0 } * fade;
+            if let Some([a, b]) = lens.segment(from, to) {
+                ui.draw.line(a, b, 1.0, with_alpha(Theme::TEXT, alpha as u8));
+            }
+        }
+    }
+}
+
+fn tools(ui: &mut Ui, work: &mut Work, rect: Rect) -> bool {
+    let chosen = work.selected().is_some();
+    let wide = if chosen { 164.0 } else { 100.0 };
+    let place = Rect::new(rect.x + 10.0, rect.y + 10.0, wide, 34.0);
+    ui.draw.fill(place, 8.0, with_alpha(Theme::PANEL, 220));
+    let mut inner = place.inset(4.0, 4.0);
+    for (icon, key, on, act) in [
+        (Icon::Magnet, "set.snap", work.prefs.snap, Act::Snap),
+        (Icon::Grid, "set.grid", work.prefs.grid, Act::Grid),
+    ] {
+        let tone = if on {
+            thrust_ui::Tone::Main
+        } else {
+            thrust_ui::Tone::Quiet
+        };
+        if ui.icon_button(("tool", key), inner.take_left(28.0), icon, tone, work.t(key)) {
+            work.act(act);
+        }
+        inner.take_left(4.0);
+    }
+    let quiet = thrust_ui::Tone::Quiet;
+    let views = inner.take_left(28.0);
+    if ui.icon_button("tool-views", views, Icon::Pin, quiet, work.t("view.tip")) {
+        work.menu = Some(menu::views(work, [views.x, views.bottom() + 8.0]));
+    }
+    if chosen {
+        for (icon, key, act) in [
+            (Icon::Floor, "act.drop", Act::Drop),
+            (Icon::Rows, "act.rows", Act::Rows),
+        ] {
+            inner.take_left(4.0);
+            if ui.icon_button(("tool", key), inner.take_left(28.0), icon, quiet, work.t(key)) {
+                work.act(act);
+            }
+        }
+    }
+    ui.over(place)
+}
+
+pub fn show(ui: &mut Ui, work: &mut Work, mut rect: Rect, flying: &Flying, delta: f32) {
+    let bar = rect.take_bottom(44.0);
+    plane::settle(work);
+    let part = |at: f32, from: f32, size: f32| ((at - from) / size.max(1.0)).clamp(0.0, 1.0);
+    let [x, y] = ui.pointer.at;
+    work.mouse = [part(x, rect.x, rect.w), part(y, rect.y, rect.h)];
+    let scale = ui.draw.scale;
+    work.size = [rect.w, rect.h].map(|side| ((side * scale).round() as u32).max(64));
+    let Some(view) = work.shown else {
+        waiting(ui, work, rect);
+        notice(ui, work, rect);
+        transport(ui, work, bar);
+        return;
+    };
+    ui.draw.push_clip(rect);
+    ui.draw.picture(rect);
+    let graphs = graphs::show(ui, work, rect);
+    let tools = graphs | (!work.through_game && tools(ui, work, rect));
+    let tools = tools | rows::show(ui, work, rect);
+    let tools = tools | (work.flat && plane::brushes(ui, work, rect));
+    let over = ui.over(rect) && !tools;
+    let lens = Lens::new(&view, rect);
+    if !work.flat {
+        navigate(ui, work, over, flying, delta);
+    } else if !work.through_game {
+        plane::navigate(ui, work, rect, over);
+    }
+    if work.prefs.grid && !work.through_game {
+        if work.flat {
+            plane::grid(ui, work, &lens);
+        } else {
+            grid(ui, work, &lens);
+        }
+    }
+    if work.flat && !work.through_game {
+        plane::borders(ui, work, &lens);
+    }
+    let usable = over && !ui.pointer.right && !work.captured;
+    let mark = if work.through_game {
+        None
+    } else {
+        marks(ui, work, &lens, usable && work.grab.is_none())
+    };
+    rows::preview(ui, work, &lens);
+    let busy = plane::stroke(ui, work, &lens, usable) || gizmo::show(ui, work, &lens, usable);
+    let held = if tools {
+        thrust_ui::Held::default()
+    } else {
+        ui.touch(id("viewport"), rect)
+    };
+    if held.started && work.through_game && work.playing {
+        let buttons = work.status.get("buttons").and_then(Value::as_bool) == Some(true);
+        work.captured = !work.flat && !buttons;
+    } else if held.started && !busy {
+        ui.stop_typing();
+        let more = ui.pointer.modifiers.shift || ui.pointer.modifiers.control;
+        match mark {
+            Some(mark) if more => work.select_more(mark),
+            Some(mark) => work.select(mark),
+            None => pick(ui, work, &lens, if more { "add" } else { "select" }),
+        }
+    }
+    if over && ui.right_clicked() && !work.through_game {
+        work.menu_at = ui.pointer.at;
+        pick(ui, work, &lens, "menu");
+    }
+    if let Some(cargo) = carry::accept(ui, work, rect, |_| true) {
+        work.drop_at(cargo, lens.ray(ui.pointer.at));
+    }
+    if work.running {
+        let ink = if work.playing {
+            Theme::LIVE
+        } else {
+            mix(Theme::LIVE, Theme::GROUND, 0.5)
+        };
+        ui.draw.frame(rect, 0.0, 2.0, ink);
+    }
+    notice(ui, work, rect);
+    ui.draw.pop_clip();
+    transport(ui, work, bar);
+}

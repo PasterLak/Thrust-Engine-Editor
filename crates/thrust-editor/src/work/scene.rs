@@ -1,0 +1,170 @@
+use super::*;
+
+impl Work {
+    pub(super) fn watch(&mut self) {
+        let id = if self.away { 0 } else { self.selection };
+        self.say(json!({ "do": "watch", "id": id, "also": self.also }));
+    }
+
+    pub fn select(&mut self, id: u32) {
+        self.choose(vec![id]);
+    }
+
+    pub fn choose(&mut self, ids: Vec<u32>) {
+        let mut ids = ids.into_iter();
+        self.material = None;
+        let (first, also) = (ids.next().unwrap_or(0), ids.collect::<Vec<_>>());
+        if self.selection != first {
+            self.live = Value::Null;
+        } else if self.also == also {
+            return;
+        }
+        (self.selection, self.also) = (first, also);
+        self.unfold(first);
+        self.watch();
+    }
+
+    pub fn select_more(&mut self, id: u32) {
+        let mut ids = self.chosen();
+        match ids.iter().position(|known| *known == id) {
+            Some(place) => {
+                ids.remove(place);
+            }
+            None if id != 0 => ids.insert(0, id),
+            None => return,
+        }
+        self.choose(ids);
+    }
+
+    pub fn is_chosen(&self, id: u32) -> bool {
+        self.selection == id || self.also.contains(&id)
+    }
+
+    pub fn change(&mut self, part: &str, field: &str, value: Value, merge: bool) {
+        let key = if merge {
+            format!("{} {part} {field}", self.selection)
+        } else {
+            String::new()
+        };
+        if part == "Material" {
+            return self.change_material(field, value, &key);
+        }
+        if self.selection == 0 {
+            return self.set_world(part, field, value, &key);
+        }
+        let ids: Vec<_> = self
+            .chosen()
+            .into_iter()
+            .filter(|id| self.has_part(*id, part))
+            .collect();
+        self.set_fields(&ids, part, field, &value, &key);
+    }
+
+    pub fn selected(&self) -> Option<&Arc<Thing>> {
+        self.document.state.find(self.selection)
+    }
+
+    pub fn live_part(&self, id: u32, part: &str) -> Option<&Value> {
+        let own = self.running && number(&self.live, "id") as u32 == id;
+        self.live.get("parts").filter(|_| own)?.get(part)
+    }
+
+    pub fn part(&self, id: u32, part: &str) -> Option<Value> {
+        if let Some(value) = self.live_part(id, part) {
+            return Some(value.clone());
+        }
+        self.document.state.find(id)?.parts.get(part).cloned()
+    }
+
+    pub fn set_field(&mut self, id: u32, part: &str, field: &str, value: Value, merge: &str) {
+        self.set_fields(&[id], part, field, &value, merge);
+    }
+
+    pub fn set_fields(&mut self, ids: &[u32], part: &str, field: &str, value: &Value, merge: &str) {
+        if self.running && !self.away {
+            let parts = if field.is_empty() {
+                json!({ part: value })
+            } else {
+                json!({ part: { field: value } })
+            };
+            for id in ids {
+                self.say(json!({ "do": "set", "id": id, "parts": parts }));
+            }
+        }
+        let blank = self.blank(part);
+        self.edit(merge, |state| {
+            for id in ids {
+                state.change(*id, |thing| {
+                    let slot = thing
+                        .parts
+                        .entry(part.to_owned())
+                        .or_insert_with(|| blank.clone());
+                    if field.is_empty() {
+                        *slot = value.clone();
+                    } else {
+                        slot[field] = value.clone();
+                    }
+                });
+            }
+        });
+    }
+
+    pub fn set_world(&mut self, name: &str, field: &str, value: Value, merge: &str) {
+        let blank = self.blank(name);
+        self.edit(merge, |state| {
+            let slot = Arc::make_mut(&mut state.world)
+                .entry(name.to_owned())
+                .or_insert(blank);
+            slot[field] = value;
+        });
+    }
+
+    pub fn blank(&self, name: &str) -> Value {
+        let groups = ["parts", "world"].iter();
+        let kinds = groups
+            .filter_map(|group| self.catalogue.get(group)?.as_array())
+            .flatten();
+        let mut found = kinds.filter(|kind| text(kind, "name") == name);
+        let value = found.next().and_then(|kind| kind.get("value")).cloned();
+        value.unwrap_or_else(|| json!({}))
+    }
+
+    pub fn global(&self, id: u32) -> Affine3A {
+        self.place_of(id, true)
+    }
+
+    pub fn still(&self, id: u32) -> Affine3A {
+        self.place_of(id, false)
+    }
+
+    pub(super) fn place_of(&self, id: u32, live: bool) -> Affine3A {
+        let mut result = Affine3A::IDENTITY;
+        let mut next = id;
+        for _ in 0..32 {
+            let Some(thing) = self.document.state.find(next) else {
+                break;
+            };
+            let moving = self.live_part(next, "Place").filter(|_| live);
+            let place = moving.or_else(|| thing.parts.get("Place"));
+            if let Some(place) = place {
+                let [position, rotation, scale] = local_of(place);
+                result = matrix(position, rotation, scale) * result;
+            }
+            next = thing.parent;
+            if next == 0 {
+                break;
+            }
+        }
+        result
+    }
+
+    pub fn bounds(&self) -> [Vec3; 2] {
+        let own = number(&self.live, "id") as u32 == self.selection;
+        let corner = |name: &str| vector(&self.live, name, Vec3::ZERO);
+        if own {
+            [corner("low"), corner("high")]
+        } else {
+            [Vec3::ZERO; 2]
+        }
+    }
+}

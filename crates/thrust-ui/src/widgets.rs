@@ -1,0 +1,415 @@
+use crate::icons::Icon;
+use crate::rect::Rect;
+use crate::theme::{Color, Theme, mix, with_alpha};
+use crate::ui::{Held, Typing, Ui, id};
+use std::hash::Hash;
+use thrust_platform::Typed;
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Tone {
+    Quiet,
+    Plain,
+    Main,
+    Live,
+}
+
+fn slice(text: &str, letters: usize) -> usize {
+    text.char_indices()
+        .nth(letters)
+        .map_or(text.len(), |(index, _)| index)
+}
+
+impl Ui {
+    pub fn tooltip(&mut self, held: Held, rect: Rect, text: &str) {
+        if held.over && !held.down && !text.is_empty() {
+            self.tip = Some((rect, text.to_owned()));
+        }
+    }
+
+    pub fn draw_tip(&mut self) {
+        let Some((rect, text)) = self.tip.take() else {
+            return;
+        };
+        let was = self.draw.lift(true);
+        self.draw.push_clip(self.screen);
+        let width = self.draw.width(&text, Theme::SMALL) + 16.0;
+        let below = rect.bottom() + 6.0;
+        let top = if below + 24.0 > self.screen.h {
+            rect.y - 30.0
+        } else {
+            below
+        };
+        let left = (rect.center()[0] - width * 0.5).clamp(4.0, (self.screen.w - width - 4.0).max(4.0));
+        let place = Rect::new(left, top, width, 24.0);
+        self.draw.fill(place, 5.0, [8, 9, 11, 245]);
+        self.draw.frame(place, 5.0, 1.0, Theme::EDGE);
+        self.draw.label(place, &text, Theme::SMALL, Theme::TEXT, 0.5);
+        self.draw.pop_clip();
+        self.draw.lift(was);
+    }
+
+    fn face(&mut self, held: Held, rect: Rect, tone: Tone) -> Color {
+        let (ground, ink) = match tone {
+            Tone::Quiet => (with_alpha(Theme::HOVER, 0), Theme::SOFT),
+            Tone::Plain => (Theme::RAISED, Theme::TEXT),
+            Tone::Main => (Theme::ACCENT, [24, 14, 8, 255]),
+            Tone::Live => (Theme::LIVE, [8, 26, 18, 255]),
+        };
+        let lit = match tone {
+            Tone::Quiet | Tone::Plain => Theme::HOVER,
+            _ => mix(ground, [255; 4], 0.18),
+        };
+        let ground = if held.down {
+            mix(lit, ground, 0.5)
+        } else if held.over {
+            lit
+        } else {
+            ground
+        };
+        self.draw.fill(rect, Theme::RADIUS, ground);
+        if held.over && tone == Tone::Quiet {
+            Theme::TEXT
+        } else {
+            ink
+        }
+    }
+
+    pub fn button(&mut self, name: impl Hash, rect: Rect, text: &str, tone: Tone) -> bool {
+        let held = self.touch(id(name), rect);
+        let ink = self.face(held, rect, tone);
+        self.draw.label(rect.inset(8.0, 0.0), text, Theme::SIZE, ink, 0.5);
+        held.clicked
+    }
+
+    pub fn icon_button(&mut self, name: impl Hash, rect: Rect, icon: Icon, tone: Tone, tip: &str) -> bool {
+        let held = self.touch(id(name), rect);
+        let ink = self.face(held, rect, tone);
+        self.icon(icon, rect.center(), 13.0, ink);
+        self.tooltip(held, rect, tip);
+        held.clicked
+    }
+
+    pub fn sign_width(&mut self, text: &str) -> f32 {
+        self.draw.width(text, Theme::SIZE) + 44.0
+    }
+
+    pub fn sign_button(&mut self, name: impl Hash, rect: Rect, icon: Icon, text: &str, tone: Tone) -> bool {
+        let held = self.touch(id(name), rect);
+        let ink = self.face(held, rect, tone);
+        let wide = (self.draw.width(text, Theme::SIZE) + 22.0).min(rect.w - 12.0);
+        let mut line = rect.middle(wide, rect.h);
+        let mark = line.take_left(14.0);
+        self.icon(icon, mark.center(), 13.0, ink);
+        line.take_left(8.0);
+        self.draw.label(line, text, Theme::SIZE, ink, 0.0);
+        held.clicked
+    }
+
+    pub fn toggle(&mut self, name: impl Hash, rect: Rect, on: bool) -> bool {
+        let held = self.touch(id(name), rect);
+        let track = Rect::new(rect.x, rect.y + rect.h * 0.5 - 9.0, 32.0, 18.0);
+        self.draw
+            .fill(track, 9.0, if on { Theme::ACCENT } else { Theme::HOVER });
+        let x = if on { track.right() - 9.0 } else { track.x + 9.0 };
+        self.draw.dot([x, track.y + 9.0], 6.5, Theme::TEXT);
+        held.clicked
+    }
+
+    pub fn splitter(&mut self, name: impl Hash, rect: Rect) -> [f32; 2] {
+        let held = self.touch(id(name), rect);
+        if held.over || held.down {
+            self.draw.fill(rect, 0.0, with_alpha(Theme::ACCENT, 150));
+        }
+        if held.down { held.moved } else { [0.0; 2] }
+    }
+
+    pub fn focus(&mut self, name: impl Hash, text: &str) {
+        self.typing = Some(Typing {
+            id: id(name),
+            caret: text.chars().count(),
+            text: text.to_owned(),
+            all: !text.is_empty(),
+        });
+    }
+
+    pub fn typed_in(&self, name: impl Hash) -> Option<&str> {
+        let typing = self.typing.as_ref()?;
+        (typing.id == id(name)).then_some(typing.text.as_str())
+    }
+
+    fn edit(&mut self) -> bool {
+        let Some(typing) = &mut self.typing else {
+            return false;
+        };
+        let mut changed = false;
+        let clipboard = &mut self.clipboard;
+        self.pointer.typed.retain(|stroke| {
+            let clear = |typing: &mut Typing| {
+                if std::mem::take(&mut typing.all) {
+                    typing.text.clear();
+                    typing.caret = 0;
+                    return true;
+                }
+                false
+            };
+            let letters = typing.text.chars().count();
+            match stroke.typed {
+                Typed::Text(letter) if !letter.is_control() => {
+                    clear(typing);
+                    typing.text.insert(slice(&typing.text, typing.caret), letter);
+                    typing.caret += 1;
+                    changed = true;
+                }
+                Typed::Backspace => {
+                    if !clear(typing) && typing.caret > 0 {
+                        typing.caret -= 1;
+                        typing.text.remove(slice(&typing.text, typing.caret));
+                    }
+                    changed = true;
+                }
+                Typed::Delete => {
+                    if !clear(typing) && typing.caret < letters {
+                        typing.text.remove(slice(&typing.text, typing.caret));
+                    }
+                    changed = true;
+                }
+                Typed::Left => {
+                    typing.caret = if typing.all {
+                        0
+                    } else {
+                        typing.caret.saturating_sub(1)
+                    };
+                    typing.all = false;
+                }
+                Typed::Right => {
+                    typing.caret = if typing.all {
+                        letters
+                    } else {
+                        (typing.caret + 1).min(letters)
+                    };
+                    typing.all = false;
+                }
+                Typed::Home | Typed::End => {
+                    typing.caret = if stroke.typed == Typed::Home { 0 } else { letters };
+                    typing.all = false;
+                }
+                Typed::Shortcut('a') => typing.all = true,
+                Typed::Shortcut('c') => clipboard.put(&typing.text),
+                Typed::Shortcut('x') => {
+                    clipboard.put(&typing.text);
+                    typing.text.clear();
+                    (typing.caret, typing.all) = (0, false);
+                    changed = true;
+                }
+                Typed::Shortcut('v') => {
+                    clear(typing);
+                    let text = clipboard.get();
+                    let text: String = text.chars().filter(|letter| !letter.is_control()).collect();
+                    typing.text.insert_str(slice(&typing.text, typing.caret), &text);
+                    typing.caret += text.chars().count();
+                    changed = true;
+                }
+                _ => return true,
+            }
+            false
+        });
+        changed
+    }
+
+    fn draw_field(&mut self, rect: Rect, hint: &str) {
+        self.draw.fill(rect, Theme::RADIUS, Theme::FIELD);
+        self.draw.frame(rect, Theme::RADIUS, 1.0, Theme::ACCENT);
+        let Some(typing) = &self.typing else { return };
+        let (text, caret, all) = (typing.text.clone(), typing.caret, typing.all);
+        let inner = rect.inset(8.0, 2.0);
+        self.draw.push_clip(inner);
+        let before = self.draw.width(&text[..slice(&text, caret)], Theme::SIZE);
+        let left = inner.x - (before - inner.w + 2.0).max(0.0);
+        let wide = self.draw.width(&text, Theme::SIZE);
+        if all {
+            let mark = Rect::new(left, inner.y + 3.0, wide, inner.h - 6.0);
+            self.draw.fill(mark, 2.0, with_alpha(Theme::ACCENT, 90));
+        }
+        let baseline = rect.center()[1] + Theme::SIZE * 0.36;
+        if text.is_empty() {
+            self.draw.text(hint, [left, baseline], Theme::SIZE, Theme::FAINT);
+        }
+        self.draw.text(&text, [left, baseline], Theme::SIZE, Theme::TEXT);
+        if !all {
+            self.draw.fill(
+                Rect::new(left + before, inner.y + 4.0, 1.5, inner.h - 8.0),
+                0.0,
+                Theme::ACCENT,
+            );
+        }
+        self.draw.pop_clip();
+    }
+
+    pub fn live_field(&mut self, name: impl Hash + Copy, rect: Rect, hint: &str) -> bool {
+        let changed = self.edit();
+        if self.typing.as_ref().is_none_or(|typing| typing.id != id(name)) {
+            self.focus(name, "");
+        }
+        self.draw_field(rect, hint);
+        changed
+    }
+
+    fn finish_field(&mut self, own: u64, rect: Rect) -> Option<String> {
+        self.typing.as_ref().filter(|typing| typing.id == own)?;
+        self.edit();
+        let away = self.pressed() && !rect.contains(self.pointer.at);
+        if self.take(Typed::Escape) {
+            self.typing = None;
+            return None;
+        }
+        if self.take(Typed::Enter) || self.take(Typed::Tab) || away {
+            return self.typing.take().map(|typing| typing.text);
+        }
+        None
+    }
+
+    pub fn text_field(
+        &mut self,
+        name: impl Hash + Copy,
+        rect: Rect,
+        text: &str,
+        hint: &str,
+    ) -> Option<String> {
+        let own = id(name);
+        if self.typing.as_ref().is_some_and(|typing| typing.id == own) {
+            let done = self.finish_field(own, rect);
+            if self.typing.is_some() {
+                self.draw_field(rect, hint);
+                return None;
+            }
+            if let Some(done) = done {
+                self.draw.fill(rect, Theme::RADIUS, Theme::FIELD);
+                self.draw
+                    .label(rect.inset(8.0, 0.0), &done, Theme::SIZE, Theme::TEXT, 0.0);
+                return (done != text).then_some(done);
+            }
+        }
+        let held = self.touch(own, rect);
+        self.draw.fill(rect, Theme::RADIUS, Theme::FIELD);
+        if held.over {
+            self.draw.frame(rect, Theme::RADIUS, 1.0, Theme::HOVER);
+        }
+        let (shown, ink) = if text.is_empty() {
+            (hint, Theme::FAINT)
+        } else {
+            (text, Theme::TEXT)
+        };
+        self.draw
+            .label(rect.inset(8.0, 0.0), shown, Theme::SIZE, ink, 0.0);
+        if held.clicked {
+            self.focus(name, text);
+        }
+        None
+    }
+
+    pub fn number(
+        &mut self,
+        name: impl Hash + Copy,
+        rect: Rect,
+        value: f64,
+        speed: f64,
+        mark: Option<Color>,
+    ) -> Option<f64> {
+        let own = id(name);
+        let text = tidy(value);
+        if self.typing.as_ref().is_some_and(|typing| typing.id == own) {
+            let done = self.finish_field(own, rect);
+            if self.typing.is_some() {
+                self.draw_field(rect, "");
+                return None;
+            }
+            if let Some(done) = done {
+                return calculate(&done).filter(|next| *next != value);
+            }
+        }
+        let held = self.touch(own, rect);
+        self.draw.fill(
+            rect,
+            Theme::RADIUS,
+            if held.over || held.down {
+                Theme::RAISED
+            } else {
+                Theme::FIELD
+            },
+        );
+        let mut inner = rect.inset(7.0, 0.0);
+        if let Some(color) = mark {
+            let bar = Rect::new(rect.x, rect.y + 6.0, 3.0, rect.h - 12.0);
+            self.draw.fill(bar, 1.5, color);
+            inner.take_left(2.0);
+        }
+        self.draw.label(inner, &text, Theme::SIZE, Theme::TEXT, 0.0);
+        if held.clicked && !self.travelled() {
+            self.focus(name, &text);
+            return None;
+        }
+        if held.down && self.travelled() && held.moved[0] != 0.0 {
+            let modifiers = self.pointer.modifiers;
+            let speed = if modifiers.shift {
+                speed * 10.0
+            } else if modifiers.alt {
+                speed * 0.1
+            } else {
+                speed
+            };
+            let next = value + f64::from(held.moved[0]) * speed;
+            return Some((next * 1000.0).round() / 1000.0);
+        }
+        None
+    }
+}
+
+pub(crate) fn tidy(value: f64) -> String {
+    let text = format!("{value:.3}");
+    let text = text.trim_end_matches('0').trim_end_matches('.');
+    if text == "-0" { "0".into() } else { text.into() }
+}
+
+pub(crate) fn calculate(text: &str) -> Option<f64> {
+    let text: String = text.chars().filter(|letter| !letter.is_whitespace()).collect();
+    let text = text.replace(',', ".");
+    let split = |signs: &[char]| {
+        let places = text.char_indices().skip(1).filter(|(index, letter)| {
+            signs.contains(letter) && !text[..*index].ends_with(['+', '-', '*', '/', 'e'])
+        });
+        places.last()
+    };
+    let Some((index, sign)) = split(&['+', '-']).or_else(|| split(&['*', '/'])) else {
+        return text.parse().ok().filter(|value: &f64| value.is_finite());
+    };
+    let (left, right) = (calculate(&text[..index])?, calculate(&text[index + 1..])?);
+    let value = match sign {
+        '+' => left + right,
+        '-' => left - right,
+        '*' => left * right,
+        _ => left / right,
+    };
+    value.is_finite().then_some(value)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn number_fields_calculate() {
+        for (text, value) in [
+            ("2+3*4", 14.0),
+            ("-4,5", -4.5),
+            ("10-2-3", 5.0),
+            ("3*-2", -6.0),
+            ("8/4/2", 1.0),
+        ] {
+            assert_eq!(calculate(text), Some(value), "{text}");
+        }
+        for text in ["", "1/0", "a+1", "inf"] {
+            assert_eq!(calculate(text), None, "{text}");
+        }
+        assert_eq!([tidy(1.5), tidy(-0.0), tidy(100.0)], ["1.5", "0", "100"]);
+    }
+}

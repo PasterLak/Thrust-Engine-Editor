@@ -1,0 +1,179 @@
+# Thrust Editor
+
+An editor for ThrustEngine, written on the engine itself.
+
+It needs the engine in a folder next to this one: clone https://github.com/PasterLak/Thrust-Engine as `ThrustEngine` beside `ThrustEditor`.
+
+```
+cargo run --release -p thrust-editor            start screen
+cargo run --release -p thrust-editor -- <dir>   open a project
+tools/release.sh                                build the editor and its ready engine
+```
+
+The first start makes `sdk/`: a copy of the engine and the game crates, already compiled for play and for export. Projects build against that copy, so a new project compiles only its own scripts, and work on the engine next door does not touch them. The copy is renewed when the game crates of this repository change, or with `thrust-editor --prepare`.
+
+A new project starts from a template in `templates/`: `hero` (third person: a person with live animation and physics, stairs, crates, a lift, a turnstile that knocks over), `blocks` (2D, made only of blocks), `jumper` (2D platformer, blocks and Rust), `playground` (first person, two scenes), `start`, `sharp` (the same game with C# scripts) or `empty`.
+
+It opens two kinds of projects:
+
+- made here (`thrust.json`): scene, parts, scripts in `scripts/*.blocks`, `scripts/*.rs` and `scripts/*.cs`, live play, export;
+- written in code (`Cargo.toml` only): build, run, stop, tests, output, and pause and steps if the program uses `thrust-agent`.
+
+## Keys
+
+| Key | Action |
+| --- | --- |
+| Ctrl+K | every command |
+| F4 | the code, in the built-in editor |
+| F5, Shift+F5, F10 | play or pause, stop, one step |
+| Shift+F6 | play from the present view |
+| F6 | look through the game camera |
+| F7, F8, F9 | build, problems, files and library |
+| Right button, W A S D, Space, C | fly |
+| F, F2, Delete, Ctrl+D | show, rename, delete, duplicate |
+| End | drop to the surface below |
+| Shift or Ctrl + click | select several |
+| Ctrl+C, Ctrl+V, Ctrl+A | copy, paste, select all |
+| Right click | actions for the thing; on a field name, its usual value or a graph |
+| Ctrl+S, Ctrl+G, Ctrl+, | save, snapping, editor settings |
+| Ctrl+Z, Ctrl+Y | undo, redo |
+
+Ctrl while dragging snaps, or the other way round when snapping is on. The steps are in the editor settings.
+
+## Windows
+
+Every window has a tab with its name.
+
+- Drag the tab: onto a row of tabs, onto a square in the middle of another window (inside it or beside it), onto a square at the edge of the screen, or anywhere else to let it float.
+- Drag the line between windows, or the edges and corners of a floating one, to resize.
+- Click the shown tab to fold the window to its strip, click again to open it. Double click fills the screen.
+- The cross closes a window; the View menu opens it again and has the usual layout. The layout is kept between starts.
+
+Settings, copies in rows, graphs and the color picker move by their head too.
+
+## Drag and drop
+
+| What | Where |
+| --- | --- |
+| Model, prefab, library item | the scene, the list (as a child of the thing under it) |
+| Material, texture, sound, part | a thing in the scene or in the list, the properties, a fitting field |
+| Texture | a material card, the Materials window (makes a material) |
+| Thing in the list | another thing, between two things, the scene (moves it there), Files (makes a prefab), Materials |
+| Color swatch | another color field, a thing |
+| Files from Explorer (Windows) | the scene, a thing, a field, a window: glTF, PNG, JPEG, WAV, scripts are copied into the project |
+| Any of these with a name | the code, which gets the name as text |
+
+## Code
+
+Scripts open beside the running game. A pause in typing saves the file, the game takes the new code without a restart, and problems show in their lines. With "save while working" off, Ctrl+S saves.
+
+| Key | Action |
+| --- | --- |
+| Ctrl+F, F3, Shift+F3 | find, next, previous |
+| Tab or Enter | take the offered word |
+| Ctrl+Q, Ctrl+D | comment, repeat the line |
+| Tab, Shift+Tab | move lines in and out |
+| Ctrl+W, Ctrl+Tab | close the file, next file |
+| Escape | back to the scene |
+
+Another program can be named in the editor settings.
+
+## Blocks
+
+A script can be put together from blocks, without typing code. New script, then a recipe marked `Blocks`.
+
+- One program, three views: **Blocks** (stacks, as in Scratch), **Nodes** (the same program as a graph with wires) and **Code** (what it means, to read only). A change in one is a change in all.
+- Drag a block from the shelf, or click it to add it below the chosen one. A right click on an empty place finds a block by name.
+- Dragging a block takes all below it along; with Ctrl only the block itself. Dropping it on the shelf deletes it.
+- In Nodes, drag from a pin: onto another chain to join it, onto an empty place to choose the next node.
+- Round slots take values and value blocks of any kind: numbers, text and yes/no turn into each other, so a program always compiles.
+- Every script is a part, given to things like any other. Its variables are fields in the properties. A variable with the globe is shared by all block scripts.
+- Things are called by name: `Coin` also means `Coin 2`, `Coin 3`.
+- A variable can be a list: add, remove, replace, count, look for a thing in it.
+- `My blocks`: `my block` starts a block of one's own, `do` runs it, with two numbers `a` and `b` if wanted. It may wait and may call itself; endless calls slow nothing else down.
+- While the game plays, the block at which the selected thing waits is lit.
+- Blocks are compiled to Rust. They rewind, reload while the game runs, and are exported like Rust scripts.
+
+| Key | Action |
+| --- | --- |
+| Ctrl+Z, Ctrl+Y | undo, redo |
+| Delete, Ctrl+D, Ctrl+C, Ctrl+V | on the chosen block |
+| Wheel, right button | zoom, move the view |
+
+## A person
+
+`Create`, `Person` puts a walking person into a 3D scene; the part is `Person`, together with `Body`. The motion is computed from the engine crate `thrust-character`: steps follow the ground, falls are a ragdoll that stands up again.
+
+- WASD walks, Shift runs, Space jumps, the mouse turns the view. The first active `Camera` without a parent follows; walls push it closer, loose things do not. `Moved by keys` and `Camera follows` switch that off for a person that belongs to the game.
+- `Person.fall(push)` in Rust and the block `a person falls over` knock it down, so does a landing faster than `Falls over from`. `Person.fallen` tells that it lies.
+- A `Sound` on the same thing plays at every step.
+- Rewinding, live reload and export keep the state in `Person.memory`. A rewind into a fall goes on falling.
+- A person has its own size and gravity: `Scale`, `Friction` and the scene gravity do not act on it.
+
+## 2D
+
+World properties, `2D`: `2D scene` turns the scene flat, with a background color and sharp pixels for pixel art.
+
+- Parts: `Sprite` (figure or picture, sheets with frames), `Text`, `Tile map`. Layers decide what covers what; `Fixed on screen` keeps a thing on the camera. `Sprite` and `Text` fixed on screen also show over a 3D game.
+- `Body` works for them in the plane. A tile map becomes one solid shape.
+- A picture dropped into the scene becomes a sprite of the right proportions.
+- With a tile map chosen, pick a tile above the scene and paint. The map grows to all sides.
+- `Create`, `Button` makes a button, in 2D and over a 3D game. Its part goes to a scene or tells all block scripts a message, without code; scripts read `Press.clicked`, blocks use `when I am clicked`. In a 3D scene with a button the mouse stays free.
+- `Create`, `Sparks` throws particles (2D only); the block `burst into % sparks` makes a flash of them.
+- Right button moves the view, the wheel zooms. `Camera`, `Height in 2D` is how much the game shows.
+- An own font: `assets/font.ttf`.
+
+## C#
+
+Needs the .NET SDK 8 or newer on the PC that builds. Players need nothing: the export takes a trimmed runtime along (about 35 MB). A game without `.cs` files contains none of this.
+
+```csharp
+using Thrust;
+
+[Part]
+public partial struct Hover
+{
+    public float Height = 0.5f;
+}
+
+public static class HoverScript
+{
+    [Run, Without<Camera>]
+    public static void Float(in Clock clock, ref Place place, in Hover hover, Game game)
+    {
+        place.Position.Y += MathF.Sin(clock.Time) * hover.Height * clock.Delta;
+    }
+}
+```
+
+- `[Part]` belongs to a thing, `[Shared]` exists once. Fields: `float`, `int`, `uint`, `bool`, `string`, `Vector2`, `Vector3`, `Vector4`, `Quaternion`, `Entity` and enums.
+- `[Run]` runs each step for every thing that has the parts it names: `ref` changes them, `in` reads them. Without parts it runs once.
+- It can also take `Entity`, `Controls`, `Touches`, `All<Part>` (every such part, read only) and `Game` (`Spawn`, `Remove`, `Give`, `Take`, `Get`, `Log`, `Random`).
+- C# sees the simple parts of Rust scripts and Rust scripts see the C# ones: `crate::hover::Hover`.
+- Keep the state in parts. A `static` field is not rewound, saved or carried into new code.
+- In the editor C# runs without optimization, so an exception names its exact line; an exported game is optimized.
+
+## Tools
+
+- Graph: right click on the name of a number. It holds every step of the last ten seconds and follows the timeline back.
+- History: every change by name; a click goes to it.
+- Copies in rows: along three axes, with a preview.
+- Views: the pin above the scene remembers up to nine for each scene.
+
+## Project files
+
+| Folder | What |
+| --- | --- |
+| `scenes/*.scene.json` | scenes; a script changes them with `level.go("name")` |
+| `materials/*.json` | materials; a `Look` names one, all its users change together |
+| `scripts/*.rs`, `scripts/*.cs` | parts and systems; new ones start from `templates/scripts` |
+| `assets`, `prefabs` | models, textures, sounds, saved groups of things |
+| `thrust.json` | name, window, picture quality, first scene |
+
+The windows Files, Scenes, Materials and Scripts each have a card that creates a new one.
+
+## Library
+
+The library tab shows a folder of ready models and textures: `models/<name>/<name>.gltf`, `textures/<name>/albedo.jpg`, `previews/<name>.png`.
+By default it is `AssetLibrary` next to the engine; `library` in `~/.thrust/editor.json` changes it. What you take is copied into the project's `assets`.
+Prefabs are kept in `prefabs/*.json`. What does not work yet is in `specs/50-roadmap.md`.

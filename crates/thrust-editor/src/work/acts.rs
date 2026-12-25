@@ -1,0 +1,165 @@
+use super::*;
+
+impl Work {
+    pub(super) fn time(&mut self, mode: &str) {
+        self.say(json!({ "do": "time", "mode": mode }));
+    }
+
+    pub(super) fn stop(&mut self) {
+        self.playing = false;
+        self.captured = false;
+        self.through_game = false;
+        if std::mem::take(&mut self.running) {
+            self.live = Value::Null;
+            self.send_scene();
+        }
+    }
+
+    pub fn act(&mut self, act: Act) {
+        let chosen = self.selected().is_some();
+        match act {
+            Act::Play | Act::Step if self.stage.is_none() => self.revive(),
+            Act::Play => {
+                self.playing = !self.playing;
+                if self.playing && !self.running {
+                    self.through_game = true;
+                }
+                self.running = true;
+                self.captured &= self.playing;
+                self.time(if self.playing { "play" } else { "pause" });
+            }
+            Act::Stop => self.stop(),
+            Act::Step => {
+                self.playing = false;
+                self.running = true;
+                self.time("step");
+            }
+            Act::Rewind(step) => {
+                self.playing = false;
+                self.captured = false;
+                self.say(json!({ "do": "time", "mode": "rewind", "to": step }));
+            }
+            Act::Undo => {
+                let messages = self.document.undo();
+                self.commit(messages);
+            }
+            Act::Redo => {
+                let messages = self.document.redo();
+                self.commit(messages);
+            }
+            Act::Delete if chosen => self.delete(),
+            Act::Duplicate => self.duplicate(),
+            Act::Copy => self.copy(),
+            Act::Paste => self.paste(),
+            Act::SavePrefab => self.save_prefab(),
+            Act::SelectAll => {
+                let ids = self.document.state.things.iter().map(|thing| thing.id).collect();
+                self.choose(ids);
+            }
+            Act::Put(cargo) => self.put_cargo(cargo, None),
+            Act::Speed(speed) => {
+                self.speed = speed;
+                self.say(json!({ "do": "time", "mode": "speed", "speed": speed }));
+            }
+            Act::Focus if chosen => self.focus(),
+            Act::Rename if chosen => self.rename = Some(self.selection),
+            Act::Game => {
+                self.through_game = !self.through_game;
+                self.captured = false;
+            }
+            Act::Ask(mode) => self.palette = Some(Palette::new(mode)),
+            Act::MakeScript(name, recipe, tongue) => self.make_script(&name, recipe, tongue),
+            Act::NewScene(name, copied) => self.new_scene(&name, copied),
+            Act::OpenScene(name) => self.open_scene(&name),
+            Act::StartWith(name) => self.start_with(&name),
+            Act::NewMaterial(name) => self.new_material(&name),
+            Act::EditMaterial(name) => self.edit_material(Some(name)),
+            Act::DeleteMaterial(name) => self.delete_material(&name),
+            Act::Settings(page) => self.settings = Some(page),
+            Act::Save => {
+                self.save_code();
+                self.save_now();
+            }
+            Act::Snap => self.prefs.snap = !self.prefs.snap,
+            Act::Grid => self.prefs.grid = !self.prefs.grid,
+            Act::LookFrom(yaw, pitch) => self.look_from(yaw, pitch),
+            Act::Hide(id) => self.toggle_hidden(id),
+            Act::OpenAssets => launch::folder(&self.project.root.join("assets")),
+            Act::OpenCode => self.open_scripts(),
+            Act::OpenOutside => {
+                self.save_code();
+                launch::code(&self.project.root, &self.project.root, 0, &self.prefs.code);
+            }
+            Act::OpenFile(path, line) => self.open_code(&path, line),
+            Act::PlayHere => self.play_here(),
+            Act::Drop if chosen => self.ask_drop(),
+            Act::Rows if chosen => self.ask_rows(),
+            Act::KeepView => self.keep_view(),
+            Act::GoView(index) => self.go_view(index),
+            Act::ForgetViews => {
+                self.views.remove(&self.scene);
+            }
+            Act::Graph(part, field) => self.toggle_graph(part, field),
+            Act::Reset(part, field) => {
+                let usual = self.usual(&part, &field);
+                self.change(&part, &field, usual, false);
+            }
+            Act::Jump(place) => {
+                let messages = self.document.jump(place);
+                self.commit(messages);
+            }
+            Act::Build => {
+                self.save_code();
+                self.builder.order(Job::Live);
+            }
+            Act::Close => self.closing = true,
+            Act::Language => self.switch_language = true,
+            Act::Pane(Pane::Code) if !self.desk.visible => self.open_scripts(),
+            Act::Pane(pane) => self.reveals.push((pane, true)),
+            Act::UsualLayout => self.usual_layout = true,
+            Act::Log => self.act(Act::Open(Tab::Problems)),
+            Act::Open(tab) => {
+                self.reveals.push((Pane::Drawer(tab), true));
+            }
+            Act::SetParent(parent) if chosen => self.set_parent(parent),
+            Act::Camera => self.camera_here(),
+            Act::Export(system) => {
+                if system == std::env::consts::OS {
+                    self.save_code();
+                    self.save_now();
+                    self.builder.order(Job::Export);
+                } else {
+                    let reason = self.word("target", system);
+                    self.tell(reason, Mood::Bad);
+                }
+            }
+            Act::Add(kind) => self.add_kind(kind),
+            Act::AddPart(name) if chosen => {
+                let (ids, blank) = (self.chosen(), self.blank(&name));
+                self.edit("", |state| {
+                    for id in ids {
+                        state.change(id, |thing| {
+                            thing.parts.entry(name.clone()).or_insert_with(|| blank.clone());
+                        });
+                    }
+                });
+            }
+            Act::RemovePart(name) if chosen => {
+                let ids = self.chosen();
+                self.edit("", |state| {
+                    for id in ids {
+                        state.change(id, |thing| {
+                            thing.parts.remove(&name);
+                        });
+                    }
+                });
+            }
+            Act::SetField(part, field, value) => self.change(&part, &field, value, false),
+            Act::Select(id) => {
+                self.select(id);
+                self.focus();
+            }
+            _ => {}
+        }
+    }
+}

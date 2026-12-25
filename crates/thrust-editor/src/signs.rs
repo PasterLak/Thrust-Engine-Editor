@@ -1,0 +1,228 @@
+use crate::dock::Pane;
+use crate::document::{Kind, Thing};
+use crate::drawer::Tab;
+use crate::library::Cargo;
+use crate::palette::Mode;
+use crate::settings::Page;
+use crate::tongue::Tongue;
+use crate::work::Act;
+use serde_json::Value;
+use thrust_ui::Icon;
+
+pub fn of_kind(kind: &str) -> Icon {
+    match kind {
+        "Ball" | "Circle" => Icon::Ball,
+        "Triangle" => Icon::Cone,
+        "text" => Icon::Pen,
+        "tiles" => Icon::Grid,
+        "button" => Icon::Button,
+        "sparks" => Icon::Spark,
+        "Cylinder" | "Capsule" => Icon::Cylinder,
+        "Cone" => Icon::Cone,
+        "Plane" => Icon::Plane,
+        "Model" => Icon::Stack,
+        "person" => Icon::Person,
+        "lamp" => Icon::Lamp,
+        "camera" => Icon::Camera,
+        "sound" => Icon::Sound,
+        "empty" => Icon::Dot,
+        _ => Icon::Box,
+    }
+}
+
+pub fn of_script(path: &std::path::Path) -> Icon {
+    if Tongue::of(path) == Tongue::Blocks {
+        Icon::Blocks
+    } else {
+        Icon::Code
+    }
+}
+
+pub fn of_part(part: &str) -> Icon {
+    match part {
+        "Place" => Icon::Move,
+        "Sprite" => Icon::Picture,
+        "Text" => Icon::Pen,
+        "Tiles" => Icon::Grid,
+        "Person" => Icon::Person,
+        "Press" => Icon::Button,
+        "Sparks" => Icon::Spark,
+        "Space" => Icon::Plane,
+        "Look" => Icon::Paint,
+        "Camera" => Icon::Camera,
+        "Lamp" => Icon::Lamp,
+        "Weather" => Icon::Sun,
+        "Name" => Icon::Tag,
+        "Body" => Icon::Weight,
+        "Sound" => Icon::Sound,
+        "Gravity" => Icon::Floor,
+        "Everyone" => Icon::Globe,
+        "Material" => Icon::Ball,
+        _ => Icon::Code,
+    }
+}
+
+pub fn of_thing(thing: &Thing) -> Icon {
+    let has = |name: &str| thing.parts.contains_key(name);
+    if has("Camera") {
+        Icon::Camera
+    } else if has("Lamp") {
+        Icon::Lamp
+    } else if has("Person") {
+        Icon::Person
+    } else if has("Sound") && !has("Look") {
+        Icon::Sound
+    } else if has("Tiles") {
+        Icon::Grid
+    } else if has("Sprite") {
+        Icon::Picture
+    } else if has("Text") {
+        Icon::Pen
+    } else if let Some(look) = thing.parts.get("Look") {
+        of_kind(look.get("shape").and_then(Value::as_str).unwrap_or_default())
+    } else {
+        Icon::Dot
+    }
+}
+
+pub fn of_note(kind: Kind) -> Icon {
+    match kind {
+        Kind::Added => Icon::Plus,
+        Kind::Removed => Icon::Trash,
+        Kind::Changed => Icon::Pen,
+        Kind::World => Icon::Globe,
+        Kind::Material => Icon::Ball,
+        Kind::Order => Icon::Sliders,
+    }
+}
+
+pub fn of_tab(tab: Tab) -> Icon {
+    match tab {
+        Tab::Files => Icon::Folder,
+        Tab::Scenes => Icon::Film,
+        Tab::Materials => Icon::Ball,
+        Tab::Scripts => Icon::Code,
+        Tab::Library => Icon::Book,
+        Tab::History => Icon::Clock,
+        Tab::Problems => Icon::Warning,
+    }
+}
+
+pub fn word_of_tab(tab: Tab) -> &'static str {
+    match tab {
+        Tab::Files => "drawer.files",
+        Tab::Scenes => "drawer.scenes",
+        Tab::Materials => "drawer.materials",
+        Tab::Scripts => "drawer.scripts",
+        Tab::Library => "drawer.library",
+        Tab::History => "drawer.history",
+        Tab::Problems => "act.log",
+    }
+}
+
+pub fn of_pane(pane: Pane) -> Icon {
+    match pane {
+        Pane::View => Icon::Film,
+        Pane::Things => Icon::Stack,
+        Pane::Inspector => Icon::Sliders,
+        Pane::Code => Icon::Code,
+        Pane::Drawer(tab) => of_tab(tab),
+    }
+}
+
+pub fn of_template(template: &str) -> Icon {
+    match template {
+        "empty" => Icon::Box,
+        "hero" => Icon::Person,
+        "playground" => Icon::Flag,
+        "sharp" => Icon::Code,
+        "blocks" => Icon::Blocks,
+        "jumper" => Icon::Ball,
+        _ => Icon::Spark,
+    }
+}
+
+fn of_mode(mode: &Mode) -> Icon {
+    match mode {
+        Mode::All => Icon::Command,
+        Mode::Add | Mode::Part => Icon::Plus,
+        Mode::Script => Icon::Code,
+        Mode::Scene | Mode::SceneCopy => Icon::Film,
+        Mode::Material => Icon::Ball,
+        Mode::Parent => Icon::Child,
+        Mode::File(..) => Icon::Folder,
+    }
+}
+
+fn of_cargo(cargo: &Cargo) -> Icon {
+    match cargo {
+        Cargo::Model(_) => Icon::Stack,
+        Cargo::Texture(_) | Cargo::Set(_) => Icon::Picture,
+        Cargo::Sound(_) => Icon::Sound,
+        Cargo::Prefab(_) => Icon::Keep,
+        Cargo::Library(_) => Icon::Book,
+        Cargo::Material(_) => Icon::Ball,
+        Cargo::Part(_) => Icon::Code,
+        Cargo::Scene(_) => Icon::Film,
+        Cargo::Thing(_) => Icon::Box,
+        Cargo::Color(_) => Icon::Paint,
+        Cargo::Files(_) => Icon::Folder,
+    }
+}
+
+pub fn of_act(act: &Act) -> Option<Icon> {
+    Some(match act {
+        Act::Play => Icon::Play,
+        Act::PlayHere => Icon::Flag,
+        Act::Stop => Icon::Stop,
+        Act::Step => Icon::Step,
+        Act::Rewind(_) | Act::Speed(_) => Icon::Clock,
+        Act::Undo => Icon::Undo,
+        Act::Redo => Icon::Redo,
+        Act::Delete | Act::DeleteMaterial(_) | Act::ForgetViews => Icon::Trash,
+        Act::RemovePart(_) => Icon::Cross,
+        Act::Duplicate => Icon::Twin,
+        Act::Rows => Icon::Rows,
+        Act::Drop => Icon::Floor,
+        Act::Focus | Act::Select(_) => Icon::Target,
+        Act::Rename => Icon::Pen,
+        Act::Game | Act::Camera => Icon::Camera,
+        Act::Ask(mode) => of_mode(mode),
+        Act::MakeScript(_, _, Tongue::Blocks) => Icon::Blocks,
+        Act::MakeScript(..) | Act::OpenFile(..) | Act::OpenCode => Icon::Code,
+        Act::OpenOutside => Icon::Leave,
+        Act::NewScene(..) | Act::OpenScene(_) => Icon::Film,
+        Act::StartWith(_) => Icon::Flag,
+        Act::NewMaterial(_) | Act::EditMaterial(_) => Icon::Ball,
+        Act::Settings(Page::Project) => Icon::Sliders,
+        Act::Settings(Page::Editor) => Icon::Gear,
+        Act::Save => Icon::Save,
+        Act::Snap => Icon::Magnet,
+        Act::Grid => Icon::Grid,
+        Act::LookFrom(..) | Act::Hide(_) => Icon::Eye,
+        Act::KeepView | Act::GoView(_) => Icon::Pin,
+        Act::OpenAssets => Icon::Folder,
+        Act::Build => Icon::Hammer,
+        Act::Close => Icon::Leave,
+        Act::Language => Icon::Globe,
+        Act::Log => Icon::Warning,
+        Act::Open(tab) => of_tab(*tab),
+        Act::Pane(pane) => of_pane(*pane),
+        Act::UsualLayout => Icon::Undo,
+        Act::SetParent(0) => Icon::Leave,
+        Act::SetParent(_) => Icon::Child,
+        Act::Export(_) => Icon::Export,
+        Act::Add(kind) => of_kind(kind),
+        Act::Put(cargo) => of_cargo(cargo),
+        Act::Copy => Icon::Copy,
+        Act::Paste => Icon::Paste,
+        Act::SavePrefab => Icon::Keep,
+        Act::SelectAll => Icon::Check,
+        Act::AddPart(part) => of_part(part),
+        Act::Graph(..) => Icon::Chart,
+        Act::Reset(..) => Icon::Undo,
+        Act::Jump(_) => Icon::Clock,
+        Act::SetField(_, field, value) if field == "shape" => of_kind(value.as_str()?),
+        Act::SetField(..) => return None,
+    })
+}

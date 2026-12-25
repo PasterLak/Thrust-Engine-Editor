@@ -1,0 +1,80 @@
+# Architecture
+
+## Processes
+
+- **Editor** (`thrust-editor`): interface, document, undo, files, builds.
+- **Stage** (`thrust-stage` with the `live` feature): built inside the user's workspace, loads the game as a library, runs it, draws off screen and sends pictures over a loopback socket.
+- **Shipped game** (`thrust-stage` without `live`): the same scene loader and renderer with a window.
+
+The editor opens a port and starts the stage with `THRUST_EDITOR` (address) and `THRUST_EDITOR_TOKEN`.
+Pictures have two credits: the stage draws the next one only after the editor has taken one, so a slow side never builds a queue.
+
+## Crates
+
+| Crate | Role | In a shipped game |
+| --- | --- | --- |
+| `thrust-play` | what scripts use: parts, controls, `part!`, `resource!` | yes |
+| `thrust-play-build` | finds scripts at build time | build only |
+| `thrust-stage` | loads scenes, runs and draws them | yes, without `live` |
+| `thrust-wire` | messages between editor and stage | no |
+| `thrust-ui` | immediate interface on OpenGL | no |
+| `thrust-editor` | the program | no |
+
+## The ready engine
+
+`sdk/` (ignored by git) holds a copy of the engine and of the four game crates, one build folder for all projects and one cache of compressed textures. `sdk.rs` copies only files whose bytes differ, so cargo rebuilds only what changed, then builds a hidden empty project for play and for export. `sdk/ready.json` keeps a hash of the game crates; if it differs, the editor prepares again in the background and the start screen shows it.
+Changes in `../ThrustEngine` reach projects only with `--prepare` or `tools/release.sh`. Opening a project points its `Cargo.toml` at `sdk/`.
+Two projects with the same name share program names in the build folder: do not build them at the same moment.
+
+## Scenes and materials
+
+The document holds one scene and all materials, so undo covers both. Materials are saved to `materials/*.json`, a `Look` names one. When the running game changes scenes, the editor stops sending edits until the game is stopped.
+
+## A shipped game pays nothing
+
+The feature `live` holds the socket, history for rewinding, picking, outlines, reading pictures back and hot reload.
+Export builds with `--no-default-features`, so this code is not compiled in, not merely switched off.
+Scripts are linked statically and called directly. `tools/check.sh` lints both variants.
+
+## Threads
+
+The interface thread only draws and exchanges messages. Separate threads: reading and writing the wire, cargo, watching files, saving.
+In the stage: asset loaders and the engine's job pool for systems.
+
+Thumbnails are decoded on three threads into one texture of 256 cells; library files are copied on their own thread.
+
+## Physics and sound
+
+`Body` and `Sound` are ordinary parts and hold the whole state: velocity, spin, position in the file. The rapier world and the mixer are rebuilt from them, so rewinding, hot reload and saving need nothing extra.
+`Touches` lists the contacts of a step for scripts. Models collide as a hull when free and as exact triangles otherwise.
+
+## Code editor and tools
+
+`desk/` is the built-in code editor: `text.rs` holds the text, caret and undo, `ink.rs` colors it line by line, `tongue.rs` knows the languages, `view.rs` draws it with a monospaced system font. It writes files like any other program would; the watcher then orders a build.
+Icons are short shape strings in `thrust-ui/src/icons.rs`; `signs.rs` gives every action, part and tab its icon, so menus and the command list need no icon of their own.
+Graphs are sampled in the stage after each step (`probes.rs`, only with `live`) and sent with the reports, so no step is missed at any speed.
+Playing from the view moves the player only in the stage; stopping sends the untouched scene again.
+
+## Windows and dragging
+
+`dock.rs` holds the layout: a tree of splits with groups of tabs, and floating groups. It knows nothing of drawing and is tested alone. `panes.rs` draws it and moves tabs. A new window is one more `Pane`.
+`carry.rs` is the only drag and drop: a source calls `start` with a `Cargo`, a target calls `accept` with what fits. Whoever accepts first while drawing gets it, so small targets ask before the window around them.
+
+## Speed
+
+A stage without a project is started on the start screen and has its shaders ready when a project is opened. If nothing changed since the last good build (`.thrust/built.json`), the game starts at once and cargo checks beside it.
+Changed assets are loaded aside and only those that rest on the changed files; the old picture stays until they are ready.
+The list of things and the marks are kept until `Document::edition` changes, and things are found through an index, so a frame does not walk the scene.
+
+## Projects written in code
+
+A folder without `thrust.json` but with `Cargo.toml` opens in code mode. The editor asks `cargo metadata` for programs and examples, then builds, runs, stops and tests them and shows problems and output.
+It never writes into the project; settings are kept in the user's `~/.thrust/editor.json`.
+The program keeps its own window and renderer. If it uses `thrust-agent`, the editor passes `THRUST_AGENT`, connects, and offers pause and steps.
+The scene of such a game is not editable: it exists only in its code.
+
+## Flat scenes
+
+`Screen` in `thrust-stage` holds two renderers: `Show` (3D, the engine) and `Flat` (sprites, tiles and letters as instanced quads). The resource `Space` decides which one draws a scene. An exported flat game never creates the 3D renderer. In a 3D game `Flat` draws only what is fixed on screen.
+
+The editor looks at a flat scene with an ordinary perspective camera along -Z. For things at z = 0 this is exactly the flat picture, so the gizmo, picking and marks need no second path.

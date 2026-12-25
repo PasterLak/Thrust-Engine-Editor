@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "variables": [],
+  "stacks": [
+    {
+      "at": [
+        40,
+        40
+      ],
+      "blocks": [
+        {
+          "is": "when_start"
+        },
+        {
+          "is": "forever",
+          "arms": [
+            [
+              {
+                "is": "trail",
+                "slots": [
+                  "Player",
+                  "0.15"
+                ]
+              },
+              {
+                "is": "if",
+                "slots": [
+                  {
+                    "is": "less",
+                    "slots": [
+                      {
+                        "is": "y"
+                      },
+                      "-0.5"
+                    ]
+                  }
+                ],
+                "arms": [
+                  [
+                    {
+                      "is": "set_y",
+                      "slots": [
+                        "-0.5"
+                      ]
+                    }
+                  ]
+                ]
+              }
+            ]
+          ]
+        }
+      ]
+    }
+  ]
+}

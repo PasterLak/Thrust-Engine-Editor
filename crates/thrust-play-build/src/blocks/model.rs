@@ -1,0 +1,207 @@
+use super::catalog::{Kind, Type, find};
+use serde_json::{Value, json};
+
+#[derive(Clone, PartialEq, Debug)]
+pub enum Fill {
+    Plain(String),
+    Block(Box<Block>),
+}
+
+#[derive(Clone, PartialEq, Debug)]
+pub struct Block {
+    pub is: &'static Kind,
+    pub slots: Vec<Fill>,
+    pub arms: Vec<Vec<Block>>,
+}
+
+#[derive(Clone, PartialEq, Debug)]
+pub struct Stack {
+    pub at: [f32; 2],
+    pub blocks: Vec<Block>,
+}
+
+#[derive(Clone, PartialEq, Debug)]
+pub struct Variable {
+    pub name: String,
+    pub kind: Type,
+    pub start: String,
+    pub shared: bool,
+}
+
+#[derive(Clone, PartialEq, Debug, Default)]
+pub struct Program {
+    pub variables: Vec<Variable>,
+    pub stacks: Vec<Stack>,
+}
+
+impl PartialEq for Kind {
+    fn eq(&self, other: &Self) -> bool {
+        self.id == other.id
+    }
+}
+
+impl Block {
+    pub fn new(kind: &'static Kind) -> Self {
+        Self {
+            is: kind,
+            slots: kind
+                .slots
+                .iter()
+                .map(|slot| Fill::Plain(slot.usual().into()))
+                .collect(),
+            arms: match kind.form {
+                super::Form::Wrap(arms) => vec![Vec::new(); arms.len()],
+                _ => Vec::new(),
+            },
+        }
+    }
+
+    fn show(&self) -> Value {
+        let mut value = json!({ "is": self.is.id });
+        if !self.slots.is_empty() {
+            let slots = self.slots.iter().map(|fill| match fill {
+                Fill::Plain(text) => Value::from(text.as_str()),
+                Fill::Block(block) => block.show(),
+            });
+            value["slots"] = slots.collect();
+        }
+        if !self.arms.is_empty() {
+            value["arms"] = self.arms.iter().map(|arm| show_all(arm)).collect();
+        }
+        value
+    }
+
+    fn read(value: &Value, depth: usize) -> Result<Self, String> {
+        if depth > 64 {
+            return Err("the blocks are nested too deeply".into());
+        }
+        let id = value.get("is").and_then(Value::as_str).unwrap_or_default();
+        let kind = find(id).ok_or_else(|| format!("there is no block `{id}`"))?;
+        let mut block = Self::new(kind);
+        let list = |name: &str| value.get(name).and_then(Value::as_array).into_iter().flatten();
+        for (slot, value) in block.slots.iter_mut().zip(list("slots")) {
+            *slot = match value {
+                Value::String(text) => Fill::Plain(text.clone()),
+                Value::Object(_) => Fill::Block(Box::new(Self::read(value, depth + 1)?)),
+                other => Fill::Plain(other.to_string()),
+            };
+        }
+        for (arm, value) in block.arms.iter_mut().zip(list("arms")) {
+            *arm = read_all(value, depth + 1)?;
+        }
+        Ok(block)
+    }
+
+    pub fn walk(&self, see: &mut impl FnMut(&Block)) {
+        see(self);
+        for fill in &self.slots {
+            if let Fill::Block(block) = fill {
+                block.walk(see);
+            }
+        }
+        self.arms.iter().flatten().for_each(|block| block.walk(see));
+    }
+
+    pub fn walk_mut(&mut self, see: &mut impl FnMut(&mut Block)) {
+        see(self);
+        for fill in &mut self.slots {
+            if let Fill::Block(block) = fill {
+                block.walk_mut(see);
+            }
+        }
+        for block in self.arms.iter_mut().flatten() {
+            block.walk_mut(see);
+        }
+    }
+}
+
+fn show_all(blocks: &[Block]) -> Value {
+    blocks.iter().map(Block::show).collect()
+}
+
+fn read_all(value: &Value, depth: usize) -> Result<Vec<Block>, String> {
+    let list = value.as_array().into_iter().flatten();
+    list.map(|value| Block::read(value, depth)).collect()
+}
+
+pub fn type_name(kind: Type) -> &'static str {
+    match kind {
+        Type::Number => "number",
+        Type::Text => "text",
+        Type::Flag => "yes or no",
+        Type::List => "list",
+    }
+}
+
+impl Program {
+    pub fn read(text: &str) -> Result<Self, String> {
+        let value: Value = serde_json::from_str(text).map_err(|error| error.to_string())?;
+        let list = |name: &str| value.get(name).and_then(Value::as_array).into_iter().flatten();
+        let word = |value: &Value, name: &str| {
+            let found = value.get(name).and_then(Value::as_str);
+            found.unwrap_or_default().to_owned()
+        };
+        let variables = list("variables").map(|value| Variable {
+            name: word(value, "name"),
+            kind: match word(value, "kind").as_str() {
+                "text" => Type::Text,
+                "yes or no" => Type::Flag,
+                "list" => Type::List,
+                _ => Type::Number,
+            },
+            start: word(value, "start"),
+            shared: value.get("shared").and_then(Value::as_bool).unwrap_or(false),
+        });
+        let stacks = list("stacks").map(|value| {
+            let place = |axis: usize| value.get("at").and_then(|at| at.get(axis)?.as_f64());
+            Ok(Stack {
+                at: [0, 1].map(|axis| place(axis).unwrap_or(0.0) as f32),
+                blocks: read_all(value.get("blocks").unwrap_or(&Value::Null), 0)?,
+            })
+        });
+        Ok(Self {
+            variables: variables.filter(|variable| !variable.name.is_empty()).collect(),
+            stacks: stacks.collect::<Result<_, String>>()?,
+        })
+    }
+
+    pub fn show(&self) -> String {
+        let variables = self.variables.iter().map(|variable| {
+            json!({
+                "name": variable.name, "kind": type_name(variable.kind),
+                "start": variable.start, "shared": variable.shared,
+            })
+        });
+        let stacks = self.stacks.iter().map(|stack| {
+            json!({ "at": stack.at.map(|side| side.round() as i64), "blocks": show_all(&stack.blocks) })
+        });
+        let value = json!({
+            "version": 1, "variables": variables.collect::<Value>(), "stacks": stacks.collect::<Value>(),
+        });
+        format!("{value:#}\n")
+    }
+
+    pub fn blocks(&self, mut see: impl FnMut(&Block)) {
+        let all = self.stacks.iter().flat_map(|stack| &stack.blocks);
+        all.for_each(|block| block.walk(&mut see));
+    }
+
+    pub fn defined(&self, name: &str) -> Option<&[Block]> {
+        let found = self.stacks.iter().find(|stack| {
+            let head = stack.blocks.first();
+            head.is_some_and(|head| head.is.id == "define" && head.slots[0] == Fill::Plain(name.to_owned()))
+        });
+        found.map(|stack| &stack.blocks[1..])
+    }
+
+    pub fn flows(&self) -> impl Iterator<Item = &Stack> {
+        self.stacks.iter().filter(|stack| {
+            let head = stack.blocks.first();
+            head.is_some_and(|head| head.is.form == super::Form::Event && head.is.id != "define")
+        })
+    }
+
+    pub fn variable(&self, name: &str) -> Option<&Variable> {
+        self.variables.iter().find(|variable| variable.name == name)
+    }
+}

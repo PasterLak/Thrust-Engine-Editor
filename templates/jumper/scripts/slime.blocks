@@ -1,0 +1,79 @@
+{
+  "version": 1,
+  "variables": [
+    {
+      "name": "home",
+      "kind": "number",
+      "start": "13.5",
+      "shared": false
+    }
+  ],
+  "stacks": [
+    {
+      "at": [
+        40,
+        40
+      ],
+      "blocks": [
+        {
+          "is": "when_start"
+        },
+        {
+          "is": "forever",
+          "arms": [
+            [
+              {
+                "is": "look_side",
+                "slots": [
+                  "right"
+                ]
+              },
+              {
+                "is": "glide",
+                "slots": [
+                  "2",
+                  {
+                    "is": "add",
+                    "slots": [
+                      {
+                        "is": "variable",
+                        "slots": [
+                          "home"
+                        ]
+                      },
+                      "4"
+                    ]
+                  },
+                  {
+                    "is": "y"
+                  }
+                ]
+              },
+              {
+                "is": "look_side",
+                "slots": [
+                  "left"
+                ]
+              },
+              {
+                "is": "glide",
+                "slots": [
+                  "2",
+                  {
+                    "is": "variable",
+                    "slots": [
+                      "home"
+                    ]
+                  },
+                  {
+                    "is": "y"
+                  }
+                ]
+              }
+            ]
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,322 @@
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Group {
+    Events,
+    Motion,
+    Physics,
+    Looks,
+    Sound,
+    Control,
+    Sensing,
+    Math,
+    Data,
+    Own,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Type {
+    Number,
+    Text,
+    Flag,
+    List,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Form {
+    Event,
+    Action,
+    End,
+    Wrap(&'static [&'static str]),
+    Value(Type),
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Slot {
+    Number(&'static str),
+    Text(&'static str),
+    Flag,
+    Color(&'static str),
+    Pick(&'static [&'static str]),
+    Thing(&'static str),
+    Message(&'static str),
+    Picture,
+    Sound,
+    Scene,
+    Variable,
+    List,
+    Own(&'static str),
+}
+
+#[derive(Debug)]
+pub struct Kind {
+    pub id: &'static str,
+    pub group: Group,
+    pub form: Form,
+    pub words: &'static str,
+    pub slots: &'static [Slot],
+    pub code: &'static str,
+}
+
+impl Group {
+    pub const ALL: [Self; 10] = [
+        Self::Events,
+        Self::Motion,
+        Self::Physics,
+        Self::Looks,
+        Self::Sound,
+        Self::Control,
+        Self::Sensing,
+        Self::Math,
+        Self::Data,
+        Self::Own,
+    ];
+
+    pub fn title(self) -> &'static str {
+        match self {
+            Self::Events => "Events",
+            Self::Motion => "Motion",
+            Self::Physics => "Physics",
+            Self::Looks => "Looks",
+            Self::Sound => "Sound",
+            Self::Control => "Control",
+            Self::Sensing => "Sensing",
+            Self::Math => "Math",
+            Self::Data => "Variables",
+            Self::Own => "My blocks",
+        }
+    }
+}
+
+impl Slot {
+    pub fn usual(self) -> &'static str {
+        match self {
+            Self::Number(text)
+            | Self::Text(text)
+            | Self::Color(text)
+            | Self::Thing(text)
+            | Self::Message(text)
+            | Self::Own(text) => text,
+            Self::Pick(choices) => choices.first().copied().unwrap_or_default(),
+            Self::Flag | Self::Picture | Self::Sound | Self::Scene | Self::Variable | Self::List => "",
+        }
+    }
+
+    pub fn wants(self) -> Type {
+        match self {
+            Self::Number(_) => Type::Number,
+            Self::Flag => Type::Flag,
+            _ => Type::Text,
+        }
+    }
+
+    pub fn takes_blocks(self) -> bool {
+        !matches!(
+            self,
+            Self::Pick(_) | Self::Variable | Self::List | Self::Own(_) | Self::Color(_)
+        )
+    }
+}
+
+pub const KEYS: &[&str] = &[
+    "space",
+    "up",
+    "down",
+    "left",
+    "right",
+    "enter",
+    "shift",
+    "E",
+    "mouse",
+    "right mouse",
+];
+const FUNCTIONS: &[&str] = &[
+    "square root",
+    "sine",
+    "cosine",
+    "round",
+    "round down",
+    "without sign",
+];
+const FIGURES: &[&str] = &["square", "circle", "triangle", "rounded square"];
+const SIDES: &[&str] = &["right", "left"];
+
+use Form::{Action, End, Event, Value, Wrap};
+use Group::{Control, Data, Events, Looks, Math, Motion, Own, Physics, Sensing};
+use Slot::{Color, Flag, List, Message, Number, Pick, Picture, Scene, Text, Thing, Variable};
+
+macro_rules! kinds {
+    ($($id:literal $group:ident $form:expr, $words:literal, [$($slot:expr),*], $code:literal;)+) => {
+        pub const KINDS: &[Kind] = &[$(Kind {
+            id: $id,
+            group: $group,
+            form: $form,
+            words: $words,
+            slots: &[$($slot),*],
+            code: $code,
+        }),+];
+    };
+}
+
+const SOUND: Group = Group::Sound;
+const NUMBER: Form = Value(Type::Number);
+const WORDS: Form = Value(Type::Text);
+const YES: Form = Value(Type::Flag);
+
+kinds! {
+    "when_start" Events Event, "when the game starts", [], "me.made";
+    "when_key" Events Event, "when % is pressed", [Pick(KEYS)], "me.pressed({0})";
+    "when_clicked" Events Event, "when I am clicked", [], "me.clicked()";
+    "when_touch" Events Event, "when I touch %", [Thing("")], "flow.turned(me.touches({0}))";
+    "when_hear" Events Event, "when I hear %", [Message("go")], "me.heard({0})";
+    "when_true" Events Event, "when % becomes true", [Flag], "flow.turned({0})";
+    "when_copied" Events Event, "when I start as a copy", [], "me.copied";
+    "send" Events Action, "tell everyone %", [Message("go")], "me.send({0});";
+
+    "forward" Motion Action, "move % forward", [Number("0.1")], "me.forward({0});";
+    "turn_right" Motion Action, "turn right % degrees", [Number("15")], "me.turn({0});";
+    "turn_left" Motion Action, "turn left % degrees", [Number("15")], "me.turn(-({0}));";
+    "face" Motion Action, "point towards %", [Thing("mouse")], "me.face({0});";
+    "set_direction" Motion Action, "point in direction %", [Number("90")], "me.set_direction({0});";
+    "go" Motion Action, "go to x % y %", [Number("0"), Number("0")], "{ let z = me.position().z; me.put([{0}, {1}, z].into()); }";
+    "go_to" Motion Action, "go to %", [Thing("mouse")], "me.go_to({0});";
+    "glide" Motion Action, "glide % seconds to x % y %", [Number("1"), Number("0"), Number("0")], "";
+    "change_x" Motion Action, "change x by %", [Number("0.1")], "me.shift({0}, 0.0, 0.0);";
+    "change_y" Motion Action, "change y by %", [Number("0.1")], "me.shift(0.0, {0}, 0.0);";
+    "change_z" Motion Action, "change z by %", [Number("0.1")], "me.shift(0.0, 0.0, {0});";
+    "set_x" Motion Action, "set x to %", [Number("0")], "me.set_x({0});";
+    "set_y" Motion Action, "set y to %", [Number("0")], "me.set_y({0});";
+    "set_z" Motion Action, "set z to %", [Number("0")], "me.set_z({0});";
+    "walk" Motion Action, "walk with the keys at speed %", [Number("4")], "me.walk({0});";
+    "run_jump" Motion Action, "run and jump with the keys, speed % jump %", [Number("5"), Number("8")], "me.run_and_jump({0}, {1});";
+    "follow" Motion Action, "follow % at speed %", [Thing(""), Number("2")], "me.follow({0}, {1});";
+    "trail" Motion Action, "drift to % softly, % seconds", [Thing(""), Number("0.2")], "me.trail({0}, {1});";
+    "bounce" Motion Action, "bounce off the edge", [], "me.bounce();";
+    "stay" Motion Action, "stay on the screen", [], "me.stay_on_screen();";
+    "x" Motion NUMBER, "my x", [], "me.position().x";
+    "y" Motion NUMBER, "my y", [], "me.position().y";
+    "z" Motion NUMBER, "my z", [], "me.position().z";
+    "direction" Motion NUMBER, "my direction", [], "me.direction()";
+
+    "push" Physics Action, "push me by x % y %", [Number("0"), Number("5")], "me.push({0}, {1});";
+    "set_speed" Physics Action, "set my speed to x % y %", [Number("3"), Number("0")], "me.set_speed({0}, {1});";
+    "jump" Physics Action, "jump with speed %", [Number("8")], "me.jump({0});";
+    "fall_over" Physics Action, "a person falls over, push x % y %", [Number("0"), Number("2")], "me.fall_over({0}, {1});";
+    "freeze" Physics Action, "stop falling and moving", [], "me.hold_still(true);";
+    "release" Physics Action, "fall and move again", [], "me.hold_still(false);";
+    "grounded" Physics YES, "am I on the ground?", [], "me.grounded()";
+    "speed_x" Physics NUMBER, "my speed x", [], "me.speed().x";
+    "speed_y" Physics NUMBER, "my speed y", [], "me.speed().y";
+
+    "say_for" Looks Action, "say % for % seconds", [Text("Hello!"), Number("2")], "me.say({0}, Some({1}));";
+    "say" Looks Action, "say %", [Text("Hello!")], "me.say({0}, None);";
+    "write" Looks Action, "write %", [Text("Score: 0")], "me.write({0});";
+    "color" Looks Action, "set color to %", [Color("#ff7a30")], "me.color({0});";
+    "figure" Looks Action, "become a %", [Pick(FIGURES)], "me.figure({0});";
+    "picture" Looks Action, "set picture to %", [Picture], "me.picture({0});";
+    "next_frame" Looks Action, "next frame", [], "me.next_frame();";
+    "frame" Looks Action, "show frame %", [Number("0")], "me.frame({0});";
+    "animate" Looks Action, "play frames % to %, % a second", [Number("0"), Number("3"), Number("8")], "me.animate({0}, {1}, {2});";
+    "look_side" Looks Action, "look to the %", [Pick(SIDES)], "me.mirror({0} == \"left\");";
+    "grow" Looks Action, "grow by % percent", [Number("10")], "me.grow({0});";
+    "set_size" Looks Action, "set size to %", [Number("1")], "me.set_size({0});";
+    "show" Looks Action, "show", [], "me.hide(false);";
+    "hide" Looks Action, "hide", [], "me.hide(true);";
+    "ghost" Looks Action, "see through me % percent", [Number("50")], "me.see_through({0});";
+    "layer" Looks Action, "go to layer %", [Number("1")], "me.layer({0});";
+    "burst" Looks Action, "burst into % sparks", [Number("30")], "me.burst({0});";
+    "sparks" Looks Action, "throw % sparks a second", [Number("30")], "me.sparks({0});";
+    "zoom" Looks Action, "camera: see % units high", [Number("10")], "me.camera_height({0});";
+    "size" Looks NUMBER, "my size", [], "me.size()";
+
+    "play_sound" SOUND Action, "play sound %", [Slot::Sound], "me.sound({0});";
+    "stop_sound" SOUND Action, "stop my sound", [], "me.quiet();";
+    "volume" SOUND Action, "set volume to % percent", [Number("100")], "me.volume({0});";
+
+    "wait" Control Action, "wait % seconds", [Number("1")], "";
+    "repeat" Control Wrap(&[""]), "repeat % times", [Number("10")], "";
+    "forever" Control Wrap(&[""]), "forever", [], "";
+    "if" Control Wrap(&[""]), "if %", [Flag], "";
+    "if_else" Control Wrap(&["", "else"]), "if %", [Flag], "";
+    "wait_until" Control Action, "wait until %", [Flag], "";
+    "repeat_until" Control Wrap(&[""]), "repeat until %", [Flag], "";
+    "at_once" Control Wrap(&[""]), "at once, % times", [Number("10")], "";
+    "stop" Control End, "stop this stack", [], "";
+    "copy_me" Control Action, "make a copy of me", [], "me.copy(\"\");";
+    "copy" Control Action, "make a copy of %", [Thing("")], "me.copy({0});";
+    "remove" Control End, "remove me", [], "";
+    "scene" Control Action, "go to scene %", [Scene], "me.scene({0});";
+    "restart" Control Action, "start the scene again", [], "me.restart();";
+
+    "touching" Sensing YES, "touching %?", [Thing("edge")], "me.touches({0})";
+    "key_down" Sensing YES, "% held down?", [Pick(KEYS)], "me.holds({0})";
+    "distance" Sensing NUMBER, "distance to %", [Thing("mouse")], "me.distance({0})";
+    "count" Sensing NUMBER, "how many %", [Thing("")], "me.count({0})";
+    "mouse_x" Sensing NUMBER, "mouse x", [], "me.mouse().x";
+    "mouse_y" Sensing NUMBER, "mouse y", [], "me.mouse().y";
+    "time" Sensing NUMBER, "seconds since the start", [], "me.time";
+    "log" Sensing Action, "note % in the events", [Text("here")], "me.log({0});";
+
+    "add" Math NUMBER, "% + %", [Number("1"), Number("1")], "({0} + {1})";
+    "subtract" Math NUMBER, "% - %", [Number("1"), Number("1")], "({0} - {1})";
+    "multiply" Math NUMBER, "% × %", [Number("2"), Number("2")], "({0} * {1})";
+    "divide" Math NUMBER, "% ÷ %", [Number("4"), Number("2")], "blocks::divide({0}, {1})";
+    "remainder" Math NUMBER, "remainder of % ÷ %", [Number("7"), Number("3")], "blocks::remainder({0}, {1})";
+    "random" Math NUMBER, "random % to %", [Number("1"), Number("6")], "me.random({0}, {1})";
+    "function" Math NUMBER, "% of %", [Pick(FUNCTIONS), Number("9")], "";
+    "less" Math YES, "% < %", [Number("1"), Number("2")], "({0} < {1})";
+    "same" Math YES, "% = %", [Text("1"), Text("1")], "(*{0} == *{1})";
+    "more" Math YES, "% > %", [Number("2"), Number("1")], "({0} > {1})";
+    "and" Math YES, "% and %", [Flag, Flag], "({0} && {1})";
+    "or" Math YES, "% or %", [Flag, Flag], "({0} || {1})";
+    "not" Math YES, "not %", [Flag], "!{0}";
+    "join" Math WORDS, "join % %", [Text("Score: "), Text("1")], "[{0}, {1}].concat()";
+    "letters" Math NUMBER, "letters in %", [Text("hello")], "blocks::letters({0})";
+    "letter" Math WORDS, "letter % of %", [Number("1"), Text("hello")], "blocks::letter({0}, {1})";
+
+    "set" Data Action, "set % to %", [Variable, Text("0")], "";
+    "change" Data Action, "change % by %", [Variable, Number("1")], "";
+    "variable" Data WORDS, "%", [Variable], "";
+    "list_add" Data Action, "add % to %", [Text("thing"), List], "blocks::add(&mut {1}, {0});";
+    "list_remove" Data Action, "remove number % of %", [Number("1"), List], "blocks::remove(&mut {1}, {0});";
+    "list_replace" Data Action, "replace number % of % with %", [Number("1"), List, Text("thing")], "blocks::replace(&mut {1}, {0}, {2});";
+    "list_clear" Data Action, "empty %", [List], "{0}.clear();";
+    "list_item" Data WORDS, "number % of %", [Number("1"), List], "blocks::item(&{1}, {0})";
+    "list_count" Data NUMBER, "how long is %", [List], "({0}.len() as f32)";
+    "list_has" Data YES, "% has %?", [List, Text("thing")], "blocks::holds(&{0}, {1})";
+
+    "define" Own Event, "my block %", [Slot::Own("dance")], "";
+    "do" Own Action, "do %", [Slot::Own("dance")], "";
+    "do_with" Own Action, "do % with a % b %", [Slot::Own("dance"), Number("1"), Number("1")], "";
+    "given_a" Own NUMBER, "a", [], "flow.given(0)";
+    "given_b" Own NUMBER, "b", [], "flow.given(1)";
+    "back" Own End, "finish my block", [], "";
+}
+
+pub fn find(id: &str) -> Option<&'static Kind> {
+    KINDS.iter().find(|kind| kind.id == id)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_block_has_a_place_for_every_slot() {
+        for (index, kind) in KINDS.iter().enumerate() {
+            assert_eq!(kind.words.matches('%').count(), kind.slots.len(), "{}", kind.id);
+            assert!(
+                KINDS[..index].iter().all(|known| known.id != kind.id),
+                "{}",
+                kind.id
+            );
+            for slot in kind.code.split('{').skip(1) {
+                let Some(number) = slot.split('}').next().and_then(|text| text.parse::<usize>().ok()) else {
+                    continue;
+                };
+                assert!(number < kind.slots.len(), "{}", kind.id);
+            }
+        }
+        for group in Group::ALL {
+            assert!(KINDS.iter().any(|kind| kind.group == group));
+        }
+    }
+}

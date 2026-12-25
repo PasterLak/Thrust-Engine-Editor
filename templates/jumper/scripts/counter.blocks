@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "variables": [
+    {
+      "name": "coins",
+      "kind": "number",
+      "start": "0",
+      "shared": true
+    }
+  ],
+  "stacks": [
+    {
+      "at": [
+        40,
+        40
+      ],
+      "blocks": [
+        {
+          "is": "when_start"
+        },
+        {
+          "is": "forever",
+          "arms": [
+            [
+              {
+                "is": "write",
+                "slots": [
+                  {
+                    "is": "join",
+                    "slots": [
+                      "Coins: ",
+                      {
+                        "is": "variable",
+                        "slots": [
+                          "coins"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          ]
+        }
+      ]
+    }
+  ]
+}

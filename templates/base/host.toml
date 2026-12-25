@@ -1,0 +1,14 @@
+[package]
+name = "@SLUG@_stage"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[features]
+default = ["live"]
+live = ["thrust-stage/live"]
+shipping = ["dep:@SLUG@"]
+
+[dependencies]
+@SLUG@ = { path = "../game", optional = true }
+thrust-stage.workspace = true

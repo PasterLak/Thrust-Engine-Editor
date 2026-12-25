@@ -1,0 +1,165 @@
+{
+  "version": 1,
+  "variables": [
+    {
+      "name": "score",
+      "kind": "number",
+      "start": "0",
+      "shared": true
+    }
+  ],
+  "stacks": [
+    {
+      "at": [
+        40,
+        40
+      ],
+      "blocks": [
+        {
+          "is": "when_start"
+        },
+        {
+          "is": "say_for",
+          "slots": [
+            "Catch the stars! Arrows or WASD",
+            "3"
+          ]
+        },
+        {
+          "is": "forever",
+          "arms": [
+            [
+              {
+                "is": "walk",
+                "slots": [
+                  "5"
+                ]
+              },
+              {
+                "is": "stay"
+              }
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "at": [
+        40,
+        260
+      ],
+      "blocks": [
+        {
+          "is": "when_key",
+          "slots": [
+            "right"
+          ]
+        },
+        {
+          "is": "look_side",
+          "slots": [
+            "right"
+          ]
+        }
+      ]
+    },
+    {
+      "at": [
+        260,
+        260
+      ],
+      "blocks": [
+        {
+          "is": "when_key",
+          "slots": [
+            "left"
+          ]
+        },
+        {
+          "is": "look_side",
+          "slots": [
+            "left"
+          ]
+        }
+      ]
+    },
+    {
+      "at": [
+        40,
+        370
+      ],
+      "blocks": [
+        {
+          "is": "when_touch",
+          "slots": [
+            "Slime"
+          ]
+        },
+        {
+          "is": "say_for",
+          "slots": [
+            "Ouch!",
+            "1"
+          ]
+        },
+        {
+          "is": "go",
+          "slots": [
+            "-3",
+            "-1"
+          ]
+        },
+        {
+          "is": "set",
+          "slots": [
+            "score",
+            "0"
+          ]
+        }
+      ]
+    },
+    {
+      "at": [
+        480,
+        40
+      ],
+      "blocks": [
+        {
+          "is": "when_clicked"
+        },
+        {
+          "is": "repeat",
+          "slots": [
+            "10"
+          ],
+          "arms": [
+            [
+              {
+                "is": "grow",
+                "slots": [
+                  "5"
+                ]
+              }
+            ]
+          ]
+        },
+        {
+          "is": "repeat",
+          "slots": [
+            "10"
+          ],
+          "arms": [
+            [
+              {
+                "is": "grow",
+                "slots": [
+                  "-4.76"
+                ]
+              }
+            ]
+          ]
+        }
+      ]
+    }
+  ]
+}

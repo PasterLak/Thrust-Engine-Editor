@@ -1,0 +1,316 @@
+#![allow(unsafe_code)]
+use super::letters::SIDE;
+use glow::HasContext;
+use thrust_core::bytemuck::{self, Pod, Zeroable};
+use thrust_core::{Error, Result};
+use thrust_platform::{GlContext, GlFlavor};
+
+const VERTEX: &str = include_str!("quad.vert.glsl");
+const FRAGMENT: &str = include_str!("quad.frag.glsl");
+
+#[repr(C)]
+#[derive(Clone, Copy, Pod, Zeroable, Debug, PartialEq)]
+#[bytemuck(crate = "thrust_core::bytemuck")]
+pub struct Quad {
+    pub axes: [f32; 4],
+    pub place: [f32; 4],
+    pub source: [f32; 4],
+    pub color: [f32; 4],
+}
+
+pub struct Texture(glow::Texture);
+
+struct Target {
+    frame: glow::Framebuffer,
+    color: glow::Texture,
+    size: [u32; 2],
+}
+
+pub struct Gpu {
+    gl: glow::Context,
+    context: GlContext,
+    program: glow::Program,
+    array: glow::VertexArray,
+    buffer: glow::Buffer,
+    letters: glow::Texture,
+    view: Option<glow::UniformLocation>,
+    target: Option<Target>,
+}
+
+fn failed(text: String) -> Error {
+    Error::new("flat.gl", text)
+}
+
+fn compile(gl: &glow::Context, embedded: bool) -> Result<glow::Program> {
+    let head = if embedded {
+        "#version 300 es\nprecision highp float;\nprecision highp int;\n"
+    } else {
+        "#version 330 core\n"
+    };
+    unsafe {
+        let program = gl.create_program().map_err(failed)?;
+        for (kind, source) in [(glow::VERTEX_SHADER, VERTEX), (glow::FRAGMENT_SHADER, FRAGMENT)] {
+            let shader = gl.create_shader(kind).map_err(failed)?;
+            gl.shader_source(shader, &format!("{head}{source}"));
+            gl.compile_shader(shader);
+            if !gl.get_shader_compile_status(shader) {
+                return Err(failed(gl.get_shader_info_log(shader)));
+            }
+            gl.attach_shader(program, shader);
+            gl.delete_shader(shader);
+        }
+        gl.link_program(program);
+        if !gl.get_program_link_status(program) {
+            return Err(failed(gl.get_program_info_log(program)));
+        }
+        Ok(program)
+    }
+}
+
+impl Gpu {
+    pub fn new(context: GlContext) -> Result<Self> {
+        context.make_current()?;
+        let gl = unsafe { glow::Context::from_loader_function_cstr(|name| context.function(name)) };
+        let program = compile(&gl, context.flavor() != GlFlavor::Desktop)?;
+        unsafe {
+            gl.pixel_store_i32(glow::UNPACK_ALIGNMENT, 1);
+            gl.pixel_store_i32(glow::PACK_ALIGNMENT, 1);
+            gl.use_program(Some(program));
+            for (unit, name) in ["picture", "letters"].into_iter().enumerate() {
+                let place = gl.get_uniform_location(program, name);
+                gl.uniform_1_i32(place.as_ref(), unit as i32);
+            }
+            let view = gl.get_uniform_location(program, "view");
+            let layout = gl.get_parameter_vertex_array(glow::VERTEX_ARRAY_BINDING);
+            let array = gl.create_vertex_array().map_err(failed)?;
+            let buffer = gl.create_buffer().map_err(failed)?;
+            gl.bind_vertex_array(Some(array));
+            gl.bind_buffer(glow::ARRAY_BUFFER, Some(buffer));
+            for slot in 0..4 {
+                gl.enable_vertex_attrib_array(slot);
+                gl.vertex_attrib_pointer_f32(
+                    slot,
+                    4,
+                    glow::FLOAT,
+                    false,
+                    size_of::<Quad>() as i32,
+                    slot as i32 * 16,
+                );
+                gl.vertex_attrib_divisor(slot, 1);
+            }
+            let letters = gl.create_texture().map_err(failed)?;
+            gl.bind_texture(glow::TEXTURE_2D, Some(letters));
+            gl.tex_image_2d(
+                glow::TEXTURE_2D,
+                0,
+                glow::R8 as i32,
+                SIDE as i32,
+                SIDE as i32,
+                0,
+                glow::RED,
+                glow::UNSIGNED_BYTE,
+                glow::PixelUnpackData::Slice(Some(&vec![0; SIDE * SIDE])),
+            );
+            filter(&gl, false, false);
+            gl.bind_vertex_array(layout);
+            Ok(Self {
+                gl,
+                context,
+                program,
+                array,
+                buffer,
+                letters,
+                view,
+                target: None,
+            })
+        }
+    }
+
+    pub fn picture(&self, size: [u32; 2], rgba: &[u8], crisp: bool) -> Result<Texture> {
+        self.context.make_current()?;
+        let gl = &self.gl;
+        unsafe {
+            let texture = gl.create_texture().map_err(failed)?;
+            gl.active_texture(glow::TEXTURE0);
+            gl.bind_texture(glow::TEXTURE_2D, Some(texture));
+            gl.tex_image_2d(
+                glow::TEXTURE_2D,
+                0,
+                glow::RGBA8 as i32,
+                size[0] as i32,
+                size[1] as i32,
+                0,
+                glow::RGBA,
+                glow::UNSIGNED_BYTE,
+                glow::PixelUnpackData::Slice(Some(rgba)),
+            );
+            gl.generate_mipmap(glow::TEXTURE_2D);
+            filter(gl, crisp, true);
+            Ok(Texture(texture))
+        }
+    }
+
+    pub fn forget(&self, texture: &Texture) {
+        if self.context.make_current().is_ok() {
+            unsafe { self.gl.delete_texture(texture.0) };
+        }
+    }
+
+    pub fn put_letters(&self, [x, y, wide, high]: [usize; 4], coverage: &[u8]) -> Result<()> {
+        self.context.make_current()?;
+        unsafe {
+            self.gl.active_texture(glow::TEXTURE1);
+            self.gl.bind_texture(glow::TEXTURE_2D, Some(self.letters));
+            self.gl.tex_sub_image_2d(
+                glow::TEXTURE_2D,
+                0,
+                x as i32,
+                y as i32,
+                wide as i32,
+                high as i32,
+                glow::RED,
+                glow::UNSIGNED_BYTE,
+                glow::PixelUnpackData::Slice(Some(coverage)),
+            );
+        }
+        Ok(())
+    }
+
+    fn aim(&mut self, size: [u32; 2]) -> Result<()> {
+        let gl = &self.gl;
+        if self.context.has_window() {
+            unsafe { gl.bind_framebuffer(glow::FRAMEBUFFER, None) };
+            return Ok(());
+        }
+        if self.target.as_ref().is_none_or(|target| target.size != size) {
+            unsafe {
+                if let Some(old) = self.target.take() {
+                    gl.delete_framebuffer(old.frame);
+                    gl.delete_texture(old.color);
+                }
+                let color = gl.create_texture().map_err(failed)?;
+                gl.active_texture(glow::TEXTURE0);
+                gl.bind_texture(glow::TEXTURE_2D, Some(color));
+                gl.tex_storage_2d(glow::TEXTURE_2D, 1, glow::RGBA8, size[0] as i32, size[1] as i32);
+                let frame = gl.create_framebuffer().map_err(failed)?;
+                gl.bind_framebuffer(glow::FRAMEBUFFER, Some(frame));
+                gl.framebuffer_texture_2d(
+                    glow::FRAMEBUFFER,
+                    glow::COLOR_ATTACHMENT0,
+                    glow::TEXTURE_2D,
+                    Some(color),
+                    0,
+                );
+                self.target = Some(Target { frame, color, size });
+            }
+        }
+        let frame = self.target.as_ref().map(|target| target.frame);
+        unsafe { gl.bind_framebuffer(glow::FRAMEBUFFER, frame) };
+        Ok(())
+    }
+
+    pub fn draw(
+        &mut self,
+        size: [u32; 2],
+        back: Option<[f32; 3]>,
+        view: [f32; 4],
+        quads: &[Quad],
+        runs: &[(Option<&Texture>, usize)],
+    ) -> Result<()> {
+        self.context.make_current()?;
+        self.aim(size)?;
+        let gl = &self.gl;
+        unsafe {
+            let layout = gl.get_parameter_vertex_array(glow::VERTEX_ARRAY_BINDING);
+            let culled = gl.is_enabled(glow::CULL_FACE);
+            gl.color_mask(true, true, true, true);
+            gl.viewport(0, 0, size[0] as i32, size[1] as i32);
+            gl.disable(glow::DEPTH_TEST);
+            gl.disable(glow::CULL_FACE);
+            gl.disable(glow::SCISSOR_TEST);
+            let [red, green, blue] = back.unwrap_or_default();
+            if back.is_some() || !self.context.has_window() {
+                gl.clear_color(red, green, blue, f32::from(u8::from(back.is_some())));
+                gl.clear(glow::COLOR_BUFFER_BIT);
+            }
+            gl.enable(glow::BLEND);
+            gl.blend_func(glow::ONE, glow::ONE_MINUS_SRC_ALPHA);
+            gl.use_program(Some(self.program));
+            gl.uniform_4_f32_slice(self.view.as_ref(), &view);
+            gl.active_texture(glow::TEXTURE1);
+            gl.bind_texture(glow::TEXTURE_2D, Some(self.letters));
+            gl.active_texture(glow::TEXTURE0);
+            gl.bind_vertex_array(Some(self.array));
+            gl.bind_buffer(glow::ARRAY_BUFFER, Some(self.buffer));
+            gl.buffer_data_u8_slice(glow::ARRAY_BUFFER, bytemuck::cast_slice(quads), glow::STREAM_DRAW);
+            let mut first = 0;
+            for (texture, end) in runs {
+                gl.bind_texture(glow::TEXTURE_2D, texture.map(|texture| texture.0));
+                for slot in 0..4 {
+                    gl.vertex_attrib_pointer_f32(
+                        slot,
+                        4,
+                        glow::FLOAT,
+                        false,
+                        size_of::<Quad>() as i32,
+                        (first * size_of::<Quad>()) as i32 + slot as i32 * 16,
+                    );
+                }
+                gl.draw_arrays_instanced(glow::TRIANGLE_STRIP, 0, 4, (end - first) as i32);
+                first = *end;
+            }
+            gl.disable(glow::BLEND);
+            gl.bind_vertex_array(layout);
+            if culled {
+                gl.enable(glow::CULL_FACE);
+            }
+            match gl.get_error() {
+                glow::NO_ERROR => Ok(()),
+                error => Err(failed(format!("OpenGL error {error:#x}"))),
+            }
+        }
+    }
+
+    #[cfg(feature = "live")]
+    pub fn read(&self, size: [u32; 2]) -> Result<Vec<u8>> {
+        self.context.make_current()?;
+        let row = size[0] as usize * 4;
+        let mut pixels = vec![0; row * size[1] as usize];
+        let frame = self.target.as_ref().map(|target| target.frame);
+        unsafe {
+            self.gl.bind_framebuffer(glow::FRAMEBUFFER, frame);
+            self.gl.read_pixels(
+                0,
+                0,
+                size[0] as i32,
+                size[1] as i32,
+                glow::RGBA,
+                glow::UNSIGNED_BYTE,
+                glow::PixelPackData::Slice(Some(&mut pixels)),
+            );
+        }
+        Ok(pixels.chunks_exact(row).rev().flatten().copied().collect())
+    }
+
+    pub fn present(&mut self, size: [u32; 2]) -> Result<()> {
+        self.context.make_current()?;
+        self.context.present(size)
+    }
+}
+
+fn filter(gl: &glow::Context, crisp: bool, mipmaps: bool) {
+    let small = match (crisp, mipmaps) {
+        (_, false) => glow::LINEAR,
+        (true, true) => glow::NEAREST_MIPMAP_LINEAR,
+        (false, true) => glow::LINEAR_MIPMAP_LINEAR,
+    };
+    let large = if crisp { glow::NEAREST } else { glow::LINEAR };
+    for (name, value) in [
+        (glow::TEXTURE_MIN_FILTER, small),
+        (glow::TEXTURE_MAG_FILTER, large),
+        (glow::TEXTURE_WRAP_S, glow::CLAMP_TO_EDGE),
+        (glow::TEXTURE_WRAP_T, glow::CLAMP_TO_EDGE),
+    ] {
+        unsafe { gl.tex_parameter_i32(glow::TEXTURE_2D, name, value as i32) };
+    }
+}

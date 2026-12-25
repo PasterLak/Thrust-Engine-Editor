@@ -1,0 +1,4261 @@
+{
+  "version": 1,
+  "world": {
+    "Weather": {
+      "hour": 16.0,
+      "clouds": 0.3,
+      "mist": 0.05,
+      "wind": 0.3
+    }
+  },
+  "things": [
+    {
+      "id": 1,
+      "parent": 0,
+      "parts": {
+        "Name": {
+          "text": "Ground"
+        },
+        "Place": {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            60,
+            1,
+            60
+          ]
+        },
+        "Look": {
+          "shape": "Plane",
+          "material": "Cobblestone"
+        },
+        "Body": {
+          "motion": "Fixed"
+        }
+      }
+    },
+    {
+      "id": 2,
+      "parent": 0,
+      "parts": {
+        "Name": {
+          "text": "Walls"
+        },
+        "Place": {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        }
+      }
+    },
+    {
+      "id": 3,
+      "parent": 2,
+      "parts": {
+        "Name": {
+          "text": "Wall"
+        },
+        "Place": {
+          "position": [
+            -27.5,
+            2,
+            -30
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            5,
+            4,
+            0.6
+          ]
+        },
+        "Look": {
+          "shape": "Box",
+          "material": "Stone_wall"
+        },
+        "Body": {
+          "motion": "Fixed"
+        }
+      }
+    },
+    {
+      "id": 4,
+      "parent": 2,
+      "parts": {
+        "Name": {
+          "text": "Wall"
+        },
+        "Place": {
+          "position": [
+            -27.5,
+            2,
+            30
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            5,
+            4,
+            0.6
+          ]
+        },
+        "Look": {
+          "shape": "Box",
+          "material": "Stone_wall"
+        },
+        "Body": {
+          "motion": "Fixed"
+        }
+      }
+    },
+    {
+      "id": 5,
+      "parent": 2,
+      "parts": {
+        "Name": {
+          "text": "Wall"
+        },
+        "Place": {
+          "position": [
+            -30,
+            2,
+            -27.5
+          ],
+          "rotation": [
+            0,
+            90,
+            0
+          ],
+          "scale": [
+            5,
+            4,
+            0.6
+          ]
+        },
+        "Look": {
+          "shape": "Box",
+          "material": "Stone_wall"
+        },
+        "Body": {
+          "motion": "Fixed"
+        }
+      }
+    },
+    {
+      "id": 6,
+      "parent": 2,
+      "parts": {
+        "Name": {
+          "text": "Wall"
+        },
+        "Place": {
+          "position": [
+            30,
+            2,
+            -27.5
+          ],
+          "rotation": [
+            0,
+            90,
+            0
+          ],
+          "scale": [
+            5,
+            4,
+            0.6
+          ]
+        },
+        "Look": {
+          "shape": "Box",
+          "material": "Stone_wall"
+        },
+        "Body": {
+          "motion": "Fixed"
+        }
+      }
+    },
+    {
+      "id": 7,
+      "parent": 2,
+      "parts": {
+        "Name": {
+          "text": "Wall"
+        },
+        "Place": {
+          "position": [
+            -22.5,
+            2,
+            -30
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            5,
+            4,
+            0.6
+          ]
+        },
+        "Look": {
+          "shape": "Box",
+          "material": "Stone_wall"
+        },
+        "Body": {
+          "motion": "Fixed"
+        }
+      }
+    },
+    {
+      "id": 8,
+      "parent": 2,
+      "parts": {
+        "Name": {
+          "text": "Wall"
+        },
+        "Place": {
+          "position": [
+            -22.5,
+            2,
+            30
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            5,
+            4,
+            0.6
+          ]
+        },
+        "Look": {
+          "shape": "Box",
+          "material": "Stone_wall"
+        },
+        "Body": {
+          "motion": "Fixed"
+        }
+      }
+    },
+    {
+      "id": 9,
+      "parent": 2,
+      "parts": {
+        "Name": {
+          "text": "Wall"
+        },
+        "Place": {
+          "position": [
+            -30,
+            2,
+            -22.5
+          ],
+          "rotation": [
+            0,
+            90,
+            0
+          ],
+          "scale": [
+            5,
+            4,
+            0.6
+          ]
+        },
+        "Look": {
+          "shape": "Box",
+          "material": "Stone_wall"
+        },
+        "Body": {
+          "motion": "Fixed"
+        }
+      }
+    },
+    {
+      "id": 10,
+      "parent": 2,
+      "parts": {
+        "Name": {
+          "text": "Wall"
+        },
+        "Place": {
+          "position": [
+            30,
+            2,
+            -22.5
+          ],
+          "rotation": [
+            0,
+            90,
+            0
+          ],
+          "scale": [
+            5,
+            4,
+            0.6
+          ]
+        },
+        "Look": {
+          "shape": "Box",
+          "material": "Stone_wall"
+        },
+        "Body": {
+          "motion": "Fixed"
+        }
+      }
+    },
+    {
+      "id": 11,
+      "parent": 2,
+      "parts": {
+        "Name": {
+          "text": "Wall"
+        },
+        "Place": {
+          "position": [
+            -17.5,
+            2,
+            -30
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            5,
+            4,
+            0.6
+          ]
+        },
+        "Look": {
+          "shape": "Box",
+          "material": "Stone_wall"
+        },
+        "Body": {
+          "motion": "Fixed"
+        }
+      }
+    },
+    {
+      "id": 12,
+      "parent": 2,
+      "parts": {
+        "Name": {
+          "text": "Wall"
+        },
+        "Place": {
+          "position": [
+            -17.5,
+            2,
+            30
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            5,
+            4,
+            0.6
+          ]
+        },
+        "Look": {
+          "shape": "Box",
+          "material": "Stone_wall"
+        },
+        "Body": {
+          "motion": "Fixed"
+        }
+      }
+    },
+    {
+      "id": 13,
+      "parent": 2,
+      "parts": {
+        "Name": {
+          "text": "Wall"
+        },
+        "Place": {
+          "position": [
+            -30,
+            2,
+            -17.5
+          ],
+          "rotation": [
+            0,
+            90,
+            0
+          ],
+          "scale": [
+            5,
+            4,
+            0.6
+          ]
+        },
+        "Look": {
+          "shape": "Box",
+          "material": "Stone_wall"
+        },
+        "Body": {
+          "motion": "Fixed"
+        }
+      }
+    },
+    {
+      "id": 14,
+      "parent": 2,
+      "parts": {
+        "Name": {
+          "text": "Wall"
+        },
+        "Place": {
+          "position": [
+            30,
+            2,
+            -17.5
+          ],
+          "rotation": [
+            0,
+            90,
+            0
+          ],
+          "scale": [
+            5,
+            4,
+            0.6
+          ]
+        },
+        "Look": {
+          "shape": "Box",
+          "material": "Stone_wall"
+        },
+        "Body": {
+          "motion": "Fixed"
+        }
+      }
+    },
+    {
+      "id": 15,
+      "parent": 2,
+      "parts": {
+        "Name": {
+          "text": "Wall"
+        },
+        "Place": {
+          "position": [
+            -12.5,
+            2,
+            -30
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            5,
+            4,
+            0.6
+          ]
+        },
+        "Look": {
+          "shape": "Box",
+          "material": "Stone_wall"
+        },
+        "Body": {
+          "motion": "Fixed"
+        }
+      }
+    },
+    {
+      "id": 16,
+      "parent": 2,
+      "parts": {
+        "Name": {
+          "text": "Wall"
+        },
+        "Place": {
+          "position": [
+            -12.5,
+            2,
+            30
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            5,
+            4,
+            0.6
+          ]
+        },
+        "Look": {
+          "shape": "Box",
+          "material": "Stone_wall"
+        },
+        "Body": {
+          "motion": "Fixed"
+        }
+      }
+    },
+    {
+      "id": 17,
+      "parent": 2,
+      "parts": {
+        "Name": {
+          "text": "Wall"
+        },
+        "Place": {
+          "position": [
+            -30,
+            2,
+            -12.5
+          ],
+          "rotation": [
+            0,
+            90,
+            0
+          ],
+          "scale": [
+            5,
+            4,
+            0.6
+          ]
+        },
+        "Look": {
+          "shape": "Box",
+          "material": "Stone_wall"
+        },
+        "Body": {
+          "motion": "Fixed"
+        }
+      }
+    },
+    {
+      "id": 18,
+      "parent": 2,
+      "parts": {
+        "Name": {
+          "text": "Wall"
+        },
+        "Place": {
+          "position": [
+            30,
+            2,
+            -12.5
+          ],
+          "rotation": [
+            0,
+            90,
+            0
+          ],
+          "scale": [
+            5,
+            4,
+            0.6
+          ]
+        },
+        "Look": {
+          "shape": "Box",
+          "material": "Stone_wall"
+        },
+        "Body": {
+          "motion": "Fixed"
+        }
+      }
+    },
+    {
+      "id": 19,
+      "parent": 2,
+      "parts": {
+        "Name": {
+          "text": "Wall"
+        },
+        "Place": {
+          "position": [
+            -7.5,
+            2,
+            -30
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            5,
+            4,
+            0.6
+          ]
+        },
+        "Look": {
+          "shape": "Box",
+          "material": "Stone_wall"
+        },
+        "Body": {
+          "motion": "Fixed"
+        }
+      }
+    },
+    {
+      "id": 20,
+      "parent": 2,
+      "parts": {
+        "Name": {
+          "text": "Wall"
+        },
+        "Place": {
+          "position": [
+            -7.5,
+            2,
+            30
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            5,
+            4,
+            0.6
+          ]
+        },
+        "Look": {
+          "shape": "Box",
+          "material": "Stone_wall"
+        },
+        "Body": {
+          "motion": "Fixed"
+        }
+      }
+    },
+    {
+      "id": 21,
+      "parent": 2,
+      "parts": {
+        "Name": {
+          "text": "Wall"
+        },
+        "Place": {
+          "position": [
+            -30,
+            2,
+            -7.5
+          ],
+          "rotation": [
+            0,
+            90,
+            0
+          ],
+          "scale": [
+            5,
+            4,
+            0.6
+          ]
+        },
+        "Look": {
+          "shape": "Box",
+          "material": "Stone_wall"
+        },
+        "Body": {
+          "motion": "Fixed"
+        }
+      }
+    },
+    {
+      "id": 22,
+      "parent": 2,
+      "parts": {
+        "Name": {
+          "text": "Wall"
+        },
+        "Place": {
+          "position": [
+            30,
+            2,
+            -7.5
+          ],
+          "rotation": [
+            0,
+            90,
+            0
+          ],
+          "scale": [
+            5,
+            4,
+            0.6
+          ]
+        },
+        "Look": {
+          "shape": "Box",
+          "material": "Stone_wall"
+        },
+        "Body": {
+          "motion": "Fixed"
+        }
+      }
+    },
+    {
+      "id": 23,
+      "parent": 2,
+      "parts": {
+        "Name": {
+          "text": "Wall"
+        },
+        "Place": {
+          "position": [
+            -2.5,
+            2,
+            -30
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            5,
+            4,
+            0.6
+          ]
+        },
+        "Look": {
+          "shape": "Box",
+          "material": "Stone_wall"
+        },
+        "Body": {
+          "motion": "Fixed"
+        }
+      }
+    },
+    {
+      "id": 24,
+      "parent": 2,
+      "parts": {
+        "Name": {
+          "text": "Wall"
+        },
+        "Place": {
+          "position": [
+            -2.5,
+            2,
+            30
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            5,
+            4,
+            0.6
+          ]
+        },
+        "Look": {
+          "shape": "Box",
+          "material": "Stone_wall"
+        },
+        "Body": {
+          "motion": "Fixed"
+        }
+      }
+    },
+    {
+      "id": 25,
+      "parent": 2,
+      "parts": {
+        "Name": {
+          "text": "Wall"
+        },
+        "Place": {
+          "position": [
+            -30,
+            2,
+            -2.5
+          ],
+          "rotation": [
+            0,
+            90,
+            0
+          ],
+          "scale": [
+            5,
+            4,
+            0.6
+          ]
+        },
+        "Look": {
+          "shape": "Box",
+          "material": "Stone_wall"
+        },
+        "Body": {
+          "motion": "Fixed"
+        }
+      }
+    },
+    {
+      "id": 26,
+      "parent": 2,
+      "parts": {
+        "Name": {
+          "text": "Wall"
+        },
+        "Place": {
+          "position": [
+            30,
+            2,
+            -2.5
+          ],
+          "rotation": [
+            0,
+            90,
+            0
+          ],
+          "scale": [
+            5,
+            4,
+            0.6
+          ]
+        },
+        "Look": {
+          "shape": "Box",
+          "material": "Stone_wall"
+        },
+        "Body": {
+          "motion": "Fixed"
+        }
+      }
+    },
+    {
+      "id": 27,
+      "parent": 2,
+      "parts": {
+        "Name": {
+          "text": "Wall"
+        },
+        "Place": {
+          "position": [
+            2.5,
+            2,
+            -30
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            5,
+            4,
+            0.6
+          ]
+        },
+        "Look": {
+          "shape": "Box",
+          "material": "Stone_wall"
+        },
+        "Body": {
+          "motion": "Fixed"
+        }
+      }
+    },
+    {
+      "id": 28,
+      "parent": 2,
+      "parts": {
+        "Name": {
+          "text": "Wall"
+        },
+        "Place": {
+          "position": [
+            2.5,
+            2,
+            30
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            5,
+            4,
+            0.6
+          ]
+        },
+        "Look": {
+          "shape": "Box",
+          "material": "Stone_wall"
+        },
+        "Body": {
+          "motion": "Fixed"
+        }
+      }
+    },
+    {
+      "id": 29,
+      "parent": 2,
+      "parts": {
+        "Name": {
+          "text": "Wall"
+        },
+        "Place": {
+          "position": [
+            -30,
+            2,
+            2.5
+          ],
+          "rotation": [
+            0,
+            90,
+            0
+          ],
+          "scale": [
+            5,
+            4,
+            0.6
+          ]
+        },
+        "Look": {
+          "shape": "Box",
+          "material": "Stone_wall"
+        },
+        "Body": {
+          "motion": "Fixed"
+        }
+      }
+    },
+    {
+      "id": 30,
+      "parent": 2,
+      "parts": {
+        "Name": {
+          "text": "Wall"
+        },
+        "Place": {
+          "position": [
+            30,
+            2,
+            2.5
+          ],
+          "rotation": [
+            0,
+            90,
+            0
+          ],
+          "scale": [
+            5,
+            4,
+            0.6
+          ]
+        },
+        "Look": {
+          "shape": "Box",
+          "material": "Stone_wall"
+        },
+        "Body": {
+          "motion": "Fixed"
+        }
+      }
+    },
+    {
+      "id": 31,
+      "parent": 2,
+      "parts": {
+        "Name": {
+          "text": "Wall"
+        },
+        "Place": {
+          "position": [
+            7.5,
+            2,
+            -30
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            5,
+            4,
+            0.6
+          ]
+        },
+        "Look": {
+          "shape": "Box",
+          "material": "Stone_wall"
+        },
+        "Body": {
+          "motion": "Fixed"
+        }
+      }
+    },
+    {
+      "id": 32,
+      "parent": 2,
+      "parts": {
+        "Name": {
+          "text": "Wall"
+        },
+        "Place": {
+          "position": [
+            7.5,
+            2,
+            30
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            5,
+            4,
+            0.6
+          ]
+        },
+        "Look": {
+          "shape": "Box",
+          "material": "Stone_wall"
+        },
+        "Body": {
+          "motion": "Fixed"
+        }
+      }
+    },
+    {
+      "id": 33,
+      "parent": 2,
+      "parts": {
+        "Name": {
+          "text": "Wall"
+        },
+        "Place": {
+          "position": [
+            -30,
+            2,
+            7.5
+          ],
+          "rotation": [
+            0,
+            90,
+            0
+          ],
+          "scale": [
+            5,
+            4,
+            0.6
+          ]
+        },
+        "Look": {
+          "shape": "Box",
+          "material": "Stone_wall"
+        },
+        "Body": {
+          "motion": "Fixed"
+        }
+      }
+    },
+    {
+      "id": 34,
+      "parent": 2,
+      "parts": {
+        "Name": {
+          "text": "Wall"
+        },
+        "Place": {
+          "position": [
+            30,
+            2,
+            7.5
+          ],
+          "rotation": [
+            0,
+            90,
+            0
+          ],
+          "scale": [
+            5,
+            4,
+            0.6
+          ]
+        },
+        "Look": {
+          "shape": "Box",
+          "material": "Stone_wall"
+        },
+        "Body": {
+          "motion": "Fixed"
+        }
+      }
+    },
+    {
+      "id": 35,
+      "parent": 2,
+      "parts": {
+        "Name": {
+          "text": "Wall"
+        },
+        "Place": {
+          "position": [
+            12.5,
+            2,
+            -30
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            5,
+            4,
+            0.6
+          ]
+        },
+        "Look": {
+          "shape": "Box",
+          "material": "Stone_wall"
+        },
+        "Body": {
+          "motion": "Fixed"
+        }
+      }
+    },
+    {
+      "id": 36,
+      "parent": 2,
+      "parts": {
+        "Name": {
+          "text": "Wall"
+        },
+        "Place": {
+          "position": [
+            12.5,
+            2,
+            30
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            5,
+            4,
+            0.6
+          ]
+        },
+        "Look": {
+          "shape": "Box",
+          "material": "Stone_wall"
+        },
+        "Body": {
+          "motion": "Fixed"
+        }
+      }
+    },
+    {
+      "id": 37,
+      "parent": 2,
+      "parts": {
+        "Name": {
+          "text": "Wall"
+        },
+        "Place": {
+          "position": [
+            -30,
+            2,
+            12.5
+          ],
+          "rotation": [
+            0,
+            90,
+            0
+          ],
+          "scale": [
+            5,
+            4,
+            0.6
+          ]
+        },
+        "Look": {
+          "shape": "Box",
+          "material": "Stone_wall"
+        },
+        "Body": {
+          "motion": "Fixed"
+        }
+      }
+    },
+    {
+      "id": 38,
+      "parent": 2,
+      "parts": {
+        "Name": {
+          "text": "Wall"
+        },
+        "Place": {
+          "position": [
+            30,
+            2,
+            12.5
+          ],
+          "rotation": [
+            0,
+            90,
+            0
+          ],
+          "scale": [
+            5,
+            4,
+            0.6
+          ]
+        },
+        "Look": {
+          "shape": "Box",
+          "material": "Stone_wall"
+        },
+        "Body": {
+          "motion": "Fixed"
+        }
+      }
+    },
+    {
+      "id": 39,
+      "parent": 2,
+      "parts": {
+        "Name": {
+          "text": "Wall"
+        },
+        "Place": {
+          "position": [
+            17.5,
+            2,
+            -30
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            5,
+            4,
+            0.6
+          ]
+        },
+        "Look": {
+          "shape": "Box",
+          "material": "Stone_wall"
+        },
+        "Body": {
+          "motion": "Fixed"
+        }
+      }
+    },
+    {
+      "id": 40,
+      "parent": 2,
+      "parts": {
+        "Name": {
+          "text": "Wall"
+        },
+        "Place": {
+          "position": [
+            17.5,
+            2,
+            30
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            5,
+            4,
+            0.6
+          ]
+        },
+        "Look": {
+          "shape": "Box",
+          "material": "Stone_wall"
+        },
+        "Body": {
+          "motion": "Fixed"
+        }
+      }
+    },
+    {
+      "id": 41,
+      "parent": 2,
+      "parts": {
+        "Name": {
+          "text": "Wall"
+        },
+        "Place": {
+          "position": [
+            -30,
+            2,
+            17.5
+          ],
+          "rotation": [
+            0,
+            90,
+            0
+          ],
+          "scale": [
+            5,
+            4,
+            0.6
+          ]
+        },
+        "Look": {
+          "shape": "Box",
+          "material": "Stone_wall"
+        },
+        "Body": {
+          "motion": "Fixed"
+        }
+      }
+    },
+    {
+      "id": 42,
+      "parent": 2,
+      "parts": {
+        "Name": {
+          "text": "Wall"
+        },
+        "Place": {
+          "position": [
+            30,
+            2,
+            17.5
+          ],
+          "rotation": [
+            0,
+            90,
+            0
+          ],
+          "scale": [
+            5,
+            4,
+            0.6
+          ]
+        },
+        "Look": {
+          "shape": "Box",
+          "material": "Stone_wall"
+        },
+        "Body": {
+          "motion": "Fixed"
+        }
+      }
+    },
+    {
+      "id": 43,
+      "parent": 2,
+      "parts": {
+        "Name": {
+          "text": "Wall"
+        },
+        "Place": {
+          "position": [
+            22.5,
+            2,
+            -30
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            5,
+            4,
+            0.6
+          ]
+        },
+        "Look": {
+          "shape": "Box",
+          "material": "Stone_wall"
+        },
+        "Body": {
+          "motion": "Fixed"
+        }
+      }
+    },
+    {
+      "id": 44,
+      "parent": 2,
+      "parts": {
+        "Name": {
+          "text": "Wall"
+        },
+        "Place": {
+          "position": [
+            22.5,
+            2,
+            30
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            5,
+            4,
+            0.6
+          ]
+        },
+        "Look": {
+          "shape": "Box",
+          "material": "Stone_wall"
+        },
+        "Body": {
+          "motion": "Fixed"
+        }
+      }
+    },
+    {
+      "id": 45,
+      "parent": 2,
+      "parts": {
+        "Name": {
+          "text": "Wall"
+        },
+        "Place": {
+          "position": [
+            -30,
+            2,
+            22.5
+          ],
+          "rotation": [
+            0,
+            90,
+            0
+          ],
+          "scale": [
+            5,
+            4,
+            0.6
+          ]
+        },
+        "Look": {
+          "shape": "Box",
+          "material": "Stone_wall"
+        },
+        "Body": {
+          "motion": "Fixed"
+        }
+      }
+    },
+    {
+      "id": 46,
+      "parent": 2,
+      "parts": {
+        "Name": {
+          "text": "Wall"
+        },
+        "Place": {
+          "position": [
+            30,
+            2,
+            22.5
+          ],
+          "rotation": [
+            0,
+            90,
+            0
+          ],
+          "scale": [
+            5,
+            4,
+            0.6
+          ]
+        },
+        "Look": {
+          "shape": "Box",
+          "material": "Stone_wall"
+        },
+        "Body": {
+          "motion": "Fixed"
+        }
+      }
+    },
+    {
+      "id": 47,
+      "parent": 2,
+      "parts": {
+        "Name": {
+          "text": "Wall"
+        },
+        "Place": {
+          "position": [
+            27.5,
+            2,
+            -30
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            5,
+            4,
+            0.6
+          ]
+        },
+        "Look": {
+          "shape": "Box",
+          "material": "Stone_wall"
+        },
+        "Body": {
+          "motion": "Fixed"
+        }
+      }
+    },
+    {
+      "id": 48,
+      "parent": 2,
+      "parts": {
+        "Name": {
+          "text": "Wall"
+        },
+        "Place": {
+          "position": [
+            27.5,
+            2,
+            30
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            5,
+            4,
+            0.6
+          ]
+        },
+        "Look": {
+          "shape": "Box",
+          "material": "Stone_wall"
+        },
+        "Body": {
+          "motion": "Fixed"
+        }
+      }
+    },
+    {
+      "id": 49,
+      "parent": 2,
+      "parts": {
+        "Name": {
+          "text": "Wall"
+        },
+        "Place": {
+          "position": [
+            -30,
+            2,
+            27.5
+          ],
+          "rotation": [
+            0,
+            90,
+            0
+          ],
+          "scale": [
+            5,
+            4,
+            0.6
+          ]
+        },
+        "Look": {
+          "shape": "Box",
+          "material": "Stone_wall"
+        },
+        "Body": {
+          "motion": "Fixed"
+        }
+      }
+    },
+    {
+      "id": 50,
+      "parent": 2,
+      "parts": {
+        "Name": {
+          "text": "Wall"
+        },
+        "Place": {
+          "position": [
+            30,
+            2,
+            27.5
+          ],
+          "rotation": [
+            0,
+            90,
+            0
+          ],
+          "scale": [
+            5,
+            4,
+            0.6
+          ]
+        },
+        "Look": {
+          "shape": "Box",
+          "material": "Stone_wall"
+        },
+        "Body": {
+          "motion": "Fixed"
+        }
+      }
+    },
+    {
+      "id": 51,
+      "parent": 0,
+      "parts": {
+        "Name": {
+          "text": "Player"
+        },
+        "Place": {
+          "position": [
+            0,
+            1.0,
+            7
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            0.7,
+            1.7,
+            0.7
+          ]
+        },
+        "Look": {
+          "shape": "Cylinder",
+          "material": "",
+          "hidden": true
+        },
+        "Body": {
+          "motion": "Free",
+          "upright": true,
+          "friction": 0.0,
+          "bounce": 0.0,
+          "density": 1.0
+        },
+        "Player": {}
+      }
+    },
+    {
+      "id": 52,
+      "parent": 0,
+      "parts": {
+        "Name": {
+          "text": "Eyes"
+        },
+        "Place": {
+          "position": [
+            0,
+            1.7,
+            7
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        "Camera": {
+          "angle": 72.0,
+          "active": true
+        },
+        "Eyes": {},
+        "Hands": {}
+      }
+    },
+    {
+      "id": 53,
+      "parent": 52,
+      "parts": {
+        "Name": {
+          "text": "Crosshair"
+        },
+        "Place": {
+          "position": [
+            0,
+            0,
+            -0.5
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            0.004,
+            0.004,
+            0.004
+          ]
+        },
+        "Look": {
+          "shape": "Ball",
+          "material": "",
+          "color": [
+            1,
+            1,
+            1
+          ],
+          "glow": 4.0
+        }
+      }
+    },
+    {
+      "id": 54,
+      "parent": 0,
+      "parts": {
+        "Name": {
+          "text": "Materials"
+        },
+        "Place": {
+          "position": [
+            -14,
+            0,
+            2
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        }
+      }
+    },
+    {
+      "id": 55,
+      "parent": 54,
+      "parts": {
+        "Name": {
+          "text": "Stand"
+        },
+        "Place": {
+          "position": [
+            -4.0,
+            0.4,
+            -2.6
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            0.7,
+            0.8,
+            0.7
+          ]
+        },
+        "Look": {
+          "shape": "Cylinder",
+          "material": "Plaster"
+        },
+        "Body": {
+          "motion": "Fixed"
+        }
+      }
+    },
+    {
+      "id": 56,
+      "parent": 54,
+      "parts": {
+        "Name": {
+          "text": "Gold"
+        },
+        "Place": {
+          "position": [
+            -4.0,
+            1.3,
+            -2.6
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        "Look": {
+          "shape": "Ball",
+          "material": "Gold"
+        },
+        "Spin": {
+          "speed": 14.0
+        },
+        "Body": {
+          "motion": "Carried"
+        }
+      }
+    },
+    {
+      "id": 57,
+      "parent": 54,
+      "parts": {
+        "Name": {
+          "text": "Stand"
+        },
+        "Place": {
+          "position": [
+            -2.0,
+            0.4,
+            -2.6
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            0.7,
+            0.8,
+            0.7
+          ]
+        },
+        "Look": {
+          "shape": "Cylinder",
+          "material": "Plaster"
+        },
+        "Body": {
+          "motion": "Fixed"
+        }
+      }
+    },
+    {
+      "id": 58,
+      "parent": 54,
+      "parts": {
+        "Name": {
+          "text": "Chrome"
+        },
+        "Place": {
+          "position": [
+            -2.0,
+            1.3,
+            -2.6
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        "Look": {
+          "shape": "Ball",
+          "material": "Chrome"
+        },
+        "Spin": {
+          "speed": 14.0
+        },
+        "Body": {
+          "motion": "Carried"
+        }
+      }
+    },
+    {
+      "id": 59,
+      "parent": 54,
+      "parts": {
+        "Name": {
+          "text": "Stand"
+        },
+        "Place": {
+          "position": [
+            0.0,
+            0.4,
+            -2.6
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            0.7,
+            0.8,
+            0.7
+          ]
+        },
+        "Look": {
+          "shape": "Cylinder",
+          "material": "Plaster"
+        },
+        "Body": {
+          "motion": "Fixed"
+        }
+      }
+    },
+    {
+      "id": 60,
+      "parent": 54,
+      "parts": {
+        "Name": {
+          "text": "Copper"
+        },
+        "Place": {
+          "position": [
+            0.0,
+            1.3,
+            -2.6
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        "Look": {
+          "shape": "Ball",
+          "material": "Copper"
+        },
+        "Spin": {
+          "speed": 14.0
+        },
+        "Body": {
+          "motion": "Carried"
+        }
+      }
+    },
+    {
+      "id": 61,
+      "parent": 54,
+      "parts": {
+        "Name": {
+          "text": "Stand"
+        },
+        "Place": {
+          "position": [
+            2.0,
+            0.4,
+            -2.6
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            0.7,
+            0.8,
+            0.7
+          ]
+        },
+        "Look": {
+          "shape": "Cylinder",
+          "material": "Plaster"
+        },
+        "Body": {
+          "motion": "Fixed"
+        }
+      }
+    },
+    {
+      "id": 62,
+      "parent": 54,
+      "parts": {
+        "Name": {
+          "text": "Red plastic"
+        },
+        "Place": {
+          "position": [
+            2.0,
+            1.3,
+            -2.6
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        "Look": {
+          "shape": "Ball",
+          "material": "Red_plastic"
+        },
+        "Spin": {
+          "speed": 14.0
+        },
+        "Body": {
+          "motion": "Carried"
+        }
+      }
+    },
+    {
+      "id": 63,
+      "parent": 54,
+      "parts": {
+        "Name": {
+          "text": "Stand"
+        },
+        "Place": {
+          "position": [
+            4.0,
+            0.4,
+            -2.6
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            0.7,
+            0.8,
+            0.7
+          ]
+        },
+        "Look": {
+          "shape": "Cylinder",
+          "material": "Plaster"
+        },
+        "Body": {
+          "motion": "Fixed"
+        }
+      }
+    },
+    {
+      "id": 64,
+      "parent": 54,
+      "parts": {
+        "Name": {
+          "text": "Rubber"
+        },
+        "Place": {
+          "position": [
+            4.0,
+            1.3,
+            -2.6
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        "Look": {
+          "shape": "Ball",
+          "material": "Rubber"
+        },
+        "Spin": {
+          "speed": 14.0
+        },
+        "Body": {
+          "motion": "Carried"
+        }
+      }
+    },
+    {
+      "id": 65,
+      "parent": 54,
+      "parts": {
+        "Name": {
+          "text": "Stand"
+        },
+        "Place": {
+          "position": [
+            -4.0,
+            0.4,
+            0.0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            0.7,
+            0.8,
+            0.7
+          ]
+        },
+        "Look": {
+          "shape": "Cylinder",
+          "material": "Plaster"
+        },
+        "Body": {
+          "motion": "Fixed"
+        }
+      }
+    },
+    {
+      "id": 66,
+      "parent": 54,
+      "parts": {
+        "Name": {
+          "text": "Marble green"
+        },
+        "Place": {
+          "position": [
+            -4.0,
+            1.3,
+            0.0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        "Look": {
+          "shape": "Ball",
+          "material": "Marble_green"
+        },
+        "Spin": {
+          "speed": 14.0
+        },
+        "Body": {
+          "motion": "Carried"
+        }
+      }
+    },
+    {
+      "id": 67,
+      "parent": 54,
+      "parts": {
+        "Name": {
+          "text": "Stand"
+        },
+        "Place": {
+          "position": [
+            -2.0,
+            0.4,
+            0.0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            0.7,
+            0.8,
+            0.7
+          ]
+        },
+        "Look": {
+          "shape": "Cylinder",
+          "material": "Plaster"
+        },
+        "Body": {
+          "motion": "Fixed"
+        }
+      }
+    },
+    {
+      "id": 68,
+      "parent": 54,
+      "parts": {
+        "Name": {
+          "text": "Neon blue"
+        },
+        "Place": {
+          "position": [
+            -2.0,
+            1.3,
+            0.0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        "Look": {
+          "shape": "Ball",
+          "material": "Neon_blue"
+        },
+        "Spin": {
+          "speed": 14.0
+        },
+        "Body": {
+          "motion": "Carried"
+        }
+      }
+    },
+    {
+      "id": 69,
+      "parent": 54,
+      "parts": {
+        "Name": {
+          "text": "Stand"
+        },
+        "Place": {
+          "position": [
+            0.0,
+            0.4,
+            0.0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            0.7,
+            0.8,
+            0.7
+          ]
+        },
+        "Look": {
+          "shape": "Cylinder",
+          "material": "Plaster"
+        },
+        "Body": {
+          "motion": "Fixed"
+        }
+      }
+    },
+    {
+      "id": 70,
+      "parent": 54,
+      "parts": {
+        "Name": {
+          "text": "Neon pink"
+        },
+        "Place": {
+          "position": [
+            0.0,
+            1.3,
+            0.0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        "Look": {
+          "shape": "Ball",
+          "material": "Neon_pink"
+        },
+        "Spin": {
+          "speed": 14.0
+        },
+        "Body": {
+          "motion": "Carried"
+        }
+      }
+    },
+    {
+      "id": 71,
+      "parent": 54,
+      "parts": {
+        "Name": {
+          "text": "Stand"
+        },
+        "Place": {
+          "position": [
+            2.0,
+            0.4,
+            0.0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            0.7,
+            0.8,
+            0.7
+          ]
+        },
+        "Look": {
+          "shape": "Cylinder",
+          "material": "Plaster"
+        },
+        "Body": {
+          "motion": "Fixed"
+        }
+      }
+    },
+    {
+      "id": 72,
+      "parent": 54,
+      "parts": {
+        "Name": {
+          "text": "Planks"
+        },
+        "Place": {
+          "position": [
+            2.0,
+            1.3,
+            0.0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        "Look": {
+          "shape": "Ball",
+          "material": "Planks"
+        },
+        "Spin": {
+          "speed": 14.0
+        },
+        "Body": {
+          "motion": "Carried"
+        }
+      }
+    },
+    {
+      "id": 73,
+      "parent": 54,
+      "parts": {
+        "Name": {
+          "text": "Stand"
+        },
+        "Place": {
+          "position": [
+            4.0,
+            0.4,
+            0.0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            0.7,
+            0.8,
+            0.7
+          ]
+        },
+        "Look": {
+          "shape": "Cylinder",
+          "material": "Plaster"
+        },
+        "Body": {
+          "motion": "Fixed"
+        }
+      }
+    },
+    {
+      "id": 74,
+      "parent": 54,
+      "parts": {
+        "Name": {
+          "text": "Oak"
+        },
+        "Place": {
+          "position": [
+            4.0,
+            1.3,
+            0.0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        "Look": {
+          "shape": "Ball",
+          "material": "Oak"
+        },
+        "Spin": {
+          "speed": 14.0
+        },
+        "Body": {
+          "motion": "Carried"
+        }
+      }
+    },
+    {
+      "id": 75,
+      "parent": 54,
+      "parts": {
+        "Name": {
+          "text": "Stand"
+        },
+        "Place": {
+          "position": [
+            -4.0,
+            0.4,
+            2.6
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            0.7,
+            0.8,
+            0.7
+          ]
+        },
+        "Look": {
+          "shape": "Cylinder",
+          "material": "Plaster"
+        },
+        "Body": {
+          "motion": "Fixed"
+        }
+      }
+    },
+    {
+      "id": 76,
+      "parent": 54,
+      "parts": {
+        "Name": {
+          "text": "Iron"
+        },
+        "Place": {
+          "position": [
+            -4.0,
+            1.3,
+            2.6
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        "Look": {
+          "shape": "Ball",
+          "material": "Iron"
+        },
+        "Spin": {
+          "speed": 14.0
+        },
+        "Body": {
+          "motion": "Carried"
+        }
+      }
+    },
+    {
+      "id": 77,
+      "parent": 54,
+      "parts": {
+        "Name": {
+          "text": "Stand"
+        },
+        "Place": {
+          "position": [
+            -2.0,
+            0.4,
+            2.6
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            0.7,
+            0.8,
+            0.7
+          ]
+        },
+        "Look": {
+          "shape": "Cylinder",
+          "material": "Plaster"
+        },
+        "Body": {
+          "motion": "Fixed"
+        }
+      }
+    },
+    {
+      "id": 78,
+      "parent": 54,
+      "parts": {
+        "Name": {
+          "text": "Tiles"
+        },
+        "Place": {
+          "position": [
+            -2.0,
+            1.3,
+            2.6
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        "Look": {
+          "shape": "Ball",
+          "material": "Tiles"
+        },
+        "Spin": {
+          "speed": 14.0
+        },
+        "Body": {
+          "motion": "Carried"
+        }
+      }
+    },
+    {
+      "id": 79,
+      "parent": 54,
+      "parts": {
+        "Name": {
+          "text": "Stand"
+        },
+        "Place": {
+          "position": [
+            0.0,
+            0.4,
+            2.6
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            0.7,
+            0.8,
+            0.7
+          ]
+        },
+        "Look": {
+          "shape": "Cylinder",
+          "material": "Plaster"
+        },
+        "Body": {
+          "motion": "Fixed"
+        }
+      }
+    },
+    {
+      "id": 80,
+      "parent": 54,
+      "parts": {
+        "Name": {
+          "text": "Plaster"
+        },
+        "Place": {
+          "position": [
+            0.0,
+            1.3,
+            2.6
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        "Look": {
+          "shape": "Ball",
+          "material": "Plaster"
+        },
+        "Spin": {
+          "speed": 14.0
+        },
+        "Body": {
+          "motion": "Carried"
+        }
+      }
+    },
+    {
+      "id": 81,
+      "parent": 54,
+      "parts": {
+        "Name": {
+          "text": "Stand"
+        },
+        "Place": {
+          "position": [
+            2.0,
+            0.4,
+            2.6
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            0.7,
+            0.8,
+            0.7
+          ]
+        },
+        "Look": {
+          "shape": "Cylinder",
+          "material": "Plaster"
+        },
+        "Body": {
+          "motion": "Fixed"
+        }
+      }
+    },
+    {
+      "id": 82,
+      "parent": 54,
+      "parts": {
+        "Name": {
+          "text": "Fabric"
+        },
+        "Place": {
+          "position": [
+            2.0,
+            1.3,
+            2.6
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        "Look": {
+          "shape": "Ball",
+          "material": "Fabric"
+        },
+        "Spin": {
+          "speed": 14.0
+        },
+        "Body": {
+          "motion": "Carried"
+        }
+      }
+    },
+    {
+      "id": 83,
+      "parent": 54,
+      "parts": {
+        "Name": {
+          "text": "Stand"
+        },
+        "Place": {
+          "position": [
+            4.0,
+            0.4,
+            2.6
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            0.7,
+            0.8,
+            0.7
+          ]
+        },
+        "Look": {
+          "shape": "Cylinder",
+          "material": "Plaster"
+        },
+        "Body": {
+          "motion": "Fixed"
+        }
+      }
+    },
+    {
+      "id": 84,
+      "parent": 54,
+      "parts": {
+        "Name": {
+          "text": "Stone wall"
+        },
+        "Place": {
+          "position": [
+            4.0,
+            1.3,
+            2.6
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        "Look": {
+          "shape": "Ball",
+          "material": "Stone_wall"
+        },
+        "Spin": {
+          "speed": 14.0
+        },
+        "Body": {
+          "motion": "Carried"
+        }
+      }
+    },
+    {
+      "id": 85,
+      "parent": 0,
+      "parts": {
+        "Name": {
+          "text": "Crate"
+        },
+        "Place": {
+          "position": [
+            -1.72,
+            0.41,
+            -3
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            0.8,
+            0.8,
+            0.8
+          ]
+        },
+        "Look": {
+          "shape": "Box",
+          "material": "Planks"
+        },
+        "Body": {
+          "motion": "Free",
+          "density": 0.4
+        },
+        "Sound": {
+          "file": "sounds/knock.wav"
+        },
+        "Knock": {
+          "quiet": 1.5
+        }
+      }
+    },
+    {
+      "id": 86,
+      "parent": 0,
+      "parts": {
+        "Name": {
+          "text": "Crate"
+        },
+        "Place": {
+          "position": [
+            -0.86,
+            0.41,
+            -3
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            0.8,
+            0.8,
+            0.8
+          ]
+        },
+        "Look": {
+          "shape": "Box",
+          "material": "Planks"
+        },
+        "Body": {
+          "motion": "Free",
+          "density": 0.4
+        },
+        "Sound": {
+          "file": "sounds/knock.wav"
+        },
+        "Knock": {
+          "quiet": 1.5
+        }
+      }
+    },
+    {
+      "id": 87,
+      "parent": 0,
+      "parts": {
+        "Name": {
+          "text": "Crate"
+        },
+        "Place": {
+          "position": [
+            0.0,
+            0.41,
+            -3
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            0.8,
+            0.8,
+            0.8
+          ]
+        },
+        "Look": {
+          "shape": "Box",
+          "material": "Planks"
+        },
+        "Body": {
+          "motion": "Free",
+          "density": 0.4
+        },
+        "Sound": {
+          "file": "sounds/knock.wav"
+        },
+        "Knock": {
+          "quiet": 1.5
+        }
+      }
+    },
+    {
+      "id": 88,
+      "parent": 0,
+      "parts": {
+        "Name": {
+          "text": "Crate"
+        },
+        "Place": {
+          "position": [
+            0.86,
+            0.41,
+            -3
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            0.8,
+            0.8,
+            0.8
+          ]
+        },
+        "Look": {
+          "shape": "Box",
+          "material": "Planks"
+        },
+        "Body": {
+          "motion": "Free",
+          "density": 0.4
+        },
+        "Sound": {
+          "file": "sounds/knock.wav"
+        },
+        "Knock": {
+          "quiet": 1.5
+        }
+      }
+    },
+    {
+      "id": 89,
+      "parent": 0,
+      "parts": {
+        "Name": {
+          "text": "Crate"
+        },
+        "Place": {
+          "position": [
+            1.72,
+            0.41,
+            -3
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            0.8,
+            0.8,
+            0.8
+          ]
+        },
+        "Look": {
+          "shape": "Box",
+          "material": "Planks"
+        },
+        "Body": {
+          "motion": "Free",
+          "density": 0.4
+        },
+        "Sound": {
+          "file": "sounds/knock.wav"
+        },
+        "Knock": {
+          "quiet": 1.5
+        }
+      }
+    },
+    {
+      "id": 90,
+      "parent": 0,
+      "parts": {
+        "Name": {
+          "text": "Crate"
+        },
+        "Place": {
+          "position": [
+            -1.29,
+            1.22,
+            -3
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            0.8,
+            0.8,
+            0.8
+          ]
+        },
+        "Look": {
+          "shape": "Box",
+          "material": "Planks"
+        },
+        "Body": {
+          "motion": "Free",
+          "density": 0.4
+        },
+        "Sound": {
+          "file": "sounds/knock.wav"
+        },
+        "Knock": {
+          "quiet": 1.5
+        }
+      }
+    },
+    {
+      "id": 91,
+      "parent": 0,
+      "parts": {
+        "Name": {
+          "text": "Crate"
+        },
+        "Place": {
+          "position": [
+            -0.43,
+            1.22,
+            -3
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            0.8,
+            0.8,
+            0.8
+          ]
+        },
+        "Look": {
+          "shape": "Box",
+          "material": "Planks"
+        },
+        "Body": {
+          "motion": "Free",
+          "density": 0.4
+        },
+        "Sound": {
+          "file": "sounds/knock.wav"
+        },
+        "Knock": {
+          "quiet": 1.5
+        }
+      }
+    },
+    {
+      "id": 92,
+      "parent": 0,
+      "parts": {
+        "Name": {
+          "text": "Crate"
+        },
+        "Place": {
+          "position": [
+            0.43,
+            1.22,
+            -3
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            0.8,
+            0.8,
+            0.8
+          ]
+        },
+        "Look": {
+          "shape": "Box",
+          "material": "Planks"
+        },
+        "Body": {
+          "motion": "Free",
+          "density": 0.4
+        },
+        "Sound": {
+          "file": "sounds/knock.wav"
+        },
+        "Knock": {
+          "quiet": 1.5
+        }
+      }
+    },
+    {
+      "id": 93,
+      "parent": 0,
+      "parts": {
+        "Name": {
+          "text": "Crate"
+        },
+        "Place": {
+          "position": [
+            1.29,
+            1.22,
+            -3
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            0.8,
+            0.8,
+            0.8
+          ]
+        },
+        "Look": {
+          "shape": "Box",
+          "material": "Planks"
+        },
+        "Body": {
+          "motion": "Free",
+          "density": 0.4
+        },
+        "Sound": {
+          "file": "sounds/knock.wav"
+        },
+        "Knock": {
+          "quiet": 1.5
+        }
+      }
+    },
+    {
+      "id": 94,
+      "parent": 0,
+      "parts": {
+        "Name": {
+          "text": "Crate"
+        },
+        "Place": {
+          "position": [
+            -0.86,
+            2.0300000000000002,
+            -3
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            0.8,
+            0.8,
+            0.8
+          ]
+        },
+        "Look": {
+          "shape": "Box",
+          "material": "Planks"
+        },
+        "Body": {
+          "motion": "Free",
+          "density": 0.4
+        },
+        "Sound": {
+          "file": "sounds/knock.wav"
+        },
+        "Knock": {
+          "quiet": 1.5
+        }
+      }
+    },
+    {
+      "id": 95,
+      "parent": 0,
+      "parts": {
+        "Name": {
+          "text": "Crate"
+        },
+        "Place": {
+          "position": [
+            0.0,
+            2.0300000000000002,
+            -3
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            0.8,
+            0.8,
+            0.8
+          ]
+        },
+        "Look": {
+          "shape": "Box",
+          "material": "Planks"
+        },
+        "Body": {
+          "motion": "Free",
+          "density": 0.4
+        },
+        "Sound": {
+          "file": "sounds/knock.wav"
+        },
+        "Knock": {
+          "quiet": 1.5
+        }
+      }
+    },
+    {
+      "id": 96,
+      "parent": 0,
+      "parts": {
+        "Name": {
+          "text": "Crate"
+        },
+        "Place": {
+          "position": [
+            0.86,
+            2.0300000000000002,
+            -3
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            0.8,
+            0.8,
+            0.8
+          ]
+        },
+        "Look": {
+          "shape": "Box",
+          "material": "Planks"
+        },
+        "Body": {
+          "motion": "Free",
+          "density": 0.4
+        },
+        "Sound": {
+          "file": "sounds/knock.wav"
+        },
+        "Knock": {
+          "quiet": 1.5
+        }
+      }
+    },
+    {
+      "id": 97,
+      "parent": 0,
+      "parts": {
+        "Name": {
+          "text": "Crate"
+        },
+        "Place": {
+          "position": [
+            -0.43,
+            2.8400000000000003,
+            -3
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            0.8,
+            0.8,
+            0.8
+          ]
+        },
+        "Look": {
+          "shape": "Box",
+          "material": "Planks"
+        },
+        "Body": {
+          "motion": "Free",
+          "density": 0.4
+        },
+        "Sound": {
+          "file": "sounds/knock.wav"
+        },
+        "Knock": {
+          "quiet": 1.5
+        }
+      }
+    },
+    {
+      "id": 98,
+      "parent": 0,
+      "parts": {
+        "Name": {
+          "text": "Crate"
+        },
+        "Place": {
+          "position": [
+            0.43,
+            2.8400000000000003,
+            -3
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            0.8,
+            0.8,
+            0.8
+          ]
+        },
+        "Look": {
+          "shape": "Box",
+          "material": "Planks"
+        },
+        "Body": {
+          "motion": "Free",
+          "density": 0.4
+        },
+        "Sound": {
+          "file": "sounds/knock.wav"
+        },
+        "Knock": {
+          "quiet": 1.5
+        }
+      }
+    },
+    {
+      "id": 99,
+      "parent": 0,
+      "parts": {
+        "Name": {
+          "text": "Crate"
+        },
+        "Place": {
+          "position": [
+            0.0,
+            3.6500000000000004,
+            -3
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            0.8,
+            0.8,
+            0.8
+          ]
+        },
+        "Look": {
+          "shape": "Box",
+          "material": "Planks"
+        },
+        "Body": {
+          "motion": "Free",
+          "density": 0.4
+        },
+        "Sound": {
+          "file": "sounds/knock.wav"
+        },
+        "Knock": {
+          "quiet": 1.5
+        }
+      }
+    },
+    {
+      "id": 100,
+      "parent": 0,
+      "parts": {
+        "Name": {
+          "text": "Barrel"
+        },
+        "Place": {
+          "position": [
+            4,
+            0.02,
+            -4.0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        "Look": {
+          "shape": "Model",
+          "material": "",
+          "model": "models/Barrel_01/Barrel_01.gltf"
+        },
+        "Body": {
+          "motion": "Free",
+          "density": 0.5
+        }
+      }
+    },
+    {
+      "id": 101,
+      "parent": 0,
+      "parts": {
+        "Name": {
+          "text": "Barrel"
+        },
+        "Place": {
+          "position": [
+            5,
+            0.02,
+            -4.0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        "Look": {
+          "shape": "Model",
+          "material": "",
+          "model": "models/Barrel_01/Barrel_01.gltf"
+        },
+        "Body": {
+          "motion": "Free",
+          "density": 0.5
+        }
+      }
+    },
+    {
+      "id": 102,
+      "parent": 0,
+      "parts": {
+        "Name": {
+          "text": "Barrel"
+        },
+        "Place": {
+          "position": [
+            4.5,
+            0.02,
+            -4.9
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        "Look": {
+          "shape": "Model",
+          "material": "",
+          "model": "models/Barrel_01/Barrel_01.gltf"
+        },
+        "Body": {
+          "motion": "Free",
+          "density": 0.5
+        }
+      }
+    },
+    {
+      "id": 103,
+      "parent": 0,
+      "parts": {
+        "Name": {
+          "text": "Ramp"
+        },
+        "Place": {
+          "position": [
+            13,
+            1.2,
+            6
+          ],
+          "rotation": [
+            17,
+            0,
+            0
+          ],
+          "scale": [
+            4,
+            0.3,
+            9
+          ]
+        },
+        "Look": {
+          "shape": "Box",
+          "material": "Oak"
+        },
+        "Body": {
+          "motion": "Fixed"
+        }
+      }
+    },
+    {
+      "id": 104,
+      "parent": 0,
+      "parts": {
+        "Name": {
+          "text": "Balcony"
+        },
+        "Place": {
+          "position": [
+            13,
+            2.35,
+            -1.2
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            6,
+            0.3,
+            6
+          ]
+        },
+        "Look": {
+          "shape": "Box",
+          "material": "Tiles"
+        },
+        "Body": {
+          "motion": "Fixed"
+        }
+      }
+    },
+    {
+      "id": 105,
+      "parent": 0,
+      "parts": {
+        "Name": {
+          "text": "Gnome"
+        },
+        "Place": {
+          "position": [
+            14.5,
+            2.5,
+            -2.5
+          ],
+          "rotation": [
+            0,
+            -30,
+            0
+          ],
+          "scale": [
+            2,
+            2,
+            2
+          ]
+        },
+        "Look": {
+          "shape": "Model",
+          "material": "",
+          "model": "models/garden_gnome/garden_gnome.gltf"
+        },
+        "Body": {
+          "motion": "Free"
+        }
+      }
+    },
+    {
+      "id": 106,
+      "parent": 0,
+      "parts": {
+        "Name": {
+          "text": "Lift"
+        },
+        "Place": {
+          "position": [
+            8.2,
+            0.2,
+            -1.2
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            2.4,
+            0.25,
+            2.4
+          ]
+        },
+        "Look": {
+          "shape": "Box",
+          "material": "Iron"
+        },
+        "Body": {
+          "motion": "Carried"
+        },
+        "Lift": {
+          "way": [
+            0,
+            2.15,
+            0
+          ],
+          "seconds": 9.0
+        }
+      }
+    },
+    {
+      "id": 107,
+      "parent": 0,
+      "parts": {
+        "Name": {
+          "text": "Portal house"
+        },
+        "Place": {
+          "position": [
+            0,
+            0,
+            -20
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        }
+      }
+    },
+    {
+      "id": 108,
+      "parent": 107,
+      "parts": {
+        "Name": {
+          "text": "Left wall"
+        },
+        "Place": {
+          "position": [
+            -3.5,
+            2,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            4,
+            4,
+            0.5
+          ]
+        },
+        "Look": {
+          "shape": "Box",
+          "material": "Stone_wall"
+        },
+        "Body": {
+          "motion": "Fixed"
+        }
+      }
+    },
+    {
+      "id": 109,
+      "parent": 107,
+      "parts": {
+        "Name": {
+          "text": "Right wall"
+        },
+        "Place": {
+          "position": [
+            3.5,
+            2,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            4,
+            4,
+            0.5
+          ]
+        },
+        "Look": {
+          "shape": "Box",
+          "material": "Stone_wall"
+        },
+        "Body": {
+          "motion": "Fixed"
+        }
+      }
+    },
+    {
+      "id": 110,
+      "parent": 107,
+      "parts": {
+        "Name": {
+          "text": "Side"
+        },
+        "Place": {
+          "position": [
+            -5.25,
+            2,
+            -3
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            0.5,
+            4,
+            6.5
+          ]
+        },
+        "Look": {
+          "shape": "Box",
+          "material": "Stone_wall"
+        },
+        "Body": {
+          "motion": "Fixed"
+        }
+      }
+    },
+    {
+      "id": 111,
+      "parent": 107,
+      "parts": {
+        "Name": {
+          "text": "Side"
+        },
+        "Place": {
+          "position": [
+            5.25,
+            2,
+            -3
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            0.5,
+            4,
+            6.5
+          ]
+        },
+        "Look": {
+          "shape": "Box",
+          "material": "Stone_wall"
+        },
+        "Body": {
+          "motion": "Fixed"
+        }
+      }
+    },
+    {
+      "id": 112,
+      "parent": 107,
+      "parts": {
+        "Name": {
+          "text": "Back"
+        },
+        "Place": {
+          "position": [
+            0,
+            2,
+            -6
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            10,
+            4,
+            0.5
+          ]
+        },
+        "Look": {
+          "shape": "Box",
+          "material": "Stone_wall"
+        },
+        "Body": {
+          "motion": "Fixed"
+        }
+      }
+    },
+    {
+      "id": 113,
+      "parent": 107,
+      "parts": {
+        "Name": {
+          "text": "Roof"
+        },
+        "Place": {
+          "position": [
+            0,
+            4.15,
+            -3
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            11.4,
+            0.3,
+            7
+          ]
+        },
+        "Look": {
+          "shape": "Box",
+          "material": "Oak"
+        },
+        "Body": {
+          "motion": "Fixed"
+        }
+      }
+    },
+    {
+      "id": 114,
+      "parent": 0,
+      "parts": {
+        "Name": {
+          "text": "Gate"
+        },
+        "Place": {
+          "position": [
+            0,
+            1.6,
+            -20
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            3,
+            3.2,
+            0.25
+          ]
+        },
+        "Look": {
+          "shape": "Box",
+          "material": "Iron"
+        },
+        "Body": {
+          "motion": "Carried"
+        },
+        "Gate": {
+          "height": 2.9
+        },
+        "Sound": {
+          "file": "sounds/hop.wav"
+        }
+      }
+    },
+    {
+      "id": 115,
+      "parent": 0,
+      "parts": {
+        "Name": {
+          "text": "Plate"
+        },
+        "Place": {
+          "position": [
+            0,
+            0.03,
+            -16.5
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.8,
+            0.06,
+            1.8
+          ]
+        },
+        "Look": {
+          "shape": "Box",
+          "material": "Neon_blue"
+        }
+      }
+    },
+    {
+      "id": 116,
+      "parent": 0,
+      "parts": {
+        "Name": {
+          "text": "Plate zone"
+        },
+        "Place": {
+          "position": [
+            0,
+            0.7,
+            -16.5
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.8,
+            1.4,
+            1.8
+          ]
+        },
+        "Look": {
+          "shape": "Box",
+          "material": "",
+          "hidden": true
+        },
+        "Body": {
+          "motion": "Fixed",
+          "trigger": true
+        },
+        "Plate": {
+          "gate": "Gate"
+        }
+      }
+    },
+    {
+      "id": 117,
+      "parent": 0,
+      "parts": {
+        "Name": {
+          "text": "Portal"
+        },
+        "Place": {
+          "position": [
+            0,
+            1.5,
+            -24.5
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            2.4,
+            2.8,
+            0.3
+          ]
+        },
+        "Look": {
+          "shape": "Box",
+          "material": "Neon_pink"
+        },
+        "Body": {
+          "motion": "Fixed",
+          "trigger": true
+        },
+        "Portal": {
+          "scene": "night"
+        }
+      }
+    },
+    {
+      "id": 118,
+      "parent": 0,
+      "parts": {
+        "Name": {
+          "text": "Portal light"
+        },
+        "Place": {
+          "position": [
+            0,
+            2.6,
+            -23
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        "Lamp": {
+          "color": [
+            1,
+            0.3,
+            0.6
+          ],
+          "power": 14.0,
+          "reach": 9.0
+        }
+      }
+    },
+    {
+      "id": 119,
+      "parent": 0,
+      "parts": {
+        "Name": {
+          "text": "Armchair"
+        },
+        "Place": {
+          "position": [
+            -6,
+            0,
+            -9
+          ],
+          "rotation": [
+            0,
+            25,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        "Look": {
+          "shape": "Model",
+          "material": "",
+          "model": "models/ArmChair_01/ArmChair_01.gltf"
+        },
+        "Body": {
+          "motion": "Free",
+          "density": 0.4
+        }
+      }
+    },
+    {
+      "id": 120,
+      "parent": 0,
+      "parts": {
+        "Name": {
+          "text": "Bust"
+        },
+        "Place": {
+          "position": [
+            -7.5,
+            1.0,
+            -10.5
+          ],
+          "rotation": [
+            0,
+            25,
+            0
+          ],
+          "scale": [
+            1.5,
+            1.5,
+            1.5
+          ]
+        },
+        "Look": {
+          "shape": "Model",
+          "material": "",
+          "model": "models/marble_bust_01/marble_bust_01.gltf"
+        }
+      }
+    },
+    {
+      "id": 121,
+      "parent": 0,
+      "parts": {
+        "Name": {
+          "text": "Bust stand"
+        },
+        "Place": {
+          "position": [
+            -7.5,
+            0.5,
+            -10.5
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            0.7,
+            1,
+            0.7
+          ]
+        },
+        "Look": {
+          "shape": "Box",
+          "material": "Plaster"
+        },
+        "Body": {
+          "motion": "Fixed"
+        }
+      }
+    },
+    {
+      "id": 122,
+      "parent": 0,
+      "parts": {
+        "Name": {
+          "text": "Lantern"
+        },
+        "Place": {
+          "position": [
+            -4.6,
+            0,
+            -9.5
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        "Look": {
+          "shape": "Model",
+          "material": "",
+          "model": "models/Lantern_01/Lantern_01.gltf"
+        }
+      }
+    },
+    {
+      "id": 123,
+      "parent": 0,
+      "parts": {
+        "Name": {
+          "text": "Lantern light"
+        },
+        "Place": {
+          "position": [
+            -4.6,
+            0.6,
+            -9.5
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        "Lamp": {
+          "power": 12.0
+        }
+      }
+    },
+    {
+      "id": 124,
+      "parent": 0,
+      "parts": {
+        "Name": {
+          "text": "Day and night"
+        },
+        "Place": {
+          "position": [
+            0,
+            6,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        "Day": {
+          "minutes": 12.0
+        }
+      }
+    }
+  ]
+}

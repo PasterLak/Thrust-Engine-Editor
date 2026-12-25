@@ -1,0 +1,14 @@
+{
+  "texture": "textures/oak_veneer_01/albedo.jpg",
+  "normal": "textures/oak_veneer_01/normal.jpg",
+  "arm": "textures/oak_veneer_01/arm.jpg",
+  "color": [
+    1,
+    1,
+    1
+  ],
+  "roughness": 1.0,
+  "metal": 0.0,
+  "glow": 0.0,
+  "tiles": 1.0
+}

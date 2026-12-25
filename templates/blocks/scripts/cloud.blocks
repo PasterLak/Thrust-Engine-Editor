@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "variables": [],
+  "stacks": [
+    {
+      "at": [
+        40,
+        40
+      ],
+      "blocks": [
+        {
+          "is": "when_start"
+        },
+        {
+          "is": "forever",
+          "arms": [
+            [
+              {
+                "is": "change_x",
+                "slots": [
+                  "0.006"
+                ]
+              },
+              {
+                "is": "if",
+                "slots": [
+                  {
+                    "is": "more",
+                    "slots": [
+                      {
+                        "is": "x"
+                      },
+                      "11"
+                    ]
+                  }
+                ],
+                "arms": [
+                  [
+                    {
+                      "is": "set_x",
+                      "slots": [
+                        "-11"
+                      ]
+                    }
+                  ]
+                ]
+              }
+            ]
+          ]
+        }
+      ]
+    }
+  ]
+}

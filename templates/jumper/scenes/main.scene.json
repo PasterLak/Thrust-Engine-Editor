@@ -1,0 +1,980 @@
+{
+  "version": 1,
+  "world": {
+    "Space": {
+      "flat": true,
+      "back": [
+        0.5,
+        0.76,
+        0.95
+      ],
+      "crisp": true
+    }
+  },
+  "things": [
+    {
+      "id": 1,
+      "parent": 0,
+      "parts": {
+        "Name": {
+          "text": "Camera"
+        },
+        "Place": {
+          "position": [
+            0,
+            0,
+            10
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        "Camera": {
+          "height": 11.0
+        },
+        "Eye": {}
+      }
+    },
+    {
+      "id": 2,
+      "parent": 0,
+      "parts": {
+        "Name": {
+          "text": "Ground"
+        },
+        "Place": {
+          "position": [
+            -6,
+            5,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        "Tiles": {
+          "picture": "pictures/tiles.png",
+          "columns": 5,
+          "rows": 1,
+          "map": "\n\n..............................222\n......................33\n..........33.....................33\n................222......................2\n......33.....................333.........2\n..........................................22\n00000000000000...0000000000....000000000000000000\n11111111111111...1111111111....111111111111111111\n11111111111111...1111111111....111111111111111111",
+          "layer": -1
+        },
+        "Body": {
+          "motion": "Fixed",
+          "friction": 0.0
+        }
+      }
+    },
+    {
+      "id": 3,
+      "parent": 0,
+      "parts": {
+        "Name": {
+          "text": "Cloud"
+        },
+        "Place": {
+          "position": [
+            -3,
+            3.4,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            2.6,
+            1.3,
+            1
+          ]
+        },
+        "Sprite": {
+          "picture": "pictures/cloud.png",
+          "columns": 1,
+          "rows": 1,
+          "layer": -6
+        }
+      }
+    },
+    {
+      "id": 4,
+      "parent": 0,
+      "parts": {
+        "Name": {
+          "text": "Cloud"
+        },
+        "Place": {
+          "position": [
+            6,
+            4,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            2,
+            1.0,
+            1
+          ]
+        },
+        "Sprite": {
+          "picture": "pictures/cloud.png",
+          "columns": 1,
+          "rows": 1,
+          "layer": -6
+        }
+      }
+    },
+    {
+      "id": 5,
+      "parent": 0,
+      "parts": {
+        "Name": {
+          "text": "Cloud"
+        },
+        "Place": {
+          "position": [
+            15,
+            3,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            3,
+            1.5,
+            1
+          ]
+        },
+        "Sprite": {
+          "picture": "pictures/cloud.png",
+          "columns": 1,
+          "rows": 1,
+          "layer": -6
+        }
+      }
+    },
+    {
+      "id": 6,
+      "parent": 0,
+      "parts": {
+        "Name": {
+          "text": "Cloud"
+        },
+        "Place": {
+          "position": [
+            25,
+            4.2,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            2.4,
+            1.2,
+            1
+          ]
+        },
+        "Sprite": {
+          "picture": "pictures/cloud.png",
+          "columns": 1,
+          "rows": 1,
+          "layer": -6
+        }
+      }
+    },
+    {
+      "id": 7,
+      "parent": 0,
+      "parts": {
+        "Name": {
+          "text": "Cloud"
+        },
+        "Place": {
+          "position": [
+            35,
+            3.3,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            2.8,
+            1.4,
+            1
+          ]
+        },
+        "Sprite": {
+          "picture": "pictures/cloud.png",
+          "columns": 1,
+          "rows": 1,
+          "layer": -6
+        }
+      }
+    },
+    {
+      "id": 8,
+      "parent": 0,
+      "parts": {
+        "Name": {
+          "text": "Player"
+        },
+        "Place": {
+          "position": [
+            -4.5,
+            -2.5,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            0.95,
+            0.95,
+            1
+          ]
+        },
+        "Sprite": {
+          "picture": "pictures/fox.png",
+          "columns": 4,
+          "rows": 1,
+          "layer": 3
+        },
+        "Body": {
+          "upright": true,
+          "friction": 0.0
+        },
+        "Player": {}
+      }
+    },
+    {
+      "id": 9,
+      "parent": 0,
+      "parts": {
+        "Name": {
+          "text": "Coin"
+        },
+        "Place": {
+          "position": [
+            0.5,
+            -0.5,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            0.7,
+            0.7,
+            1
+          ]
+        },
+        "Sprite": {
+          "picture": "pictures/coin.png",
+          "columns": 4,
+          "rows": 1,
+          "frames": 4,
+          "pace": 8.0,
+          "layer": 2
+        },
+        "Coin": {}
+      }
+    },
+    {
+      "id": 10,
+      "parent": 0,
+      "parts": {
+        "Name": {
+          "text": "Coin"
+        },
+        "Place": {
+          "position": [
+            1.5,
+            -0.5,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            0.7,
+            0.7,
+            1
+          ]
+        },
+        "Sprite": {
+          "picture": "pictures/coin.png",
+          "columns": 4,
+          "rows": 1,
+          "frames": 4,
+          "pace": 8.0,
+          "layer": 2
+        },
+        "Coin": {}
+      }
+    },
+    {
+      "id": 11,
+      "parent": 0,
+      "parts": {
+        "Name": {
+          "text": "Coin"
+        },
+        "Place": {
+          "position": [
+            4.5,
+            1.5,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            0.7,
+            0.7,
+            1
+          ]
+        },
+        "Sprite": {
+          "picture": "pictures/coin.png",
+          "columns": 4,
+          "rows": 1,
+          "frames": 4,
+          "pace": 8.0,
+          "layer": 2
+        },
+        "Coin": {}
+      }
+    },
+    {
+      "id": 12,
+      "parent": 0,
+      "parts": {
+        "Name": {
+          "text": "Coin"
+        },
+        "Place": {
+          "position": [
+            5.5,
+            1.5,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            0.7,
+            0.7,
+            1
+          ]
+        },
+        "Sprite": {
+          "picture": "pictures/coin.png",
+          "columns": 4,
+          "rows": 1,
+          "frames": 4,
+          "pace": 8.0,
+          "layer": 2
+        },
+        "Coin": {}
+      }
+    },
+    {
+      "id": 13,
+      "parent": 0,
+      "parts": {
+        "Name": {
+          "text": "Coin"
+        },
+        "Place": {
+          "position": [
+            11.5,
+            0.5,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            0.7,
+            0.7,
+            1
+          ]
+        },
+        "Sprite": {
+          "picture": "pictures/coin.png",
+          "columns": 4,
+          "rows": 1,
+          "frames": 4,
+          "pace": 8.0,
+          "layer": 2
+        },
+        "Coin": {}
+      }
+    },
+    {
+      "id": 14,
+      "parent": 0,
+      "parts": {
+        "Name": {
+          "text": "Coin"
+        },
+        "Place": {
+          "position": [
+            16.5,
+            2.5,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            0.7,
+            0.7,
+            1
+          ]
+        },
+        "Sprite": {
+          "picture": "pictures/coin.png",
+          "columns": 4,
+          "rows": 1,
+          "frames": 4,
+          "pace": 8.0,
+          "layer": 2
+        },
+        "Coin": {}
+      }
+    },
+    {
+      "id": 15,
+      "parent": 0,
+      "parts": {
+        "Name": {
+          "text": "Coin"
+        },
+        "Place": {
+          "position": [
+            17.5,
+            2.5,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            0.7,
+            0.7,
+            1
+          ]
+        },
+        "Sprite": {
+          "picture": "pictures/coin.png",
+          "columns": 4,
+          "rows": 1,
+          "frames": 4,
+          "pace": 8.0,
+          "layer": 2
+        },
+        "Coin": {}
+      }
+    },
+    {
+      "id": 16,
+      "parent": 0,
+      "parts": {
+        "Name": {
+          "text": "Coin"
+        },
+        "Place": {
+          "position": [
+            24.5,
+            3.5,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            0.7,
+            0.7,
+            1
+          ]
+        },
+        "Sprite": {
+          "picture": "pictures/coin.png",
+          "columns": 4,
+          "rows": 1,
+          "frames": 4,
+          "pace": 8.0,
+          "layer": 2
+        },
+        "Coin": {}
+      }
+    },
+    {
+      "id": 17,
+      "parent": 0,
+      "parts": {
+        "Name": {
+          "text": "Coin"
+        },
+        "Place": {
+          "position": [
+            25.5,
+            -0.5,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            0.7,
+            0.7,
+            1
+          ]
+        },
+        "Sprite": {
+          "picture": "pictures/coin.png",
+          "columns": 4,
+          "rows": 1,
+          "frames": 4,
+          "pace": 8.0,
+          "layer": 2
+        },
+        "Coin": {}
+      }
+    },
+    {
+      "id": 18,
+      "parent": 0,
+      "parts": {
+        "Name": {
+          "text": "Coin"
+        },
+        "Place": {
+          "position": [
+            27.5,
+            1.5,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            0.7,
+            0.7,
+            1
+          ]
+        },
+        "Sprite": {
+          "picture": "pictures/coin.png",
+          "columns": 4,
+          "rows": 1,
+          "frames": 4,
+          "pace": 8.0,
+          "layer": 2
+        },
+        "Coin": {}
+      }
+    },
+    {
+      "id": 19,
+      "parent": 0,
+      "parts": {
+        "Name": {
+          "text": "Coin"
+        },
+        "Place": {
+          "position": [
+            28.5,
+            1.5,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            0.7,
+            0.7,
+            1
+          ]
+        },
+        "Sprite": {
+          "picture": "pictures/coin.png",
+          "columns": 4,
+          "rows": 1,
+          "frames": 4,
+          "pace": 8.0,
+          "layer": 2
+        },
+        "Coin": {}
+      }
+    },
+    {
+      "id": 20,
+      "parent": 0,
+      "parts": {
+        "Name": {
+          "text": "Coin"
+        },
+        "Place": {
+          "position": [
+            32.5,
+            -2.5,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            0.7,
+            0.7,
+            1
+          ]
+        },
+        "Sprite": {
+          "picture": "pictures/coin.png",
+          "columns": 4,
+          "rows": 1,
+          "frames": 4,
+          "pace": 8.0,
+          "layer": 2
+        },
+        "Coin": {}
+      }
+    },
+    {
+      "id": 21,
+      "parent": 0,
+      "parts": {
+        "Name": {
+          "text": "Spikes"
+        },
+        "Place": {
+          "position": [
+            6.5,
+            -2.5,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        "Sprite": {
+          "picture": "pictures/spikes.png",
+          "columns": 1,
+          "rows": 1
+        }
+      }
+    },
+    {
+      "id": 22,
+      "parent": 0,
+      "parts": {
+        "Name": {
+          "text": "Spikes"
+        },
+        "Place": {
+          "position": [
+            17.5,
+            -2.5,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        "Sprite": {
+          "picture": "pictures/spikes.png",
+          "columns": 1,
+          "rows": 1
+        }
+      }
+    },
+    {
+      "id": 23,
+      "parent": 0,
+      "parts": {
+        "Name": {
+          "text": "Spikes"
+        },
+        "Place": {
+          "position": [
+            31.5,
+            -2.5,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        "Sprite": {
+          "picture": "pictures/spikes.png",
+          "columns": 1,
+          "rows": 1
+        }
+      }
+    },
+    {
+      "id": 24,
+      "parent": 0,
+      "parts": {
+        "Name": {
+          "text": "Slime"
+        },
+        "Place": {
+          "position": [
+            14.5,
+            -2.5,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            0.95,
+            0.95,
+            1
+          ]
+        },
+        "Sprite": {
+          "picture": "pictures/slime.png",
+          "columns": 2,
+          "rows": 1,
+          "frames": 2,
+          "pace": 4.0,
+          "layer": 2
+        },
+        "Slime": {}
+      }
+    },
+    {
+      "id": 25,
+      "parent": 0,
+      "parts": {
+        "Name": {
+          "text": "Lift"
+        },
+        "Place": {
+          "position": [
+            23.5,
+            -2.2,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            2,
+            0.4,
+            1
+          ]
+        },
+        "Sprite": {
+          "color": [
+            0.93,
+            0.62,
+            0.3
+          ],
+          "layer": 1
+        },
+        "Body": {
+          "motion": "Carried",
+          "friction": 0.0
+        },
+        "Lift": {
+          "height": 3.0,
+          "seconds": 5.0
+        }
+      }
+    },
+    {
+      "id": 26,
+      "parent": 0,
+      "parts": {
+        "Name": {
+          "text": "Flag"
+        },
+        "Place": {
+          "position": [
+            40.5,
+            -2.5,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        "Sprite": {
+          "picture": "pictures/flag.png",
+          "columns": 1,
+          "rows": 1
+        }
+      }
+    },
+    {
+      "id": 27,
+      "parent": 0,
+      "parts": {
+        "Name": {
+          "text": "Coins"
+        },
+        "Place": {
+          "position": [
+            -8.4,
+            4.3,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        "Text": {
+          "words": "Coins: 0",
+          "size": 0.6,
+          "align": "Left",
+          "on_screen": true,
+          "layer": 20
+        },
+        "Counter": {}
+      }
+    },
+    {
+      "id": 28,
+      "parent": 0,
+      "parts": {
+        "Name": {
+          "text": "Menu"
+        },
+        "Place": {
+          "position": [
+            7.8,
+            4.3,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.7,
+            0.75,
+            1
+          ]
+        },
+        "Sprite": {
+          "figure": "Rounded",
+          "color": [
+            0.2,
+            0.3,
+            0.45
+          ],
+          "layer": 100,
+          "on_screen": true
+        },
+        "Text": {
+          "words": "Menu",
+          "size": 0.4,
+          "layer": 101,
+          "on_screen": true
+        },
+        "Press": {
+          "scene": "menu"
+        }
+      }
+    }
+  ]
+}
