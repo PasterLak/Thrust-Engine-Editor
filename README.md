@@ -83,11 +83,13 @@ The editor holds nothing for export, so it stays small and a new game plays at o
 | From | For | First export |
 | --- | --- | --- |
 | Windows, Linux, macOS | the same system | compiles the engine for release |
+| Windows x64 | Linux | also downloads the compiler Zig, 101 MB, and for C# games the .NET runtime of Linux, 37 MB; adds a Rust target with `rustup` |
 | Linux x64 | Windows | also downloads a compiler, 84 MB, and for C# games the .NET runtime of Windows, 37 MB; adds a Rust target with `rustup` |
 
 | Command | What |
 | --- | --- |
 | `cargo run --release -p thrust-editor -- <dir>` | open a project |
+| `thrust-editor --export linux <dir>` | export a game without opening a window; also `windows` and `macos` |
 | `tools/release.sh` | build the editor and its ready engine |
 | `tools/check.sh`, `tools/test.sh` | checks and tests |
 

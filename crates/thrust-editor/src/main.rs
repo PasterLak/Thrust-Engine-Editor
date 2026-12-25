@@ -39,6 +39,7 @@ mod saver;
 mod sdk;
 mod settings;
 mod sharp;
+mod shim;
 mod sight;
 mod signs;
 mod speed;
@@ -158,6 +159,17 @@ fn argument(name: &str) -> Option<String> {
     std::env::args().skip_while(|word| word != name).nth(1)
 }
 
+fn export(system: &str) -> Result<()> {
+    let known = ["windows", "linux", "macos"];
+    let system = known.into_iter().find(|known| *known == system);
+    let system = system.ok_or_else(|| Error::new("editor.export", format!("one of {known:?}")))?;
+    let root = std::env::args().skip_while(|word| word != "--export").nth(2);
+    let root = root.ok_or_else(|| Error::new("editor.export", "the folder of a project is missing"))?;
+    let place = builder::export(&PathBuf::from(root), system)?;
+    println!("{}", place.display());
+    Ok(())
+}
+
 fn code_font() -> Option<Vec<u8>> {
     const PLACES: [&str; 11] = [
         "C:/Windows/Fonts/consola.ttf",
@@ -188,6 +200,9 @@ fn start() -> Result<()> {
         println!("ready in {seconds:.1} s");
         return Ok(());
     }
+    if let Some(system) = argument("--export") {
+        return export(&system);
+    }
     if let Some(script) = argument("--drive") {
         return drive::run(&PathBuf::from(script), size, (&font, mono.as_deref()));
     }
@@ -214,11 +229,14 @@ fn start() -> Result<()> {
 }
 
 fn main() -> ExitCode {
+    if let Some(code) = shim::run() {
+        return code;
+    }
     match start() {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
             eprintln!("{error}");
-            if argument("--drive").is_none() {
+            if argument("--drive").or_else(|| argument("--export")).is_none() {
                 thrust_platform::show_error("Thrust Editor", &error.to_string());
             }
             ExitCode::FAILURE

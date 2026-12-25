@@ -1,6 +1,7 @@
 use crate::builder::quiet;
 use crate::home::{read, write};
 use crate::sdk;
+use crate::shim;
 use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -25,6 +26,13 @@ const MINGW: Parcel = Parcel {
     digest: "7f4e94c4c3a22644d55d161c15c3c0cb4aae2373a83af87e460bb8c0af7058be",
     megabytes: 84,
     unused: &["*/aarch64-*", "*/arm64ec-*", "*/armv7-*", "*/i686-*"],
+};
+
+const ZIG: Parcel = Parcel {
+    address: "https://ziglang.org/download/0.17.1/zig-x86_64-windows-0.17.1.zip",
+    digest: "b03f477a1943673e02aca0f570e8030dffd536ce1f45cbc4d3326ec31159562e",
+    megabytes: 101,
+    unused: &["*/doc/*", "*/lib/libc/include/*-windows-*", "*/lib/libc/mingw/*"],
 };
 
 const RUNTIMES: &str = "https://builds.dotnet.microsoft.com/dotnet/release-metadata";
@@ -57,10 +65,46 @@ fn load(address: &str) -> Command {
     command
 }
 
-fn fetch(address: &str, (tool, digest): (&str, &str), to: &Path) -> Result<()> {
+fn system_tool(name: &str) -> PathBuf {
+    let folder = std::env::var_os("SystemRoot").map(PathBuf::from);
+    folder.map_or_else(|| name.into(), |folder| folder.join("System32").join(name))
+}
+
+fn has_sum(file: &Path, kind: &str, digest: &str) -> Result<bool> {
+    let sum = if cfg!(windows) {
+        let mut tool = Command::new(system_tool("certutil.exe"));
+        run(tool.arg("-hashfile").arg(file).arg(kind.to_uppercase()))?
+    } else {
+        run(Command::new(format!("{kind}sum")).arg(file))?
+    };
+    Ok(sum
+        .split_whitespace()
+        .any(|word| word.eq_ignore_ascii_case(digest)))
+}
+
+fn unpacked(archive: &Path, to: &Path, unused: &[&str], strip: bool) -> Result<()> {
+    let zipped = std::fs::File::open(archive).and_then(|mut file| {
+        let mut start = [0; 2];
+        std::io::Read::read_exact(&mut file, &mut start)?;
+        Ok(start == *b"PK")
+    });
+    if zipped.map_err(failed)? && !cfg!(windows) {
+        return run(Command::new("unzip").arg("-q").arg(archive).arg("-d").arg(to)).map(|_| ());
+    }
+    let tool = if cfg!(windows) {
+        system_tool("tar.exe")
+    } else {
+        "tar".into()
+    };
+    let mut command = Command::new(tool);
+    command.args(unused.iter().map(|name| format!("--exclude={name}")));
+    command.args(strip.then_some("--strip-components=1"));
+    run(command.arg("-xf").arg(archive).arg("-C").arg(to)).map(|_| ())
+}
+
+fn fetch(address: &str, (kind, digest): (&str, &str), to: &Path) -> Result<()> {
     run(load(address).arg("--output").arg(to))?;
-    let sum = run(Command::new(tool).arg(to))?;
-    if sum.split_whitespace().next() == Some(digest) {
+    if has_sum(to, kind, digest)? {
         return Ok(());
     }
     Err(failed("the download is damaged"))
@@ -71,7 +115,7 @@ fn runtime_version() -> Option<String> {
     Some(runtime.file_name()?.to_str()?.to_owned())
 }
 
-fn runtime_file<'a>(releases: &'a Value, version: &str) -> Option<(&'a str, &'a str)> {
+fn runtime_file<'a>(releases: &'a Value, version: &str, system: &str) -> Option<(&'a str, &'a str)> {
     let releases = releases.get("releases")?.as_array()?;
     let runtimes = releases.iter().filter_map(|release| release.get("runtime"));
     let own = |runtime: &&Value| runtime.get("version").and_then(Value::as_str) == Some(version);
@@ -79,10 +123,33 @@ fn runtime_file<'a>(releases: &'a Value, version: &str) -> Option<(&'a str, &'a 
         .filter(own)
         .filter_map(|runtime| runtime.get("files")?.as_array());
     let word = |file: &'a Value, name: &str| file.get(name).and_then(Value::as_str);
-    let file = files
-        .flatten()
-        .find(|file| word(file, "name") == Some("dotnet-runtime-win-x64.zip"))?;
+    let name = match system {
+        "windows" => "dotnet-runtime-win-x64.zip",
+        _ => "dotnet-runtime-linux-x64.tar.gz",
+    };
+    let file = files.flatten().find(|file| word(file, "name") == Some(name))?;
     Some((word(file, "url")?, word(file, "hash")?))
+}
+
+fn sound_names(root: &Path) -> Result<Vec<String>> {
+    let mut command = Command::new("cargo");
+    command
+        .args(["metadata", "--format-version", "1"])
+        .current_dir(root);
+    let data: Value = serde_json::from_str(&run(&mut command)?).map_err(failed)?;
+    let packages = data.get("packages").and_then(Value::as_array);
+    let mut packages = packages.into_iter().flatten();
+    let own = packages.find(|own| own.get("name").and_then(Value::as_str) == Some("alsa-sys"));
+    let own = own.and_then(|own| own.get("manifest_path")?.as_str());
+    let own = own.ok_or_else(|| failed("alsa-sys is not among the packages"))?;
+    let text = std::fs::read_to_string(Path::new(own).with_file_name("src").join("generated.rs"));
+    let text = text.map_err(failed)?;
+    let calls = text.split("pub fn ").skip(1);
+    let calls = calls.filter_map(|rest| rest.split_once('(').map(|(name, _)| name.trim().to_owned()));
+    let mut names: Vec<_> = calls.filter(|name| name.starts_with("snd_")).collect();
+    names.sort();
+    names.dedup();
+    Ok(names)
 }
 
 fn hidden(root: &Path) -> Vec<String> {
@@ -112,6 +179,7 @@ impl Kit {
     fn between(own: &str, processor: &str, system: &'static str) -> Option<Self> {
         let (triple, parcel) = match (own, processor, system) {
             ("linux", "x86_64", "windows") => (Some("x86_64-pc-windows-gnullvm"), Some(MINGW)),
+            ("windows", "x86_64", "linux") => (Some("x86_64-unknown-linux-gnu"), Some(ZIG)),
             _ if own == system => (None, None),
             _ => return None,
         };
@@ -160,7 +228,7 @@ impl Kit {
         let channel = version.rsplit_once('.').map_or("", |(channel, _)| channel);
         let list = run(&mut load(&format!("{RUNTIMES}/{channel}/releases.json")))?;
         let list: Value = serde_json::from_str(&list).map_err(failed)?;
-        let (address, digest) = runtime_file(&list, &version)
+        let (address, digest) = runtime_file(&list, &version, self.system)
             .ok_or_else(|| failed(format!("no .NET {version} for {}", self.system)))?;
         let (fresh, archive) = (self.place().join("fresh"), self.place().join("runtime.zip"));
         if fresh.exists() {
@@ -168,13 +236,8 @@ impl Kit {
         }
         std::fs::create_dir_all(&fresh).map_err(failed)?;
         std::fs::create_dir_all(self.place().join("dotnet")).map_err(failed)?;
-        let outcome = fetch(address, ("sha512sum", digest), &archive).and_then(|()| {
-            run(Command::new("unzip")
-                .arg("-q")
-                .arg(&archive)
-                .arg("-d")
-                .arg(&fresh))
-        });
+        let load = fetch(address, ("sha512", digest), &archive);
+        let outcome = load.and_then(|()| unpacked(&archive, &fresh, &[], false));
         let _ = std::fs::remove_file(&archive);
         outcome?;
         std::fs::rename(&fresh, &place).map_err(failed)
@@ -187,12 +250,51 @@ impl Kit {
         (known != Some(parcel.digest)).then_some(parcel.megabytes)
     }
 
-    pub fn install(&self, sharp: bool, tell: &mut dyn FnMut(String)) -> Result<()> {
+    fn dress(&self, root: &Path) -> Result<()> {
+        let (bin, libraries) = (self.tools().join("bin"), self.tools().join("own"));
+        for folder in [&bin, &libraries] {
+            std::fs::create_dir_all(folder).map_err(failed)?;
+        }
+        let own = std::env::current_exe().map_err(failed)?;
+        for tool in shim::TOOLS {
+            std::fs::copy(&own, bin.join(format!("{tool}.exe"))).map_err(failed)?;
+        }
+        if libraries.join("libasound.so").is_file() {
+            return Ok(());
+        }
+        let names = sound_names(root)?;
+        let source = libraries.join("asound.c");
+        let text: String = names
+            .iter()
+            .map(|name| format!("void {name}(void) {{}}\n"))
+            .collect();
+        write(&source, text.as_bytes())?;
+        let mut command = Command::new(bin.join("thrust-cc.exe"));
+        self.warm(&mut command);
+        command
+            .args(["-w", "-fno-builtin", "-shared", "-Wl,-soname,libasound.so.2"])
+            .arg(&source)
+            .arg("-o")
+            .arg(libraries.join("libasound.so"));
+        run(&mut command).map(|_| ())
+    }
+
+    fn warm(&self, command: &mut Command) {
+        for name in ["ZIG_GLOBAL_CACHE_DIR", "ZIG_LOCAL_CACHE_DIR"] {
+            command.env(name, self.place().join("cache"));
+        }
+    }
+
+    pub fn install(&self, root: &Path, sharp: bool, tell: &mut dyn FnMut(String)) -> Result<()> {
         if sharp && !self.is_own() {
             tell(".NET".to_owned());
             self.install_runtime()?;
         }
-        if self.tools_download().is_none() {
+        let ready = self.tools_download().is_none();
+        if ready && self.system == "linux" && !self.is_own() {
+            return self.dress(root);
+        }
+        if ready {
             return Ok(());
         }
         if let Some(triple) = self.triple {
@@ -202,6 +304,9 @@ impl Kit {
         if let Some(parcel) = &self.parcel {
             tell(format!("{} MB", parcel.megabytes));
             self.unpack(parcel)?;
+            if self.system == "linux" {
+                self.dress(root)?;
+            }
             let note = json!({ "digest": parcel.digest });
             write(&self.note(), format!("{note}\n").as_bytes())?;
         }
@@ -214,17 +319,10 @@ impl Kit {
             std::fs::remove_dir_all(&tools).map_err(failed)?;
         }
         std::fs::create_dir_all(&tools).map_err(failed)?;
-        let load = fetch(parcel.address, ("sha256sum", parcel.digest), &archive);
-        let outcome = load.and_then(|()| {
-            run(Command::new("tar")
-                .args(parcel.unused.iter().map(|name| format!("--exclude={name}")))
-                .args(["--strip-components=1", "-xJf"])
-                .arg(&archive)
-                .arg("-C")
-                .arg(&tools))
-        });
+        let load = fetch(parcel.address, ("sha256", parcel.digest), &archive);
+        let outcome = load.and_then(|()| unpacked(&archive, &tools, parcel.unused, true));
         let _ = std::fs::remove_file(&archive);
-        outcome.map(|_| ())
+        outcome
     }
 
     pub fn command(&self, root: &Path, host: &str) -> Command {
@@ -236,7 +334,30 @@ impl Kit {
         let mut command = sdk::cargo(root, &arguments);
         command.env("CARGO_TARGET_DIR", self.place().join("build"));
         let mut flags = hidden(root);
-        if let Some(triple) = self.triple {
+        if self.system == "linux" && !self.is_own() {
+            let tool = |tool: &str| self.tools().join("bin").join(format!("{tool}.exe"));
+            let name = "x86_64_unknown_linux_gnu";
+            let library = self.tools().join("own");
+            let sound = "target.x86_64-unknown-linux-gnu.alsa";
+            flags.push("-Clinker-features=-lld".into());
+            self.warm(&mut command);
+            command
+                .arg("--config")
+                .arg(format!("{sound}.rustc-link-lib=[\"asound\"]"))
+                .arg("--config")
+                .arg(format!(
+                    "{sound}.rustc-link-search=[{:?}]",
+                    library.display().to_string()
+                ))
+                .env(
+                    "CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER",
+                    tool("thrust-link"),
+                )
+                .env(format!("CC_{name}"), tool("thrust-cc"))
+                .env(format!("CXX_{name}"), tool("thrust-cxx"))
+                .env(format!("AR_{name}"), tool("thrust-ar"))
+                .env(format!("CXXSTDLIB_{name}"), "c++");
+        } else if let Some(triple) = self.triple {
             let name = triple.replace('-', "_");
             let tool = |tool: &str| {
                 self.tools()
@@ -291,10 +412,12 @@ mod tests {
             { "runtime": { "version": "10.0.9", "files": [
                 file("dotnet-apphost-pack-win-x64.zip", "pack"),
                 file("dotnet-runtime-win-x64.zip", "own"),
+                file("dotnet-runtime-linux-x64.tar.gz", "linux"),
             ] } },
         ] });
-        assert_eq!(runtime_file(&releases, "10.0.9"), Some(("own", "abc")));
-        assert_eq!(runtime_file(&releases, "9.0.1"), None);
+        assert_eq!(runtime_file(&releases, "10.0.9", "windows"), Some(("own", "abc")));
+        assert_eq!(runtime_file(&releases, "10.0.9", "linux"), Some(("linux", "abc")));
+        assert_eq!(runtime_file(&releases, "9.0.1", "windows"), None);
     }
 
     #[test]
@@ -320,7 +443,9 @@ mod tests {
         let program = kit.program("game_stage");
         assert!(program.ends_with("windows/build/x86_64-pc-windows-gnullvm/release/game_stage.exe"));
         assert!(Kit::between("linux", "aarch64", "windows").is_none());
-        assert!(Kit::between("windows", "x86_64", "linux").is_none());
+        let kit = Kit::between("windows", "x86_64", "linux").unwrap();
+        let program = kit.program("game_stage");
+        assert!(program.ends_with("linux/build/x86_64-unknown-linux-gnu/release/game_stage"));
         assert!(Kit::between("linux", "x86_64", "vr").is_none());
     }
 }

@@ -167,7 +167,11 @@ The line under the name in the properties shows the prefab and how many values d
 
 The program holds no folder names of the PC that built it, and so no name of its user.
 
-Linux also exports for Windows. A game with C# gets the .NET runtime of Windows in the version of the installed SDK.
+Windows also exports for Linux, and Linux for Windows. A game with C# gets the .NET runtime of the other system in the version of the installed SDK.
+
+- A game for Linux needs glibc 2.28 or newer (Debian 10, Ubuntu 20.04, Fedora 29) and an OpenGL driver.
+- Windows files cannot carry the right to run. So an export from Windows for Linux also makes `dist/<game> linux.tar`: give this one to players.
+- Without a window: `thrust-editor --export linux <folder of the project>`.
 
 ## Windows
 

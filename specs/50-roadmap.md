@@ -24,9 +24,10 @@ See the reports of `tools/drive.sh`. The list in `docs/manual.md` holds only wha
 | Landscape: own textures for the coats, finer and larger grounds with less detail far away, holes, wind in the grass, copies scattered without one thing each | `thrust-stage/src/picture/ground.rs`; the grass is one mesh per patch, so `Motion::Grass` cannot bend single blades |
 | 2D: lights, slopes and autotiles, sprites sorted by height, a flat camera in the engine | `thrust-stage/src/flat` draws by itself, the engine has no orthographic camera |
 | VR and Android export | Host programs and templates; Android needs an SDK on the machine |
-| Linux export from Windows, macOS export from elsewhere | A kit in `kit.rs` with a linker and the ALSA and udev libraries of Linux; macOS needs the SDK of Apple |
+| macOS export from elsewhere, Linux on ARM | macOS needs the SDK of Apple |
+| Linux games exported from Windows: on a real desktop with sound and gamepads | Started in Ubuntu 24.04 on a hidden screen with a software renderer |
 | Windows programs exported from Linux started on Windows | Built and their imports checked, not run |
-| Lua: waiting inside a script, things as values and not only names, spawning from nothing, checked hints, trying it on Linux and in the Windows export from Linux | `20-languages.md`; a waiting coroutine could not be saved or rewound |
+| Lua: waiting inside a script, things as values and not only names, spawning from nothing, checked hints | `20-languages.md`; a waiting coroutine could not be saved or rewound |
 | C#: NativeAOT export, a project file for other editors, debugger | See `20-languages.md` |
 | Shader cache in `thrust-gl` | Starting the renderer takes about 2 s on the test PC. The editor hides it by warming a stage on the start screen, an exported game cannot |
 | Panes as separate system windows, dropping files outside Windows | `thrust-platform` has one window and no event for dropped files; on Windows the editor listens itself |

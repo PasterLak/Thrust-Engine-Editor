@@ -1,3 +1,4 @@
+mod bundle;
 mod quick;
 
 use crate::kit::Kit;
@@ -306,7 +307,7 @@ impl Shop {
 
     fn export_command(&self, system: &'static str, tell: &mut dyn FnMut(String)) -> Result<Command> {
         let kit = Self::kit(system)?;
-        kit.install(has_sharp(&self.root), tell)?;
+        kit.install(&self.root, has_sharp(&self.root), tell)?;
         Ok(kit.command(&self.root, &format!("{}_stage", self.slug)))
     }
 
@@ -318,7 +319,8 @@ impl Shop {
         let data = place.join("data");
         std::fs::create_dir_all(&data).map_err(wrap())?;
         let program = kit.program(&format!("{}_stage", self.slug));
-        std::fs::copy(&program, place.join(format!("{}{end}", self.name))).map_err(wrap())?;
+        let own = place.join(format!("{}{end}", self.name));
+        std::fs::copy(&program, &own).map_err(wrap())?;
         std::fs::copy(self.root.join("thrust.json"), data.join("thrust.json")).map_err(wrap())?;
         for folder in ["assets", "scenes", "materials"] {
             let (from, to) = (self.root.join(folder), data.join(folder));
@@ -328,6 +330,10 @@ impl Shop {
         }
         if has_sharp(&self.root) {
             crate::sharp::pack(&place.join("dotnet"), kit.runtime().as_deref()).map_err(wrap())?;
+        }
+        if cfg!(windows) && !kit.is_own() {
+            let bundle = place.with_file_name(format!("{} {system}.tar", self.name));
+            bundle::pack(&place, &self.name, &own, &bundle).map_err(wrap())?;
         }
         Ok(place)
     }
@@ -349,6 +355,38 @@ impl Shop {
             }
         }
     }
+}
+
+pub fn export(root: &Path, system: &'static str) -> Result<PathBuf> {
+    let project = crate::project::Project::open(root)?;
+    let (news, told) = channel();
+    let shop = Shop {
+        root: project.root.clone(),
+        slug: project.slug.clone(),
+        name: project.name.clone(),
+        news,
+        known: RefCell::new(None),
+    };
+    let teller = thread::spawn(move || {
+        let mut troubles = Vec::new();
+        for news in told {
+            match news {
+                News::Compiled(name) => println!("{name}"),
+                News::Ended(_, _, problems, _) => troubles = problems,
+                _ => {}
+            }
+        }
+        troubles
+    });
+    let good = shop.build(Job::Export(system));
+    let place = good.then(|| shop.package(system));
+    drop(shop);
+    let troubles = teller.join().unwrap_or_default();
+    for problem in &troubles {
+        let file = problem.file.as_ref().map(|file| file.display().to_string());
+        println!("{}:{}: {}", file.unwrap_or_default(), problem.line, problem.text);
+    }
+    place.unwrap_or_else(|| Err(Error::new("editor.export", "the game does not build")))
 }
 
 impl Builder {
