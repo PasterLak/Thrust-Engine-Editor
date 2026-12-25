@@ -393,6 +393,12 @@ impl Server {
                 for (model, shape) in self.show.shapes.drain(..) {
                     self.session.physics.learn(model, shape);
                 }
+                for (model, moves) in std::mem::take(&mut self.show.moves) {
+                    let names: Vec<_> = moves.iter().map(|(name, _)| name).collect();
+                    self.link
+                        .say(json!({ "say": "moves", "model": model, "names": names }));
+                    self.session.actors.learn(model, moves);
+                }
             }
             if self.playing {
                 let eye = self.eye()?;
@@ -400,6 +406,7 @@ impl Server {
             } else {
                 self.session.sounds.silence();
             }
+            self.dirty |= !self.playing && self.show.previews();
             let drew = self.dirty && self.credits > 0;
             if drew {
                 self.draw()?;

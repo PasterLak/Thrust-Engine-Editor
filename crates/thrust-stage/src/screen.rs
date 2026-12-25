@@ -26,6 +26,7 @@ pub struct Screen {
     stale: bool,
     learned: HashMap<String, serde_json::Value>,
     pub shapes: Shapes,
+    pub moves: Vec<(String, crate::actors::Moves)>,
     pub problems: Vec<String>,
 }
 
@@ -54,6 +55,7 @@ impl Screen {
             stale: false,
             learned: HashMap::new(),
             shapes: Vec::new(),
+            moves: Vec::new(),
             problems: Vec::new(),
         })
     }
@@ -105,6 +107,7 @@ impl Screen {
         if let Some(solid) = &mut self.solid {
             changed |= solid.collect();
             self.shapes.append(&mut solid.shapes);
+            self.moves.append(&mut solid.moves);
             self.problems.append(&mut solid.problems);
         }
         self.problems.append(&mut self.flat.problems);
@@ -176,6 +179,13 @@ mod live {
 
         pub fn attend(&mut self, near: Option<Entity>) {
             self.flat.near = near;
+            if let Some(solid) = &mut self.solid {
+                solid.near = near;
+            }
+        }
+
+        pub fn previews(&self) -> bool {
+            !self.is_flat && self.solid.as_ref().is_some_and(|solid| solid.previews)
         }
 
         pub fn learn(&mut self, name: &str, value: &Value) {

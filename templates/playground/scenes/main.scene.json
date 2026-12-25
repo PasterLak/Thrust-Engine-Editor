@@ -4256,6 +4256,190 @@
           "minutes": 12.0
         }
       }
+    },
+    {
+      "id": 125,
+      "parent": 0,
+      "parts": {
+        "Name": {
+          "text": "Robot"
+        },
+        "Place": {
+          "position": [
+            2.6,
+            0,
+            3.2
+          ],
+          "rotation": [
+            0,
+            -10,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        "Look": {
+          "shape": "Model",
+          "material": "",
+          "model": "models/robot/robot.gltf"
+        },
+        "Actor": {
+          "clip": "Wave",
+          "standing": "Idle"
+        }
+      }
+    },
+    {
+      "id": 126,
+      "parent": 0,
+      "parts": {
+        "Name": {
+          "text": "Robot on patrol"
+        },
+        "Place": {
+          "position": [
+            -4.6,
+            0,
+            4.5
+          ],
+          "rotation": [
+            0,
+            180,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        "Look": {
+          "shape": "Model",
+          "material": "",
+          "model": "models/robot/robot.gltf"
+        },
+        "Actor": {
+          "standing": "Idle",
+          "walking": "Walk",
+          "running": "Run"
+        },
+        "Track": {
+          "ease": false,
+          "frames": [
+            {
+              "at": 0,
+              "position": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "at": 1.2,
+              "position": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "at": 6.5,
+              "position": [
+                0,
+                0,
+                8
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "at": 7.7,
+              "position": [
+                0,
+                0,
+                8
+              ],
+              "rotation": [
+                0,
+                180,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "at": 9.7,
+              "position": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                0,
+                180,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "at": 10.7,
+              "position": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            }
+          ]
+        }
+      }
     }
   ]
 }

@@ -1,14 +1,17 @@
+use crate::picture::cast::Body;
 use std::collections::HashSet;
 use std::path::Path;
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::thread;
-use thrust_asset::{AssetStore, Detail, Model, TextureJob, TextureKind, load_model, load_texture};
+use thrust_asset::{AssetStore, Detail, Model, TextureJob, TextureKind, load_model, load_rig, load_texture};
 use thrust_core::{Error, Result};
 use thrust_gl::Material;
 
 const LARGEST_SIDE: u32 = 2048;
 const MOST_THREADS: usize = 6;
+const MOST_TRIES: usize = 3;
+const PAUSE: std::time::Duration = std::time::Duration::from_millis(50);
 
 #[derive(Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Debug)]
 pub struct Surfaces {
@@ -37,11 +40,13 @@ impl Surfaces {
 #[derive(Clone, PartialEq, Eq, Hash, Debug)]
 pub enum Wanted {
     Model(String),
+    Rig(String),
     Surfaces(Surfaces),
 }
 
 pub enum Loaded {
     Model(Arc<Model>),
+    Rig(Arc<Body>),
     Surfaces,
 }
 
@@ -59,7 +64,7 @@ pub struct Loader {
 #[cfg(feature = "live")]
 fn rests_on(wanted: &Wanted, touched: &[&str]) -> bool {
     match wanted {
-        Wanted::Model(path) => {
+        Wanted::Model(path) | Wanted::Rig(path) => {
             let folder = path.rsplit_once('/').map_or("", |(folder, _)| folder);
             let own = |touched: &&str| {
                 let inside = touched
@@ -91,6 +96,7 @@ fn load(store: &AssetStore, wanted: &Wanted) -> Result<Loaded> {
             warm(store, &surfaces.arm, TextureKind::Data)?;
             Ok(Loaded::Surfaces)
         }
+        Wanted::Rig(path) => Ok(Loaded::Rig(Arc::new(Body::new(load_rig(store, path)?)))),
         Wanted::Model(path) => {
             let model = load_model(store, path, Detail::Full)?;
             thrust_core::parallel::map(&model.materials, |material| {
@@ -108,6 +114,16 @@ fn load(store: &AssetStore, wanted: &Wanted) -> Result<Loaded> {
     }
 }
 
+fn load_shared(store: &AssetStore, wanted: &Wanted) -> Result<Loaded> {
+    for _ in 0..MOST_TRIES {
+        match load(store, wanted) {
+            Err(error) if error.code == "asset.write" => thread::sleep(PAUSE),
+            outcome => return outcome,
+        }
+    }
+    load(store, wanted)
+}
+
 impl Loader {
     pub fn new(assets: &Path, cache: &Path) -> Result<Self> {
         let store = Arc::new(AssetStore::folder(assets, cache));
@@ -121,8 +137,9 @@ impl Loader {
                 loop {
                     let next = waiting.lock().unwrap_or_else(PoisonError::into_inner).recv();
                     let Ok(wanted) = next else { break };
-                    let outcome =
-                        std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| load(&store, &wanted)));
+                    let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                        load_shared(&store, &wanted)
+                    }));
                     let outcome = outcome
                         .unwrap_or_else(|payload| Err(Error::panicked("stage.asset", payload.as_ref())));
                     if deliver.send((wanted, outcome)).is_err() {

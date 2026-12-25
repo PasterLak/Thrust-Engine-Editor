@@ -9,7 +9,9 @@ See the reports of `tools/drive.sh`. The list in `docs/manual.md` holds only wha
 | What | Why, and what it needs |
 | --- | --- |
 | Vulkan and ray traced picture | The stage draws with `thrust-gl`. A second backend behind the same `Show` interface |
-| Animation of skeletons and of single values (light, color), curves, events, `Track` in C# | `Track` moves the place of a thing between keys, `thrust-play/src/track.rs`. The engine crate for skeletons exists, a part does not |
+| Animation of single values (light, color), curves, events, `Track` in C# | `Track` moves the place of a thing between keys, `thrust-play/src/track.rs` |
+| Characters: layers (wave while walking), sounds at steps, feet on slopes, things held in a hand | `Actor` plays one move at a time, `thrust-stage/src/picture/cast.rs`. `thrust-animation` has masks, cues and limbs |
+| Pictures inside GLB files, plain colors of glTF materials | `MaterialSource` in `thrust-asset` has neither; an import could write the pictures out |
 | Joints | Bodies touch and collide |
 | Layouts and lists inside games, volumes kept between runs, saved games | `thrust-stage/src/widgets.rs`; each piece is placed by hand, nothing is written to disk |
 | Long OGG music read while it plays | `sound.rs` unpacks the whole file into memory, `thrust-audio` has a `Stream` |
@@ -28,4 +30,5 @@ See the reports of `tools/drive.sh`. The list in `docs/manual.md` holds only wha
 | Prefabs inside prefabs, undo across scenes and prefab files | A link knows one prefab, `thrust-editor/src/links.rs` |
 | Lamps by day: the raster renderer lights them only at night. New or moving lamps without a scene rebuild, lamp shadows, particles | Limits of the raster renderer |
 | Go to definition, checked completion in the code editor | It offers words of the file and of the parts. Needs rust-analyzer as a helper program |
+| Two programs that cook the same asset at once | `write_atomically` in `thrust-asset` uses one name for the unfinished file, so the second rename fails. The stage tries again, `loader.rs` |
 | File dialogs, waking the window from a thread | Missing in `thrust-platform` |

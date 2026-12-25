@@ -1,3 +1,4 @@
+mod actors;
 mod eye;
 mod finish;
 mod flat;

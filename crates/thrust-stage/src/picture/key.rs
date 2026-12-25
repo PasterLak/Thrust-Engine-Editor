@@ -1,7 +1,7 @@
 use thrust_play::{Look, Shape};
 
 #[derive(Clone, PartialEq, Eq, Hash)]
-pub(super) struct Key {
+pub(crate) struct Key {
     shape: Shape,
     model: String,
     texture: String,
@@ -36,7 +36,7 @@ fn texture(look: &Look) -> &str {
 }
 
 impl Key {
-    pub(super) fn of(look: &Look, edition: u32) -> Self {
+    pub(crate) fn of(look: &Look, edition: u32) -> Self {
         Self {
             shape: look.shape,
             model: look.model.clone(),
@@ -47,7 +47,7 @@ impl Key {
         }
     }
 
-    pub(super) fn fits(&self, look: &Look, edition: u32) -> bool {
+    pub(crate) fn fits(&self, look: &Look, edition: u32) -> bool {
         self.shape == look.shape
             && self.edition == edition
             && self.numbers == numbers(look)

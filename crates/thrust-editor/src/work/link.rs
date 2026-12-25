@@ -13,6 +13,12 @@ impl Work {
                     self.send_scene();
                 }
             }
+            "moves" => {
+                let names = message.get("names").and_then(Value::as_array);
+                let names = names.into_iter().flatten().filter_map(Value::as_str);
+                let names = names.map(str::to_owned).collect();
+                self.moves.insert(text(&message, "model").to_owned(), names);
+            }
             "level" => {
                 let name = text(&message, "name").to_owned();
                 self.away = name != self.scene || self.away;

@@ -73,6 +73,18 @@ The *Animation* window moves things without code: doors, lifts, platforms, coins
 - While the window is open, the scene shows the pose at the line. With the pen button off, or in another window, the thing stands at its own place, and moving it moves the whole animation. A copy also starts out this way.
 - Blocks: *start my animation*, *stop my animation*. Rust: a script that asks for `&mut Track` can call `start()` or set `playing`. C# has no access to it yet.
 
+## Characters with own moves
+
+A glTF model with a skeleton and animations plays them with the part `Moves of the model` (`Actor` in scripts).
+
+- `Move` is played all the time, with `Repeat` off once. With `Move` empty, the thing chooses between standing, walking and running by its speed over the ground; a change fades over `Transition`. The fields offer the names found in the model.
+- `Speed of the walk` and `Speed of the run` tell for which speed the moves were made. Feet then keep up with the ground.
+- `Stays in its place` takes out the way that some files put into their moves.
+- A selected character shows its move in the scene without starting the game.
+- Rust: `actor.play("Walk")`, `actor.play_once("Wave")`, `actor.ended`. Blocks: `play the move %`, `play the move % once`, `is my move over?`. After a move played once, standing, walking and running go on by themselves.
+- Textures have to be files beside the model; pictures packed into a GLB and plain material colors are not read.
+- The playground has two robots with `Idle`, `Walk`, `Run`, `Wave` and `Jump`, made by `tools/robot.py`.
+
 ## Prefabs
 
 *Save as a prefab* in the right click menu writes the selection to `prefabs`. The selection and every copy put into a scene stay tied to that file. Several selected things are grouped first.

@@ -18,6 +18,7 @@ thrust-scene.workspace = true
 thrust-platform.workspace = true
 thrust-gl.workspace = true
 thrust-audio.workspace = true
+thrust-animation.workspace = true
 thrust-character.workspace = true
 thrust-physics.workspace = true
 fontdue.workspace = true

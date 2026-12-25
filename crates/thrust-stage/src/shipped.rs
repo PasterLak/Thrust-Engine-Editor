@@ -138,6 +138,9 @@ impl Host for Game {
         for (model, shape) in show.shapes.drain(..) {
             self.session.physics.learn(model, shape);
         }
+        for (model, moves) in show.moves.drain(..) {
+            self.session.actors.learn(model, moves);
+        }
         let sounds = &mut self.session.sounds;
         for problem in show.problems.drain(..).chain(sounds.problems.drain(..)) {
             eprintln!("{problem}");

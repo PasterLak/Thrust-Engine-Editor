@@ -55,6 +55,7 @@ pub fn of_part(part: &str) -> Icon {
         "Menu" => Icon::Stack,
         "Sparks" => Icon::Spark,
         "Track" => Icon::Key,
+        "Actor" => Icon::Person,
         "Space" => Icon::Plane,
         "Look" => Icon::Paint,
         "Camera" => Icon::Camera,

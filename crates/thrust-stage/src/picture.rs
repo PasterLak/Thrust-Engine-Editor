@@ -1,9 +1,8 @@
+use crate::actors::Moves;
 use crate::eye::{Eye, matrix_of, places};
 use crate::finish::{Finish, linear};
 use crate::loader::{Loaded, Loader, Surfaces, Wanted};
 use crate::people::People;
-#[cfg(feature = "live")]
-use crate::picking::{Ray, hit};
 use crate::{physics, settings, shapes};
 use std::collections::{BTreeSet, HashMap};
 use std::path::Path;
@@ -23,9 +22,14 @@ use thrust_gl::{
 use thrust_platform::GlContext;
 use thrust_play::{Lamp, Look, Place, Shape, Weather};
 
+#[cfg(feature = "live")]
+mod aim;
+pub(crate) mod cast;
+mod gather;
 mod key;
 mod troupe;
 
+use cast::{Body, Cast};
 use key::Key;
 use troupe::Troupe;
 
@@ -79,6 +83,11 @@ pub struct Show {
     drawn: HashMap<Key, Drawn>,
     actors: HashMap<Entity, Actor>,
     troupe: Troupe,
+    cast: Cast,
+    bodies: HashMap<String, Arc<Body>>,
+    begun: std::time::Instant,
+    pub near: Option<Entity>,
+    pub previews: bool,
     lamps: Vec<[f32; 7]>,
     round: u32,
     stale: bool,
@@ -86,6 +95,7 @@ pub struct Show {
     weather: [f32; 6],
     pub problems: Vec<String>,
     pub shapes: Vec<(String, Arc<physics::Solid>)>,
+    pub moves: Vec<(String, Moves)>,
 }
 
 fn painted(look: &Look, source: &MaterialSource) -> Material {
@@ -96,6 +106,15 @@ fn painted(look: &Look, source: &MaterialSource) -> Material {
         cutout: source.cutout,
         color: [1.0; 3],
         ..Finish::of(look).material(false)
+    }
+}
+
+fn worn(look: &Look, model: &Model, own: bool, finish: &Finish, ready: bool) -> Vec<Material> {
+    let sources = model.materials.iter();
+    if own {
+        sources.map(|source| painted(look, source)).collect()
+    } else {
+        sources.map(|_| finish.material(ready)).collect()
     }
 }
 
@@ -121,6 +140,12 @@ impl Show {
             drawn: HashMap::new(),
             actors: HashMap::new(),
             troupe: Troupe::default(),
+            cast: Cast::default(),
+            bodies: HashMap::new(),
+            begun: std::time::Instant::now(),
+            near: None,
+            previews: false,
+            moves: Vec::new(),
             lamps: Vec::new(),
             round: 0,
             stale: false,
@@ -159,6 +184,7 @@ impl Show {
             })
             .collect();
         self.troupe.enter(&mut desc);
+        self.cast.enter(&mut desc);
         self.renderer.load_scene(&desc, &self.loader.store)?;
         self.stale = false;
         self.fresh = true;
@@ -175,7 +201,7 @@ impl Show {
         while let Ok((wanted, outcome)) = self.loader.done.try_recv() {
             changed = true;
             let name = match &wanted {
-                Wanted::Model(path) => path.clone(),
+                Wanted::Model(path) | Wanted::Rig(path) => path.clone(),
                 Wanted::Surfaces(used) => used.albedo.clone().unwrap_or_default(),
             };
             match outcome {
@@ -193,6 +219,11 @@ impl Show {
                     let shape = Arc::new(physics::Solid::new(meshes));
                     self.shapes.push((name.clone(), shape));
                     self.models.insert(name, model);
+                }
+                Ok(Loaded::Rig(body)) => {
+                    self.moves.push((name.clone(), body.moves()));
+                    self.bodies.insert(name, body);
+                    self.cast.forget();
                 }
                 Ok(Loaded::Surfaces) => {
                     if let Wanted::Surfaces(used) = wanted {
@@ -273,13 +304,8 @@ impl Show {
         }
         let shape = self.solid(look);
         let model = model.and_then(|name| self.models.get(&name).cloned());
-        let looks: Vec<_> = match &model {
-            Some(model) if named.is_none() => model
-                .materials
-                .iter()
-                .map(|source| painted(look, source))
-                .collect(),
-            Some(model) => vec![finish.material(ready); model.materials.len()],
+        let looks = match &model {
+            Some(model) => worn(look, model, named.is_none(), &finish, ready),
             None => vec![finish.material(ready)],
         };
         let materials: Vec<_> = looks
@@ -393,14 +419,18 @@ impl Show {
         self.collect();
         let places = places(world)?;
         self.update_lamps(world, &places)?;
-        self.stale |= self.troupe.lacks(people.list().count());
+        self.gather_actors(world, &places)?;
+        self.stale |= self.troupe.lacks(people.list().count()) | self.cast.lacks();
         if self.stale {
             self.rebuild()?;
         }
         self.troupe.play(&mut self.renderer, people);
+        self.cast.play(&mut self.renderer);
         self.round = self.round.wrapping_add(1);
         let mut query = world.query::<(Entity, &Place, &Look), ()>()?;
         let entities: Vec<_> = query.on(world)?.iter().map(|(entity, ..)| entity).collect();
+        let acting = |entity: &Entity| self.cast.playing.iter().any(|playing| playing.entity == *entity);
+        let entities: Vec<_> = entities.into_iter().filter(|entity| !acting(entity)).collect();
         for entity in entities {
             let matrix = matrix_of(world, &places, entity);
             if let Some(look) = world.get::<Look>(entity).filter(|look| !look.hidden) {
@@ -476,32 +506,5 @@ impl Show {
     #[cfg(feature = "live")]
     pub fn stats(&self) -> FrameStats {
         self.renderer.stats()
-    }
-
-    #[cfg(feature = "live")]
-    pub fn pick(&self, from: Vec3, way: Vec3, fits: impl Fn(Entity) -> bool) -> Option<(Entity, Vec3)> {
-        let ray = Ray { from, way };
-        let actors = self.actors.iter().filter(|(entity, _)| fits(**entity));
-        let hits = actors.filter_map(|(entity, actor)| {
-            let shape = &self.drawn.get(&actor.key)?.shape;
-            Some((*entity, hit(&ray, &actor.matrix, shape.bounds, &shape.meshes)?))
-        });
-        hits.chain(self.troupe.hits(&ray).filter(|(entity, _)| fits(*entity)))
-            .min_by(|a, b| a.1.total_cmp(&b.1))
-            .map(|(entity, distance)| (entity, from + way * distance))
-    }
-
-    #[cfg(feature = "live")]
-    pub fn outline(&self, entity: Entity) -> Option<Outline> {
-        if let Some((matrix, [low, high])) = self.troupe.outline(entity) {
-            return Some(Outline { matrix, low, high });
-        }
-        let actor = self.actors.get(&entity)?;
-        let [low, high] = self.drawn.get(&actor.key)?.shape.bounds;
-        Some(Outline {
-            matrix: actor.matrix,
-            low,
-            high,
-        })
     }
 }

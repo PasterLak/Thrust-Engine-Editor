@@ -155,6 +155,7 @@ fn module(source: &Source, sheet: &Sheet, choices: &[Choice]) -> String {
 fn sharp(sources: &[Source], scripts: &mut Vec<Script>, folder: &Path, target: &Path) -> io::Result<String> {
     let engine = concat!(
         include_str!("../../thrust-play/src/parts.rs"),
+        include_str!("../../thrust-play/src/actor.rs"),
         include_str!("../../thrust-play/src/person.rs"),
         include_str!("../../thrust-play/src/flat.rs"),
         include_str!("../../thrust-play/src/ui.rs"),
@@ -293,6 +294,7 @@ fn block_scripts(sources: &[Source], scripts: &mut Vec<Script>) -> io::Result<St
         }
         let engine = concat!(
             include_str!("../../thrust-play/src/parts.rs"),
+            include_str!("../../thrust-play/src/actor.rs"),
             include_str!("../../thrust-play/src/person.rs"),
             include_str!("../../thrust-play/src/flat.rs"),
             include_str!("../../thrust-play/src/ui.rs"),

@@ -37,6 +37,7 @@ pub struct Session {
     pub people: People,
     pub sounds: Sounds,
     pub(crate) widgets: Widgets,
+    pub actors: crate::actors::Actors,
     root: PathBuf,
 }
 
@@ -64,6 +65,7 @@ impl Session {
             people: People::default(),
             sounds: Sounds::new(&root.join("assets")),
             widgets: Widgets::default(),
+            actors: crate::actors::Actors::default(),
             root: root.to_owned(),
         })
     }
@@ -83,6 +85,7 @@ impl Session {
             people: People::default(),
             sounds: Sounds::new(&root.join("assets")),
             widgets: Widgets::default(),
+            actors: crate::actors::Actors::default(),
             root: root.to_owned(),
         })
     }
@@ -198,6 +201,7 @@ impl Session {
         self.people.step(&mut self.world, &mut self.physics)?;
         self.physics.step(&mut self.world, STEP)?;
         self.people.after(&mut self.world, &self.physics);
+        self.act()?;
         self.sounds.step(&mut self.world, STEP)?;
         self.answer()?;
         if let Some(mut controls) = self.world.resource_mut::<Controls>() {

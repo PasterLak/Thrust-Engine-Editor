@@ -11,6 +11,8 @@ use thrust_wire::text;
 const LABEL: f32 = 104.0;
 const GAP: f32 = 4.0;
 
+const ACTOR_STATE: [&str; 7] = ["shown", "at", "before", "before_at", "faded", "speed", "trail"];
+
 #[derive(Clone, Debug, PartialEq)]
 enum Kind {
     Number(bool),
@@ -133,11 +135,23 @@ fn cards(work: &Work) -> Vec<Card> {
                 (shaped || field != "model")
                     && field != "memory"
                     && !(name == "Bar" && field == "changed")
+                    && !(name == "Actor" && ACTOR_STATE.contains(&field.as_str()))
                     && !(name == "Field" && field == "done")
                     && !(name == "Track" && matches!(field.as_str(), "frames" | "home" | "at"))
                     && (name, field.as_str()) != ("Tiles", "map")
                     && !(finished && own.contains(&field.as_str()))
             });
+            if name == "Actor" {
+                let look = work.part(work.selection, "Look");
+                let model = look.as_ref().map(|look| text(look, "model")).unwrap_or_default();
+                let moves = work.moves.get(model).into_iter().flatten().cloned();
+                let moves: Vec<_> = std::iter::once(String::new()).chain(moves).collect();
+                let clips = ["clip", "standing", "walking", "running"];
+                let fields = card.fields.iter_mut();
+                for (_, kind, _) in fields.filter(|(field, ..)| clips.contains(&field.as_str())) {
+                    *kind = Kind::Choice(moves.clone());
+                }
+            }
             if name == "Press" {
                 let scenes = std::iter::once(String::new()).chain(work.scenes.iter().cloned());
                 let things = work.document.state.things.iter();
@@ -450,6 +464,7 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect) {
                 | "Person"
                 | "Sparks"
                 | "Track"
+                | "Actor"
                 | "Bar"
                 | "Field"
                 | "Menu"

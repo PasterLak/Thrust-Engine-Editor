@@ -1,14 +1,15 @@
 use super::{CopyPart, copy_part};
 use crate::{
-    Bar, Body, Button, Camera, Clock, Controls, Field, Figure, Lamp, Level, Look, Menu, Motion, Name, Person,
-    Place, Press, Radio, Sound, Space, Sparks, Speech, Sprite, Text, Thing, Tiles, Track,
+    Actor, Bar, Body, Button, Camera, Clock, Controls, Field, Figure, Lamp, Level, Look, Menu, Motion, Name,
+    Person, Place, Press, Radio, Sound, Space, Sparks, Speech, Sprite, Text, Thing, Tiles, Track,
 };
 use thrust_core::EventLog;
 use thrust_core::math::{Vec2, Vec3};
 use thrust_ecs::{Component, Entity, World};
 
 const FOREVER: f32 = 1e9;
-const ENGINE: [CopyPart; 18] = [
+const ENGINE: [CopyPart; 19] = [
+    copy_part::<Actor>,
     copy_part::<Name>,
     copy_part::<Place>,
     copy_part::<Look>,
@@ -473,6 +474,18 @@ impl<'w> Me<'w> {
             file.clone_into(&mut sound.file);
             sound.start();
         });
+    }
+
+    pub fn act(&mut self, clip: &str) {
+        self.change::<Actor>(|actor| actor.play(clip));
+    }
+
+    pub fn act_once(&mut self, clip: &str) {
+        self.change::<Actor>(|actor| actor.play_once(clip));
+    }
+
+    pub fn has_acted(&self) -> bool {
+        self.world.get::<Actor>(self.own).is_some_and(|actor| actor.ended)
     }
 
     pub fn start_track(&mut self) {
