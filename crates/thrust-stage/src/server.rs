@@ -199,6 +199,11 @@ impl Server {
                 self.session.sounds.forget();
                 self.dirty = true;
             }
+            "imports" => {
+                let value = message.get("value").unwrap_or(&Value::Null);
+                self.show.set_ways(value)?;
+                self.dirty = true;
+            }
             "quit" => return Ok(false),
             other => self.problem("stage.message", &format!("unknown message {other}")),
         }

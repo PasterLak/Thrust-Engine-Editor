@@ -181,6 +181,10 @@ mod live {
             }
         }
 
+        pub fn set_ways(&mut self, value: &serde_json::Value) -> Result<()> {
+            self.flat.set_ways(value)
+        }
+
         pub fn attend(&mut self, near: Option<Entity>) {
             self.flat.near = near;
             if let Some(solid) = &mut self.solid {

@@ -1,4 +1,6 @@
 use super::gpu::{Gpu, Texture};
+use super::sheets::{self, Sheets};
+use serde_json::Value;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Receiver, Sender, channel};
@@ -15,14 +17,69 @@ pub struct Pixels {
 
 type Outcome = (String, Result<Pixels>);
 
-pub struct Pictures {
-    orders: Sender<String>,
-    done: Receiver<Outcome>,
-    known: HashMap<String, Option<(Texture, Arc<Pixels>)>>,
-    crisp: bool,
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub struct Way {
+    crisp: Option<bool>,
+    side: u32,
+    shrinks: bool,
+    alone: bool,
 }
 
-fn load(folder: &Path, name: &str) -> Result<Pixels> {
+struct Kept {
+    pixels: Arc<Pixels>,
+    own: Option<Texture>,
+    page: u32,
+    source: [f32; 4],
+}
+
+pub struct Shown {
+    pub page: u32,
+    pub source: [f32; 4],
+    pub size: [u32; 2],
+}
+
+pub struct Pictures {
+    orders: Sender<(String, u32)>,
+    done: Receiver<Outcome>,
+    known: HashMap<String, Option<Kept>>,
+    ways: HashMap<String, Way>,
+    sheets: Sheets,
+    crisp: bool,
+    pages: u32,
+}
+
+impl Default for Way {
+    fn default() -> Self {
+        Self {
+            crisp: None,
+            side: 0,
+            shrinks: true,
+            alone: false,
+        }
+    }
+}
+
+impl Way {
+    pub fn read(value: &Value) -> Self {
+        let no = |name: &str| value.get(name).and_then(Value::as_bool) == Some(false);
+        Self {
+            crisp: match value.get("filter").and_then(Value::as_str) {
+                Some("sharp") => Some(true),
+                Some("smooth") => Some(false),
+                _ => None,
+            },
+            side: value.get("side").and_then(Value::as_u64).unwrap_or(0) as u32,
+            shrinks: !no("mipmaps"),
+            alone: no("atlas"),
+        }
+    }
+
+    fn joins(&self, size: [u32; 2]) -> bool {
+        !self.alone && self.shrinks && size[0].max(size[1]) <= sheets::LARGEST
+    }
+}
+
+fn load(folder: &Path, name: &str, side: u32) -> Result<Pixels> {
     let path = folder.join(name);
     let picture = image::open(&path).map_err(|error| Error::new("flat.picture", error))?;
     let mut picture = picture.into_rgba8();
@@ -31,6 +88,12 @@ fn load(folder: &Path, name: &str) -> Result<Pixels> {
             "flat.picture",
             "the picture is larger than 8192 pixels",
         ));
+    }
+    if side > 0 && picture.width().max(picture.height()) > side {
+        let part = f64::from(side) / f64::from(picture.width().max(picture.height()));
+        let [wide, high] =
+            [picture.width(), picture.height()].map(|own| ((f64::from(own) * part).round() as u32).max(1));
+        picture = image::imageops::thumbnail(&picture, wide, high);
     }
     for pixel in picture.pixels_mut() {
         let alpha = u32::from(pixel.0[3]);
@@ -47,7 +110,7 @@ fn load(folder: &Path, name: &str) -> Result<Pixels> {
 impl Pictures {
     pub fn new(root: &Path) -> Result<Self> {
         let folder: PathBuf = root.join("assets");
-        let (orders, waiting) = channel::<String>();
+        let (orders, waiting) = channel::<(String, u32)>();
         let waiting = Arc::new(Mutex::new(waiting));
         let (deliver, done) = channel();
         for number in 0..THREADS {
@@ -55,8 +118,8 @@ impl Pictures {
             let work = move || {
                 loop {
                     let next = waiting.lock().unwrap_or_else(PoisonError::into_inner).recv();
-                    let Ok(name) = next else { break };
-                    let outcome = load(&folder, &name);
+                    let Ok((name, side)) = next else { break };
+                    let outcome = load(&folder, &name, side);
                     if deliver.send((name, outcome)).is_err() {
                         break;
                     }
@@ -71,35 +134,102 @@ impl Pictures {
             orders,
             done,
             known: HashMap::new(),
+            ways: ways(root),
+            sheets: Sheets::default(),
             crisp: false,
+            pages: 0,
         })
+    }
+
+    fn way(&self, name: &str) -> Way {
+        self.ways.get(name).copied().unwrap_or_default()
+    }
+
+    fn order(&self, name: &str) {
+        let _ = self.orders.send((name.to_owned(), self.way(name).side));
     }
 
     #[cfg(feature = "live")]
     pub fn renew(&mut self, touched: &[&str]) {
         for name in touched {
             if self.known.contains_key(*name) {
-                let _ = self.orders.send((*name).to_owned());
+                self.order(name);
             }
         }
     }
 
+    #[cfg(feature = "live")]
+    pub fn set_ways(&mut self, value: &Value, gpu: &Gpu) -> Result<()> {
+        let old = std::mem::replace(&mut self.ways, read(value));
+        let known: Vec<_> = self.known.keys().cloned().collect();
+        for name in known {
+            if old.get(&name).copied().unwrap_or_default().side != self.way(&name).side {
+                self.order(&name);
+            }
+        }
+        self.pack(gpu)
+    }
+
+    fn keep(&mut self, name: &str, pixels: Arc<Pixels>, gpu: &Gpu) -> Result<Kept> {
+        let way = self.way(name);
+        let crisp = way.crisp.unwrap_or(self.crisp);
+        if way.joins(pixels.size) {
+            let (sheet, source) = self.sheets.put(gpu, &pixels, crisp)?;
+            return Ok(Kept {
+                pixels,
+                own: None,
+                page: sheet as u32 * 2 + 1,
+                source,
+            });
+        }
+        self.pages += 1;
+        Ok(Kept {
+            own: Some(gpu.picture(pixels.size, &pixels.rgba, crisp, way.shrinks)?),
+            pixels,
+            page: self.pages * 2,
+            source: [0.0, 0.0, 1.0, 1.0],
+        })
+    }
+
+    fn pack(&mut self, gpu: &Gpu) -> Result<()> {
+        let mut all: Vec<_> = self
+            .known
+            .iter()
+            .filter_map(|(name, kept)| Some((name.clone(), kept.as_ref()?.pixels.clone())))
+            .collect();
+        all.sort_by(|(name, own), (other, pixels)| (pixels.size[1], name).cmp(&(own.size[1], other)));
+        self.sheets.clear(gpu);
+        for (name, pixels) in all {
+            let kept = self.keep(&name, pixels, gpu)?;
+            self.put(name, kept, gpu);
+        }
+        self.sheets.finish(gpu);
+        Ok(())
+    }
+
+    fn put(&mut self, name: String, kept: Kept, gpu: &Gpu) {
+        if let Some(Some(Kept { own: Some(old), .. })) = self.known.insert(name, Some(kept)) {
+            gpu.forget(&old);
+        }
+    }
+
     pub fn collect(&mut self, gpu: &Gpu, problems: &mut Vec<String>) -> bool {
-        let mut changed = false;
+        let (mut changed, mut again) = (false, false);
         while let Ok((name, outcome)) = self.done.try_recv() {
             changed = true;
-            let made = outcome.and_then(|pixels| {
-                let texture = gpu.picture(pixels.size, &pixels.rgba, self.crisp)?;
-                Ok((texture, Arc::new(pixels)))
-            });
+            again |= self.known.get(&name).is_some_and(Option::is_some);
+            let made = outcome.and_then(|pixels| self.keep(&name, Arc::new(pixels), gpu));
             match made {
-                Ok(made) => {
-                    if let Some(Some((old, _))) = self.known.insert(name, Some(made)) {
-                        gpu.forget(&old);
-                    }
-                }
+                Ok(kept) => self.put(name, kept, gpu),
                 Err(error) => problems.push(format!("{name}: {}", error.message)),
             }
+        }
+        if again {
+            if let Err(error) = self.pack(gpu) {
+                problems.push(error.message);
+            }
+        } else if changed {
+            self.sheets.finish(gpu);
         }
         changed
     }
@@ -107,26 +237,43 @@ impl Pictures {
     pub fn set_crisp(&mut self, crisp: bool, gpu: &Gpu) -> Result<()> {
         if self.crisp != crisp {
             self.crisp = crisp;
-            for (texture, pixels) in self.known.values_mut().flatten() {
-                let next = gpu.picture(pixels.size, &pixels.rgba, crisp)?;
-                gpu.forget(&std::mem::replace(texture, next));
-            }
+            self.pack(gpu)?;
         }
         Ok(())
     }
 
-    pub fn texture(&self, name: &str) -> Option<&Texture> {
-        self.known.get(name)?.as_ref().map(|(texture, _)| texture)
+    pub fn textures(&self) -> HashMap<u32, &Texture> {
+        let own = self.known.values().flatten();
+        let own = own.filter_map(|kept| Some((kept.page, kept.own.as_ref()?)));
+        let sheets = self.sheets.list.iter().enumerate();
+        own.chain(sheets.map(|(index, sheet)| (index as u32 * 2 + 1, &sheet.texture)))
+            .collect()
     }
 
-    pub fn get(&mut self, name: &str) -> Option<&(Texture, Arc<Pixels>)> {
+    pub fn get(&mut self, name: &str) -> Option<Shown> {
         if name.is_empty() {
             return None;
         }
         if !self.known.contains_key(name) {
             self.known.insert(name.to_owned(), None);
-            let _ = self.orders.send(name.to_owned());
+            self.order(name);
         }
-        self.known.get(name)?.as_ref()
+        let kept = self.known.get(name)?.as_ref()?;
+        Some(Shown {
+            page: kept.page,
+            source: kept.source,
+            size: kept.pixels.size,
+        })
     }
+}
+
+fn read(value: &Value) -> HashMap<String, Way> {
+    let list = value.as_object().into_iter().flatten();
+    list.map(|(name, value)| (name.clone(), Way::read(value)))
+        .collect()
+}
+
+fn ways(root: &Path) -> HashMap<String, Way> {
+    let settings = crate::settings::read(&root.join("thrust.json")).unwrap_or_default();
+    settings.get("imports").map(read).unwrap_or_default()
 }

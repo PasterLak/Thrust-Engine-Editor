@@ -58,6 +58,12 @@ fn uses(work: &Work, act: &Act, cargo: Option<&Cargo>) -> Vec<Item> {
 
 pub fn card(work: &Work, at: [f32; 2], act: &Act, cargo: Option<&Cargo>, spot: Option<&Spot>) -> Menu {
     let mut groups = vec![uses(work, act, cargo)];
+    if let Some(Cargo::Texture(path) | Cargo::Model(path)) = cargo
+        && matches!(spot, Some(Spot::Asset(_)))
+    {
+        let title = work.t("set.import.open");
+        groups[0].push(item(title, "", Act::Import(path.clone())));
+    }
     groups.extend(spot.into_iter().flat_map(|spot| care(work, spot)));
     Menu::new(at, WIDTH, groups)
 }

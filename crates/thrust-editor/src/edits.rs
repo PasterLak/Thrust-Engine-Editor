@@ -196,7 +196,18 @@ impl Work {
                 let mut look = self.blank("Look");
                 look["shape"] = "Model".into();
                 look["model"] = path.clone().into();
+                let own = self.import_of(&path);
                 self.add(&title(&path), one("Look", look), at, 0.0);
+                let scale = own.get("scale").and_then(Value::as_f64).unwrap_or(1.0) as f32;
+                if (scale - 1.0).abs() > 1e-6 {
+                    let scale = crate::work::triple(Vec3::splat(scale));
+                    self.set_field(self.selection, "Place", "scale", scale, "");
+                }
+                let turn = own.get("turn").and_then(Value::as_f64).unwrap_or(0.0) as f32;
+                if turn.abs() > 1e-3 {
+                    let turn = crate::work::triple(Vec3::Y * turn);
+                    self.set_field(self.selection, "Place", "rotation", turn, "");
+                }
             }
             Cargo::Sound(path) => {
                 let mut sound = self.blank("Sound");

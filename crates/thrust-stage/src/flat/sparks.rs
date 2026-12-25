@@ -16,7 +16,8 @@ impl Flat {
             let color = [red, green, blue, opacity];
             Piece {
                 layer: sparks.layer,
-                picture: 0,
+                page: 0,
+                foot: 0.0,
                 quad: quad(matrix, spark.at, half, [kind, 0.0], [0.0; 4], color),
             }
         });

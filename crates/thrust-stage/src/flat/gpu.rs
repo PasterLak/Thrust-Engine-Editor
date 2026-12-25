@@ -7,6 +7,14 @@ use thrust_platform::{GlContext, GlFlavor};
 
 const VERTEX: &str = include_str!("quad.vert.glsl");
 const FRAGMENT: &str = include_str!("quad.frag.glsl");
+const SHEET_LEVELS: i32 = 4;
+pub const LAMPS: usize = 32;
+
+pub struct Mood {
+    pub light: f32,
+    pub places: Vec<[f32; 4]>,
+    pub colors: Vec<[f32; 4]>,
+}
 
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable, Debug, PartialEq)]
@@ -34,6 +42,7 @@ pub struct Gpu {
     buffer: glow::Buffer,
     letters: glow::Texture,
     view: Option<glow::UniformLocation>,
+    mood: [Option<glow::UniformLocation>; 3],
     target: Option<Target>,
 }
 
@@ -81,6 +90,8 @@ impl Gpu {
                 gl.uniform_1_i32(place.as_ref(), unit as i32);
             }
             let view = gl.get_uniform_location(program, "view");
+            let mood =
+                ["light", "lamp_places", "lamp_colors"].map(|name| gl.get_uniform_location(program, name));
             let layout = gl.get_parameter_vertex_array(glow::VERTEX_ARRAY_BINDING);
             let array = gl.create_vertex_array().map_err(failed)?;
             let buffer = gl.create_buffer().map_err(failed)?;
@@ -121,12 +132,57 @@ impl Gpu {
                 buffer,
                 letters,
                 view,
+                mood,
                 target: None,
             })
         }
     }
 
-    pub fn picture(&self, size: [u32; 2], rgba: &[u8], crisp: bool) -> Result<Texture> {
+    pub fn sheet(&self, side: u32, crisp: bool) -> Result<Texture> {
+        self.context.make_current()?;
+        let gl = &self.gl;
+        let side = side as i32;
+        unsafe {
+            let texture = gl.create_texture().map_err(failed)?;
+            gl.active_texture(glow::TEXTURE0);
+            gl.bind_texture(glow::TEXTURE_2D, Some(texture));
+            gl.tex_storage_2d(glow::TEXTURE_2D, SHEET_LEVELS, glow::RGBA8, side, side);
+            filter(gl, crisp, true);
+            Ok(Texture(texture))
+        }
+    }
+
+    pub fn fill(&self, texture: &Texture, [x, y]: [u32; 2], size: [u32; 2], rgba: &[u8]) -> Result<()> {
+        self.context.make_current()?;
+        unsafe {
+            self.gl.active_texture(glow::TEXTURE0);
+            self.gl.bind_texture(glow::TEXTURE_2D, Some(texture.0));
+            self.gl.tex_sub_image_2d(
+                glow::TEXTURE_2D,
+                0,
+                x as i32,
+                y as i32,
+                size[0] as i32,
+                size[1] as i32,
+                glow::RGBA,
+                glow::UNSIGNED_BYTE,
+                glow::PixelUnpackData::Slice(Some(rgba)),
+            );
+        }
+        Ok(())
+    }
+
+    pub fn shrink(&self, texture: &Texture) {
+        if self.context.make_current().is_ok() {
+            unsafe {
+                self.gl.active_texture(glow::TEXTURE0);
+                self.gl.bind_texture(glow::TEXTURE_2D, Some(texture.0));
+                self.gl.generate_mipmap(glow::TEXTURE_2D);
+            }
+        }
+    }
+
+    pub fn picture(&self, size: [u32; 2], rgba: &[u8], crisp: bool, shrinks: bool) -> Result<Texture> {
         self.context.make_current()?;
         let gl = &self.gl;
         unsafe {
@@ -144,8 +200,10 @@ impl Gpu {
                 glow::UNSIGNED_BYTE,
                 glow::PixelUnpackData::Slice(Some(rgba)),
             );
-            gl.generate_mipmap(glow::TEXTURE_2D);
-            filter(gl, crisp, true);
+            if shrinks {
+                gl.generate_mipmap(glow::TEXTURE_2D);
+            }
+            filter(gl, crisp, shrinks);
             Ok(Texture(texture))
         }
     }
@@ -214,6 +272,7 @@ impl Gpu {
         size: [u32; 2],
         back: Option<[f32; 3]>,
         view: [f32; 4],
+        mood: &Mood,
         quads: &[Quad],
         runs: &[(Option<&Texture>, usize)],
     ) -> Result<()> {
@@ -237,6 +296,11 @@ impl Gpu {
             gl.blend_func(glow::ONE, glow::ONE_MINUS_SRC_ALPHA);
             gl.use_program(Some(self.program));
             gl.uniform_4_f32_slice(self.view.as_ref(), &view);
+            gl.uniform_2_f32(self.mood[0].as_ref(), mood.light, mood.places.len() as f32);
+            if !mood.places.is_empty() {
+                gl.uniform_4_f32_slice(self.mood[1].as_ref(), mood.places.as_flattened());
+                gl.uniform_4_f32_slice(self.mood[2].as_ref(), mood.colors.as_flattened());
+            }
             gl.active_texture(glow::TEXTURE1);
             gl.bind_texture(glow::TEXTURE_2D, Some(self.letters));
             gl.active_texture(glow::TEXTURE0);
@@ -300,7 +364,8 @@ impl Gpu {
 
 fn filter(gl: &glow::Context, crisp: bool, mipmaps: bool) {
     let small = match (crisp, mipmaps) {
-        (_, false) => glow::LINEAR,
+        (true, false) => glow::NEAREST,
+        (false, false) => glow::LINEAR,
         (true, true) => glow::NEAREST_MIPMAP_LINEAR,
         (false, true) => glow::LINEAR_MIPMAP_LINEAR,
     };

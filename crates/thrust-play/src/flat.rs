@@ -9,11 +9,28 @@ pub struct Space {
     pub flat: bool,
     pub back: Vec3,
     pub crisp: bool,
+    pub light: f32,
+    pub by_height: bool,
 }
 resource!(Space {
     flat: false,
     back: Vec3::new(0.48, 0.74, 0.94),
-    crisp: false
+    crisp: false,
+    light: 1.0,
+    by_height: false,
+});
+
+pub struct Backdrop {
+    pub across: bool,
+    pub upward: bool,
+    pub depth: f32,
+    pub drift: Vec2,
+}
+part!(Backdrop {
+    across: true,
+    upward: false,
+    depth: 0.5,
+    drift: Vec2::ZERO,
 });
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
@@ -43,6 +60,7 @@ pub struct Sprite {
     pub frames: u32,
     pub pace: f32,
     pub mirror: bool,
+    pub border: f32,
     pub layer: i32,
     pub on_screen: bool,
     pub hidden: bool,
@@ -58,6 +76,7 @@ part!(Sprite {
     frames: 1,
     pace: 8.0,
     mirror: false,
+    border: 0.0,
     layer: 0,
     on_screen: false,
     hidden: false,

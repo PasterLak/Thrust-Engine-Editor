@@ -13,23 +13,25 @@ const SCALES: [f32; 5] = [0.85, 1.0, 1.15, 1.3, 1.5];
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Page {
     Project,
+    Export,
+    Import,
     Editor,
 }
 
-struct Form<'a> {
-    ui: &'a mut Ui,
-    rest: Rect,
+pub(crate) struct Form<'a> {
+    pub ui: &'a mut Ui,
+    pub rest: Rect,
 }
 
 impl Form<'_> {
-    fn row(&mut self, title: &str) -> Rect {
+    pub fn row(&mut self, title: &str) -> Rect {
         let mut row = self.rest.take_top(ROW).inset(0.0, 3.0);
         let label = row.take_left(row.w * 0.46);
         self.ui.draw.label(label, title, Theme::SIZE, Theme::SOFT, 0.0);
         row
     }
 
-    fn head(&mut self, icon: Icon, title: &str) {
+    pub fn head(&mut self, icon: Icon, title: &str) {
         let mut row = self.rest.take_top(32.0);
         let mark = row.take_left(14.0);
         self.ui.icon(icon, mark.center(), 13.0, Theme::ACCENT);
@@ -37,7 +39,7 @@ impl Form<'_> {
         self.ui.draw.label(row, title, Theme::SMALL, Theme::ACCENT, 0.0);
     }
 
-    fn number(&mut self, title: &str, value: f32, step: f64, [low, high]: [f32; 2]) -> Option<f32> {
+    pub fn number(&mut self, title: &str, value: f32, step: f64, [low, high]: [f32; 2]) -> Option<f32> {
         let row = self.row(title);
         let place = Rect::new(row.x, row.y, 110.0, row.h);
         let next = self
@@ -46,17 +48,17 @@ impl Form<'_> {
         Some((next as f32).clamp(low, high))
     }
 
-    fn toggle(&mut self, title: &str, on: bool) -> bool {
+    pub fn toggle(&mut self, title: &str, on: bool) -> bool {
         let row = self.row(title);
         self.ui.toggle(("setting", title), row, on)
     }
 
-    fn text(&mut self, title: &str, value: &str, hint: &str) -> Option<String> {
+    pub fn text(&mut self, title: &str, value: &str, hint: &str) -> Option<String> {
         let row = self.row(title);
         self.ui.text_field(("setting", title), row, value, hint)
     }
 
-    fn choice(&mut self, title: &str, names: &[String], chosen: usize) -> Option<usize> {
+    pub fn choice(&mut self, title: &str, names: &[String], chosen: usize) -> Option<usize> {
         let row = self.row(title);
         let wide = (row.w / names.len() as f32).min(110.0);
         let mut picked = None;
@@ -70,7 +72,7 @@ impl Form<'_> {
         picked
     }
 
-    fn note(&mut self, text: &str) {
+    pub fn note(&mut self, text: &str) {
         let place = self.rest.take_top(ROW);
         self.ui.draw.label(place, text, Theme::SMALL, Theme::FAINT, 0.0);
     }
@@ -176,7 +178,7 @@ pub fn show(ui: &mut Ui, work: &mut Work) {
     let Some(page) = work.settings else { return };
     let usual = ui
         .screen
-        .middle(620f32.min(ui.screen.w - 30.0), 664f32.min(ui.screen.h - 30.0));
+        .middle(700f32.min(ui.screen.w - 30.0), 664f32.min(ui.screen.h - 30.0));
     let place = ui.sheet_now("settings", usual);
     let away = ui.pressed() && !place.contains(ui.pointer.at) && work.menu.is_none();
     ui.open_modal(place);
@@ -193,13 +195,23 @@ pub fn show(ui: &mut Ui, work: &mut Work) {
         Tone::Quiet,
         "",
     );
-    for (kind, key) in [(Page::Project, "set.project"), (Page::Editor, "set.editor")] {
+    let pages = [
+        (Page::Project, "set.project"),
+        (Page::Export, "set.export"),
+        (Page::Import, "set.import"),
+        (Page::Editor, "set.editor"),
+    ];
+    let pages = pages
+        .into_iter()
+        .filter(|(kind, _)| *kind != Page::Import || page == Page::Import);
+    for (kind, key) in pages {
         let text = work.t(key);
         let wide = ui.sign_width(text);
-        let icon = if kind == Page::Project {
-            Icon::Sliders
-        } else {
-            Icon::Gear
+        let icon = match kind {
+            Page::Project => Icon::Sliders,
+            Page::Export => Icon::Export,
+            Page::Import => Icon::Picture,
+            Page::Editor => Icon::Gear,
         };
         let tone = if kind == page { Tone::Main } else { Tone::Quiet };
         if ui.sign_button(("settings-page", key), head.take_left(wide), icon, text, tone) {
@@ -212,6 +224,8 @@ pub fn show(ui: &mut Ui, work: &mut Work) {
     let mut form = Form { ui, rest };
     match page {
         Page::Project => project(&mut form, work),
+        Page::Export => crate::parcel::export(&mut form, work),
+        Page::Import => crate::parcel::import(&mut form, work),
         Page::Editor => editor(&mut form, work),
     }
     if shut || away || (!ui.is_typing() && ui.take(Typed::Escape)) {

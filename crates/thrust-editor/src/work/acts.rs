@@ -85,6 +85,10 @@ impl Work {
             Act::EditMaterial(name) => self.edit_material(Some(name)),
             Act::DeleteMaterial(name) => self.delete_material(&name),
             Act::Settings(page) => self.settings = Some(page),
+            Act::Import(path) => {
+                self.imported = path;
+                self.settings = Some(crate::settings::Page::Import);
+            }
             Act::Save => {
                 self.save_code();
                 self.save_now();

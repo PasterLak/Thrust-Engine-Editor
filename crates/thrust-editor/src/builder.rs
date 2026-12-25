@@ -1,4 +1,6 @@
+mod badge;
 mod bundle;
+mod goods;
 mod quick;
 
 use crate::kit::Kit;
@@ -333,7 +335,19 @@ impl Shop {
     fn export_command(&self, system: &'static str, tell: &mut dyn FnMut(String)) -> Result<Command> {
         let kit = Self::kit(system)?;
         kit.install(&self.root, has_sharp(&self.root), tell)?;
-        Ok(kit.command(&self.root, &format!("{}_stage", self.slug)))
+        let wish = goods::Wish::read(&self.settings());
+        let failed = Error::wrap::<std::io::Error>("editor.icon", &wish.icon);
+        let place = self.root.join("dist").join("icon.res");
+        let icon = if system == "windows" && kit.is_own() {
+            goods::icon(&self.root, &wish, &place).map_err(failed)?
+        } else {
+            None
+        };
+        Ok(kit.command(&self.root, &format!("{}_stage", self.slug), icon.as_deref()))
+    }
+
+    fn settings(&self) -> Value {
+        crate::home::read(&self.root.join("thrust.json")).unwrap_or_default()
     }
 
     fn package(&self, system: &'static str) -> Result<PathBuf> {
@@ -347,8 +361,12 @@ impl Shop {
         let own = place.join(format!("{}{end}", self.name));
         std::fs::copy(&program, &own).map_err(wrap())?;
         std::fs::copy(self.root.join("thrust.json"), data.join("thrust.json")).map_err(wrap())?;
-        for folder in ["assets", "scenes", "materials"] {
+        goods::deliver(&self.root, &data, &self.settings()).map_err(wrap())?;
+        for folder in ["scenes", "materials"] {
             let (from, to) = (self.root.join(folder), data.join(folder));
+            if to.is_dir() {
+                std::fs::remove_dir_all(&to).map_err(wrap())?;
+            }
             if from.is_dir() {
                 copy_folder(&from, &to).map_err(wrap())?;
             }

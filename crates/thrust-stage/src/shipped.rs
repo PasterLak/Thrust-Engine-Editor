@@ -57,6 +57,7 @@ struct Game {
     struck: u32,
     frames: Option<u32>,
     steady: bool,
+    full: bool,
     free: bool,
 }
 
@@ -91,6 +92,7 @@ impl Host for Game {
         let cache = self.folder.join("cache");
         self.show = Some(Screen::new(context, None, window.size(), &self.folder, &cache)?);
         self.last = std::time::Instant::now();
+        window.set_fullscreen(self.full);
         Ok(())
     }
 
@@ -194,6 +196,7 @@ pub fn run(project: Project) -> Result<()> {
         owed: 0.0,
         struck: 0,
         frames: frames.and_then(|frames| frames.parse().ok()),
+        full: settings.get("fullscreen").and_then(Value::as_bool) == Some(true),
         steady: settings.get("vsync").and_then(Value::as_bool) != Some(false),
     };
     let side = |index: usize, usual: u32| {

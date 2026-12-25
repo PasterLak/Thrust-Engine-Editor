@@ -1,0 +1,220 @@
+use crate::library::needs;
+use crate::palette::{is_model, is_picture};
+use serde_json::Value;
+use std::collections::HashSet;
+use std::io::{Error, Result};
+use std::path::{Path, PathBuf};
+use thrust_wire::{number, text};
+
+pub struct Wish {
+    pub only_used: bool,
+    pub side: u32,
+    pub icon: String,
+}
+
+impl Wish {
+    pub fn read(settings: &Value) -> Self {
+        let blank = Value::Null;
+        let own = settings.get("export").unwrap_or(&blank);
+        Self {
+            only_used: own.get("only_used").and_then(Value::as_bool) == Some(true),
+            side: number(own, "side") as u32,
+            icon: text(own, "icon").to_owned(),
+        }
+    }
+}
+
+fn files(folder: &Path, own: &str, found: &mut Vec<String>) -> Result<()> {
+    if !folder.is_dir() {
+        return Ok(());
+    }
+    for entry in std::fs::read_dir(folder)? {
+        let entry = entry?;
+        let name = entry.file_name().to_string_lossy().into_owned();
+        let path = if own.is_empty() {
+            name
+        } else {
+            format!("{own}/{name}")
+        };
+        if entry.file_type()?.is_dir() {
+            files(&entry.path(), &path, found)?;
+        } else {
+            found.push(path);
+        }
+    }
+    Ok(())
+}
+
+fn words(root: &Path) -> Result<String> {
+    let mut all = String::new();
+    for folder in ["scenes", "materials", "prefabs", "scripts", "shaders"] {
+        let mut own = Vec::new();
+        files(&root.join(folder), "", &mut own)?;
+        for name in own {
+            let bytes = std::fs::read(root.join(folder).join(name))?;
+            all.push_str(&String::from_utf8_lossy(&bytes));
+            all.push('\n');
+        }
+    }
+    Ok(all)
+}
+
+pub fn used(root: &Path) -> Result<Vec<String>> {
+    let (mut all, words) = (Vec::new(), words(root)?);
+    let assets = root.join("assets");
+    files(&assets, "", &mut all)?;
+    let named = |path: &&String| {
+        let mut places = words.match_indices(path.as_str());
+        places.any(|(at, _)| words[..at].ends_with(['"', '\'', '`']))
+    };
+    let mut keep: HashSet<String> = all.iter().filter(named).cloned().collect();
+    let models: Vec<_> = keep.iter().filter(|path| is_model(path)).cloned().collect();
+    for model in models {
+        let folder = model.rsplit_once('/').map_or("", |(folder, _)| folder);
+        for need in needs(&assets.join(&model)) {
+            keep.insert(if folder.is_empty() {
+                need
+            } else {
+                format!("{folder}/{need}")
+            });
+        }
+    }
+    all.retain(|path| keep.contains(path));
+    Ok(all)
+}
+
+fn side_of(settings: &Value, path: &str, most: u32) -> u32 {
+    let own = settings.get("imports").and_then(|imports| imports.get(path));
+    let own = own.map_or(0, |own| number(own, "side") as u32);
+    match (own, most) {
+        (0, most) => most,
+        (own, 0) => own,
+        (own, most) => own.min(most),
+    }
+}
+
+fn put(from: &Path, to: &Path, side: u32) -> Result<()> {
+    std::fs::create_dir_all(to.parent().unwrap_or(to))?;
+    let small = |from: &Path| image::image_dimensions(from).is_ok_and(|(wide, high)| wide.max(high) <= side);
+    if side == 0 || !is_picture(&from.to_string_lossy()) || small(from) {
+        return std::fs::copy(from, to).map(|_| ());
+    }
+    let picture = image::open(from).map_err(Error::other)?;
+    let picture = picture.resize(side, side, image::imageops::FilterType::Triangle);
+    let end = from
+        .extension()
+        .unwrap_or_default()
+        .to_string_lossy()
+        .to_lowercase();
+    if end == "png" {
+        return picture.save(to).map_err(Error::other);
+    }
+    let mut file = std::io::BufWriter::new(std::fs::File::create(to)?);
+    let coder = image::codecs::jpeg::JpegEncoder::new_with_quality(&mut file, 92);
+    picture.to_rgb8().write_with_encoder(coder).map_err(Error::other)
+}
+
+pub fn deliver(root: &Path, data: &Path, settings: &Value) -> Result<()> {
+    let wish = Wish::read(settings);
+    let fresh = data.join("assets");
+    if fresh.is_dir() {
+        std::fs::remove_dir_all(&fresh)?;
+    }
+    let assets = root.join("assets");
+    let goods = if wish.only_used {
+        used(root)?
+    } else {
+        let mut all = Vec::new();
+        files(&assets, "", &mut all)?;
+        all
+    };
+    let work = |path: &String| -> thrust_core::Result<()> {
+        let side = side_of(settings, path, wish.side);
+        put(&assets.join(path), &fresh.join(path), side)
+            .map_err(thrust_core::Error::wrap("editor.export", path))
+    };
+    thrust_core::parallel::map(&goods, work)
+        .map(|_| ())
+        .map_err(|error| Error::other(error.message))
+}
+
+pub fn icon(root: &Path, wish: &Wish, to: &Path) -> Result<Option<PathBuf>> {
+    if wish.icon.is_empty() {
+        return Ok(None);
+    }
+    let picture = image::open(root.join("assets").join(&wish.icon)).map_err(Error::other)?;
+    let mut pictures = Vec::new();
+    for side in super::badge::SIDES {
+        let own = picture.resize(side, side, image::imageops::FilterType::Lanczos3);
+        let mut whole = image::RgbaImage::new(side, side);
+        let own = own.to_rgba8();
+        let (x, y) = ((side - own.width()) / 2, (side - own.height()) / 2);
+        image::imageops::replace(&mut whole, &own, x.into(), y.into());
+        let mut bytes = std::io::Cursor::new(Vec::new());
+        whole
+            .write_to(&mut bytes, image::ImageFormat::Png)
+            .map_err(Error::other)?;
+        pictures.push((side, bytes.into_inner()));
+    }
+    std::fs::create_dir_all(to.parent().unwrap_or(to))?;
+    std::fs::write(to, super::badge::resource(&pictures))?;
+    std::path::absolute(to).map(Some)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn only_what_is_named_is_delivered_and_large_pictures_shrink() {
+        let root = std::env::temp_dir().join(format!("thrust-goods-{}", std::process::id()));
+        for folder in ["assets/models/lamp", "assets/textures", "scenes", "scripts"] {
+            std::fs::create_dir_all(root.join(folder)).unwrap();
+        }
+        let write = |name: &str, text: &str| std::fs::write(root.join(name), text).unwrap();
+        write(
+            "assets/models/lamp/lamp.gltf",
+            r#"{ "buffers": [{ "uri": "lamp.bin" }] }"#,
+        );
+        write("assets/models/lamp/lamp.bin", "x");
+        write("assets/models/lamp/notes.txt", "x");
+        write(
+            "scenes/main.scene.json",
+            r#"{ "model": "models/lamp/lamp.gltf" }"#,
+        );
+        write(
+            "scripts/a.lua",
+            "local other = 'textures/wall.png' -- textures/old.png",
+        );
+        let picture = image::RgbImage::new(64, 32);
+        for name in ["wall", "old"] {
+            picture
+                .save(root.join(format!("assets/textures/{name}.png")))
+                .unwrap();
+        }
+        let settings = json!({
+            "export": { "only_used": true, "side": 48 },
+            "imports": { "textures/wall.png": { "side": 16 } },
+        });
+        let data = root.join("data");
+        deliver(&root, &data, &settings).unwrap();
+        let mut found = Vec::new();
+        files(&data.join("assets"), "", &mut found).unwrap();
+        found.sort();
+        assert_eq!(
+            found,
+            [
+                "models/lamp/lamp.bin",
+                "models/lamp/lamp.gltf",
+                "textures/wall.png"
+            ]
+        );
+        let size = image::image_dimensions(data.join("assets/textures/wall.png")).unwrap();
+        assert_eq!(size, (16, 8));
+        deliver(&root, &data, &Value::Null).unwrap();
+        let size = image::image_dimensions(data.join("assets/textures/old.png")).unwrap();
+        assert_eq!(size, (64, 32));
+        std::fs::remove_dir_all(root).unwrap();
+    }
+}

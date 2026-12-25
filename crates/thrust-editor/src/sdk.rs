@@ -203,10 +203,14 @@ pub fn is_ready() -> bool {
 }
 
 pub fn cargo(root: &Path, arguments: &[&str]) -> Command {
+    run(root, "build", arguments)
+}
+
+pub fn run(root: &Path, order: &str, arguments: &[&str]) -> Command {
     let mut command = Command::new("cargo");
     command
         .current_dir(root)
-        .args(["build", "--message-format=json", "--color=never"])
+        .args([order, "--message-format=json", "--color=never"])
         .args(arguments)
         .env("CARGO_TARGET_DIR", target());
     command

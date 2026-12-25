@@ -325,13 +325,17 @@ impl Kit {
         outcome
     }
 
-    pub fn command(&self, root: &Path, host: &str) -> Command {
+    pub fn command(&self, root: &Path, host: &str, icon: Option<&Path>) -> Command {
         let mut arguments = vec!["--release", "--no-default-features", "--features", "shipping"];
         arguments.extend(["-p", host]);
         if let Some(triple) = self.triple {
             arguments.extend(["--target", triple]);
         }
-        let mut command = sdk::cargo(root, &arguments);
+        let icon = icon.map(|icon| format!("-Clink-arg={}", icon.display()));
+        if let Some(icon) = &icon {
+            arguments.extend(["--", icon]);
+        }
+        let mut command = sdk::run(root, if icon.is_some() { "rustc" } else { "build" }, &arguments);
         command.env("CARGO_TARGET_DIR", self.place().join("build"));
         let mut flags = hidden(root);
         if self.system == "linux" && !self.is_own() {
@@ -425,7 +429,7 @@ mod tests {
         let root = std::env::temp_dir().join("My Game");
         let command = Kit::between("linux", "x86_64", "windows")
             .unwrap()
-            .command(&root, "game_stage");
+            .command(&root, "game_stage", None);
         let flags = command
             .get_envs()
             .find(|(name, _)| *name == "CARGO_ENCODED_RUSTFLAGS");

@@ -185,6 +185,9 @@ Windows also exports for Linux, and Linux for Windows. A game with C# gets the .
 
 - A game for Linux needs glibc 2.28 or newer (Debian 10, Ubuntu 20.04, Fedora 29) and an OpenGL driver.
 - Windows files cannot carry the right to run. So an export from Windows for Linux also makes `dist/<game> linux.tar`: give this one to players.
+- `Project`, `Export settings`: start on the whole screen, an icon for the program, a largest side for all pictures, and leaving out files nobody uses.
+- The icon is any picture in `assets`. It is put only into programs for Windows that are exported on Windows.
+- A file counts as used when a scene, a material, a prefab or a script names its whole path in quotes. A path that a script puts together from pieces is not found: leave the switch off then.
 - Without a window: `thrust-editor --export linux <folder of the project>`.
 
 ## Windows
@@ -229,7 +232,8 @@ The Files window shows the folders of `assets`; the path above the cards leads b
 | --- | --- |
 | an empty place | new folder, material, script, scene; bring back what was deleted; show in the file manager |
 | a file, folder, scene, material, script | open or use, rename, duplicate, delete, copy the path, show in the file manager |
-| a picture | also a new material from it |
+| a picture | also a new material from it, import settings |
+| a model | also import settings: size and turn when it is added |
 | the tab of a window | the same as its empty place, whole width, close, usual layout |
 
 - Drag a file or folder onto a folder, or onto the path above, to move it.
@@ -296,12 +300,30 @@ A script can be put together from blocks, without typing code. New script, then 
 - Rewinding, live reload and export keep the state in `Person.memory`. A rewind into a fall goes on falling.
 - A person has its own size and gravity: `Scale`, `Friction` and the scene gravity do not act on it.
 
+## Import settings
+
+Right click on a picture or a model in Files, `Import settings`. They are kept in `thrust.json` under `imports` and follow the file when it is renamed or moved.
+
+| Setting | What it does |
+| --- | --- |
+| Filter in 2D | as the scene, sharp or smooth |
+| Largest side | 2D shows it at once; for 3D the picture becomes smaller in the exported game. The file in the project stays as it is |
+| Smaller copies for far away | mipmaps, against flicker of large pictures that are shown small |
+| Join with others in one sheet | on by itself for pictures up to 512 pixels. Sheets are 2048 pixels wide and are made while the game loads |
+| Size and turn when added | for models; things already in scenes keep theirs |
+
+The filters of 3D textures are set for the whole game by the picture quality in the project settings.
+
 ## 2D
 
 World properties, `2D`: `2D scene` turns the scene flat, with a background color and sharp pixels for pixel art.
 
 - Parts: `Sprite` (figure or picture, sheets with frames), `Text`, `Tile map`. Layers decide what covers what; `Fixed on screen` keeps a thing on the camera. `Sprite` and `Text` fixed on screen also show over a 3D game.
 - `Body` works for them in the plane. A tile map becomes one solid shape.
+- Light: with `Daylight` below 1 in the world properties the scene gets dark and each `Lamp` lights its surroundings, up to 32 of the nearest. Things fixed on screen stay bright.
+- `Endless background` on a sprite repeats it without an end across, up and down or both. It can follow the camera, which makes it look far away, and drift by itself like clouds.
+- `Frame` of a sprite, in pixels of its picture, keeps the edges whole when it is stretched: for panels and buttons.
+- `Sort by height` in the world properties puts what stands lower in front, for games seen from above.
 - A picture dropped into the scene becomes a sprite of the right proportions.
 - With a tile map chosen, pick a tile above the scene and paint. The map grows to all sides.
 - `Create`, `Button` makes a button, in 2D and over a 3D game. Its part goes to a scene or tells all block scripts a message, without code; scripts read `Press.clicked`, blocks use `when I am clicked`. In a 3D scene with a button the mouse stays free.

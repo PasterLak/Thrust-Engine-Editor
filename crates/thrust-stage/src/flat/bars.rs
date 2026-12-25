@@ -28,7 +28,8 @@ impl Flat {
             let half = Vec2::new(wide, room.y) * 0.5;
             self.pieces.push(Piece {
                 layer: sprite.layer,
-                picture: 0,
+                page: 0,
+                foot: 0.0,
                 quad: quad(
                     &own,
                     Vec2::new(from + wide * 0.5, 0.0),
@@ -44,7 +45,8 @@ impl Flat {
             let half = Vec2::splat(size.y * grown * 0.5);
             self.pieces.push(Piece {
                 layer: sprite.layer,
-                picture: 0,
+                page: 0,
+                foot: 0.0,
                 quad: quad(
                     &own,
                     Vec2::new(from + wide, 0.0),

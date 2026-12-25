@@ -233,6 +233,7 @@ pub fn top(work: &Work, index: usize, at: [f32; 2]) -> Menu {
         0 => vec![
             vec![
                 own("set.project", "", Act::Settings(Page::Project)),
+                own("set.export", "", Act::Settings(Page::Export)),
                 own("set.editor", "Ctrl+,", Act::Settings(Page::Editor)),
             ],
             vec![

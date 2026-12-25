@@ -60,6 +60,7 @@ pub fn of_part(part: &str) -> Icon {
         "Walker" => Icon::Pin,
         "Effect" => Icon::Spark,
         "Space" => Icon::Plane,
+        "Backdrop" => Icon::Picture,
         "Look" => Icon::Paint,
         "Camera" => Icon::Camera,
         "Lamp" => Icon::Lamp,
@@ -90,7 +91,7 @@ pub fn of_thing(thing: &Thing) -> Icon {
     let has = |name: &str| thing.parts.contains_key(name);
     if has("Camera") {
         Icon::Camera
-    } else if has("Lamp") {
+    } else if has("Lamp") && !has("Sprite") {
         Icon::Lamp
     } else if has("Person") {
         Icon::Person
@@ -231,6 +232,8 @@ pub fn of_act(act: &Act) -> Option<Icon> {
         Act::StartWith(_) => Icon::Flag,
         Act::NewMaterial(_) | Act::EditMaterial(_) => Icon::Ball,
         Act::Settings(Page::Project) => Icon::Sliders,
+        Act::Settings(Page::Export) => Icon::Export,
+        Act::Settings(Page::Import) | Act::Import(_) => Icon::Sliders,
         Act::Settings(Page::Editor) => Icon::Gear,
         Act::Save => Icon::Save,
         Act::Snap => Icon::Magnet,

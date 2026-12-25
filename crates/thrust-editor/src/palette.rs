@@ -197,6 +197,7 @@ fn commands(work: &Work, out: &mut Vec<Entry>) {
         (work.t("make.copy"), "", Act::Ask(Mode::SceneCopy)),
         (work.t("make.material"), "", Act::Ask(Mode::Material)),
         (work.t("set.project"), "", Act::Settings(Page::Project)),
+        (work.t("set.export"), "", Act::Settings(Page::Export)),
         (work.t("set.editor"), "Ctrl+,", Act::Settings(Page::Editor)),
         (work.t("act.save"), "Ctrl+S", Act::Save),
         (work.t("set.snap"), "Ctrl+G", Act::Snap),

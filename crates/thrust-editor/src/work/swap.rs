@@ -13,6 +13,16 @@ pub fn moved(path: &str, old: &str, new: &str) -> Option<String> {
     (rest.is_empty() || rest.starts_with('/')).then(|| format!("{new}{rest}"))
 }
 
+pub fn mend_keys(map: &mut Map<String, Value>, old: &str, new: &str) -> bool {
+    let known: Vec<_> = map
+        .keys()
+        .filter_map(|key| Some((key.clone(), moved(key, old, new)?)))
+        .collect();
+    known
+        .into_iter()
+        .fold(false, |changed, (key, next)| renamed(map, &key, &next) | changed)
+}
+
 fn renamed(map: &mut Map<String, Value>, old: &str, new: &str) -> bool {
     if map.contains_key(new) {
         return false;

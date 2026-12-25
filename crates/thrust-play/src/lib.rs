@@ -18,7 +18,7 @@ pub use actor::Actor;
 pub use controls::{Button, Controls};
 pub use effect::{Effect, Grain, Landing};
 pub use flat::{
-    Align, EMPTY_CELL, Figure, Radio, SCREEN, Space, Sparks, Speech, Sprite, Text, Tiles, anchored,
+    Align, Backdrop, EMPTY_CELL, Figure, Radio, SCREEN, Space, Sparks, Speech, Sprite, Text, Tiles, anchored,
 };
 pub use land::{Land, Relief};
 pub use parts::{
@@ -38,10 +38,10 @@ pub use walker::Walker;
 
 pub mod prelude {
     pub use crate::{
-        Actor, Align, Bar, Body, Button, Camera, Clock, Controls, Effect, Field, Figure, Frame, Grain,
-        Gravity, Lamp, Land, Landing, Level, Look, Menu, Mix, Motion, Name, Person, Place, Press, Radio,
-        Repeat, Saves, Shape, Sound, Space, Sparks, Speech, Sprite, Text, Thing, Tiles, Touch, Touches,
-        Track, Tunes, Walker, Weather, part, resource,
+        Actor, Align, Backdrop, Bar, Body, Button, Camera, Clock, Controls, Effect, Field, Figure, Frame,
+        Grain, Gravity, Lamp, Land, Landing, Level, Look, Menu, Mix, Motion, Name, Person, Place, Press,
+        Radio, Repeat, Saves, Shape, Sound, Space, Sparks, Speech, Sprite, Text, Thing, Tiles, Touch,
+        Touches, Track, Tunes, Walker, Weather, part, resource,
     };
     pub use thrust_core::math::{EulerRot, Quat, Vec2, Vec3, Vec4};
     pub use thrust_core::{EventLog, Result};

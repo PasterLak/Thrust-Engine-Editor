@@ -311,6 +311,19 @@ impl Work {
                 mend_file(&path, swap)?;
             }
         }
+        if let Swap::Asset(old, new) = swap {
+            let mut settings = self.project.settings.clone();
+            let imports = settings.get_mut("imports").and_then(Value::as_object_mut);
+            let mut changed = imports.is_some_and(|imports| super::swap::mend_keys(imports, old, new));
+            if let Some(export) = settings.get_mut("export") {
+                changed |= swap.mend(export);
+            }
+            if changed {
+                let value = settings.get("imports").cloned().unwrap_or(Value::Null);
+                self.project.settings = settings;
+                self.set_project("imports", value);
+            }
+        }
         self.mention(swap.old());
         Ok(())
     }

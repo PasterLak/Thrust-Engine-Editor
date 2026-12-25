@@ -42,6 +42,10 @@ impl Work {
         if let Err(error) = self.project.save_settings() {
             self.tell(error.message, Mood::Bad);
         }
+        if name == "imports" {
+            let value = self.project.settings.get("imports").cloned();
+            self.say(json!({ "do": "imports", "value": value }));
+        }
         if matches!(name, "quality" | "light") && self.stage.is_some() {
             self.start_stage();
         }

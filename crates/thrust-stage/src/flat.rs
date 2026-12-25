@@ -2,12 +2,14 @@ mod bars;
 mod gpu;
 mod letters;
 mod pictures;
+mod scenery;
+mod sheets;
 mod sparks;
 
 use crate::eye::{Eye, camera_height, matrix_of};
-use gpu::{Gpu, Quad};
+use gpu::{Gpu, Mood, Quad};
 use letters::Letters;
-use pictures::Pictures;
+use pictures::{Pictures, Shown};
 use std::collections::HashMap;
 use std::path::Path;
 use thrust_core::Result;
@@ -15,8 +17,8 @@ use thrust_core::math::{Affine3A, Vec2, Vec3};
 use thrust_ecs::{Entity, World};
 use thrust_platform::GlContext;
 use thrust_play::{
-    Align, Answers, Bar, Clock, Field, Figure, Menu, Press, SCREEN, Space, Sparks, Speech, Sprite, Text,
-    Tiles, Widget, anchored,
+    Align, Answers, Backdrop, Bar, Clock, Field, Figure, Menu, Press, SCREEN, Space, Sparks, Speech, Sprite,
+    Text, Tiles, Widget, anchored,
 };
 
 const TOP: i32 = i32::MAX;
@@ -25,11 +27,13 @@ const PLAIN: f32 = 0.0;
 const PICTURE: f32 = 3.0;
 const LETTER: f32 = 4.0;
 const ROUND: f32 = 5.0;
+const BRIGHT: f32 = 16.0;
 const MISSING: [f32; 4] = [1.0, 1.0, 1.0, 0.25];
 
 struct Piece {
     layer: i32,
-    picture: u32,
+    page: u32,
+    foot: f32,
     quad: Quad,
 }
 
@@ -48,9 +52,10 @@ pub struct Flat {
     letters: Letters,
     pictures: Pictures,
     pieces: Vec<Piece>,
-    names: Vec<String>,
+    mood: Mood,
     items: Vec<Item>,
     quads: Vec<Quad>,
+    runs: usize,
     begun: std::time::Instant,
     pub near: Option<Entity>,
     pub problems: Vec<String>,
@@ -118,9 +123,14 @@ impl Flat {
             letters: Letters::new(root)?,
             pictures: Pictures::new(root)?,
             pieces: Vec::new(),
-            names: Vec::new(),
+            mood: Mood {
+                light: 1.0,
+                places: Vec::new(),
+                colors: Vec::new(),
+            },
             items: Vec::new(),
             quads: Vec::new(),
+            runs: 0,
             begun: std::time::Instant::now(),
             near: None,
             problems: Vec::new(),
@@ -132,27 +142,18 @@ impl Flat {
         self.pictures.renew(touched);
     }
 
+    #[cfg(feature = "live")]
+    pub fn set_ways(&mut self, value: &serde_json::Value) -> Result<()> {
+        self.pictures.set_ways(value, &self.gpu)
+    }
+
     pub fn collect(&mut self) -> bool {
         self.pictures.collect(&self.gpu, &mut self.problems)
     }
 
-    fn name(&mut self, picture: &str) -> u32 {
-        let known = self.names.iter().position(|name| name == picture);
-        let place = known.unwrap_or_else(|| {
-            self.names.push(picture.to_owned());
-            self.names.len() - 1
-        });
-        place as u32 + 1
-    }
-
-    fn cell(
-        &mut self,
-        picture: &str,
-        [column, row]: [u32; 2],
-        [columns, rows]: [u32; 2],
-    ) -> Option<[f32; 4]> {
-        let (_, pixels) = self.pictures.get(picture)?;
-        let size = Vec2::new(pixels.size[0] as f32, pixels.size[1] as f32);
+    fn cell(&mut self, picture: &str, [column, row]: [u32; 2], [columns, rows]: [u32; 2]) -> Option<Shown> {
+        let shown = self.pictures.get(picture)?;
+        let size = Vec2::new(shown.size[0] as f32, shown.size[1] as f32);
         let cell = Vec2::new(1.0 / columns.max(1) as f32, 1.0 / rows.max(1) as f32);
         let from = Vec2::new(column as f32, row as f32) * cell;
         let edge = if columns * rows > 1 {
@@ -161,23 +162,39 @@ impl Flat {
             Vec2::ZERO
         };
         let (low, high) = (from + edge, from + cell - edge);
-        Some([low.x, low.y, high.x, high.y])
+        let [left, top, right, bottom] = shown.source;
+        let wide = Vec2::new(right - left, bottom - top);
+        let (low, high) = (low * wide, high * wide);
+        Some(Shown {
+            page: shown.page,
+            source: [left + low.x, top + low.y, left + high.x, top + high.y],
+            size: [shown.size[0] / columns.max(1), shown.size[1] / rows.max(1)],
+        })
     }
 
     fn sprite(&mut self, matrix: &Affine3A, sprite: &Sprite, time: f32) {
         let [red, green, blue] = sprite.color.to_array();
         let mut color = [red, green, blue, sprite.opacity.clamp(0.0, 1.0)];
-        let (mut kind, mut picture) = (sprite.figure as u32 as f32, 0);
+        let (mut kind, mut page) = (sprite.figure as u32 as f32, 0);
         let mut source = [0.0, 0.0, 1.0, 1.0];
         if !sprite.picture.is_empty() {
             let grid = [sprite.columns, sprite.rows];
             match self.cell(&sprite.picture, sprite.cell(time), grid) {
-                Some(found) => {
-                    (kind, source) = (PICTURE, found);
-                    picture = self.name(&sprite.picture);
+                Some(mut found) => {
                     if sprite.mirror {
-                        source.swap(0, 2);
+                        found.source.swap(0, 2);
                     }
+                    if sprite.border > 0.0 {
+                        let quads = scenery::framed(matrix, sprite.border, &found, color);
+                        self.pieces.extend(quads.into_iter().map(|quad| Piece {
+                            layer: sprite.layer,
+                            page: found.page,
+                            foot: 0.0,
+                            quad,
+                        }));
+                        return;
+                    }
+                    (kind, source, page) = (PICTURE, found.source, found.page);
                 }
                 None => (kind, color) = (PLAIN, MISSING),
             }
@@ -197,7 +214,8 @@ impl Flat {
         );
         self.pieces.push(Piece {
             layer: sprite.layer,
-            picture,
+            page,
+            foot: 0.0,
             quad,
         });
     }
@@ -206,22 +224,18 @@ impl Flat {
         let [red, green, blue] = tiles.color.to_array();
         let color = [red, green, blue, 1.0];
         let grid = [tiles.columns.max(1), tiles.rows.max(1)];
-        let picture = if tiles.picture.is_empty() {
-            0
-        } else {
-            self.name(&tiles.picture)
-        };
         for (middle, cell) in Tiles::cells(&tiles.map) {
             let cell = cell % (grid[0] * grid[1]);
             let place = [cell % grid[0], cell / grid[0]];
-            let (kind, source) = match self.cell(&tiles.picture, place, grid) {
-                Some(source) => (PICTURE, source),
-                None => (PLAIN, [0.0, 0.0, 1.0, 1.0]),
+            let (kind, source, page) = match self.cell(&tiles.picture, place, grid) {
+                Some(shown) => (PICTURE, shown.source, shown.page),
+                None => (PLAIN, [0.0, 0.0, 1.0, 1.0], 0),
             };
             let half = Vec2::splat(0.5 + 1e-3);
             self.pieces.push(Piece {
                 layer: tiles.layer,
-                picture,
+                page,
+                foot: 0.0,
                 quad: quad(matrix, middle, half, [kind, 0.0], source, color),
             });
         }
@@ -261,7 +275,8 @@ impl Flat {
                     let middle = Vec2::new(x + left, y - size * 0.35 + bottom) + half;
                     self.pieces.push(Piece {
                         layer,
-                        picture: 0,
+                        page: 0,
+                        foot: 0.0,
                         quad: quad(matrix, middle, half, [LETTER, 0.0], found.source, color),
                     });
                 }
@@ -297,7 +312,8 @@ impl Flat {
         ] {
             self.pieces.push(Piece {
                 layer: TOP,
-                picture: 0,
+                page: 0,
+                foot: 0.0,
                 quad,
             });
         }
@@ -325,9 +341,10 @@ impl Flat {
         self.collect();
         self.letters.renew();
         self.pieces.clear();
-        self.names.clear();
         self.items.clear();
-        let crisp = world.resource::<Space>().is_some_and(|space| space.crisp);
+        self.mood = self.shine(world, places, frame)?;
+        let space = world.resource::<Space>();
+        let (crisp, by_height) = space.map_or((false, false), |space| (space.crisp, space.by_height));
         self.pictures.set_crisp(crisp, &self.gpu)?;
         let time = world.resource::<Clock>().map_or(0.0, |clock| clock.time);
         let blink = self.begun.elapsed().as_secs_f32();
@@ -370,6 +387,12 @@ impl Flat {
             let press = world.get::<Press>(entity).map_or(1.0, Press::size);
             let matrix = matrix_of(world, places, entity) * Affine3A::from_scale(Vec3::splat(press));
             let mut top = matrix.translation.y;
+            let mut from = self.pieces.len();
+            let foot = if by_height {
+                foot_of(world, places, entity)
+            } else {
+                0.0
+            };
             if let Some(tiles) = world.get::<Tiles>(entity).filter(|_| !frame.only_screen) {
                 self.tiles(&matrix, tiles);
                 let corners = Tiles::blocks(&tiles.map);
@@ -389,12 +412,21 @@ impl Flat {
             if let Some(sparks) = world.get::<Sparks>(entity).filter(|_| !frame.only_screen) {
                 self.sparks(&matrix, sparks, time);
             }
+            self.settle(from, foot, false);
+            from = self.pieces.len();
             let sprite = world.get::<Sprite>(entity);
             if let Some(sprite) =
                 sprite.filter(|sprite| !sprite.hidden && (sprite.on_screen || !frame.only_screen))
             {
                 let matrix = self.placed(matrix, sprite.on_screen, frame);
-                self.sprite(&matrix, sprite, time);
+                match world.get::<Backdrop>(entity) {
+                    Some(backdrop) => {
+                        for copy in scenery::spread(&matrix, backdrop, frame, time) {
+                            self.sprite(&copy, sprite, time);
+                        }
+                    }
+                    None => self.sprite(&matrix, sprite, time),
+                }
                 if let Some(bar) = world.get::<Bar>(entity) {
                     self.bar(&matrix, sprite, bar);
                 }
@@ -408,6 +440,8 @@ impl Flat {
                     layer: sprite.layer,
                     cells: None,
                 });
+                self.settle(from, foot, sprite.on_screen);
+                from = self.pieces.len();
             }
             let text = world.get::<Text>(entity);
             if let Some(text) = text.filter(|text| !text.hidden && (text.on_screen || !frame.only_screen)) {
@@ -440,6 +474,8 @@ impl Flat {
                     _ => text.words.clone(),
                 };
                 let [low, high] = self.words(&matrix, &words, look, pixel);
+                self.settle(from, foot, text.on_screen);
+                from = self.pieces.len();
                 if sprite.is_none() {
                     self.items.push(Item {
                         entity,
@@ -455,9 +491,10 @@ impl Flat {
             if let Some(speech) = speech.filter(|speech| speech.until > time && !speech.text.is_empty()) {
                 let head = Vec3::new(matrix.translation.x, top, 0.0);
                 self.speech(head, &speech.text, frame);
+                self.settle(from, foot, true);
             }
         }
-        self.pieces.sort_by_key(|piece| piece.layer);
+        self.sort(by_height);
         Ok(!self.pieces.is_empty())
     }
 
@@ -467,27 +504,28 @@ impl Flat {
         let mut runs: Vec<(u32, usize)> = Vec::new();
         for (index, piece) in self.pieces.iter().enumerate() {
             match runs.last_mut() {
-                Some((picture, end)) if piece.picture == 0 || *picture == 0 || *picture == piece.picture => {
-                    *picture = (*picture).max(piece.picture);
+                Some((page, end)) if piece.page == 0 || *page == 0 || *page == piece.page => {
+                    *page = (*page).max(piece.page);
                     *end = index + 1;
                 }
-                _ => runs.push((piece.picture, index + 1)),
+                _ => runs.push((piece.page, index + 1)),
             }
         }
-        for name in &self.names {
-            self.pictures.get(name);
-        }
-        let texture = |picture: u32| {
-            let name = self.names.get((picture as usize).checked_sub(1)?)?;
-            self.pictures.texture(name)
-        };
+        let textures = self.pictures.textures();
+        self.runs = runs.len();
         let runs: Vec<_> = runs
             .into_iter()
-            .map(|(picture, end)| (texture(picture), end))
+            .map(|(page, end)| (textures.get(&page).copied(), end))
             .collect();
         let view = [frame.middle.x, frame.middle.y, frame.half.x, frame.half.y];
-        self.gpu
-            .draw(size, back.map(|back| back.to_array()), view, &self.quads, &runs)
+        self.gpu.draw(
+            size,
+            back.map(|back| back.to_array()),
+            view,
+            &self.mood,
+            &self.quads,
+            &runs,
+        )
     }
 
     #[cfg(feature = "live")]
@@ -497,7 +535,7 @@ impl Flat {
 
     #[cfg(feature = "live")]
     pub fn counts(&self) -> [usize; 2] {
-        [self.items.len(), self.quads.len()]
+        [self.runs, self.quads.len()]
     }
 
     pub fn present(&mut self, size: [u32; 2]) -> Result<()> {
@@ -548,6 +586,18 @@ impl Flat {
             high: item.high.extend(0.0),
         })
     }
+}
+
+fn foot_of(world: &World, places: &HashMap<u32, Entity>, entity: Entity) -> f32 {
+    let path = crate::widgets::above(world, places, entity);
+    let root = path.last().copied().unwrap_or(entity);
+    let matrix = matrix_of(world, places, root);
+    let up = if world.get::<Sprite>(root).is_some() {
+        matrix.matrix3.x_axis.y.abs() + matrix.matrix3.y_axis.y.abs()
+    } else {
+        0.0
+    };
+    matrix.translation.y - up * 0.5
 }
 
 pub fn eye(world: &mut World) -> Result<Option<Eye>> {

@@ -22,7 +22,9 @@ See the reports of `tools/drive.sh`. The list in `docs/manual.md` holds only wha
 | Other bodies and clothes for `Person` | The mannequin comes from `thrust-character` |
 | Ways: the walkable ground shown in the scene, sizes of walkers, jumps and ladders, a crowd that comes back when the time is turned back, 2D | `thrust-stage/src/paths.rs` has one mesh for all walkers |
 | Landscape: own textures for the coats, finer and larger grounds with less detail far away, holes, wind in the grass, copies scattered without one thing each | `thrust-stage/src/picture/ground.rs`; the grass is one mesh per patch, so `Motion::Grass` cannot bend single blades |
-| 2D: lights, slopes and autotiles, sprites sorted by height, a flat camera in the engine | `thrust-stage/src/flat` draws by itself, the engine has no orthographic camera |
+| 2D: slopes, autotiles, one-way platforms, shadows of lamps, a flat camera in the engine | `thrust-stage/src/flat` draws by itself, the engine has no orthographic camera |
+| Filter, mipmaps and size of one 3D texture | The engine has only `texture_side` and `anisotropy` for all of them. The size of one picture works in exported games, where the file itself is made smaller |
+| An icon in Windows programs exported from Linux | `builder/badge.rs` writes a `.res` file, which the mingw linker does not take |
 | VR and Android export | Host programs and templates; Android needs an SDK on the machine |
 | macOS export from elsewhere, Linux on ARM | macOS needs the SDK of Apple |
 | Linux games exported from Windows: on a real desktop with sound and gamepads | Started in Ubuntu 24.04 on a hidden screen with a software renderer |

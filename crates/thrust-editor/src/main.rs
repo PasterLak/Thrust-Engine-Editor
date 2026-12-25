@@ -31,6 +31,7 @@ mod motion;
 mod offers;
 mod palette;
 mod panes;
+mod parcel;
 mod pieces;
 mod plane;
 mod project;
