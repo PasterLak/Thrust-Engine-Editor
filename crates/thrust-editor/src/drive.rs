@@ -2,6 +2,7 @@ use crate::app::{App, Moment};
 use crate::code::Task;
 use crate::dock::PANES;
 use crate::home::{read, write};
+use crate::palette::TARGETS;
 use crate::project::Project;
 use crate::tongue::Tongue;
 use crate::work::{Act, Work};
@@ -294,6 +295,11 @@ impl Driver {
                     return Err(failed(format!("{value} does not hold: {found:?}")));
                 }
                 println!("{:>7.2} s  {value}", now);
+            }
+            "export" => {
+                let target = TARGETS.iter().find(|(system, _)| *system == word);
+                let system = target.ok_or_else(|| failed(format!("no system {word}")))?.0;
+                self.work()?.act(Act::Export(system));
             }
             "act" => {
                 let act = named(word).ok_or_else(|| failed(format!("no act {word}")))?;

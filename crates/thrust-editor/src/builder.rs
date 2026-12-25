@@ -1,3 +1,4 @@
+use crate::kit::Kit;
 use crate::sdk;
 use crate::tongue::Tongue;
 use serde_json::Value;
@@ -20,7 +21,16 @@ pub struct Problem {
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Job {
     Live,
-    Export,
+    Export(&'static str),
+}
+
+impl std::fmt::Display for Job {
+    fn fmt(&self, to: &mut std::fmt::Formatter) -> std::fmt::Result {
+        match self {
+            Self::Live => to.write_str("Live"),
+            Self::Export(system) => write!(to, "Export {system}"),
+        }
+    }
 }
 
 pub enum News {
@@ -222,18 +232,34 @@ fn copy_folder(from: &Path, to: &Path) -> std::io::Result<()> {
     Ok(())
 }
 
+pub fn has_sharp(root: &Path) -> bool {
+    let files = std::fs::read_dir(root.join("scripts"))
+        .into_iter()
+        .flatten()
+        .flatten();
+    files
+        .into_iter()
+        .any(|file| Tongue::of(&file.path()) == Tongue::Sharp)
+}
+
 impl Shop {
     fn build(&self, job: Job) -> bool {
         let (start, began) = (std::time::Instant::now(), std::time::SystemTime::now());
         let _ = self.news.send(News::Began(job));
-        let host = format!("{}_stage", self.slug);
-        let mut command = match job {
-            Job::Live => sdk::cargo(&self.root, &[]),
-            Job::Export => sdk::cargo(&self.root, &sdk::export_arguments(&host)),
-        };
-        let (good, problems, _) = compile(&mut command, &self.root, |name| {
+        let mut tell = |name| {
             let _ = self.news.send(News::Compiled(name));
-        });
+        };
+        let command = match job {
+            Job::Live => Ok(sdk::cargo(&self.root, &[])),
+            Job::Export(system) => self.export_command(system, &mut tell),
+        };
+        let (good, problems) = match command {
+            Ok(mut command) => {
+                let (good, problems, _) = compile(&mut command, &self.root, tell);
+                (good, problems)
+            }
+            Err(error) => (false, vec![plain(error.message)]),
+        };
         if good && job == Job::Live {
             sdk::note_built(&self.root, began);
         }
@@ -242,14 +268,24 @@ impl Shop {
         good
     }
 
-    fn package(&self) -> Result<PathBuf> {
-        let system = std::env::consts::OS;
+    fn kit(system: &'static str) -> Result<Kit> {
+        Kit::of(system).ok_or_else(|| Error::new("editor.export", system))
+    }
+
+    fn export_command(&self, system: &'static str, tell: &mut dyn FnMut(String)) -> Result<Command> {
+        let kit = Self::kit(system)?;
+        kit.install(tell)?;
+        Ok(kit.command(&self.root, &format!("{}_stage", self.slug)))
+    }
+
+    fn package(&self, system: &'static str) -> Result<PathBuf> {
+        let kit = Self::kit(system)?;
         let place = self.root.join("dist").join(system);
         let wrap = || Error::wrap::<std::io::Error>("editor.export", place.display());
-        let end = std::env::consts::EXE_SUFFIX;
+        let end = kit.ending();
         let data = place.join("data");
         std::fs::create_dir_all(&data).map_err(wrap())?;
-        let program = sdk::target().join(format!("release/{}_stage{end}", self.slug));
+        let program = kit.program(&format!("{}_stage", self.slug));
         std::fs::copy(&program, place.join(format!("{}{end}", self.name))).map_err(wrap())?;
         std::fs::copy(self.root.join("thrust.json"), data.join("thrust.json")).map_err(wrap())?;
         for folder in ["assets", "scenes", "materials"] {
@@ -258,20 +294,10 @@ impl Shop {
                 copy_folder(&from, &to).map_err(wrap())?;
             }
         }
-        if self.has_sharp() {
+        if has_sharp(&self.root) {
             crate::sharp::pack(&place.join("dotnet")).map_err(wrap())?;
         }
         Ok(place)
-    }
-
-    fn has_sharp(&self) -> bool {
-        let files = std::fs::read_dir(self.root.join("scripts"))
-            .into_iter()
-            .flatten()
-            .flatten();
-        files
-            .into_iter()
-            .any(|file| Tongue::of(&file.path()) == Tongue::Sharp)
     }
 
     fn work(&self, orders: &Receiver<Job>) {
@@ -283,8 +309,10 @@ impl Shop {
                 }
             }
             for job in jobs {
-                if self.build(job) && job == Job::Export {
-                    let _ = self.news.send(News::Exported(self.package()));
+                if self.build(job)
+                    && let Job::Export(system) = job
+                {
+                    let _ = self.news.send(News::Exported(self.package(system)));
                 }
             }
         }

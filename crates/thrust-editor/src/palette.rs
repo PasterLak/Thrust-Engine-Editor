@@ -1,4 +1,5 @@
 use crate::drawer::Tab;
+use crate::kit::Kit;
 use crate::library::Cargo;
 use crate::project::RECIPES;
 use crate::settings::Page;
@@ -214,13 +215,13 @@ fn commands(work: &Work, out: &mut Vec<Entry>) {
         });
     }
     for (system, title) in TARGETS {
-        let here = system == std::env::consts::OS;
+        let kit = Kit::of(system);
         out.push(Entry {
             title: format!("{}: {title}", work.t("act.export")),
-            detail: if here {
-                work.t("target.here").into()
-            } else {
-                work.word("target", system)
+            detail: match kit.map(|kit| kit.download()) {
+                Some(Some(size)) => format!("{}: {size} MB", work.t("target.download")),
+                Some(None) => work.t("target.here").into(),
+                None => work.word("target", system),
             },
             act: Act::Export(system),
         });

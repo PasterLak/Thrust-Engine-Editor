@@ -45,6 +45,22 @@ cargo run --release -p thrust-editor
 
 The first start compiles the engine once for all projects into `sdk/`. After that a new project compiles only its own scripts. C# scripts also need the .NET SDK 8 or newer.
 
+On Linux the engine also needs the ALSA and udev headers:
+
+| System | Command |
+| --- | --- |
+| Fedora | `sudo dnf install gcc gcc-c++ pkgconf-pkg-config alsa-lib-devel systemd-devel` |
+| Ubuntu | `sudo apt install build-essential pkg-config libasound2-dev libudev-dev` |
+
+## Export
+
+The editor holds nothing for export, so it stays small and a new game plays at once. The first export for a system prepares what that system needs in `sdk/export/<system>`. Delete that folder to get the space back.
+
+| From | For | First export |
+| --- | --- | --- |
+| Windows, Linux, macOS | the same system | compiles the engine for release |
+| Linux x64 | Windows | also downloads a compiler, 84 MB, and adds a Rust target with `rustup` |
+
 | Command | What |
 | --- | --- |
 | `cargo run --release -p thrust-editor -- <dir>` | open a project |
@@ -66,4 +82,4 @@ The first start compiles the engine once for all projects into `sdk/`. After tha
 
 ## State
 
-The editor is young and is developed and tested on Windows. Export makes Windows programs so far; other systems are planned. What is missing is listed in the [plans](specs/50-roadmap.md).
+The editor is young. It is developed on Windows and was tested on Fedora 44 with Wayland, X11 and an AMD GPU. Windows programs exported from Linux are built but were not started on Windows yet. macOS is untested. What is missing is listed in the [plans](specs/50-roadmap.md).

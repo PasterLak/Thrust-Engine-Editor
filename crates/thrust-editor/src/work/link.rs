@@ -133,7 +133,7 @@ impl Work {
                 News::Ended(job, good, problems, seconds) => {
                     self.building.job = None;
                     self.building.failed = !good;
-                    self.event(!good, format!("build  {job:?} {seconds:.1} s"));
+                    self.event(!good, format!("build  {job} {seconds:.1} s"));
                     self.problems = problems;
                     if !good && !self.desk.visible {
                         self.reveals.push((Pane::Drawer(Tab::Problems), false));

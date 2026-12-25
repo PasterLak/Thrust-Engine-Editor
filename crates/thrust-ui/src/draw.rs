@@ -92,8 +92,9 @@ impl Draw {
         if seen.w <= 0.0 || seen.h <= 0.0 {
             return;
         }
+        let trimmed = shape[0] == LINE || shape[0] == TRIANGLE;
         let quad = Quad {
-            rect: ends(bounds, self.scale),
+            rect: ends(if trimmed { seen } else { bounds }, self.scale),
             extra,
             shape,
             clip: ends(clip, self.scale),
@@ -249,5 +250,31 @@ impl Draw {
         let left = rect.x + (rect.w - self.width(&text, size)).max(0.0) * share;
         let baseline = rect.y + rect.h * 0.5 + size * 0.36;
         self.text(&text, [left, baseline], size, color);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn far_lines_are_trimmed_to_the_window() {
+        let Some(font) = std::iter::once(
+            std::fs::read("/usr/share/fonts/liberation-sans-fonts/LiberationSans-Regular.ttf").ok(),
+        )
+        .chain([thrust_platform::system_font()])
+        .flatten()
+        .next() else {
+            return;
+        };
+        let mut draw = Draw::new(&font, None).unwrap();
+        draw.begin(Rect::new(0.0, 0.0, 800.0, 600.0), 2.0);
+        draw.line([-300_000.0, 10.0], [400.0, 50_000.0], 1.0, [255; 4]);
+        draw.triangle([[-9000.0, 0.0], [9000.0, 0.0], [0.0, 9000.0]], [255; 4]);
+        draw.fill(Rect::new(-50.0, 0.0, 100.0, 10.0), 4.0, [255; 4]);
+        let inside = |quad: &Quad| quad.rect[0] >= 0.0 && quad.rect[2] <= 1600.0 && quad.rect[3] <= 1200.0;
+        assert!(draw.quads[..2].iter().all(inside));
+        assert_eq!(draw.quads[0].extra[0], -600_000.0);
+        assert_eq!(draw.quads[2].rect[0], -100.0);
     }
 }

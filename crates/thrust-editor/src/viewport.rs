@@ -23,7 +23,7 @@ fn waiting(ui: &mut Ui, work: &Work, rect: Rect) {
     let failed = work.building.job.is_none() && work.building.failed;
     let title = match work.building.job {
         Some(Job::Live) => format!("{}  {}", work.t("state.building"), work.building.name),
-        Some(Job::Export) => work.t("state.exporting").to_owned(),
+        Some(Job::Export(_)) => work.t("state.exporting").to_owned(),
         None if failed => work.t("state.failed").to_owned(),
         None => work.t("state.starting").to_owned(),
     };

@@ -17,7 +17,11 @@ See the reports of `tools/drive.sh`. The list in `docs/manual.md` holds only wha
 | Other bodies and clothes for `Person`, people moved by the game (walk to a point) | The mannequin comes from `thrust-character` |
 | 2D: lights, slopes and autotiles, sprites sorted by height, a flat camera in the engine | `thrust-stage/src/flat` draws by itself, the engine has no orthographic camera |
 | VR and Android export | Host programs and templates; Android needs an SDK on the machine |
-| Linux and macOS export from Windows | Building on that system works by design, untested. Cross building needs linkers |
+| Linux export from Windows, macOS export from elsewhere | A kit in `kit.rs` with a linker and the ALSA and udev libraries of Linux; macOS needs the SDK of Apple |
+| Windows programs exported from Linux started on Windows | Built and their imports checked, not run |
+| C# games exported for another system | Needs the .NET runtime of that system as a download |
+| Wayland windows in the engine | `glutin` of the engine lacks the feature `wayland`, so OpenGL windows fail there. `thrust-ui` and `thrust-stage` switch it on until the engine does |
+| Fonts of Fedora in the engine | `thrust_platform::system_font` does not know the Liberation folder of Fedora. The editor and the flat stage look there themselves |
 | Lua | `20-languages.md` |
 | C#: NativeAOT export, a project file for other editors, debugger | See `20-languages.md` |
 | Shader cache in `thrust-gl` | Starting the renderer takes about 2 s on the test PC. The editor hides it by warming a stage on the start screen, an exported game cannot |

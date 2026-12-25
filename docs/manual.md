@@ -23,6 +23,12 @@ How the editor is used, part by part. The overview is in the [README](../README.
 
 Ctrl while dragging snaps, or the other way round when snapping is on. The steps are in the editor settings.
 
+## Export
+
+**Export** in the top bar makes a program for this system in `dist/<system>` of the project. **All commands** (Ctrl+K) lists the other systems and says how much the first export downloads. That happens once for all projects; delete `sdk/export/<system>` to free the space.
+
+Linux also exports for Windows, except games with C#: export those on Windows.
+
 ## Windows
 
 Every window has a tab with its name.

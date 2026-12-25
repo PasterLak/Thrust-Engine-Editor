@@ -31,6 +31,14 @@ fn token() -> String {
     format!("{:016x}{:016x}", part(), part())
 }
 
+fn is_used(program: &str) -> bool {
+    let editor = program
+        .split('-')
+        .nth(1)
+        .and_then(|word| word.parse::<u32>().ok());
+    editor.is_some_and(|editor| std::path::Path::new(&format!("/proc/{editor}")).exists())
+}
+
 impl Stage {
     pub fn warm() -> Result<Self> {
         let wrap = |what: &'static str| Error::wrap::<std::io::Error>("editor.stage", what);
@@ -38,7 +46,9 @@ impl Stage {
         let own = sdk::stages();
         std::fs::create_dir_all(&own).map_err(wrap("folder"))?;
         for old in std::fs::read_dir(&own).into_iter().flatten().flatten() {
-            let _ = std::fs::remove_file(old.path());
+            if !is_used(&old.file_name().to_string_lossy()) {
+                let _ = std::fs::remove_file(old.path());
+            }
         }
         let name = format!("stage-{}-{}{end}", std::process::id(), &token()[..8]);
         let program = own.join(name);
@@ -143,5 +153,17 @@ impl Drop for Stage {
         let _ = self.child.kill();
         let _ = self.child.wait();
         let _ = std::fs::remove_file(&self.program);
+    }
+}
+
+#[cfg(all(test, target_os = "linux"))]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn stages_of_open_editors_are_kept() {
+        assert!(is_used(&format!("stage-{}-0123abcd", std::process::id())));
+        assert!(!is_used("stage-4294967295-0123abcd"));
+        assert!(!is_used("notes"));
     }
 }

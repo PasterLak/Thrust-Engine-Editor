@@ -26,6 +26,9 @@ image.workspace = true
 rapier3d.workspace = true
 serde_json.workspace = true
 
+[target.'cfg(target_os = "linux")'.dependencies]
+glutin.workspace = true
+
 [features]
 default = []
 live = ["dep:thrust-wire"]

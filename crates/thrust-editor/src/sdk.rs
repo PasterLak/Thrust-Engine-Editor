@@ -35,6 +35,10 @@ pub fn target() -> PathBuf {
     sdk().join("build")
 }
 
+pub fn exports() -> PathBuf {
+    sdk().join("export")
+}
+
 pub fn stages() -> PathBuf {
     sdk().join("stages")
 }
@@ -214,22 +218,13 @@ fn build(tell: &mut dyn FnMut(String)) -> Result<()> {
     if root.exists() {
         std::fs::remove_dir_all(&root).map_err(failed)?;
     }
-    let project = Project::create(&sdk(), WARM, "empty")?;
-    let host = format!("{}_stage", project.slug);
-    for arguments in [Vec::new(), export_arguments(&host)] {
-        let (good, problems, _) = compile(&mut cargo(&root, &arguments), &root, &mut *tell);
-        if !good {
-            return Err(trouble(&problems));
-        }
+    Project::create(&sdk(), WARM, "empty")?;
+    let (good, problems, _) = compile(&mut cargo(&root, &[]), &root, &mut *tell);
+    if !good {
+        return Err(trouble(&problems));
     }
     let ready = json!({ "stamp": stamp().map_err(failed)? });
     write(&stamp_file(), format!("{ready}\n").as_bytes())
-}
-
-pub fn export_arguments(host: &str) -> Vec<&str> {
-    let mut arguments = vec!["--release", "--no-default-features", "--features", "shipping"];
-    arguments.extend(["-p", host]);
-    arguments
 }
 
 pub fn prepare(mut tell: impl FnMut(String)) -> Result<f32> {

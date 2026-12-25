@@ -22,9 +22,15 @@ Pictures have two credits: the stage draws the next one only after the editor ha
 
 ## The ready engine
 
-`sdk/` (ignored by git) holds a copy of the engine and of the four game crates, one build folder for all projects and one cache of compressed textures. `sdk.rs` copies only files whose bytes differ, so cargo rebuilds only what changed, then builds a hidden empty project for play and for export. `sdk/ready.json` keeps a hash of the game crates; if it differs, the editor prepares again in the background and the start screen shows it.
+`sdk/` (ignored by git) holds a copy of the engine and of the four game crates, one build folder for all projects and one cache of compressed textures. `sdk.rs` copies only files whose bytes differ, so cargo rebuilds only what changed, then builds a hidden empty project for play. Nothing is built for export. `sdk/ready.json` keeps a hash of the game crates; if it differs, the editor prepares again in the background and the start screen shows it.
 Changes in `../ThrustEngine` reach projects only with `--prepare` or `tools/release.sh`. Opening a project points its `Cargo.toml` at `sdk/`.
 Two projects with the same name share program names in the build folder: do not build them at the same moment.
+
+## Export kits
+
+`kit.rs` knows for which systems this one can export. A kit lives in `sdk/export/<system>`: `build/` is its own cargo folder, `tools/` a downloaded compiler, `kit.json` the digest of the download. The first export installs it on the build thread, so an editor that never exports downloads and compiles nothing for it.
+Linux makes Windows programs with the Rust target `x86_64-pc-windows-gnullvm` and a fixed release of llvm-mingw. The archive is checked against a SHA-256 in the source, compilers for other processors are left out, and the C and C++ runtimes are linked statically so that players need no extra libraries.
+Games with C# are exported only on their own system, because the .NET runtime beside the game is copied from the installed SDK.
 
 ## Scenes and materials
 
