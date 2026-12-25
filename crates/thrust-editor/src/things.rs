@@ -1,101 +1,18 @@
-use crate::document::Thing;
 use crate::library::Cargo;
 use crate::menu::for_selection;
-use crate::palette::{Mode, score};
+use crate::palette::Mode;
+use crate::tree::{Row, branch};
 use crate::work::{Act, Work};
 use crate::{carry, signs};
 use serde_json::Value;
-use std::collections::{HashMap, HashSet};
-use std::sync::Arc;
+use std::collections::HashSet;
+use std::ops::Range;
 use thrust_ui::{Icon, Rect, Theme, Tone, Typed, Ui, id, with_alpha};
 use thrust_wire::text;
 
-#[derive(Default)]
-pub struct Listed {
-    edition: u64,
-    wanted: String,
-    folded: HashSet<u32>,
-    rows: Arc<Vec<Row>>,
-}
-
-struct Row {
-    id: u32,
-    depth: usize,
-    name: String,
-    icon: Icon,
-    look: Option<bool>,
-    folded: Option<bool>,
-}
-
-fn look_of(thing: &Thing) -> Option<bool> {
-    let look = thing.parts.get("Look")?;
-    Some(look.get("hidden").and_then(Value::as_bool).unwrap_or(false))
-}
-
-type Family<'a> = HashMap<u32, Vec<&'a Thing>>;
-
-fn gather(family: &Family, folds: Option<&HashSet<u32>>, parent: u32, depth: usize, rows: &mut Vec<Row>) {
-    if depth > 32 {
-        return;
-    }
-    for thing in family.get(&parent).into_iter().flatten() {
-        let folded = folds.is_some_and(|folds| folds.contains(&thing.id));
-        rows.push(Row {
-            id: thing.id,
-            depth,
-            name: thing.name().to_owned(),
-            icon: signs::of_thing(thing),
-            look: look_of(thing),
-            folded: family.contains_key(&thing.id).then_some(folded),
-        });
-        if !folded {
-            gather(family, folds, thing.id, depth + 1, rows);
-        }
-    }
-}
-
-fn rows(work: &Work, wanted: &str) -> Vec<Row> {
-    let things = &work.document.state.things;
-    let mut rows = Vec::with_capacity(things.len());
-    if things.iter().all(|thing| thing.parent == 0) {
-        let plain = things.iter().map(|thing| Row {
-            id: thing.id,
-            depth: 0,
-            name: thing.name().to_owned(),
-            icon: signs::of_thing(thing),
-            look: look_of(thing),
-            folded: None,
-        });
-        rows.extend(plain);
-    } else {
-        let mut family = Family::new();
-        for thing in things {
-            family.entry(thing.parent).or_default().push(thing);
-        }
-        let folds = wanted.is_empty().then_some(&work.folded);
-        gather(&family, folds, 0, 0, &mut rows);
-    }
-    if !wanted.is_empty() {
-        rows.retain(|row| score(&row.name, wanted).is_some());
-        for row in &mut rows {
-            (row.depth, row.folded) = (0, None);
-        }
-    }
-    rows
-}
-
-fn listed(work: &mut Work, wanted: &str) -> Arc<Vec<Row>> {
-    let (edition, old) = (work.document.edition, &work.listed);
-    if old.edition != edition || old.wanted != wanted || old.folded != work.folded {
-        work.listed = Listed {
-            edition,
-            wanted: wanted.to_owned(),
-            folded: work.folded.clone(),
-            rows: Arc::new(rows(work, wanted)),
-        };
-    }
-    work.listed.rows.clone()
-}
+const STEP: f32 = 16.0;
+const ARROW: f32 = 14.0;
+const MARK: f32 = 18.0;
 
 pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect, filter: &mut String) {
     ui.draw.fill(rect, 0.0, Theme::PANEL);
@@ -129,6 +46,9 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect, filter: &mut String) {
         ui.draw.fill(world, Theme::RADIUS, Theme::RAISED);
     }
     let mut line = world.inset(8.0, 0.0);
+    let total = work.document.state.things.len().to_string();
+    ui.draw
+        .label(line.take_right(40.0), &total, Theme::SMALL, Theme::FAINT, 1.0);
     let mark = line.take_left(18.0);
     ui.icon(Icon::Globe, mark.center(), 13.0, Theme::ACCENT);
     line.take_left(6.0);
@@ -141,8 +61,9 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect, filter: &mut String) {
     let spawned = work.status.get("spawned").cloned().unwrap_or(Value::Null);
     let count = spawned.get("count").and_then(Value::as_u64).unwrap_or(0);
     let foreign = spawned.get("rows").and_then(Value::as_array).map_or(0, Vec::len);
-    let list = listed(work, &wanted);
+    let list = work.listed(&wanted);
     let extra = if count > 0 { foreign + 1 } else { 0 };
+    follow(ui, work, &list, rest);
     let offset = ui.scroll("things", rest, (list.len() + extra) as f32 * Theme::ROW);
     ui.draw.push_clip(rest);
     let place = |index: usize| {
@@ -157,12 +78,20 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect, filter: &mut String) {
     let seen = (rest.h / Theme::ROW) as usize + 2;
     let mut dropped = None;
     let mut eyes = Vec::new();
+    let mut renaming = false;
+    let active = branch(&list, work.selection);
+    if list.is_empty() && !wanted.is_empty() {
+        let line = place(0).inset(8.0, 0.0);
+        ui.draw
+            .label(line, work.t("things.none"), Theme::SIZE, Theme::FAINT, 0.0);
+    }
     for (index, row) in list.iter().enumerate().skip(first).take(seen) {
         let rect = place(index);
-        let own = id(("thing", row.id));
+        let own = id(("thing", row.id, row.crowd.is_some()));
         let mut line = rect.inset(8.0, 0.0);
-        line.take_left(row.depth as f32 * 14.0);
-        if work.rename == Some(row.id) {
+        line.take_left(row.depth as f32 * STEP);
+        if work.rename == Some(row.id) && row.crowd.is_none() {
+            renaming = true;
             let name = ("rename", row.id);
             if ui.typed_in(name).is_none() {
                 ui.focus(name, &row.name);
@@ -186,70 +115,62 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect, filter: &mut String) {
             let eye = line.take_right(20.0);
             let over = ui.touch(id(("eye", row.id)), eye);
             if over.clicked {
-                work.act(Act::Hide(row.id));
+                let all = work.is_chosen(row.id) && row.ids.iter().all(|id| work.is_chosen(*id));
+                let ids = if all { work.chosen() } else { row.ids.clone() };
+                work.hide(&ids, !hidden);
             }
             ui.tooltip(over, eye, work.t("things.eye"));
             let ink = if over.over { Theme::TEXT } else { Theme::FAINT };
             eyes.push((eye, if hidden { Theme::ACCENT } else { ink }));
         }
-        let mark = line.take_left(18.0);
-        let fold = row
-            .folded
-            .map(|folded| (folded, ui.touch(id(("fold", row.id)), mark)));
-        if let Some((folded, held)) = fold
-            && held.clicked
-            && !(folded && work.folded.remove(&row.id))
-        {
-            work.folded.insert(row.id);
+        let arrow = line.take_left(ARROW);
+        if row.folded.is_some() && ui.touch(id(("fold", row.id, row.crowd.is_some())), arrow).clicked {
+            work.turn(row);
         }
         let held = ui.touch(own, rect);
-        if work.is_chosen(row.id) {
+        let chosen = row.ids.iter().filter(|id| work.is_chosen(**id)).count();
+        if chosen == row.ids.len() {
             ui.draw.fill(rect, Theme::RADIUS, with_alpha(Theme::ACCENT, 46));
         } else if held.over {
             ui.draw.fill(rect, Theme::RADIUS, Theme::RAISED);
+        } else if chosen > 0 {
+            ui.draw.fill(rect, Theme::RADIUS, with_alpha(Theme::ACCENT, 20));
         }
-        let ink = if work.is_chosen(row.id) {
-            Theme::ACCENT
-        } else {
-            Theme::FAINT
-        };
-        if let Some(folded) = row.folded {
-            let icon = if folded { Icon::Right } else { Icon::Down };
-            ui.icon(icon, [mark.x + 3.0, mark.center()[1]], 8.0, Theme::SOFT);
-            ui.icon(row.icon, [mark.right(), mark.center()[1]], 13.0, ink);
-            line.take_left(8.0);
-        } else {
-            ui.icon(row.icon, mark.center(), 13.0, ink);
-        }
-        line.take_left(6.0);
-        let (name, ink) = if row.name.is_empty() {
-            (work.t("things.unnamed"), Theme::FAINT)
-        } else {
-            (row.name.as_str(), Theme::TEXT)
-        };
-        ui.draw.label(line, name, Theme::SIZE, ink, 0.0);
+        guides(ui, rect, row.depth, index, active.as_ref());
+        name(ui, work, row, line, arrow, chosen);
         let modifiers = ui.pointer.modifiers;
         if held.started && modifiers.shift {
-            let place = |id: u32| list.iter().position(|row| row.id == id);
+            let place = |id: u32| list.iter().position(|row| row.ids.contains(&id));
             let from = place(work.selection).unwrap_or(index);
             let span = from.min(index)..=from.max(index);
-            let mut ids: Vec<_> = list[span].iter().map(|row| row.id).collect();
+            let mut ids: Vec<_> = list[span].iter().flat_map(|row| row.ids.clone()).collect();
+            let mut known = HashSet::new();
+            ids.retain(|id| known.insert(*id));
             if index < from {
                 ids.reverse();
             }
             work.choose(ids);
         } else if held.started && modifiers.control {
-            work.select_more(row.id);
+            if row.crowd.is_some() {
+                let mut ids = work.chosen();
+                ids.retain(|id| !row.ids.contains(id));
+                if chosen < row.ids.len() {
+                    ids.splice(0..0, row.ids.iter().copied());
+                }
+                work.choose(ids);
+            } else {
+                work.select_more(row.id);
+            }
         } else {
             let plain = !modifiers.control && !modifiers.shift;
             let picked = held.clicked && !ui.travelled() && plain;
-            if picked || (held.started && !work.is_chosen(row.id)) {
-                work.select(row.id);
+            if picked || (held.started && chosen < row.ids.len()) {
+                work.choose(row.ids.clone());
             }
         }
         if ui.over(rect) && ui.right_clicked() {
-            if !work.is_chosen(row.id) {
-                work.select(row.id);
+            if chosen < row.ids.len() {
+                work.choose(row.ids.clone());
             }
             work.menu = Some(for_selection(work, ui.pointer.at));
         }
@@ -298,6 +219,94 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect, filter: &mut String) {
     if let Some((cargo, id, zone)) = dropped {
         receive(work, cargo, id, zone);
     }
+    if !renaming {
+        work.rename = None;
+    }
+    work.listed.shown = work.selection;
+}
+
+fn follow(ui: &mut Ui, work: &Work, list: &[Row], view: Rect) {
+    if work.listed.shown == work.selection || work.selection == 0 {
+        return;
+    }
+    let own = work.selection;
+    let Some(index) = list
+        .iter()
+        .rposition(|row| row.id == own || row.crowd.is_some() && row.ids.contains(&own))
+    else {
+        return;
+    };
+    let top = index as f32 * Theme::ROW;
+    let offset = ui.scrolled("things");
+    if top < offset || top + Theme::ROW > offset + view.h {
+        ui.scroll_to("things", (top - (view.h - Theme::ROW) * 0.5).max(0.0));
+    }
+}
+
+fn guides(ui: &mut Ui, rect: Rect, depth: usize, index: usize, active: Option<&(usize, Range<usize>)>) {
+    for level in 0..depth {
+        let x = rect.x + 8.0 + level as f32 * STEP + 5.0;
+        let own = active.is_some_and(|(own, rows)| *own == level && rows.contains(&index));
+        let ink = if own {
+            with_alpha(Theme::ACCENT, 170)
+        } else {
+            with_alpha(Theme::TEXT, 30)
+        };
+        ui.draw.fill(Rect::new(x, rect.y, 1.0, rect.h), 0.0, ink);
+    }
+}
+
+fn name(ui: &mut Ui, work: &Work, row: &Row, mut line: Rect, arrow: Rect, chosen: usize) {
+    if let Some(folded) = row.folded {
+        let icon = if folded { Icon::Right } else { Icon::Down };
+        ui.icon(icon, [arrow.x + 5.0, arrow.center()[1]], 9.0, Theme::SOFT);
+    }
+    let hidden = row.look == Some(true);
+    let ink = match (hidden, chosen > 0) {
+        (_, true) => Theme::ACCENT,
+        (true, false) => Theme::FAINT,
+        (false, false) => signs::ink_of(row.icon),
+    };
+    ui.icon(row.icon, line.take_left(MARK).center(), 13.0, ink);
+    line.take_left(6.0);
+    for (icon, _) in [(Icon::Key, row.moving), (Icon::Keep, row.linked)]
+        .into_iter()
+        .filter(|(_, shown)| *shown)
+    {
+        ui.icon(icon, line.take_right(18.0).center(), 11.0, Theme::FAINT);
+    }
+    let (text, ink) = if row.name.is_empty() {
+        (work.t("things.unnamed"), Theme::FAINT)
+    } else if hidden {
+        (row.name.as_str(), Theme::FAINT)
+    } else {
+        (row.name.as_str(), Theme::TEXT)
+    };
+    let more = if row.crowd.is_some() {
+        let one = row.ids.iter().position(|id| *id == work.selection);
+        match one.filter(|_| chosen == 1) {
+            Some(one) => format!("×{}  ·  #{}", row.inside, one + 1),
+            None => format!("×{}", row.inside),
+        }
+    } else if row.number > 0 {
+        format!("#{}  {}", row.number, row.path)
+    } else if row.folded == Some(true) {
+        row.inside.to_string()
+    } else {
+        row.path.clone()
+    };
+    let wide = ui.draw.width(text, Theme::SIZE);
+    let kept = if row.path.is_empty() && !more.is_empty() {
+        ui.draw.width(&more, Theme::SMALL) + 10.0
+    } else {
+        0.0
+    };
+    let place = line.take_left((wide + 1.0).min((line.w - kept).max(0.0)));
+    ui.draw.label(place, text, Theme::SIZE, ink, 0.0);
+    line.take_left(10.0);
+    if line.w > 12.0 {
+        ui.draw.label(line, &more, Theme::SMALL, Theme::FAINT, 0.0);
+    }
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -308,15 +317,21 @@ enum Zone {
 }
 
 fn landing(ui: &mut Ui, work: &mut Work, rect: Rect, row: &Row) -> Option<(Cargo, u32, Zone)> {
+    let whole = row.crowd.is_some();
     let moving = match &work.cargo {
-        Some((Cargo::Thing(id), _)) => *id != row.id,
+        Some((Cargo::Thing(id), _)) => !row.ids.contains(id),
         Some((cargo, _)) => {
-            let fits = work.fits_thing(cargo);
+            let shared = matches!(cargo, Cargo::Material(_) | Cargo::Color(_) | Cargo::Part(_));
+            let fits = work.fits_thing(cargo) && (shared || !whole);
             let cargo = if fits {
                 carry::accept(ui, work, rect, |_| true)
             } else {
                 None
             };
+            if whole && let Some(cargo) = cargo {
+                give_all(work, &row.ids, cargo);
+                return None;
+            }
             return cargo.map(|cargo| (cargo, row.id, Zone::Into));
         }
         None => return None,
@@ -325,7 +340,7 @@ fn landing(ui: &mut Ui, work: &mut Work, rect: Rect, row: &Row) -> Option<(Cargo
         return None;
     }
     let share = (ui.pointer.at[1] - rect.y) / rect.h;
-    if share < 0.3 {
+    if share < 0.3 || whole {
         let line = Rect::new(rect.x, rect.y - 1.0, rect.w, 3.0);
         ui.draw.fill(line, 1.5, Theme::ACCENT);
         work.aimed = true;
@@ -333,6 +348,16 @@ fn landing(ui: &mut Ui, work: &mut Work, rect: Rect, row: &Row) -> Option<(Cargo
         return cargo.map(|(cargo, _)| (cargo, row.id, Zone::Before));
     }
     carry::accept(ui, work, rect, |_| true).map(|cargo| (cargo, row.id, Zone::Into))
+}
+
+fn give_all(work: &mut Work, ids: &[u32], cargo: Cargo) {
+    if let Cargo::Color(color) = cargo {
+        let merge = format!("color {}", work.document.changes);
+        work.set_fields(ids, "Look", "color", &serde_json::json!(color), &merge);
+    } else {
+        work.choose(ids.to_vec());
+        work.put_cargo(cargo, None);
+    }
 }
 
 fn receive(work: &mut Work, cargo: Cargo, id: u32, zone: Zone) {

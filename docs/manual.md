@@ -108,6 +108,17 @@ Every window has a tab with its name.
 
 Settings, copies in rows, graphs and the color picker move by their head too.
 
+## The list of things
+
+- Four or more neighbours of the same kind and name share one row: `Crate ×15`. A click selects them all, the arrow opens the row. The eye, a material, a color and dragging work on all of them.
+- `#14` is the place of a thing in its row, also shown when it is picked in the scene.
+- Groups are folders; a closed one shows how many things it holds. Hidden things are grey.
+- Lines show what belongs together. The branch of the selected thing is orange.
+- A key on the right marks an animation, a ribbon marks a copy of a prefab.
+- Search shows in which group a thing is.
+- A thing picked in the scene is scrolled into view.
+- *Open all groups* and *Close all groups* are in the right click menu of the tab and in all commands.
+
 ## Drag and drop
 
 | What | Where |

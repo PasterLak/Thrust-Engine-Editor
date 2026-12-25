@@ -111,7 +111,13 @@ pub fn head(work: &Work, at: [f32; 2], pane: Pane, wide: bool) -> Menu {
     let own = |key: &'static str, act: Act| item(work.t(key), "", act);
     let mut groups = match pane {
         Pane::Drawer(tab) => of_tab(work, tab),
-        Pane::Things => vec![vec![own("things.add", Act::Ask(Mode::Add))]],
+        Pane::Things => vec![
+            vec![own("things.add", Act::Ask(Mode::Add))],
+            vec![
+                own("things.open", Act::FoldAll(false)),
+                own("things.fold", Act::FoldAll(true)),
+            ],
+        ],
         Pane::Code => vec![vec![
             own("make.script", Act::Ask(Mode::Script)),
             own("act.outside", Act::OpenOutside),

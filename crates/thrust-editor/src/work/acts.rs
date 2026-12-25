@@ -67,7 +67,11 @@ impl Work {
                 self.say(json!({ "do": "time", "mode": "speed", "speed": speed }));
             }
             Act::Focus if chosen => self.focus(),
-            Act::Rename if chosen => self.rename = Some(self.selection),
+            Act::Rename if chosen => {
+                self.unfold(self.selection);
+                self.listed.shown = 0;
+                self.rename = Some(self.selection);
+            }
             Act::Game => {
                 self.through_game = !self.through_game;
                 self.captured = false;
@@ -88,12 +92,12 @@ impl Work {
             Act::Snap => self.prefs.snap = !self.prefs.snap,
             Act::Grid => self.prefs.grid = !self.prefs.grid,
             Act::LookFrom(yaw, pitch) => self.look_from(yaw, pitch),
-            Act::Hide(id) => self.toggle_hidden(id),
             Act::OpenAssets => launch::folder(&self.project.root.join("assets")),
             Act::NewFolder(folder, name) => self.new_folder(&folder, &name),
             Act::Enter(folder) => self.enter(&folder),
             Act::Disk(deed, spot) => self.deed(deed, spot),
             Act::Restore => self.restore(),
+            Act::FoldAll(folded) => self.fold_all(folded),
             Act::Arranging if chosen => self.menu = Some(crate::arrange::menu(self, self.menu_at)),
             Act::Arrange(order) if chosen => self.arrange(order),
             Act::Key if chosen => self.add_key(),

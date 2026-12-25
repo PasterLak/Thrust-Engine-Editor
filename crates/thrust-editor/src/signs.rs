@@ -8,7 +8,7 @@ use crate::settings::Page;
 use crate::tongue::Tongue;
 use crate::work::{Act, Bond, Deed};
 use serde_json::Value;
-use thrust_ui::Icon;
+use thrust_ui::{Color, Icon, Theme};
 
 pub fn of_kind(kind: &str) -> Icon {
     match kind {
@@ -61,6 +61,18 @@ pub fn of_part(part: &str) -> Icon {
         "Everyone" => Icon::Globe,
         "Material" => Icon::Ball,
         _ => Icon::Code,
+    }
+}
+
+pub fn ink_of(icon: Icon) -> Color {
+    match icon {
+        Icon::Folder => [201, 170, 122, 255],
+        Icon::Camera => [112, 164, 245, 255],
+        Icon::Lamp => Theme::WARN,
+        Icon::Person => Theme::LIVE,
+        Icon::Sound => [184, 146, 244, 255],
+        Icon::Grid | Icon::Picture | Icon::Pen => [92, 194, 200, 255],
+        _ => Theme::SOFT,
     }
 }
 
@@ -205,7 +217,7 @@ pub fn of_act(act: &Act) -> Option<Icon> {
         Act::Save => Icon::Save,
         Act::Snap => Icon::Magnet,
         Act::Grid => Icon::Grid,
-        Act::LookFrom(..) | Act::Hide(_) => Icon::Eye,
+        Act::LookFrom(..) => Icon::Eye,
         Act::KeepView | Act::GoView(_) => Icon::Pin,
         Act::OpenAssets | Act::Enter(_) | Act::NewFolder(..) | Act::Reveal(_) => Icon::Folder,
         Act::Disk(Deed::Name(_), _) => Icon::Pen,
@@ -216,6 +228,8 @@ pub fn of_act(act: &Act) -> Option<Icon> {
         Act::Disk(Deed::Outside, _) => Icon::Leave,
         Act::Disk(Deed::CopyPath, _) | Act::CopyLog => Icon::Copy,
         Act::Restore => Icon::Undo,
+        Act::FoldAll(false) => Icon::Down,
+        Act::FoldAll(true) => Icon::Right,
         Act::Arranging | Act::Arrange(Order::Group | Order::Ungroup) => Icon::Stack,
         Act::Arrange(Order::Line(_) | Order::Even(_)) => Icon::Sliders,
         Act::Arrange(Order::Mixed) => Icon::Redo,

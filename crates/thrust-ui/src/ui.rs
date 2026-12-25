@@ -241,6 +241,10 @@ impl Ui {
         self.roll(id(name), view, content, false)
     }
 
+    pub fn scrolled(&self, name: impl Hash) -> f32 {
+        self.scrolls.get(&id(name)).copied().unwrap_or(0.0)
+    }
+
     pub fn scroll_to(&mut self, name: impl Hash, place: f32) {
         self.scrolls.insert(id(name), place);
     }

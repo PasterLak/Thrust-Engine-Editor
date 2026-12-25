@@ -44,6 +44,7 @@ mod things;
 mod thumbs;
 mod tongue;
 mod top;
+mod tree;
 mod view;
 mod viewport;
 mod watch;

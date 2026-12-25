@@ -204,6 +204,8 @@ fn commands(work: &Work, out: &mut Vec<Entry>) {
         (work.t("act.log"), "F8", Act::Log),
         (work.t("drawer.files"), "F9", Act::Open(Tab::Files)),
         (work.t("drawer.library"), "", Act::Open(Tab::Library)),
+        (work.t("things.open"), "", Act::FoldAll(false)),
+        (work.t("things.fold"), "", Act::FoldAll(true)),
         (work.t("drawer.motion"), "", Act::Open(Tab::Motion)),
         (work.t("act.key"), "I", Act::Key),
         (work.t("act.unkey"), "Alt+I", Act::Unkey),

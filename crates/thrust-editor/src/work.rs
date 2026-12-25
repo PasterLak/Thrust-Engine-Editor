@@ -25,9 +25,9 @@ use crate::rows::Rows;
 use crate::saver::Saver;
 use crate::settings::Page;
 use crate::stage::{Spare, Stage};
-use crate::things::Listed;
 use crate::thumbs::Thumbs;
 use crate::tongue::Tongue;
+use crate::tree::{Crowd, Listed};
 use crate::view::{Flight, matrix};
 use crate::watch::{Changes, watch};
 use crate::words::{Language, find};
@@ -81,7 +81,6 @@ pub enum Act {
     KeepView,
     GoView(usize),
     ForgetViews,
-    Hide(u32),
     OpenAssets,
     NewFolder(String, String),
     Enter(String),
@@ -93,6 +92,7 @@ pub enum Act {
     CopyLog,
     ClearLog,
     Arranging,
+    FoldAll(bool),
     Key,
     Unkey,
     Bond(Bond),
@@ -183,6 +183,7 @@ pub struct Work {
     scripts: Vec<(PathBuf, Vec<String>)>,
     pub scene: String,
     pub folded: HashSet<u32>,
+    pub opened: HashSet<Crowd>,
     pub listed: Listed,
     pub marks: (u64, Vec<(u32, thrust_ui::Icon)>),
     pub scenes: Vec<String>,
@@ -318,6 +319,7 @@ impl Work {
             scripts: Vec::new(),
             scene: project_scene,
             folded: HashSet::new(),
+            opened: HashSet::new(),
             listed: Listed::default(),
             marks: (0, Vec::new()),
             scenes: Vec::new(),
@@ -590,6 +592,7 @@ impl Work {
         state["motion"] = crate::motion::describe(self);
         state["bond"] = json!(self.bond_of(self.selection));
         state["tracks"] = json!(self.tracked());
+        state["tree"] = self.show_tree();
         state["grasping"] = self.grasp.is_some().into();
         state
     }

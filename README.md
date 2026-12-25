@@ -19,6 +19,7 @@ Blocks, Rust and C# · live code · a timeline that goes back · export without 
 - **Three ways to script.** Blocks as in Scratch, Rust, and C#. They work together in one project.
 - **Keys you know from Blender.** `G X 2`, `R Z 45`, `Shift+D`, middle button to look around. F1 shows them all.
 - **3D and 2D.** Physics, materials, lights, weather and an animated person on one side; sprites, tile maps, text and buttons on the other.
+- **A list you can read.** Fifteen equal crates take one row, groups are folders, every kind has its color.
 - **Animation without code.** Drag the time, move the thing: a door, a lift or a platform is done.
 - **Linked prefabs.** Change one copy, press one button, and all copies in all scenes follow.
 - **Files that stay connected.** Rename or move anything with a right click, scenes and materials follow.

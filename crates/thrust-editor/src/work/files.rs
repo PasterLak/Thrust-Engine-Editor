@@ -78,6 +78,7 @@ impl Work {
         counts.remove(&0);
         let crowds = counts.into_iter().filter(|(_, count)| *count > CROWD);
         self.folded = crowds.map(|(id, _)| id).collect();
+        self.opened.clear();
     }
 
     pub(super) fn unfold(&mut self, id: u32) {
@@ -273,27 +274,6 @@ impl Work {
                 self.set_fields(&own, kind, "hidden", &hidden.into(), &merge);
             }
         }
-    }
-
-    pub(super) fn toggle_hidden(&mut self, id: u32) {
-        let kinds = ["Look", "Sprite", "Text"];
-        let kind = kinds.into_iter().find(|kind| self.has_part(id, kind));
-        let kind = kind.unwrap_or("Look");
-        let look = self
-            .document
-            .state
-            .find(id)
-            .and_then(|thing| thing.parts.get(kind));
-        let hidden = look
-            .and_then(|look| look.get("hidden")?.as_bool())
-            .unwrap_or(false);
-        let ids: Vec<_> = if self.is_chosen(id) {
-            self.chosen()
-        } else {
-            vec![id]
-        };
-        let ids: Vec<_> = ids.into_iter().filter(|id| self.has_part(*id, kind)).collect();
-        self.set_fields(&ids, kind, "hidden", &(!hidden).into(), "");
     }
 
     pub(super) fn material_messages(&mut self) {
