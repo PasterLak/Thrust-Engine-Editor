@@ -1,0 +1,67 @@
+{
+  "name": "Spark",
+  "things": [
+    {
+      "id": 8,
+      "parent": 0,
+      "parts": {
+        "Lamp": {
+          "by_day": false,
+          "color": [
+            1.0,
+            0.85,
+            0.65
+          ],
+          "power": 5.0,
+          "reach": 6.0
+        },
+        "Look": {
+          "color": [
+            1.0,
+            0.75,
+            0.2
+          ],
+          "glow": 6.0,
+          "hidden": false,
+          "material": "",
+          "metal": 0.0,
+          "model": "",
+          "roughness": 0.7,
+          "shape": "Ball",
+          "texture": "",
+          "tiles": 1.0
+        },
+        "Name": {
+          "text": "Spark"
+        },
+        "Place": {
+          "position": [
+            0.0,
+            0.35,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            0.35,
+            0.35,
+            0.35
+          ]
+        },
+        "Spark": {
+          "home": 0.0,
+          "lift": 0.2,
+          "memory": {
+            "code": 0,
+            "flows": [],
+            "fresh": 0
+          }
+        }
+      }
+    }
+  ],
+  "version": 1
+}

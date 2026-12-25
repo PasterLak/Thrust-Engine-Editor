@@ -143,8 +143,12 @@ impl Work {
                 text["on_screen"] = (!self.flat).into();
                 let at = (!self.flat).then_some(Vec3::ZERO);
                 self.add(&title, one("Text", text), at, 0.0);
+                self.through_game |= !self.flat;
             }
-            "button" | "bar" | "slider" | "field" | "menu" => self.add_gui(kind),
+            "button" | "bar" | "slider" | "field" | "menu" => {
+                self.add_gui(kind);
+                self.through_game |= !self.flat;
+            }
             "fire" | "smoke" | "fountain" => {
                 let effect = crate::effects::preset(kind, self.blank("Effect"));
                 self.add(&title, one("Effect", effect), None, 0.1);

@@ -269,7 +269,7 @@ impl Grab {
 
 pub fn show(ui: &mut Ui, work: &mut Work, lens: &Lens, usable: bool) -> bool {
     let id = work.selection;
-    if work.part(id, "Place").is_none() || work.through_game {
+    if work.part(id, "Place").is_none() || work.through_game || (!work.flat && work.is_piece(id)) {
         work.grab = None;
         return false;
     }

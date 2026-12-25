@@ -114,7 +114,10 @@ fn cards(work: &Work) -> Vec<Card> {
             continue;
         }
         let value = if work.selection == 0 {
-            let own = work.document.state.world.get(name).cloned();
+            let own = work
+                .live_world(name)
+                .or_else(|| work.document.state.world.get(name));
+            let own = own.cloned();
             Some(work.lit(0, name, own.unwrap_or_else(|| blank.clone())))
         } else if name == "Name" {
             None
@@ -456,16 +459,30 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect) {
     }
     rest.take_top(6.0);
     let cards = cards(work);
-    let rows = cards.iter().map(|card| card.fields.len());
-    let content = rows
-        .map(|rows| 46.0 + rows as f32 * (Theme::ROW + GAP))
-        .sum::<f32>()
-        + 48.0;
+    let height = |card: &Card| 46.0 + card.fields.len() as f32 * (Theme::ROW + GAP);
+    let content = cards.iter().map(height).sum::<f32>();
+    if let Some(at) = work
+        .added
+        .take()
+        .and_then(|name| cards.iter().position(|card| card.name == name))
+    {
+        let place = cards[..at].iter().map(height).sum();
+        ui.scroll_to(("inspector", selection), place);
+    }
+    let mut act = None;
+    if work.selected().is_some() {
+        let foot = rest.take_bottom(32.0);
+        rest.take_bottom(8.0);
+        let place = Rect::new(foot.x, (rest.y + content).min(foot.y), foot.w - 6.0, foot.h);
+        let text = work.t("inspector.add");
+        if ui.sign_button("add-part", place, Icon::Plus, text, Tone::Plain) {
+            act = Some(Act::Ask(Mode::Part));
+        }
+    }
     let offset = ui.scroll(("inspector", selection), rest, content);
     ui.draw.push_clip(rest);
     let mut y = rest.y - offset;
     let mut change: Option<Change> = None;
-    let mut act = None;
     let mut given = None;
     for card in &cards {
         let mut head = Rect::new(rest.x, y, rest.w - 6.0, 30.0);
@@ -543,8 +560,12 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect) {
                 continue;
             }
             let label = line.take_left(LABEL.min(line.w * 0.4));
-            ui.draw
-                .label(label, &work.word("field", field), 13.0, Theme::FAINT, 0.0);
+            let title = if known {
+                work.word("field", field).to_string()
+            } else {
+                field.replace('_', " ")
+            };
+            ui.draw.label(label, &title, 13.0, Theme::FAINT, 0.0);
             if ui.over(label) && ui.right_clicked() && !field.is_empty() {
                 let act = Act::Reset(card.name.clone(), field.clone());
                 let mut rows = vec![item(work.t("inspector.reset"), "", act)];
@@ -584,18 +605,6 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect) {
             }
         }
         y += 12.0;
-    }
-    if work.selected().is_some() {
-        let place = Rect::new(rest.x, y + 4.0, rest.w - 6.0, 32.0);
-        if ui.sign_button(
-            "add-part",
-            place,
-            Icon::Plus,
-            work.t("inspector.add"),
-            Tone::Plain,
-        ) {
-            act = Some(Act::Ask(Mode::Part));
-        }
     }
     ui.draw.pop_clip();
     if let Some((part, field, cargo)) = given {

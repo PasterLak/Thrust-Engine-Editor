@@ -178,6 +178,7 @@ impl Work {
             Act::Add(kind) => self.add_kind(kind),
             Act::AddPart(name) if chosen => {
                 let (ids, blank) = (self.chosen(), self.blank(&name));
+                self.added = Some(name.clone());
                 self.edit("", |state| {
                     for id in ids {
                         state.change(id, |thing| {

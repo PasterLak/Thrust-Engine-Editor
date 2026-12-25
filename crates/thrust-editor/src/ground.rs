@@ -354,8 +354,8 @@ pub fn brushes(ui: &mut Ui, work: &mut Work, rect: Rect) -> bool {
         let id = work.selection;
         if let Some(land) = work.part(id, "Land") {
             let mut relief = relief_of(&land);
-            work.ground.count = work.ground.count.wrapping_add(1);
-            hills(&mut relief, work.ground.count.wrapping_mul(101).wrapping_add(id));
+            let luck = std::hash::BuildHasher::hash_one(&std::hash::RandomState::new(), id);
+            hills(&mut relief, (luck >> 36) as u32);
             work.write_land(id, &relief, "");
         }
     }

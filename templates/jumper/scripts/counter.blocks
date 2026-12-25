@@ -19,6 +19,13 @@
           "is": "when_start"
         },
         {
+          "is": "set",
+          "slots": [
+            "coins",
+            "0"
+          ]
+        },
+        {
           "is": "forever",
           "arms": [
             [

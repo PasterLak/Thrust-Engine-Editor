@@ -143,15 +143,20 @@ fn additions(work: &Work, out: &mut Vec<Entry>) {
     }
 }
 
-fn parts(work: &Work, out: &mut Vec<Entry>) {
+fn parts(work: &Work, among: bool, out: &mut Vec<Entry>) {
     let Some(thing) = work.selected() else { return };
     let add = work.t("inspector.add");
     let kinds = work.catalogue.get("parts").and_then(Value::as_array);
     for kind in kinds.into_iter().flatten() {
         let name = text(kind, "name");
         if !thing.parts.contains_key(name) {
+            let title = work.word("part", name);
             out.push(Entry {
-                title: format!("{add}: {}", work.word("part", name)),
+                title: if among {
+                    format!("{add}: {title}")
+                } else {
+                    title.to_string()
+                },
                 detail: name.to_owned(),
                 act: Act::AddPart(name.to_owned()),
             });
@@ -318,14 +323,14 @@ pub fn entries(work: &Work, mode: &Mode, wanted: &str) -> Vec<Entry> {
         Mode::All => {
             commands(work, &mut all);
             additions(work, &mut all);
-            parts(work, &mut all);
+            parts(work, true, &mut all);
             scenes(work, &mut all);
             if !wanted.is_empty() {
                 things(work, &mut all, Act::Select);
             }
         }
         Mode::Add => additions(work, &mut all),
-        Mode::Part => parts(work, &mut all),
+        Mode::Part => parts(work, false, &mut all),
         Mode::Script | Mode::Scene | Mode::SceneCopy | Mode::Material | Mode::Folder(_) | Mode::Name(_) => {
             return named(work, mode, wanted.trim());
         }
@@ -354,7 +359,10 @@ pub fn entries(work: &Work, mode: &Mode, wanted: &str) -> Vec<Entry> {
     }
     let mut ranked: Vec<_> = all
         .into_iter()
-        .filter_map(|entry| Some((score(&entry.title, wanted)?, entry)))
+        .filter_map(|entry| {
+            let whole = entry.title.to_lowercase() == wanted.trim().to_lowercase();
+            Some((score(&entry.title, wanted)? + 100 * i32::from(whole), entry))
+        })
         .collect();
     if !wanted.is_empty() {
         ranked.sort_by_key(|(points, _)| -points);

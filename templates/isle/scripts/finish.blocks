@@ -1,0 +1,113 @@
+{
+ "version": 1,
+ "variables": [
+  {
+   "name": "seconds",
+   "kind": "number",
+   "start": "0",
+   "shared": true
+  }
+ ],
+ "stacks": [
+  {
+   "at": [
+    40,
+    40
+   ],
+   "blocks": [
+    {
+     "is": "when_start"
+    },
+    {
+     "is": "if",
+     "slots": [
+      {
+       "is": "or",
+       "slots": [
+        {
+         "is": "less",
+         "slots": [
+          {
+           "is": "variable",
+           "slots": [
+            "seconds"
+           ]
+          },
+          {
+           "is": "recall",
+           "slots": [
+            "best"
+           ]
+          }
+         ]
+        },
+        {
+         "is": "same",
+         "slots": [
+          {
+           "is": "recall",
+           "slots": [
+            "best"
+           ]
+          },
+          "0"
+         ]
+        }
+       ]
+      }
+     ],
+     "arms": [
+      [
+       {
+        "is": "remember",
+        "slots": [
+         {
+          "is": "variable",
+          "slots": [
+           "seconds"
+          ]
+         },
+         "best"
+        ]
+       }
+      ]
+     ]
+    },
+    {
+     "is": "write",
+     "slots": [
+      {
+       "is": "join",
+       "slots": [
+        {
+         "is": "join",
+         "slots": [
+          "Your time ",
+          {
+           "is": "variable",
+           "slots": [
+            "seconds"
+           ]
+          }
+         ]
+        },
+        {
+         "is": "join",
+         "slots": [
+          " s, the best ",
+          {
+           "is": "recall",
+           "slots": [
+            "best"
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

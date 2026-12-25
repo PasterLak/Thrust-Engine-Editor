@@ -90,6 +90,9 @@ pub fn problem(message: &Value, root: &Path) -> Option<Problem> {
         let primary = |span: &&Value| span.get("is_primary").and_then(Value::as_bool) == Some(true);
         spans.iter().find(primary)
     });
+    if let Some(found) = system_problem(&text, main, root) {
+        return Some(found);
+    }
     let label = main
         .and_then(|span| span.get("label")?.as_str())
         .unwrap_or_default();
@@ -103,6 +106,28 @@ pub fn problem(message: &Value, root: &Path) -> Option<Problem> {
         detail: label.to_owned(),
         file: file.map(|file| straight(&root.join(file))),
         line: line as u32,
+    })
+}
+
+fn system_problem(text: &str, main: Option<&Value>, root: &Path) -> Option<Problem> {
+    if !text.contains("IntoSystem<") {
+        return None;
+    }
+    let line = main?.pointer("/text/0/text")?.as_str()?;
+    let (_, rest) = line.split_once(".add(")?;
+    let (module, name) = rest.split_once(')')?.0.split_once("::")?;
+    let file = root.join("scripts").join(format!("{module}.rs"));
+    let source = std::fs::read_to_string(&file).unwrap_or_default();
+    let head = format!("fn {name}(");
+    let line = source.lines().position(|line| line.contains(&head))?;
+    Some(Problem {
+        severe: true,
+        text: format!(
+            "`{name}` cannot run each step: at most 8 parameters, each of them Res, ResMut, Query, Commands or Local"
+        ),
+        detail: String::new(),
+        file: Some(file),
+        line: line as u32 + 1,
     })
 }
 
@@ -416,6 +441,21 @@ impl Builder {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn a_system_with_too_many_parameters_is_named() {
+        let root = std::env::temp_dir().join(format!("thrust-system-{}", std::process::id()));
+        std::fs::create_dir_all(root.join("scripts")).unwrap();
+        std::fs::write(root.join("scripts/pilot.rs"), "\npub fn fly(\n").unwrap();
+        let message = json!({ "message": {
+            "level": "error", "message": "the trait bound `fn(A) {fly}: IntoSystem<_>` is not satisfied",
+            "spans": [{ "is_primary": true, "file_name": "out/scripts.rs", "line_start": 19,
+                "text": [{ "text": "    builder.add(pilot::fly);" }] }],
+        }});
+        let found = problem(&message, &root).unwrap();
+        std::fs::remove_dir_all(&root).unwrap();
+        assert!(found.line == 2 && found.file.unwrap().ends_with("pilot.rs") && found.text.contains("`fly`"));
+    }
 
     #[test]
     fn compiler_messages_keep_their_place() {

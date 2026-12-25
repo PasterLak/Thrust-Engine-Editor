@@ -1,5 +1,5 @@
 use crate::sharp::Trouble;
-use crate::{ENGINE, Script, Source, blocks, fail, lua};
+use crate::{Script, Source, blocks, fail, lua, of_engine};
 use std::fmt::Write;
 use std::{env, io};
 
@@ -17,7 +17,7 @@ fn free_name(source: &Source, scripts: &[Script]) -> io::Result<String> {
             .into_iter()
             .flatten()
     });
-    if known.any(|known| *known == name) || ENGINE.contains(&format!("pub struct {name} {{")) {
+    if known.any(|known| *known == name) || of_engine(&name) {
         return Err(mistake(format!("a part named `{name}` exists already")));
     }
     Ok(name)

@@ -81,6 +81,22 @@ pub fn load(world: &mut World, registry: &Registry, scene: &Value) -> Result<Vec
     Ok(problems)
 }
 
+pub fn shared(world: &World, registry: &Registry, next: &Value) -> Vec<(&'static str, Value)> {
+    let given = next.get("world");
+    let own = registry.resources().iter().filter(|kind| {
+        !kind.path.starts_with("thrust_play::") && given.is_none_or(|given| given.get(kind.name).is_none())
+    });
+    own.filter_map(|kind| Some((kind.name, (kind.pick)(world, &[])?)))
+        .collect()
+}
+
+pub fn share(world: &mut World, registry: &Registry, kept: &[(&'static str, Value)]) -> Result<()> {
+    for (name, value) in kept {
+        (registry.find_resource(name)?.patch)(world, value)?;
+    }
+    Ok(())
+}
+
 #[cfg(feature = "live")]
 pub fn set(world: &mut World, registry: &Registry, change: &Value) -> Result<Vec<String>> {
     let mut problems = Vec::new();
@@ -171,6 +187,29 @@ pub fn spawned(world: &World, limit: usize) -> Value {
 mod tests {
     use super::*;
     use thrust_play::Lamp;
+
+    struct Score {
+        points: f32,
+    }
+    thrust_play::resource!(Score { points: 0.0 });
+
+    #[test]
+    fn values_of_scripts_go_along_to_the_next_scene() {
+        let mut registry = Registry::default();
+        thrust_play::engine_types(&mut registry);
+        registry.resource::<Score>();
+        let mut world = World::new(thrust_ecs::WorldLimits::default());
+        thrust_play::begin(&mut world).unwrap();
+        world.insert_resource(Score { points: 4.0 });
+        let next = json!({ "world": { "Weather": { "hour": 3.0 } } });
+        let kept = shared(&world, &registry, &next);
+        assert_eq!(kept.len(), 1);
+        load(&mut world, &registry, &next).unwrap();
+        assert_eq!(world.resource::<Score>().unwrap().points, 0.0);
+        share(&mut world, &registry, &kept).unwrap();
+        assert_eq!(world.resource::<Score>().unwrap().points, 4.0);
+        assert!(shared(&world, &registry, &json!({ "world": { "Score": {} } })).is_empty());
+    }
 
     #[test]
     fn fields_a_part_no_longer_has_are_left_out() {

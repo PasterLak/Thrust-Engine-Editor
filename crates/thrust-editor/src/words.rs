@@ -81,6 +81,11 @@ const WORDS: &[(&str, &str, &str)] = &[
     ("material.made", "Material is ready", "Материал готов"),
     ("material.edit", "Edit the material", "Изменить материал"),
     ("material.delete", "Delete the material", "Удалить материал"),
+    (
+        "script.taken",
+        "this name is taken, choose another",
+        "это имя занято, выберите другое",
+    ),
     ("script.made", "Script is ready", "Скрипт готов"),
     ("things.eye", "Show or hide", "Показать или скрыть"),
     ("inspector.reset", "Usual value", "Обычное значение"),
@@ -144,6 +149,12 @@ const WORDS: &[(&str, &str, &str)] = &[
         "template.playground.hint",
         "Walk, grab and throw, materials, doors, two scenes",
         "Ходьба, захват и бросок, материалы, двери, две сцены",
+    ),
+    ("template.isle", "Lantern Isle", "Остров фонарей"),
+    (
+        "template.isle.hint",
+        "A whole game: title, two levels, robots, win and lose; Rust, C#, Lua and blocks",
+        "Целая игра: заставка, два уровня, роботы, победа и поражение; Rust, C#, Lua и блоки",
     ),
     ("template.hero", "Third person", "От третьего лица"),
     (
@@ -290,6 +301,7 @@ const WORDS: &[(&str, &str, &str)] = &[
     ("things.open", "Open all groups", "Развернуть всё"),
     ("things.fold", "Close all groups", "Свернуть всё"),
     ("things.find", "Find in the scene", "Найти в сцене"),
+    ("find.clear", "Clear the search", "Очистить поиск"),
     ("things.add", "Add to the scene", "Добавить в сцену"),
     ("things.spawned", "Created by the game", "Создано игрой"),
     ("things.unnamed", "Unnamed", "Без имени"),

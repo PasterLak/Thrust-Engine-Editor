@@ -337,6 +337,12 @@ impl Server {
             "spawned": scene::spawned(world, LISTED),
         }));
         let Some(entity) = self.watched_entity() else {
+            let (world, registry) = self.session.parts();
+            let own = json!({
+                "say": "watched", "id": self.watched, "others": [], "parts": {},
+                "world": scene::resources(world, registry),
+            });
+            self.link.say(own);
             return Ok(());
         };
         let known = places(&mut self.session.world)?;

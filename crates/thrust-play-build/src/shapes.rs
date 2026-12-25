@@ -323,9 +323,13 @@ pub fn rust_parts(text: &str, path: &str, choices: &[Choice]) -> Vec<Part> {
                 .into_iter()
                 .filter_map(|piece| piece.split_once(':'))
                 .collect();
-            let fields: Option<Vec<_>> = pieces(types)
-                .into_iter()
-                .map(|piece| {
+            let types = pieces(types);
+            if types.iter().any(|piece| !piece.starts_with("pub ")) {
+                continue;
+            }
+            let fields: Vec<_> = types
+                .iter()
+                .filter_map(|piece| {
                     let (own, kind) = piece.strip_prefix("pub ")?.split_once(':')?;
                     let kind = rust_kind(kind.trim(), choices)?;
                     let (_, given) = values.iter().find(|(name, _)| *name == own)?;
@@ -337,7 +341,10 @@ pub fn rust_parts(text: &str, path: &str, choices: &[Choice]) -> Vec<Part> {
                     })
                 })
                 .collect();
-            parts.extend(fields.map(|fields| Part {
+            if fields.is_empty() && !types.is_empty() {
+                continue;
+            }
+            parts.push(Part {
                 rust: format!("{path}::{name}"),
                 sharp: name.clone(),
                 name,
@@ -345,7 +352,7 @@ pub fn rust_parts(text: &str, path: &str, choices: &[Choice]) -> Vec<Part> {
                 foreign: true,
                 built: false,
                 fields,
-            }));
+            });
         }
     }
     parts

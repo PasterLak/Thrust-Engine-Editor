@@ -1,0 +1,202 @@
+{
+  "things": [
+    {
+      "id": 2,
+      "parent": 0,
+      "parts": {
+        "Camera": {
+          "active": true,
+          "angle": 60.0
+        },
+        "Name": {
+          "text": "Camera"
+        },
+        "Place": {
+          "position": [
+            0.0,
+            0.0,
+            8.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        }
+      }
+    },
+    {
+      "id": 3,
+      "parent": 0,
+      "parts": {
+        "Name": {
+          "text": "Headline"
+        },
+        "Place": {
+          "position": [
+            0.0,
+            2.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "Text": {
+          "align": "Center",
+          "color": [
+            1.0,
+            0.8,
+            0.4
+          ],
+          "hidden": false,
+          "layer": 10,
+          "on_screen": false,
+          "size": 1.3,
+          "words": "The island shines"
+        }
+      }
+    },
+    {
+      "id": 4,
+      "parent": 0,
+      "parts": {
+        "Finish": {
+          "memory": {
+            "code": 0,
+            "flows": [],
+            "fresh": 0
+          }
+        },
+        "Name": {
+          "text": "Below"
+        },
+        "Place": {
+          "position": [
+            0.0,
+            0.4,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "Text": {
+          "align": "Center",
+          "color": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "hidden": false,
+          "layer": 10,
+          "on_screen": false,
+          "size": 0.5,
+          "words": "..."
+        }
+      }
+    },
+    {
+      "id": 5,
+      "parent": 0,
+      "parts": {
+        "Name": {
+          "text": "Button"
+        },
+        "Place": {
+          "position": [
+            0.0,
+            -2.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            3.0,
+            1.0,
+            1.0
+          ]
+        },
+        "Press": {
+          "clicked": false,
+          "closes": false,
+          "down": false,
+          "grow": 0.08,
+          "loads": "",
+          "message": "",
+          "opens": "",
+          "over": false,
+          "quits": false,
+          "saves": "",
+          "scene": "title"
+        },
+        "Sprite": {
+          "color": [
+            1.0,
+            0.55,
+            0.25
+          ],
+          "columns": 1,
+          "figure": "Rounded",
+          "frame": 0,
+          "frames": 1,
+          "hidden": false,
+          "layer": 50,
+          "mirror": false,
+          "on_screen": true,
+          "opacity": 1.0,
+          "pace": 8.0,
+          "picture": "",
+          "rows": 1
+        },
+        "Text": {
+          "align": "Center",
+          "color": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "hidden": false,
+          "layer": 51,
+          "on_screen": true,
+          "size": 0.5,
+          "words": "Back"
+        }
+      }
+    }
+  ],
+  "version": 1,
+  "world": {
+    "Space": {
+      "back": [
+        0.05,
+        0.07,
+        0.16
+      ],
+      "crisp": false,
+      "flat": true
+    }
+  }
+}

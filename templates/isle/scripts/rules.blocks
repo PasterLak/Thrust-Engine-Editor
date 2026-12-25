@@ -1,0 +1,296 @@
+{
+ "version": 1,
+ "variables": [
+  {
+   "name": "sparks",
+   "kind": "number",
+   "start": "0",
+   "shared": true
+  },
+  {
+   "name": "lives",
+   "kind": "number",
+   "start": "3",
+   "shared": true
+  },
+  {
+   "name": "seconds",
+   "kind": "number",
+   "start": "0",
+   "shared": true
+  },
+  {
+   "name": "next",
+   "kind": "text",
+   "start": "peak",
+   "shared": false
+  },
+  {
+   "name": "lost",
+   "kind": "text",
+   "start": "lost",
+   "shared": false
+  },
+  {
+   "name": "fresh",
+   "kind": "yes or no",
+   "start": "no",
+   "shared": false
+  }
+ ],
+ "stacks": [
+  {
+   "at": [
+    40,
+    40
+   ],
+   "blocks": [
+    {
+     "is": "when_start"
+    },
+    {
+     "is": "set",
+     "slots": [
+      "sparks",
+      "0"
+     ]
+    },
+    {
+     "is": "if",
+     "slots": [
+      {
+       "is": "variable",
+       "slots": [
+        "fresh"
+       ]
+      }
+     ],
+     "arms": [
+      [
+       {
+        "is": "set",
+        "slots": [
+         "lives",
+         "3"
+        ]
+       },
+       {
+        "is": "set",
+        "slots": [
+         "seconds",
+         "0"
+        ]
+       }
+      ]
+     ]
+    },
+    {
+     "is": "write",
+     "slots": [
+      "Collect the sparks, light the tower"
+     ]
+    }
+   ]
+  },
+  {
+   "at": [
+    460,
+    40
+   ],
+   "blocks": [
+    {
+     "is": "when_hear",
+     "slots": [
+      "spark"
+     ]
+    },
+    {
+     "is": "write",
+     "slots": [
+      {
+       "is": "join",
+       "slots": [
+        {
+         "is": "variable",
+         "slots": [
+          "sparks"
+         ]
+        },
+        " of 6 shine"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "at": [
+    880,
+    40
+   ],
+   "blocks": [
+    {
+     "is": "when_hear",
+     "slots": [
+      "hit"
+     ]
+    },
+    {
+     "is": "write",
+     "slots": [
+      "Ouch! They are faster than they look"
+     ]
+    }
+   ]
+  },
+  {
+   "at": [
+    40,
+    360
+   ],
+   "blocks": [
+    {
+     "is": "when_hear",
+     "slots": [
+      "lit"
+     ]
+    },
+    {
+     "is": "write",
+     "slots": [
+      "The tower burns. Run to it!"
+     ]
+    }
+   ]
+  },
+  {
+   "at": [
+    460,
+    360
+   ],
+   "blocks": [
+    {
+     "is": "when_true",
+     "slots": [
+      {
+       "is": "less",
+       "slots": [
+        {
+         "is": "variable",
+         "slots": [
+          "lives"
+         ]
+        },
+        "1"
+       ]
+      }
+     ]
+    },
+    {
+     "is": "write",
+     "slots": [
+      "It is dark now..."
+     ]
+    },
+    {
+     "is": "wait",
+     "slots": [
+      "2"
+     ]
+    },
+    {
+     "is": "scene",
+     "slots": [
+      {
+       "is": "variable",
+       "slots": [
+        "lost"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "at": [
+    880,
+    360
+   ],
+   "blocks": [
+    {
+     "is": "when_hear",
+     "slots": [
+      "home"
+     ]
+    },
+    {
+     "is": "write",
+     "slots": [
+      "Home!"
+     ]
+    },
+    {
+     "is": "play_sound",
+     "slots": [
+      "sounds/hop.wav"
+     ]
+    },
+    {
+     "is": "wait",
+     "slots": [
+      "2"
+     ]
+    },
+    {
+     "is": "set",
+     "slots": [
+      "sparks",
+      "0"
+     ]
+    },
+    {
+     "is": "scene",
+     "slots": [
+      {
+       "is": "variable",
+       "slots": [
+        "next"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "at": [
+    40,
+    680
+   ],
+   "blocks": [
+    {
+     "is": "when_start"
+    },
+    {
+     "is": "forever",
+     "arms": [
+      [
+       {
+        "is": "wait",
+        "slots": [
+         "1"
+        ]
+       },
+       {
+        "is": "change",
+        "slots": [
+         "seconds",
+         "1"
+        ]
+       }
+      ]
+     ]
+    }
+   ]
+  }
+ ]
+}

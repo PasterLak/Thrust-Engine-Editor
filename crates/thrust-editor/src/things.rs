@@ -33,10 +33,11 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect, filter: &mut String) {
         work.act(Act::Ask(Mode::Add));
     }
     head.take_right(6.0);
-    if let Some(text) = ui.text_field("find", head, filter, work.t("things.find")) {
-        *filter = text;
+    let newest = work.document.newest();
+    if std::mem::replace(&mut work.newest, newest) < newest {
+        filter.clear();
     }
-    let wanted = ui.typed_in("find").unwrap_or(filter).to_owned();
+    let wanted = ui.search_field("find", head, filter, work.t("things.find"), work.t("find.clear"));
     rest.take_top(8.0);
     let world = rest.take_top(Theme::ROW);
     let held = ui.touch(id("world"), world);

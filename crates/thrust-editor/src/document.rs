@@ -278,6 +278,21 @@ impl State {
         }
     }
 
+    pub fn face_cameras(&mut self) {
+        for thing in &mut self.things {
+            if thing.parent == 0 && thing.parts.contains_key("Camera") {
+                let place = Arc::make_mut(thing).parts.get_mut("Place");
+                if let Some(place) = place.and_then(Value::as_object_mut) {
+                    let away = place
+                        .get("position")
+                        .and_then(|position| position.get(2)?.as_f64());
+                    place.insert("position".into(), json!([0.0, 0.0, away.unwrap_or(10.0)]));
+                    place.insert("rotation".into(), json!([0.0, 0.0, 0.0]));
+                }
+            }
+        }
+    }
+
     pub fn relink(&mut self, old: &str, new: &str) -> bool {
         let mut changed = false;
         for thing in &mut self.things {
@@ -331,6 +346,10 @@ impl Document {
         let text = std::fs::read_to_string(path).map_err(Error::wrap("editor.scene", path.display()))?;
         let value = serde_json::from_str(&text).map_err(Error::wrap("editor.scene", path.display()))?;
         State::read(&value).map(Self::new)
+    }
+
+    pub fn newest(&self) -> u32 {
+        self.next
     }
 
     pub fn fresh_id(&mut self) -> u32 {

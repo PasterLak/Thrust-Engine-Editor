@@ -168,10 +168,21 @@ namespace Thrust
 
         public unsafe void Remove(Entity entity) => Bridge.Put(Bridge.RemoveOne, 0, entity.Bits, null, 0);
 
-        public unsafe void Log(string text)
+        public void Log(string text) => Write(Bridge.Say, text);
+
+        public void Send(string message) => Write(Bridge.Tell, message);
+
+        public unsafe bool Heard(string message)
+        {
+            var hash = 0xCBF29CE484222325;
+            foreach (var one in Encoding.UTF8.GetBytes(message ?? "")) hash = (hash ^ one) * 0x100000001B3;
+            return Bridge.Now->Get(Bridge.Now->World, Bridge.Radio, hash, null) != 0;
+        }
+
+        static unsafe void Write(uint order, string text)
         {
             var bytes = Encoding.UTF8.GetBytes(text ?? "");
-            fixed (byte* start = bytes) Bridge.Put(Bridge.Say, 0, 0, start, bytes.Length);
+            fixed (byte* start = bytes) Bridge.Put(order, 0, 0, start, bytes.Length);
         }
 
         public float Random()
@@ -242,7 +253,8 @@ namespace Thrust
 
     static unsafe partial class Bridge
     {
-        public const uint SpawnOne = 0, WithPart = 1, GivePart = 2, TakePart = 3, RemoveOne = 4, Say = 5;
+        public const uint SpawnOne = 0, WithPart = 1, GivePart = 2, TakePart = 3, RemoveOne = 4, Say = 5, Tell = 6;
+        public const uint Radio = uint.MaxValue;
 
         static readonly Game game = new();
         static byte* orders;

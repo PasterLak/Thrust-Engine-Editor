@@ -1,0 +1,14 @@
+{
+  "arm": "textures/large_red_bricks/arm.jpg",
+  "color": [
+    1.0,
+    1.0,
+    1.0
+  ],
+  "glow": 0.0,
+  "metal": 0.0,
+  "normal": "textures/large_red_bricks/normal.jpg",
+  "roughness": 1.0,
+  "texture": "textures/large_red_bricks/albedo.jpg",
+  "tiles": 1.0
+}

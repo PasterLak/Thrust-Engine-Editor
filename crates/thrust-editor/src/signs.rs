@@ -166,6 +166,7 @@ pub fn of_template(template: &str) -> Icon {
     match template {
         "empty" => Icon::Box,
         "hero" => Icon::Person,
+        "isle" => Icon::Lamp,
         "meadow" => Icon::Floor,
         "playground" => Icon::Flag,
         "sharp" | "lua" => Icon::Code,

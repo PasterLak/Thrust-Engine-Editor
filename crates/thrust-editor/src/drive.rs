@@ -1,3 +1,5 @@
+mod press;
+
 use crate::app::{App, Moment};
 use crate::code::Task;
 use crate::dock::PANES;
@@ -284,8 +286,9 @@ impl Driver {
     fn step(&mut self, step: &Value) -> Result<()> {
         let now = self.begun.elapsed().as_secs_f64();
         let Some((name, value)) = step.as_object().and_then(|step| {
-            step.iter()
-                .find(|(name, _)| !["seconds", "right", "middle", "with"].contains(&name.as_str()))
+            step.iter().find(|(name, _)| {
+                !["seconds", "right", "middle", "with", "nth", "after", "aside"].contains(&name.as_str())
+            })
         }) else {
             return Ok(());
         };
@@ -361,6 +364,13 @@ impl Driver {
             )),
             "look" => self.look = numbers::<2>(Some(value)).unwrap_or_default(),
             "fill" => self.fill(value.as_u64().unwrap_or(0) as u32)?,
+            "press" => self.press(step)?,
+            "scroll" => {
+                self.pointer.scroll = value.as_f64().unwrap_or(0.0) as f32;
+                self.frames(2)?;
+            }
+            "see" => self.find(word, step).map(|_| ())?,
+            "words" => println!("{}", self.written()),
             "click" => self.click(step)?,
             "drag" => self.drag(step)?,
             "point" => {
@@ -462,6 +472,7 @@ pub fn run(script: &Path, size: [u32; 2], (font, mono): (&[u8], Option<&[u8]>)) 
     })?;
     let mut app = App::new(font, mono)?;
     app.ui.clipboard = thrust_ui::Clipboard::private();
+    app.ui.draw.words = Some(Vec::new());
     let mut driver = Driver {
         app,
         gpu: Gpu::new(context)?,

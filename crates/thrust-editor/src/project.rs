@@ -37,7 +37,8 @@ const FILES: &[(&str, &str)] = &[
     ),
 ];
 const EMPTY_SCENE: &str = include_str!("../../../templates/empty/scenes/main.scene.json");
-pub const TEMPLATES: [&str; 9] = [
+pub const TEMPLATES: [&str; 10] = [
+    "isle",
     "hero",
     "meadow",
     "blocks",
@@ -177,8 +178,14 @@ impl Project {
         for folder in ["assets", "materials", "prefabs", "scripts"] {
             std::fs::create_dir_all(root.join(folder)).map_err(Error::wrap("editor.write", folder))?;
         }
+        let title = "scenes/title.scene.json";
+        let first = if root.join(title).is_file() {
+            title
+        } else {
+            "scenes/main.scene.json"
+        };
         let settings = json!({
-            "name": name, "slug": slug, "scene": "scenes/main.scene.json",
+            "name": name, "slug": slug, "scene": first,
             "window": [1280, 720], "vsync": true, "quality": "high",
         });
         write(&root.join("thrust.json"), format!("{settings:#}\n").as_bytes())?;

@@ -3,7 +3,7 @@ use crate::document::Thing;
 use crate::menu::Menu;
 use crate::view::Lens;
 use crate::work::{Act, Mood, Work};
-use crate::{carry, gizmo, graphs, grasp, ground, menu, plane, rows, sight};
+use crate::{carry, gizmo, graphs, grasp, ground, menu, pieces, plane, rows, sight};
 use serde_json::{Value, json};
 use thrust_core::math::Vec3;
 use thrust_ui::{Icon, Rect, Theme, Ui, id, mix, with_alpha};
@@ -382,7 +382,8 @@ pub fn show(ui: &mut Ui, work: &mut Work, mut rect: Rect, flying: &Flying, delta
         marks(ui, work, &lens, usable && work.grab.is_none())
     };
     rows::preview(ui, work, &lens);
-    let busy = plane::stroke(ui, work, &lens, usable)
+    let busy = pieces::show(ui, work, rect, usable)
+        || plane::stroke(ui, work, &lens, usable)
         || ground::stroke(ui, work, &lens, usable, delta)
         || gizmo::show(ui, work, &lens, usable)
         || grasped;

@@ -367,10 +367,8 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect, tab: Tab, filter: &mut Str
     let mut head = inner.take_top(28.0);
     inner.take_top(8.0);
     let field = head.take_left(200f32.min(head.w));
-    if let Some(text) = ui.text_field("drawer-find", field, filter, work.t("drawer.find")) {
-        *filter = text;
-    }
-    let wanted = ui.typed_in("drawer-find").unwrap_or(filter).to_owned();
+    let (hint, clear) = (work.t("drawer.find"), work.t("find.clear"));
+    let wanted = ui.search_field("drawer-find", field, filter, hint, clear);
     head.take_left(12.0);
     if tab == Tab::Files {
         trail(ui, work, &mut head);

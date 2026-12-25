@@ -172,7 +172,16 @@ fn module(source: &Source, sheet: &Sheet, choices: &[Choice]) -> String {
     out
 }
 
-fn sharp(sources: &[Source], scripts: &mut Vec<Script>, folder: &Path, target: &Path) -> io::Result<String> {
+fn simple(shared: &str) -> String {
+    shared.replace("::thrust_play::", "")
+}
+
+fn sharp(
+    sources: &[Source],
+    scripts: &mut Vec<Script>,
+    shared: &str,
+    [folder, target]: [&Path; 2],
+) -> io::Result<String> {
     let path = "::thrust_play";
     let mut choices = rust_choices(ENGINE, path);
     let mut parts = rust_parts(ENGINE, path, &choices);
@@ -182,6 +191,7 @@ fn sharp(sources: &[Source], scripts: &mut Vec<Script>, folder: &Path, target: &
         choices.extend(own);
         parts.extend(rust_parts(&text, &script.module, &choices));
     }
+    parts.extend(rust_parts(&simple(shared), "everyone", &choices));
     for source in sources {
         let own = sharp::choices(&source.text).map_err(|trouble| fail(source, &trouble))?;
         choices.extend(own.into_iter().map(|choice| Choice {
@@ -279,8 +289,19 @@ fn sharp(sources: &[Source], scripts: &mut Vec<Script>, folder: &Path, target: &
     Ok(out)
 }
 
+pub fn of_engine(name: &str) -> bool {
+    ["part!(", "resource!("].iter().any(|mark| {
+        ENGINE.lines().any(|line| {
+            let rest = line.strip_prefix(mark).and_then(|rest| rest.strip_prefix(name));
+            rest.is_some_and(|rest| {
+                !rest.starts_with(|letter: char| letter.is_alphanumeric() || letter == '_')
+            })
+        })
+    })
+}
+
 fn taken(part: &str, text: &str) -> Option<Trouble> {
-    if !ENGINE.contains(&format!("pub struct {part} {{")) {
+    if !of_engine(part) {
         return None;
     }
     let own = format!("part!({part}");
@@ -334,7 +355,7 @@ pub fn scan(folder: &str) -> io::Result<()> {
         }
     }
     let target = PathBuf::from(env::var("OUT_DIR").unwrap_or_default());
-    let mut out = String::new();
+    let (mut out, mut shared) = (String::new(), String::new());
     if let Some(first) = visual.first().or(tables.first()) {
         let mut programs = Vec::new();
         for source in &visual {
@@ -351,12 +372,13 @@ pub fn scan(folder: &str) -> io::Result<()> {
             variables: sheet.shared.clone(),
             ..blocks::Program::default()
         }));
-        out.push_str(&everyone(first, &programs, !tables.is_empty(), &mut scripts)?);
+        shared = everyone(first, &programs, !tables.is_empty(), &mut scripts)?;
+        out.push_str(&shared);
         out.push_str(&block_scripts(&visual, &programs[..own], &mut scripts)?);
         out.push_str(&lua_scripts(&tables, &sheets, &mut scripts)?);
     }
     if !sources.is_empty() {
-        out.push_str(&sharp(&sources, &mut scripts, &folder, &target)?);
+        out.push_str(&sharp(&sources, &mut scripts, &shared, [&folder, &target])?);
     }
     if !visual.is_empty() || !tables.is_empty() || !sources.is_empty() {
         scripts.sort_by(|one, other| one.module.cmp(&other.module));
@@ -381,10 +403,28 @@ mod tests {
     }
 
     #[test]
+    fn sharp_scripts_see_the_shared_variables() {
+        let shared = "\npub mod everyone {\npub struct Everyone {\n    pub sparks: f32,\n    pub names: Vec<String>,\n    pub won: bool,\n}\n::thrust_play::resource!(Everyone {\n    sparks: 3.0,\n    names: ::thrust_play::blocks::list(\"\"),\n    won: false,\n});\n}\n";
+        let parts = rust_parts(&simple(shared), "everyone", &[]);
+        let names: Vec<_> = parts[0].fields.iter().map(|field| field.sharp.as_str()).collect();
+        assert!(parts[0].shared && parts[0].rust == "everyone::Everyone");
+        assert_eq!(names, ["Sparks", "Won"]);
+        assert!(
+            rust_parts(
+                &simple("pub struct Everyone;\n::thrust_play::resource!(Everyone);\n"),
+                "everyone",
+                &[]
+            )
+            .len()
+                < 2
+        );
+    }
+
+    #[test]
     fn a_part_cannot_take_a_name_of_the_engine() {
         let text = "pub struct Walker;\npart!(Walker { speed: 1.0 });\n";
         assert_eq!(taken("Walker", text).unwrap().line, 2);
-        assert!(taken("Runner", text).is_none());
+        assert!(taken("Runner", text).is_none() && of_engine("Clock") && !of_engine("Spark"));
         for template in fs::read_dir(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../templates")).unwrap() {
             let scripts = fs::read_dir(template.unwrap().path().join("scripts"));
             for file in scripts.into_iter().flatten() {
@@ -429,7 +469,7 @@ mod tests {
         });
         let sources: Vec<_> = sources.collect();
         let mut scripts = Vec::new();
-        let code = sharp(&sources, &mut scripts, &target, &target).unwrap();
+        let code = sharp(&sources, &mut scripts, "", [&target, &target]).unwrap();
         assert_eq!(scripts.len(), 6);
         assert!(code.contains("fn wide_everything_5") && target.join("Scripts.dll").is_file());
         fs::remove_dir_all(target).unwrap();

@@ -197,6 +197,13 @@ impl Work {
     }
 
     pub(super) fn make_script(&mut self, name: &str, recipe: &str, tongue: Tongue) {
+        let kind = thrust_play_build::blocks::part_name(&crate::project::slug_of(name));
+        let kinds = self.catalogue.get("parts").and_then(Value::as_array);
+        let known = kinds.into_iter().flatten().any(|part| text(part, "name") == kind);
+        if known || thrust_play_build::of_engine(&kind) {
+            let text = format!("{kind}: {}", self.t("script.taken"));
+            return self.tell(text, Mood::Bad);
+        }
         match self.project.add_script(name, recipe, tongue) {
             Ok((path, kind)) => {
                 self.pending = self.selected().is_some().then_some((kind, self.chosen()));

@@ -194,7 +194,19 @@ impl Session {
             return Ok(None);
         }
         let scene = settings::read(&settings::scene_path(&self.root, &next))?;
+        let stays = self
+            .world
+            .resource::<Level>()
+            .is_some_and(|level| level.name == next);
+        let (world, registry) = self.parts();
+        let kept = if stays {
+            Vec::new()
+        } else {
+            scene::shared(world, registry, &scene)
+        };
         let problems = self.enter(&scene, &next)?;
+        let (world, registry) = self.parts();
+        scene::share(world, registry, &kept)?;
         Ok(Some((next, problems)))
     }
 

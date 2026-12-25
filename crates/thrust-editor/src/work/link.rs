@@ -150,6 +150,10 @@ impl Work {
                         self.fresh = true;
                         self.revive();
                     }
+                    let last = crate::sdk::library(&self.project.slug);
+                    if !good && self.stage.is_none() && self.starting.is_none() && last.is_file() {
+                        self.start_stage();
+                    }
                 }
                 News::Swapped => {
                     let text = self.t("state.reloaded");

@@ -215,7 +215,7 @@ impl World<'_> {
         let mut out = String::from(include_str!("csharp/host.rs"));
         let _ = writeln!(out, "const SHARP_RUNS: usize = {};", self.runs.len());
         out.push_str(include_str!("csharp/rows.rs"));
-        out.push_str("#[allow(dead_code)]\nmod sharp {\nuse super::*;\n");
+        out.push_str("#[allow(dead_code, unused)]\nmod sharp {\nuse super::*;\n");
         for part in self.parts {
             self.row(&mut out, part);
         }
@@ -223,7 +223,7 @@ impl World<'_> {
             out.push_str("pub ");
             self.rust_run(&mut out, index, name, run);
         }
-        out.push_str("extern \"C\" fn sharp_get(world: *mut ::std::ffi::c_void, part: u32, entity: u64, out: *mut ::std::ffi::c_void) -> i32 {\n    let world = sharp_host::world(world);\n    let Some(entity) = ::thrust_play::ecs::Entity::from_bits(entity) else { return 0 };\n    match part {\n");
+        out.push_str("extern \"C\" fn sharp_get(world: *mut ::std::ffi::c_void, part: u32, entity: u64, out: *mut ::std::ffi::c_void) -> i32 {\n    let world = sharp_host::world(world);\n    if part == u32::MAX { return sharp_heard(world, entity) }\n    let Some(entity) = ::thrust_play::ecs::Entity::from_bits(entity) else { return 0 };\n    match part {\n");
         let own = || self.parts.iter().enumerate().filter(|(_, part)| !part.shared);
         for (index, part) in own() {
             let _ = writeln!(
@@ -236,7 +236,7 @@ impl World<'_> {
         for (index, part) in own() {
             let _ = writeln!(
                 out,
-                "        {index} => {{\n            let mut part = {}::default();\n            sharp_host::row::<Row{}>(data)?.give(&mut part);\n            world.insert(entity, part)\n        }}",
+                "        {index} => {{\n            let row = sharp_host::row::<Row{1}>(data)?;\n            if let Some(mut part) = world.get_mut::<{0}>(entity) {{\n                row.give(&mut part);\n                return Ok(());\n            }}\n            let mut part = {0}::default();\n            row.give(&mut part);\n            world.insert(entity, part)\n        }}",
                 part.rust, part.name
             );
         }

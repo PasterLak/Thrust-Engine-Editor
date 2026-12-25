@@ -32,6 +32,17 @@ impl SharpControls {
     }
 }
 
+#[allow(dead_code)]
+fn sharp_heard(world: &::thrust_play::ecs::World, wanted: u64) -> i32 {
+    let hash = |text: &String| {
+        text.bytes().fold(0xCBF2_9CE4_8422_2325, |hash: u64, one| {
+            (hash ^ u64::from(one)).wrapping_mul(0x0100_0000_01B3)
+        })
+    };
+    let radio = world.resource::<::thrust_play::Radio>();
+    i32::from(radio.is_some_and(|radio| radio.heard.iter().any(|message| hash(message) == wanted)))
+}
+
 fn sharp_orders(world: &mut ::thrust_play::ecs::World, mut orders: &[u8]) -> ::thrust_play::core::Result<()> {
     let mut made = Vec::new();
     while let Some(order) = sharp_host::next(&mut orders) {
@@ -44,6 +55,12 @@ fn sharp_orders(world: &mut ::thrust_play::ecs::World, mut orders: &[u8]) -> ::t
             5 => {
                 if let Some(mut log) = world.resource_mut::<::thrust_play::core::EventLog>() {
                     log.push("script.log", String::from_utf8_lossy(order.data));
+                }
+                continue;
+            }
+            6 => {
+                if let Some(mut radio) = world.resource_mut::<::thrust_play::Radio>() {
+                    radio.send(&String::from_utf8_lossy(order.data));
                 }
                 continue;
             }

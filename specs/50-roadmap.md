@@ -35,5 +35,6 @@ See the reports of `tools/drive.sh`. The list in `docs/manual.md` holds only wha
 | Prefabs inside prefabs, undo across scenes and prefab files | A link knows one prefab, `thrust-editor/src/links.rs` |
 | Glare around lamps in traced light, spots and panels, choosing lamp shadows | The engine draws glare only for `SceneDesc::lights`; the editor uses `lamps`, which can move without loading the scene again |
 | Code editor: renaming a name everywhere, checked hints for C# | `desk/mind.rs` speaks to rust-analyzer; C# needs a server of its own |
+| Sounds in the library; moves given to a dropped model by themselves | `library.rs` lists models and textures; `Actor` is added by hand |
 | Two programs that cook the same asset at once | `write_atomically` in `thrust-asset` uses one name for the unfinished file, so the second rename fails. The stage tries again, `loader.rs` |
 | File dialogs, waking the window from a thread | Missing in `thrust-platform` |

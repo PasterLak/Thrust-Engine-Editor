@@ -5,6 +5,7 @@ mod glyphs;
 mod gpu;
 mod icons;
 mod rect;
+mod search;
 mod sheet;
 mod theme;
 mod ui;

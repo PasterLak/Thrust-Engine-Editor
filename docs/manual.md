@@ -205,7 +205,7 @@ Settings, copies in rows, graphs and the color picker move by their head too.
 - Groups are folders; a closed one shows how many things it holds. Hidden things are grey.
 - Lines show what belongs together. The branch of the selected thing is orange.
 - A key on the right marks an animation, a ribbon marks a copy of a prefab.
-- Search shows in which group a thing is.
+- Search shows in which group a thing is. The cross or Escape clears it, and so does adding a thing.
 - A thing picked in the scene is scrolled into view.
 - *Open all groups* and *Close all groups* are in the right click menu of the tab and in all commands.
 
@@ -218,7 +218,7 @@ Settings, copies in rows, graphs and the color picker move by their head too.
 | Texture | a material card, the Materials window (makes a material) |
 | Thing in the list | another thing, between two things, the scene (moves it there), Files (makes a prefab), Materials |
 | Color swatch | another color field, a thing |
-| Files from Explorer (Windows) | the scene, a thing, a field, a window: glTF, PNG, JPEG, WAV, OGG, scripts are copied into the project |
+| Files from Explorer (Windows) | the scene, a thing, a field, a window: glTF, PNG, JPEG, WAV, OGG, scripts are copied into the project. A folder comes with all its pictures, sounds and models |
 | Any of these with a name | the code, which gets the name as text |
 
 ## Files and right click
@@ -273,7 +273,7 @@ A script can be put together from blocks, without typing code. New script, then 
 - Dragging a block takes all below it along; with Ctrl only the block itself. Dropping it on the shelf deletes it.
 - In Nodes, drag from a pin: onto another chain to join it, onto an empty place to choose the next node.
 - Round slots take values and value blocks of any kind: numbers, text and yes/no turn into each other, so a program always compiles.
-- Every script is a part, given to things like any other. Its variables are fields in the properties. A variable with the globe is shared by all block scripts.
+- Every script is a part, given to things like any other. Its variables are fields in the properties. A variable with the globe is shared by all scripts of the game, in every language, and keeps its value in the next scene. Starting the same scene again resets it.
 - Things are called by name: `Coin` also means `Coin 2`, `Coin 3`.
 - A variable can be a list: add, remove, replace, count, look for a thing in it.
 - `My blocks`: `my block` starts a block of one's own, `do` runs it, with two numbers `a` and `b` if wanted. It may wait and may call itself; endless calls slow nothing else down.
@@ -311,7 +311,7 @@ World properties, `2D`: `2D scene` turns the scene flat, with a background color
 
 ## Interface of a game
 
-`Create` holds the pieces, for 2D scenes and over a 3D game. They need no code.
+`Create` holds the pieces, for 2D scenes and over a 3D game. They need no code. In the game view (the camera button below the scene) a piece is picked with a click and dragged to its place, in steps of 0.1, with Ctrl 0.01. Adding a piece over a 3D scene switches to that view.
 
 | Piece | What it does |
 | --- | --- |
@@ -322,7 +322,7 @@ World properties, `2D`: `2D scene` turns the scene flat, with a background color
 | Pause menu | shade, title, continue, save, load, volume, leave. Escape opens and closes it, the game stands still meanwhile |
 
 - What lies in the list below a thing with the part `Menu` is seen only while the menu is open. In the editor it shows while it, or something in it, is selected. While a menu is open, only its own pieces react.
-- `Shows the variable` ties a bar to a number: `coins` for a variable shared by block scripts, or `Player.Body.friction` for a value of a thing. A slider also writes it.
+- `Shows the variable` ties a bar to a number: `coins` for a shared variable, or `Player.Body.friction` for a value of a thing. A slider also writes it.
 - Texts can hold values in braces: `{coins} coins`, `{Name.Text.words}`.
 - With two pieces or more on the screen, arrows and W A S D choose one, Enter or Space presses it, left and right move a slider. A gamepad does the same with its stick and buttons.
 - Blocks: `set my bar to %`, `my bar`, `my text`, `open menu %`, `close menu %`, `set the % of the game to % percent`, `end the game`. Scripts read `Bar.value`, `Bar.changed`, `Press.clicked`, `Field.done`.
@@ -365,6 +365,8 @@ public static class HoverScript
 - `[Part]` belongs to a thing, `[Shared]` exists once. Fields: `float`, `int`, `uint`, `bool`, `string`, `Vector2`, `Vector3`, `Vector4`, `Quaternion`, `Entity` and enums.
 - `[Run]` runs each step for every thing that has the parts it names: `ref` changes them, `in` reads them. Without parts it runs once.
 - It can also take `Entity`, `Controls`, `Touches`, `All<Part>` (every such part, read only) and `Game` (`Spawn`, `Remove`, `Give`, `Take`, `Get`, `Log`, `Random`).
+- `ref Everyone everyone` holds the variables shared by all scripts, those of blocks and Lua too: `everyone.lives -= 1`. With `in` they are only read.
+- `game.Send("lit")` tells all scripts a message, `game.Heard("lit")` is true in the step in which one arrives.
 - C# sees the simple parts of Rust scripts and Rust scripts see the C# ones: `crate::hover::Hover`.
 - Keep the state in parts. A `static` field is not rewound, saved or carried into new code.
 - In the editor C# runs without optimization, so an exception names its exact line; an exported game is optimized.

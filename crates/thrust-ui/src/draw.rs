@@ -31,6 +31,7 @@ pub struct Draw {
     clips: Vec<Rect>,
     pub scale: f32,
     lifted: bool,
+    pub words: Option<Vec<(String, Rect, bool)>>,
 }
 
 fn ends(rect: Rect, scale: f32) -> [f32; 4] {
@@ -46,6 +47,7 @@ impl Draw {
             clips: Vec::new(),
             scale: 1.0,
             lifted: false,
+            words: None,
         })
     }
 
@@ -56,6 +58,9 @@ impl Draw {
         self.clips.push(screen);
         self.scale = scale;
         self.lifted = false;
+        if let Some(words) = &mut self.words {
+            words.clear();
+        }
         if self.glyphs.full {
             self.glyphs.renew();
         }
@@ -205,7 +210,16 @@ impl Draw {
 
     pub fn text(&mut self, text: &str, place: [f32; 2], size: f32, color: Color) -> f32 {
         let pixels = self.pixels(size);
-        self.letters(text, place, pixels, color)
+        let wide = self.letters(text, place, pixels, color);
+        let clip = self.clip();
+        if let Some(words) = &mut self.words {
+            let [x, baseline] = place;
+            let seen = clip.overlap(&Rect::new(x, baseline - size * 0.8, wide, size));
+            if seen.w > 0.0 && seen.h > size * 0.5 {
+                words.push((text.to_owned(), seen, self.lifted));
+            }
+        }
+        wide
     }
 
     fn letters(&mut self, text: &str, [x, baseline]: [f32; 2], pixels: u16, color: Color) -> f32 {

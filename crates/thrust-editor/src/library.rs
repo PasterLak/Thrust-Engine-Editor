@@ -133,12 +133,30 @@ fn import(file: &Path, assets: &Path, scripts: &Path, own: &str) -> Result<Optio
         Ok(())
     };
     if file.is_dir() {
-        let mut inner = std::fs::read_dir(file)
-            .map_err(failed())?
-            .flatten()
-            .map(|entry| entry.path());
-        let model = inner.find(|path| is_model(&path.to_string_lossy()));
-        return model.map_or(Ok(None), |model| import(&model, assets, scripts, own));
+        let inner = std::fs::read_dir(file).map_err(failed())?.flatten();
+        let mut inner: Vec<_> = inner.map(|entry| entry.path()).collect();
+        inner.sort();
+        if let Some(model) = inner.iter().find(|path| is_model(&path.to_string_lossy())) {
+            return import(model, assets, scripts, own);
+        }
+        let own = if own.is_empty() {
+            name.into_owned()
+        } else {
+            format!("{own}/{name}")
+        };
+        let useful = |path: &PathBuf| {
+            let name = path.to_string_lossy();
+            path.is_dir() || is_picture(&name) || is_sound(&name)
+        };
+        inner.retain(|path| useful(path) && !path.is_symlink());
+        if inner.is_empty() {
+            let text = format!("{own}: no models, pictures or sounds");
+            return Err(Error::new("editor.import", text));
+        }
+        for path in inner {
+            import(&path, assets, scripts, &own)?;
+        }
+        return Ok(None);
     }
     if is_model(&name) {
         let group = group("models");
@@ -284,6 +302,14 @@ mod tests {
         assert!(import(&from.join("a.bin"), &assets, &root, "").is_err());
         let own = import(&from.join("lamp.gltf"), &assets, &root, "props/old").unwrap();
         assert_eq!(own, Some(Cargo::Model("props/old/lamp/lamp.gltf".into())));
+        let sounds = root.join("in/sounds");
+        std::fs::create_dir_all(sounds.join("steps")).unwrap();
+        for name in ["hop.wav", "steps/one.ogg", "read me.txt"] {
+            std::fs::write(sounds.join(name), "x").unwrap();
+        }
+        assert_eq!(import(&sounds, &assets, &root, "").unwrap(), None);
+        assert!(assets.join("sounds/hop.wav").is_file() && assets.join("sounds/steps/one.ogg").is_file());
+        assert!(!assets.join("sounds/read me.txt").exists());
         std::fs::remove_dir_all(root).unwrap();
     }
 }

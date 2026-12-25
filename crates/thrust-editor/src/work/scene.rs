@@ -69,6 +69,10 @@ impl Work {
         self.live.get("parts").filter(|_| own)?.get(part)
     }
 
+    pub fn live_world(&self, name: &str) -> Option<&Value> {
+        self.live.get("world").filter(|_| self.running)?.get(name)
+    }
+
     pub fn part(&self, id: u32, part: &str) -> Option<Value> {
         if let Some(value) = self.live_part(id, part) {
             return Some(value.clone());
@@ -166,7 +170,11 @@ impl Work {
             return;
         }
         let blank = self.blank(name);
+        let turns_flat = name == "Space" && field == "flat" && value == true && !self.is_flat();
         self.edit(merge, |state| {
+            if turns_flat {
+                state.face_cameras();
+            }
             let slot = Arc::make_mut(&mut state.world)
                 .entry(name.to_owned())
                 .or_insert(blank);
