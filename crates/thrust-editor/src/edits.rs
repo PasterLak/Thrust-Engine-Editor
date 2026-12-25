@@ -52,8 +52,6 @@ fn renumber(source: &[Thing], fresh: &[u32]) -> Vec<Thing> {
     copies.collect()
 }
 
-const BUTTONS: i64 = 100;
-
 impl Work {
     pub fn chosen(&self) -> Vec<u32> {
         let all = std::iter::once(self.selection).chain(self.also.iter().copied());
@@ -146,21 +144,7 @@ impl Work {
                 let at = (!self.flat).then_some(Vec3::ZERO);
                 self.add(&title, one("Text", text), at, 0.0);
             }
-            "button" => {
-                let (mut sprite, mut text) = (self.blank("Sprite"), self.blank("Text"));
-                sprite["figure"] = "Rounded".into();
-                sprite["color"] = json!([1.0, 0.55, 0.25]);
-                sprite["layer"] = BUTTONS.into();
-                text["words"] = self.t("add.play").into();
-                text["size"] = 0.5.into();
-                text["layer"] = (BUTTONS + 1).into();
-                (sprite["on_screen"], text["on_screen"]) = (true.into(), true.into());
-                let mut parts = one("Sprite", sprite);
-                parts.insert("Text".into(), text);
-                parts.insert("Press".into(), self.blank("Press"));
-                self.add(&title, parts, Some(Vec3::ZERO), 0.0);
-                self.set_field(self.selection, "Place", "scale", json!([3.0, 1.0, 1.0]), "");
-            }
+            "button" | "bar" | "slider" | "field" | "menu" => self.add_gui(kind),
             "sparks" => {
                 let sparks = self.blank("Sparks");
                 self.add(&title, one("Sparks", sparks), None, 0.0);

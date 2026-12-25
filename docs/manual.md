@@ -128,7 +128,7 @@ Settings, copies in rows, graphs and the color picker move by their head too.
 | Texture | a material card, the Materials window (makes a material) |
 | Thing in the list | another thing, between two things, the scene (moves it there), Files (makes a prefab), Materials |
 | Color swatch | another color field, a thing |
-| Files from Explorer (Windows) | the scene, a thing, a field, a window: glTF, PNG, JPEG, WAV, scripts are copied into the project |
+| Files from Explorer (Windows) | the scene, a thing, a field, a window: glTF, PNG, JPEG, WAV, OGG, scripts are copied into the project |
 | Any of these with a name | the code, which gets the name as text |
 
 ## Files and right click
@@ -207,6 +207,25 @@ World properties, `2D`: `2D scene` turns the scene flat, with a background color
 - `Create`, `Sparks` throws particles (2D only); the block `burst into % sparks` makes a flash of them.
 - Right button moves the view, the wheel zooms. `Camera`, `Height in 2D` is how much the game shows.
 - An own font: `assets/font.ttf`.
+
+## Interface of a game
+
+`Create` holds the pieces, for 2D scenes and over a 3D game. They need no code.
+
+| Piece | What it does |
+| --- | --- |
+| Button | goes to a scene, tells all scripts a message, opens a menu, closes its own menu, ends the game |
+| Bar | shows a number between `Least` and `Most`: health, loading |
+| Slider | a bar that can be dragged, with `Step`. `Changes` ties it to the volume of the game, of music or of effects |
+| Text field | takes typed text. `Tell everyone` is sent with Enter |
+| Pause menu | shade, title, continue, volume, leave. Escape opens and closes it, the game stands still meanwhile |
+
+- What lies in the list below a thing with the part `Menu` is seen only while the menu is open. In the editor it shows while it, or something in it, is selected. While a menu is open, only its own pieces react.
+- `Shows the variable` ties a bar to a number: `coins` for a variable shared by block scripts, or `Player.Body.friction` for a value of a thing. A slider also writes it.
+- Texts can hold values in braces: `{coins} coins`, `{Name.Text.words}`.
+- With two pieces or more on the screen, arrows and W A S D choose one, Enter or Space presses it, left and right move a slider. A gamepad does the same with its stick and buttons.
+- Blocks: `set my bar to %`, `my bar`, `my text`, `open menu %`, `close menu %`, `set the % of the game to % percent`, `end the game`. Scripts read `Bar.value`, `Bar.changed`, `Press.clicked`, `Field.done`.
+- `Is music` in a `Sound` puts it under the music volume, everything else is effects. Sounds are 16-bit WAV or OGG Vorbis.
 
 ## C#
 

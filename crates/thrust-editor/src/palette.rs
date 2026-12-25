@@ -95,7 +95,8 @@ pub fn is_picture(path: &str) -> bool {
 }
 
 pub fn is_sound(path: &str) -> bool {
-    path.to_lowercase().ends_with(".wav")
+    let path = path.to_lowercase();
+    path.ends_with(".wav") || path.ends_with(".ogg")
 }
 
 fn additions(work: &Work, out: &mut Vec<Entry>) {
@@ -104,12 +105,13 @@ fn additions(work: &Work, out: &mut Vec<Entry>) {
     let shapes: Vec<_> = if work.flat {
         flat.into()
     } else {
-        SHAPES
-            .into_iter()
-            .chain(["text", "button", "person", "lamp"])
-            .collect()
+        SHAPES.into_iter().chain(["text", "person", "lamp"]).collect()
     };
-    for kind in shapes.into_iter().chain(["camera", "sound", "empty"]) {
+    for kind in shapes
+        .into_iter()
+        .chain(crate::gui::KINDS)
+        .chain(["camera", "sound", "empty"])
+    {
         out.push(Entry {
             title: format!("{add}: {}", work.word("add", kind)),
             detail: String::new(),

@@ -1,6 +1,6 @@
 use crate::{
-    Body, Camera, Clock, Controls, Gravity, Lamp, Level, Look, Name, Person, Place, Press, Radio, Sound,
-    Space, Sparks, Speech, Sprite, Text, Thing, Tiles, Touches, Track, Weather,
+    Answers, Bar, Body, Camera, Clock, Controls, Field, Gravity, Lamp, Level, Look, Menu, Mix, Name, Person,
+    Place, Press, Radio, Sound, Space, Sparks, Speech, Sprite, Text, Thing, Tiles, Touches, Track, Weather,
 };
 use thrust_core::{EventLog, Result};
 use thrust_ecs::World;
@@ -22,6 +22,9 @@ pub fn engine_types(registry: &mut Registry) {
         .component::<Text>()
         .component::<Tiles>()
         .component::<Press>()
+        .component::<Bar>()
+        .component::<Field>()
+        .component::<Menu>()
         .component::<Person>()
         .component::<Sparks>()
         .component::<Speech>()
@@ -33,7 +36,9 @@ pub fn engine_types(registry: &mut Registry) {
         .resource::<Level>()
         .resource::<Touches>()
         .resource::<Space>()
-        .resource::<Radio>();
+        .resource::<Radio>()
+        .resource::<Mix>()
+        .resource::<Answers>();
 }
 
 pub fn begin(world: &mut World) -> Result<()> {
@@ -45,6 +50,8 @@ pub fn begin(world: &mut World) -> Result<()> {
     world.insert_resource(Controls::default());
     world.insert_resource(Space::default());
     world.insert_resource(Radio::default());
+    world.insert_resource(Mix::default());
+    world.insert_resource(Answers::default());
     world.insert_resource(EventLog::new(EVENTS));
     Ok(())
 }

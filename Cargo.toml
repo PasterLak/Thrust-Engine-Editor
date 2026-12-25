@@ -29,6 +29,7 @@ thrust-gl = { path = "../ThrustEngine/crates/thrust-gl" }
 bytemuck = { version = "1.25", features = ["derive"] }
 fontdue = "0.9"
 glow = "0.18"
+lewton = "0.10"
 png = "0.18"
 image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }
 rapier3d = { version = "0.36", default-features = false, features = ["dim3", "f32", "std"] }

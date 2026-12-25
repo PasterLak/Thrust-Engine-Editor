@@ -1,5 +1,6 @@
 mod me;
 mod sense;
+mod ui;
 
 pub use me::Me;
 use thrust_core::Result;

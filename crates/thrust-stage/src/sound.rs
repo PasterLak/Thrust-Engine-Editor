@@ -1,4 +1,6 @@
+use lewton::inside_ogg::OggStreamReader;
 use std::collections::HashMap;
+use std::io::Cursor;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::mpsc::{Receiver, Sender, channel};
@@ -7,7 +9,7 @@ use thrust_audio::{Clip, Frame, Output, Playhead, Source};
 use thrust_core::math::Vec3;
 use thrust_core::{Error, Result};
 use thrust_ecs::{Entity, World};
-use thrust_play::{Place, Sound};
+use thrust_play::{Mix, Place, Sound};
 
 const MOST_VOICES: usize = 64;
 const SMOOTH: f32 = 0.004;
@@ -124,8 +126,43 @@ impl Source for Mixer {
     }
 }
 
-fn heard(sound: &Sound, place: Option<Vec3>, ear: &Ear) -> Frame {
-    let volume = sound.volume.clamp(0.0, 4.0);
+fn read(bytes: &[u8]) -> Result<Clip> {
+    if !bytes.starts_with(b"OggS") {
+        return Clip::from_wav(bytes);
+    }
+    let broken = |error| Error::new("stage.sound", format!("{error}"));
+    let mut reader = OggStreamReader::new(Cursor::new(bytes)).map_err(broken)?;
+    let (rate, channels) = (
+        reader.ident_hdr.audio_sample_rate,
+        reader.ident_hdr.audio_channels,
+    );
+    let mut samples = Vec::new();
+    while let Some(packet) = reader.read_dec_packet_itl().map_err(broken)? {
+        samples.extend(packet);
+    }
+    Clip::from_wav(&wave(&samples, rate, channels))
+}
+
+fn wave(samples: &[i16], rate: u32, channels: u8) -> Vec<u8> {
+    let size = samples.len() as u32 * 2;
+    let line = u16::from(channels) * 2;
+    let mut bytes = Vec::with_capacity(samples.len() * 2 + 44);
+    bytes.extend(b"RIFF");
+    bytes.extend((size + 36).to_le_bytes());
+    bytes.extend(b"WAVEfmt \x10\0\0\0\x01\0");
+    bytes.extend(u16::from(channels).to_le_bytes());
+    bytes.extend(rate.to_le_bytes());
+    bytes.extend((rate * u32::from(line)).to_le_bytes());
+    bytes.extend(line.to_le_bytes());
+    bytes.extend([16, 0]);
+    bytes.extend(b"data");
+    bytes.extend(size.to_le_bytes());
+    bytes.extend(samples.iter().flat_map(|sample| sample.to_le_bytes()));
+    bytes
+}
+
+fn heard(sound: &Sound, place: Option<Vec3>, ear: &Ear, mix: &Mix) -> Frame {
+    let volume = sound.volume.clamp(0.0, 4.0) * mix.level(sound.music);
     let Some(place) = place.filter(|_| sound.reach > 0.0) else {
         return [volume; 2];
     };
@@ -157,7 +194,7 @@ impl Sounds {
             let (path, name) = (self.folder.join(file), file.to_owned());
             thread::spawn(move || {
                 let bytes = std::fs::read(path).map_err(Error::wrap("stage.sound", &name));
-                let _ = deliver.send(bytes.and_then(|bytes| Clip::from_wav(&bytes)));
+                let _ = deliver.send(bytes.and_then(|bytes| read(&bytes)));
             });
             self.clips.insert(file.to_owned(), Slot::Loading(loading));
         }
@@ -234,6 +271,7 @@ impl Sounds {
     }
 
     pub fn hear(&mut self, world: &mut World, ear: &Ear) -> Result<()> {
+        let mix = world.resource::<Mix>().copied().unwrap_or_default();
         let mut query = world.query::<(Entity, &Sound, Option<&Place>), ()>()?;
         let mut now = HashMap::new();
         let mut orders = Vec::new();
@@ -241,7 +279,7 @@ impl Sounds {
             if !sound.playing || sound.file.is_empty() {
                 continue;
             }
-            let level = heard(sound, place.map(|place| place.position), ear);
+            let level = heard(sound, place.map(|place| place.position), ear, &mix);
             let known = self.playing.get(&entity);
             let goes_on =
                 known.is_some_and(|known| known.file == sound.file && (sound.again || sound.at >= known.at));
@@ -280,17 +318,6 @@ fn known_level(playing: Option<&Playing>) -> Frame {
 mod tests {
     use super::*;
 
-    fn wave(samples: usize) -> Vec<u8> {
-        let mut bytes = b"RIFF\0\0\0\0WAVEfmt \x10\0\0\0\x01\0\x01\0".to_vec();
-        bytes.extend(1000u32.to_le_bytes());
-        bytes.extend(2000u32.to_le_bytes());
-        bytes.extend([2, 0, 16, 0]);
-        bytes.extend(b"data");
-        bytes.extend((samples as u32 * 2).to_le_bytes());
-        bytes.extend((0..samples).flat_map(|_| 16_000i16.to_le_bytes()));
-        bytes
-    }
-
     #[test]
     fn a_voice_is_heard_fades_when_stopped_and_ends() {
         let mut world = World::new(thrust_ecs::WorldLimits::default());
@@ -300,7 +327,7 @@ mod tests {
             orders,
             voices: Vec::new(),
         };
-        let clip = Arc::new(Clip::from_wav(&wave(500)).unwrap());
+        let clip = Arc::new(read(&wave(&[16_000; 500], 1000, 1)).unwrap());
         sender.send(Order::Start(owner, clip, 1.0, true)).unwrap();
         sender.send(Order::Tune(owner, [1.0, 0.0])).unwrap();
         let mut frames = [[0.0; 2]; 400];
@@ -320,9 +347,22 @@ mod tests {
             right: Vec3::X,
         };
         let sound = Sound::default();
-        assert_eq!(heard(&sound, Some(Vec3::X * 30.0), &ear), [0.0; 2]);
-        let [left, right] = heard(&sound, Some(Vec3::X * 5.0), &ear);
+        assert_eq!(
+            heard(&sound, Some(Vec3::X * 30.0), &ear, &Mix::default()),
+            [0.0; 2]
+        );
+        let [left, right] = heard(&sound, Some(Vec3::X * 5.0), &ear, &Mix::default());
         assert!(right > left * 2.0);
-        assert_eq!(heard(&sound, None, &ear), [1.0; 2]);
+        assert_eq!(heard(&sound, None, &ear, &Mix::default()), [1.0; 2]);
+        let quiet = Mix {
+            music: 0.5,
+            ..Mix::default()
+        };
+        assert_eq!(heard(&sound, None, &ear, &quiet), [1.0; 2]);
+        let song = Sound {
+            music: true,
+            ..Sound::default()
+        };
+        assert_eq!(heard(&song, None, &ear, &quiet), [0.5; 2]);
     }
 }

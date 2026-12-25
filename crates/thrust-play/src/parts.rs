@@ -192,6 +192,7 @@ pub struct Sound {
     pub pace: f32,
     pub reach: f32,
     pub again: bool,
+    pub music: bool,
     pub playing: bool,
     pub at: f32,
 }
@@ -201,6 +202,7 @@ part!(Sound {
     pace: 1.0,
     reach: 20.0,
     again: false,
+    music: false,
     playing: false,
     at: 0.0,
 });
@@ -245,10 +247,12 @@ resource!(Touches { list: Vec::new() });
 pub struct Level {
     pub name: String,
     pub next: String,
+    pub quit: bool,
 }
 resource!(Level {
     name: String::new(),
-    next: String::new()
+    next: String::new(),
+    quit: false,
 });
 
 impl Level {

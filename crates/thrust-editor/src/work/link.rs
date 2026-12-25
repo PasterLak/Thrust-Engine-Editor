@@ -4,6 +4,7 @@ use crate::tongue::Tongue;
 impl Work {
     pub(super) fn hear(&mut self, message: Value) {
         match text(&message, "say") {
+            "over" => self.act(Act::Stop),
             "catalogue" => {
                 self.catalogue = message;
                 self.learn_words();

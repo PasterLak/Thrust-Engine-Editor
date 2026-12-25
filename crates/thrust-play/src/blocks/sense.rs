@@ -73,7 +73,7 @@ impl Me<'_> {
         self.flat && sprite.is_some_and(|sprite| sprite.figure == Figure::Circle)
     }
 
-    fn named<'a>(&'a self, name: &'a str) -> impl Iterator<Item = Entity> + 'a {
+    pub(super) fn named<'a>(&'a self, name: &'a str) -> impl Iterator<Item = Entity> + 'a {
         let own = self.own;
         let same = move |entity: &Entity| {
             *entity != own

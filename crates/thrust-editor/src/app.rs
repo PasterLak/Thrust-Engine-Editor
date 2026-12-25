@@ -243,9 +243,27 @@ impl App {
         })
     }
 
+    pub fn is_in_game(&self) -> bool {
+        let work = self.work.as_ref();
+        work.is_some_and(|work| work.playing && work.through_game)
+    }
+
     fn shortcuts(&mut self) {
+        let inside = self.is_in_game();
         let ui = &mut self.ui;
         let Some(work) = &mut self.work else { return };
+        if inside && !ui.is_typing() && work.status.get("typing").and_then(Value::as_bool) == Some(true) {
+            ui.pointer.typed.retain(|stroke| {
+                let letter = match stroke.typed {
+                    Typed::Text(letter) => letter,
+                    Typed::Backspace => thrust_play::BACK,
+                    Typed::Enter => '\n',
+                    _ => return true,
+                };
+                work.typed.push(letter);
+                false
+            });
+        }
         if work.captured {
             if ui.take(Typed::Escape) {
                 work.captured = false;

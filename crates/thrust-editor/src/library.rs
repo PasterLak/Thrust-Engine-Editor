@@ -172,7 +172,7 @@ fn import(file: &Path, assets: &Path, scripts: &Path, own: &str) -> Result<Optio
     }
     Err(Error::new(
         "editor.import",
-        format!("{name}: glTF, PNG, JPEG, WAV, RS or CS"),
+        format!("{name}: glTF, PNG, JPEG, WAV, OGG, RS or CS"),
     ))
 }
 

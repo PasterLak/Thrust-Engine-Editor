@@ -10,8 +10,9 @@ See the reports of `tools/drive.sh`. The list in `docs/manual.md` holds only wha
 | --- | --- |
 | Vulkan and ray traced picture | The stage draws with `thrust-gl`. A second backend behind the same `Show` interface |
 | Animation of skeletons and of single values (light, color), curves, events, `Track` in C# | `Track` moves the place of a thing between keys, `thrust-play/src/track.rs`. The engine crate for skeletons exists, a part does not |
-| Joints, compressed sound files | Bodies touch and collide, sounds are 16-bit WAV only |
-| Layouts, sliders and text fields inside games, buttons by gamepad | `Press` makes a button of a sprite and a text; each is placed by hand |
+| Joints | Bodies touch and collide |
+| Layouts and lists inside games, volumes kept between runs, saved games | `thrust-stage/src/widgets.rs`; each piece is placed by hand, nothing is written to disk |
+| Long OGG music read while it plays | `sound.rs` unpacks the whole file into memory, `thrust-audio` has a `Stream` |
 | Blocks: own blocks with named and text inputs | `a` and `b` are numbers kept in the frame of the call, `thrust-play/src/blocks.rs` |
 | Particles in 3D, sparks that stay behind a moving thing | `Sparks` has no state, its picture follows from the time alone, so it rewinds for free |
 | Other bodies and clothes for `Person`, people moved by the game (walk to a point) | The mannequin comes from `thrust-character` |

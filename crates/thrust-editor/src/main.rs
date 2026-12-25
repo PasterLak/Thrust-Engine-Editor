@@ -16,6 +16,7 @@ mod edits;
 mod gizmo;
 mod graphs;
 mod grasp;
+mod gui;
 mod home;
 mod inspector;
 mod keys;
@@ -56,12 +57,31 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 use std::time::{Duration, Instant};
 use thrust_core::{Error, Result};
-use thrust_platform::{Flow, GlConfig, GlContext, GlFlavor, Host, Input, Window, WindowConfig};
+use thrust_platform::{
+    Button as Pad, Flow, GlConfig, GlContext, GlFlavor, Host, Input, Key, Layout, Window, WindowConfig,
+};
 use thrust_ui::Gpu;
 use thrust_ui::drops;
 
 const BUSY: Duration = Duration::from_millis(4);
 const CALM: Duration = Duration::from_millis(30);
+
+const PAD: &Layout = &[
+    (Pad::South, Key::Up),
+    (Pad::South, Key::Accept),
+    (Pad::East, Key::Crouch),
+    (Pad::West, Key::Interact),
+    (Pad::LeftStick, Key::Sprint),
+    (Pad::Start, Key::Escape),
+    (Pad::PadUp, Key::Forward),
+    (Pad::PadDown, Key::Back),
+    (Pad::PadLeft, Key::Left),
+    (Pad::PadRight, Key::Right),
+    (Pad::TiltUp, Key::Forward),
+    (Pad::TiltDown, Key::Back),
+    (Pad::TiltLeft, Key::Left),
+    (Pad::TiltRight, Key::Right),
+];
 
 struct Editor {
     app: App,
@@ -74,6 +94,10 @@ struct Editor {
 }
 
 impl Host for Editor {
+    fn buttons(&self) -> &Layout {
+        if self.app.is_in_game() { PAD } else { &[] }
+    }
+
     fn start(&mut self, window: &Window) -> Result<()> {
         let config = GlConfig {
             flavor: GlFlavor::Desktop,

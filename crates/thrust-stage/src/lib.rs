@@ -20,6 +20,7 @@ mod settings;
 mod shapes;
 mod shipped;
 mod sound;
+mod widgets;
 
 #[cfg(feature = "live")]
 use std::path::PathBuf;

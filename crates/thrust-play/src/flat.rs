@@ -176,39 +176,6 @@ impl Tiles {
     }
 }
 
-pub struct Press {
-    pub scene: String,
-    pub message: String,
-    pub grow: f32,
-    pub over: bool,
-    pub down: bool,
-    pub clicked: bool,
-}
-part!(Press {
-    scene: String::new(),
-    message: String::new(),
-    grow: 0.08,
-    over: false,
-    down: false,
-    clicked: false,
-});
-
-impl Press {
-    pub fn feel(&mut self, pressed: bool, held: bool) {
-        let down = self.down || (pressed && self.over);
-        self.clicked = down && !held && self.over;
-        self.down = down && held;
-    }
-
-    pub fn size(&self) -> f32 {
-        match (self.over, self.down) {
-            (_, true) => 1.0 - self.grow * 0.5,
-            (true, false) => 1.0 + self.grow,
-            _ => 1.0,
-        }
-    }
-}
-
 pub struct Sparks {
     pub rate: f32,
     pub life: f32,
@@ -389,26 +356,6 @@ mod tests {
             [0.0, 0.11, 0.21, 0.31].map(|time| sprite.cell(time)),
             [[3, 0], [0, 1], [1, 1], [3, 0]]
         );
-    }
-
-    #[test]
-    fn a_click_needs_a_press_and_a_release_on_the_button() {
-        let mut press = Press {
-            over: true,
-            ..Press::default()
-        };
-        press.feel(true, true);
-        assert!(press.down && !press.clicked);
-        press.feel(false, false);
-        assert!(press.clicked && !press.down);
-        press.feel(false, false);
-        assert!(!press.clicked);
-        press.feel(true, false);
-        assert!(press.clicked);
-        press.feel(true, true);
-        press.over = false;
-        press.feel(false, false);
-        assert!(!press.clicked && !press.down);
     }
 
     #[test]

@@ -9,7 +9,7 @@ use thrust_core::Result;
 use thrust_core::math::{Vec2, Vec3};
 use thrust_ecs::{Entity, World};
 use thrust_platform::GlContext;
-use thrust_play::{Press, Space};
+use thrust_play::{Space, Widget};
 
 type Shapes = Vec<(String, Arc<crate::physics::Solid>)>;
 
@@ -86,10 +86,13 @@ impl Screen {
         }
     }
 
-    pub fn button(&self, world: &World, point: Vec2) -> Option<Entity> {
-        let fits = |entity| world.get::<Press>(entity).is_some();
+    pub fn widget(&self, point: Vec2, fits: impl Fn(Entity) -> bool) -> Option<Entity> {
         let found = self.flat.pick(point.extend(1.0), Vec3::NEG_Z, fits);
         found.map(|(entity, _)| entity)
+    }
+
+    pub fn spots(&self, point: Vec2) -> impl Iterator<Item = Widget> + '_ {
+        self.flat.spots(point)
     }
 
     #[cfg_attr(not(feature = "live"), allow(dead_code))]
@@ -169,6 +172,10 @@ mod live {
             if let Some(solid) = &mut self.solid {
                 solid.assets_changed(touched);
             }
+        }
+
+        pub fn attend(&mut self, near: Option<Entity>) {
+            self.flat.near = near;
         }
 
         pub fn learn(&mut self, name: &str, value: &Value) {

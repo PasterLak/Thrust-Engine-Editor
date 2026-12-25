@@ -1,3 +1,4 @@
+mod bars;
 mod gpu;
 mod letters;
 mod pictures;
@@ -14,7 +15,8 @@ use thrust_core::math::{Affine3A, Vec2, Vec3};
 use thrust_ecs::{Entity, World};
 use thrust_platform::GlContext;
 use thrust_play::{
-    Align, Clock, Figure, Press, SCREEN, Space, Sparks, Speech, Sprite, Text, Tiles, anchored,
+    Align, Answers, Bar, Clock, Field, Figure, Menu, Press, SCREEN, Space, Sparks, Speech, Sprite, Text,
+    Tiles, Widget, anchored,
 };
 
 const TOP: i32 = i32::MAX;
@@ -49,6 +51,8 @@ pub struct Flat {
     names: Vec<String>,
     items: Vec<Item>,
     quads: Vec<Quad>,
+    begun: std::time::Instant,
+    pub near: Option<Entity>,
     pub problems: Vec<String>,
 }
 
@@ -117,6 +121,8 @@ impl Flat {
             names: Vec::new(),
             items: Vec::new(),
             quads: Vec::new(),
+            begun: std::time::Instant::now(),
+            near: None,
             problems: Vec::new(),
         })
     }
@@ -324,6 +330,7 @@ impl Flat {
         let crisp = world.resource::<Space>().is_some_and(|space| space.crisp);
         self.pictures.set_crisp(crisp, &self.gpu)?;
         let time = world.resource::<Clock>().map_or(0.0, |clock| clock.time);
+        let blink = self.begun.elapsed().as_secs_f32();
         let pixel = frame.half.y * 2.0 / size[1].max(1) as f32;
         let mut query = world.query::<(
             Entity,
@@ -338,7 +345,28 @@ impl Flat {
             sprite.is_some() || text.is_some() || tiles.is_some() || speech.is_some() || sparks.is_some()
         });
         let entities: Vec<_> = found.map(|(entity, ..)| entity).collect();
+        let clock = world.resource::<Clock>().map_or(0, |clock| clock.step);
+        let mut menus = world.query::<(Entity, &Menu), ()>()?;
+        let menus = menus.on(world)?;
+        let mut closed: Vec<_> = menus
+            .iter()
+            .filter(|(_, menu)| !menu.open)
+            .map(|(menu, _)| menu)
+            .collect();
+        let near = self.near.filter(|_| clock == 0);
+        let seen = near.map_or_else(Vec::new, |near| {
+            let mut path = crate::widgets::above(world, places, near);
+            path.push(near);
+            path
+        });
+        closed.retain(|menu| !seen.contains(menu));
         for entity in entities {
+            if !closed.is_empty() {
+                let path = crate::widgets::above(world, places, entity);
+                if path.iter().any(|parent| closed.contains(parent)) {
+                    continue;
+                }
+            }
             let press = world.get::<Press>(entity).map_or(1.0, Press::size);
             let matrix = matrix_of(world, places, entity) * Affine3A::from_scale(Vec3::splat(press));
             let mut top = matrix.translation.y;
@@ -367,6 +395,9 @@ impl Flat {
             {
                 let matrix = self.placed(matrix, sprite.on_screen, frame);
                 self.sprite(&matrix, sprite, time);
+                if let Some(bar) = world.get::<Bar>(entity) {
+                    self.bar(&matrix, sprite, bar);
+                }
                 let up = matrix.matrix3.abs() * thrust_core::math::Vec3A::splat(0.5);
                 top = matrix.translation.y + up.y;
                 self.items.push(Item {
@@ -403,7 +434,12 @@ impl Flat {
                     text.align,
                     text.layer,
                 );
-                let [low, high] = self.words(&matrix, &text.words, look, pixel);
+                let words = match (world.get::<Field>(entity), world.resource::<Answers>()) {
+                    (Some(field), _) => field.shown(&text.words, blink),
+                    (None, Some(answers)) if text.words.contains('{') => answers.fill(&text.words),
+                    _ => text.words.clone(),
+                };
+                let [low, high] = self.words(&matrix, &words, look, pixel);
                 if sprite.is_none() {
                     self.items.push(Item {
                         entity,
@@ -490,6 +526,17 @@ impl Flat {
             }
         }
         best.map(|item| (item.entity, point))
+    }
+
+    pub fn spots(&self, point: Vec2) -> impl Iterator<Item = Widget> + '_ {
+        self.items.iter().map(move |item| {
+            let own = item.matrix.inverse().transform_point3(point.extend(0.0));
+            Widget {
+                entity: item.entity,
+                at: item.matrix.translation.truncate(),
+                share: own.x + 0.5,
+            }
+        })
     }
 
     #[cfg(feature = "live")]

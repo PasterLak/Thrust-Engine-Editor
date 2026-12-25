@@ -3,7 +3,6 @@ use crate::flat::Frame;
 use crate::history::History;
 use crate::people::People;
 use crate::physics::Physics;
-use crate::screen::Screen;
 use crate::sound::Sounds;
 use crate::{scene, settings};
 use serde_json::Value;
@@ -12,9 +11,9 @@ use serde_json::json;
 use std::path::{Path, PathBuf};
 use thrust_core::math::Vec2;
 use thrust_core::{Error, EventLog, Result};
-use thrust_ecs::{Entity, Schedule, With, World, WorldLimits};
+use thrust_ecs::{Schedule, World, WorldLimits};
 use thrust_jobs::{Jobs, JobsConfig};
-use thrust_play::{Button, Clock, Controls, Level, Press, Radio};
+use thrust_play::{Clock, Controls, Level, Mix, Radio, Widgets};
 use thrust_reflect::Registry;
 use thrust_reload::Project;
 #[cfg(feature = "live")]
@@ -37,6 +36,7 @@ pub struct Session {
     pub physics: Physics,
     pub people: People,
     pub sounds: Sounds,
+    pub(crate) widgets: Widgets,
     root: PathBuf,
 }
 
@@ -63,6 +63,7 @@ impl Session {
             physics: Physics::default(),
             people: People::default(),
             sounds: Sounds::new(&root.join("assets")),
+            widgets: Widgets::default(),
             root: root.to_owned(),
         })
     }
@@ -81,6 +82,7 @@ impl Session {
             physics: Physics::default(),
             people: People::default(),
             sounds: Sounds::new(&root.join("assets")),
+            widgets: Widgets::default(),
             root: root.to_owned(),
         })
     }
@@ -131,7 +133,14 @@ impl Session {
         let (world, registry) = self.parts();
         let problems = scene::load(world, registry, value)?;
         world.insert_resource(Controls::default());
+        self.widgets = Widgets::default();
+        self.answer()?;
         Ok(problems)
+    }
+
+    pub fn wants_out(&mut self) -> bool {
+        let level = self.world.resource_mut::<Level>();
+        level.is_some_and(|mut level| std::mem::take(&mut level.quit))
     }
 
     pub fn travel(&mut self) -> Result<Option<(String, Vec<String>)>> {
@@ -143,58 +152,25 @@ impl Session {
             return Ok(None);
         }
         let scene = settings::read(&settings::scene_path(&self.root, &next))?;
+        let mix = self.world.resource::<Mix>().copied().unwrap_or_default();
         let problems = self.load(&scene)?;
+        self.world.insert_resource(mix);
         if let Some(mut level) = self.world.resource_mut::<Level>() {
             level.name.clone_from(&next);
         }
         Ok(Some((next, problems)))
     }
 
-    pub fn hover(
-        &mut self,
-        screen: &Screen,
-        frame: &Frame,
-        (held, look, cursor): (u32, [f32; 2], [f32; 2]),
-    ) -> Result<bool> {
-        self.feed(held, look, cursor, frame);
-        let query = self.world.query::<Entity, With<Press>>();
-        let buttons = query?.on(&mut self.world)?.iter().collect::<Vec<_>>();
-        if buttons.is_empty() {
-            return Ok(false);
-        }
-        let over = screen.button(&self.world, frame.point(cursor));
-        for button in buttons {
-            if let Some(mut press) = self.world.get_mut::<Press>(button) {
-                press.over = over == Some(button);
-            }
-        }
-        Ok(true)
-    }
-
-    fn press(&mut self) -> Result<()> {
-        let controls = self.world.resource::<Controls>().copied();
-        let controls = controls.unwrap_or_default();
-        let (pressed, held) = (controls.pressed(Button::Fire), controls.held(Button::Fire));
-        let mut query = self.world.query::<&mut Press, ()>()?;
-        let mut clicked = Vec::new();
-        for press in query.on(&mut self.world)?.iter_mut() {
-            press.feel(pressed, held);
-            if press.clicked {
-                clicked.push((press.scene.clone(), press.message.clone()));
-            }
-        }
-        for (scene, message) in clicked {
-            if let Some(mut level) = self.world.resource_mut::<Level>().filter(|_| !scene.is_empty()) {
-                level.next = scene;
-            }
-            if let Some(mut radio) = self.world.resource_mut::<Radio>().filter(|_| !message.is_empty()) {
-                radio.heard.push(message);
-            }
-        }
-        Ok(())
-    }
-
     pub fn step(&mut self) -> Result<()> {
+        if self.is_paused()? {
+            self.use_widgets()?;
+            self.sounds.step(&mut self.world, STEP)?;
+            self.answer()?;
+            if let Some(mut controls) = self.world.resource_mut::<Controls>() {
+                controls.settle();
+            }
+            return Ok(());
+        }
         let number = self.world.resource::<Clock>().map_or(0, |clock| clock.step);
         #[cfg(feature = "live")]
         if let Code::Live(reloader) = &self.code {
@@ -212,7 +188,7 @@ impl Session {
         if let Some(mut radio) = self.world.resource_mut::<Radio>() {
             radio.turn();
         }
-        self.press()?;
+        self.use_widgets()?;
         thrust_play::play_tracks(&mut self.world, STEP)?;
         match &mut self.code {
             #[cfg(feature = "live")]
@@ -223,6 +199,7 @@ impl Session {
         self.physics.step(&mut self.world, STEP)?;
         self.people.after(&mut self.world, &self.physics);
         self.sounds.step(&mut self.world, STEP)?;
+        self.answer()?;
         if let Some(mut controls) = self.world.resource_mut::<Controls>() {
             controls.settle();
         }
@@ -236,7 +213,8 @@ impl Session {
             Code::Live(reloader) => reloader.types(),
             Code::Built(built) => &built.1,
         };
-        self.history.restore(step, &mut self.world, registry.codecs())
+        self.history.restore(step, &mut self.world, registry.codecs())?;
+        self.answer()
     }
 
     pub fn at(&self) -> u32 {

@@ -37,8 +37,10 @@ struct Server {
     others: Vec<u32>,
     probes: Probes,
     held: u32,
+    struck: u32,
     look: [f32; 2],
     cursor: [f32; 2],
+    typed: String,
     buttons: bool,
     speed: f32,
     owed: f32,
@@ -170,13 +172,17 @@ impl Server {
                 let also = message.get("also").and_then(Value::as_array);
                 let ids = also.into_iter().flatten().filter_map(Value::as_u64);
                 self.others = ids.map(|id| id as u32).collect();
+                self.dirty = true;
                 self.reported = Instant::now() - REPORT;
             }
             "controls" => {
-                self.held = number(message, "held") as u32;
+                let held = number(message, "held") as u32;
+                self.struck |= held & !self.held;
+                self.held = held;
                 let [x, y] = numbers::<2>(message.get("look")).unwrap_or_default();
                 self.look[0] += x;
                 self.look[1] += y;
+                self.typed.push_str(text(message, "typed"));
                 if let Some(at) = numbers::<2>(message.get("at")) {
                     self.cursor = at;
                 }
@@ -201,8 +207,11 @@ impl Server {
     fn advance(&mut self) -> Result<()> {
         let eye = self.eye()?;
         let frame = self.show.look(&self.session.world, &eye, self.through_game);
-        let fed = (self.held, std::mem::take(&mut self.look), self.cursor);
-        self.buttons = self.session.hover(&self.show, &frame, fed)?;
+        let held = self.held | std::mem::take(&mut self.struck);
+        let fed = (held, std::mem::take(&mut self.look), self.cursor);
+        self.buttons = self
+            .session
+            .hover(&self.show, &frame, fed, &std::mem::take(&mut self.typed))?;
         let start = Instant::now();
         let outcome = self.session.step();
         self.step_time = start.elapsed();
@@ -214,6 +223,10 @@ impl Server {
             self.playing = false;
             self.reported = Instant::now() - REPORT;
             self.problem(error.code, &error.message);
+        }
+        if self.session.wants_out() {
+            self.playing = false;
+            self.link.say(json!({ "say": "over" }));
         }
         match self.session.travel() {
             Ok(Some((name, problems))) => {
@@ -259,6 +272,8 @@ impl Server {
         let time = self.session.at() as f32 * STEP;
         let how = [self.through_game, self.playing];
         self.session.settle()?;
+        let near = self.watched_entity();
+        self.show.attend(near);
         let (world, people) = (&mut self.session.world, &self.session.people);
         self.show.draw(world, people, eye, how, time, STEP)?;
         let rgba = self.show.read()?;
@@ -291,6 +306,7 @@ impl Server {
         if let Some(samples) = self.probes.take() {
             self.link.say(samples);
         }
+        let typing = self.session.is_typing()?;
         let world = &self.session.world;
         if let Some(log) = world.resource::<EventLog>() {
             for event in log.since(self.events) {
@@ -307,6 +323,7 @@ impl Server {
             "step_ms": self.step_time.as_secs_f64() * 1000.0,
             "frame_ms": self.frame_time.as_secs_f64() * 1000.0,
             "gpu_ms": gpu, "triangles": triangles, "draws": draws, "flat": is_flat(world), "buttons": self.buttons,
+            "typing": typing,
             "spawned": scene::spawned(world, LISTED),
         }));
         let Some(entity) = self.watched_entity() else {
@@ -481,8 +498,10 @@ pub fn run(address: &str, token: &str, cache: &Path) -> Result<()> {
         others: Vec::new(),
         probes: Probes::default(),
         held: 0,
+        struck: 0,
         look: [0.0; 2],
         cursor: [0.5; 2],
+        typed: String::new(),
         buttons: false,
         speed: 1.0,
         owed: 0.0,

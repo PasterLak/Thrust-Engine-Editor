@@ -18,7 +18,8 @@ Blocks, Rust and C# · live code · a timeline that goes back · export without 
 - **Live code.** Save a script and the running game takes it without a restart.
 - **Three ways to script.** Blocks as in Scratch, Rust, and C#. They work together in one project.
 - **Keys you know from Blender.** `G X 2`, `R Z 45`, `Shift+D`, middle button to look around. F1 shows them all.
-- **3D and 2D.** Physics, materials, lights, weather and an animated person on one side; sprites, tile maps, text and buttons on the other.
+- **3D and 2D.** Physics, materials, lights, weather and an animated person on one side; sprites, tile maps and text on the other.
+- **Menus without code.** Buttons, sliders, bars, text fields and a ready pause menu, by mouse, keys or gamepad.
 - **A list you can read.** Fifteen equal crates take one row, groups are folders, every kind has its color.
 - **Animation without code.** Drag the time, move the thing: a door, a lift or a platform is done.
 - **Linked prefabs.** Change one copy, press one button, and all copies in all scenes follow.
@@ -39,6 +40,8 @@ Blocks, Rust and C# · live code · a timeline that goes back · export without 
 | **Keys of Blender.** Move, turn and scale with letters and numbers | **F1.** All keys at a glance |
 | ![The animation window](docs/pictures/animation.jpg) | ![A linked prefab](docs/pictures/prefab.jpg) |
 | **Animation.** Keys on a time line, seen at once in the scene | **Prefabs.** What differs is counted, one button brings it to all copies |
+| ![A pause menu in a game](docs/pictures/interface.jpg) | |
+| **Menus.** One click adds a pause menu that works | |
 
 ## Start
 

@@ -171,6 +171,7 @@ pub struct Work {
     pub flight: Flight,
     pub through_game: bool,
     pub captured: bool,
+    pub typed: String,
     pub playing: bool,
     pub running: bool,
     pub assets: Vec<String>,
@@ -307,6 +308,7 @@ impl Work {
             flight: Flight::default(),
             through_game: false,
             captured: false,
+            typed: String::new(),
             playing: false,
             running: false,
             assets: Vec::new(),
@@ -530,9 +532,10 @@ impl Work {
         let held = if wanted { held } else { 0 };
         let moved = wanted && self.captured && look != [0.0; 2];
         let at = if wanted { self.mouse } else { self.controls.2 };
-        if held != self.controls.0 || moved || at != self.controls.2 {
+        let typed = std::mem::take(&mut self.typed);
+        if held != self.controls.0 || moved || at != self.controls.2 || !typed.is_empty() {
             let look = if moved { look } else { [0.0; 2] };
-            self.say(json!({ "do": "controls", "held": held, "look": look, "at": at }));
+            self.say(json!({ "do": "controls", "held": held, "look": look, "at": at, "typed": typed }));
         }
         self.controls = (held, moved, at);
     }

@@ -132,14 +132,23 @@ fn cards(work: &Work) -> Vec<Card> {
             card.fields.retain(|(field, ..)| {
                 (shaped || field != "model")
                     && field != "memory"
+                    && !(name == "Bar" && field == "changed")
+                    && !(name == "Field" && field == "done")
                     && !(name == "Track" && matches!(field.as_str(), "frames" | "home" | "at"))
                     && (name, field.as_str()) != ("Tiles", "map")
                     && !(finished && own.contains(&field.as_str()))
             });
             if name == "Press" {
                 let scenes = std::iter::once(String::new()).chain(work.scenes.iter().cloned());
-                for (_, kind, _) in card.fields.iter_mut().filter(|(field, ..)| field == "scene") {
-                    *kind = Kind::Choice(scenes.clone().collect());
+                let things = work.document.state.things.iter();
+                let menus = things.filter(|thing| thing.parts.contains_key("Menu"));
+                let menus = std::iter::once(String::new()).chain(menus.map(|menu| menu.name().to_owned()));
+                for (field, kind, _) in &mut card.fields {
+                    match field.as_str() {
+                        "scene" => *kind = Kind::Choice(scenes.clone().collect()),
+                        "opens" => *kind = Kind::Choice(menus.clone().collect()),
+                        _ => {}
+                    }
                 }
             }
             found.push(card);
@@ -441,6 +450,9 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect) {
                 | "Person"
                 | "Sparks"
                 | "Track"
+                | "Bar"
+                | "Field"
+                | "Menu"
                 | "Space"
                 | "Everyone"
         );

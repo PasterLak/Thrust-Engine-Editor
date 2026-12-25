@@ -23,6 +23,7 @@ thrust-physics.workspace = true
 fontdue.workspace = true
 glow.workspace = true
 image.workspace = true
+lewton.workspace = true
 rapier3d.workspace = true
 serde_json.workspace = true
 

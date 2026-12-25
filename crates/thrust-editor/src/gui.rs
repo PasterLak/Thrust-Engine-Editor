@@ -1,0 +1,131 @@
+use crate::document::Thing;
+use crate::work::Work;
+use serde_json::{Map, Value, json};
+use std::collections::HashSet;
+use std::sync::Arc;
+
+pub const KINDS: [&str; 5] = ["button", "bar", "slider", "field", "menu"];
+const LAYER: i32 = 50;
+const ORANGE: [f64; 3] = [1.0, 0.55, 0.25];
+const DARK: [f64; 3] = [0.13, 0.14, 0.18];
+
+type Parts = Map<String, Value>;
+
+impl Work {
+    fn sheet(&self, color: [f64; 3], layer: i32) -> Value {
+        let mut sprite = self.blank("Sprite");
+        sprite["figure"] = "Rounded".into();
+        sprite["color"] = json!(color);
+        sprite["layer"] = layer.into();
+        sprite["on_screen"] = true.into();
+        sprite
+    }
+
+    fn label(&self, words: &str, size: f64, layer: i32) -> Value {
+        let mut text = self.blank("Text");
+        text["words"] = words.into();
+        text["size"] = json!(size);
+        text["layer"] = layer.into();
+        text["on_screen"] = true.into();
+        text
+    }
+
+    fn button(&self, words: &str, layer: i32) -> Parts {
+        Parts::from_iter([
+            ("Sprite".into(), self.sheet(ORANGE, layer)),
+            ("Text".into(), self.label(words, 0.5, layer + 1)),
+            ("Press".into(), self.blank("Press")),
+        ])
+    }
+
+    fn bar(&self, drag: bool, layer: i32) -> Parts {
+        let mut bar = self.blank("Bar");
+        bar["slides"] = drag.into();
+        Parts::from_iter([("Sprite".into(), self.sheet(DARK, layer)), ("Bar".into(), bar)])
+    }
+
+    fn piece(&self, id: u32, parent: u32, name: &str, at: [f64; 2], size: [f64; 2], parts: Parts) -> Thing {
+        let mut place = self.blank("Place");
+        place["position"] = json!([at[0], at[1], 0.0]);
+        place["scale"] = json!([size[0], size[1], 1.0]);
+        let mut all = Parts::new();
+        all.insert("Name".into(), json!({ "text": name }));
+        all.insert("Place".into(), place);
+        all.extend(parts);
+        Thing {
+            id,
+            parent,
+            parts: all,
+            link: None,
+        }
+    }
+
+    pub fn add_gui(&mut self, kind: &str) {
+        let name = self.word("add", kind);
+        let name = self.free_name(&name, &mut HashSet::new());
+        let id = self.document.fresh_id();
+        let things = match kind {
+            "button" => {
+                let parts = self.button(self.t("add.play"), LAYER);
+                vec![self.piece(id, 0, &name, [0.0, 0.0], [3.0, 1.0], parts)]
+            }
+            "field" => {
+                let mut parts = self.bar(false, LAYER);
+                parts.remove("Bar");
+                let mut field = self.blank("Field");
+                field["hint"] = self.t("add.hint").into();
+                parts.insert("Field".into(), field);
+                parts.insert("Text".into(), self.label("", 0.45, LAYER + 1));
+                vec![self.piece(id, 0, &name, [0.0, 0.0], [5.0, 0.9], parts)]
+            }
+            "menu" => self.pause(id, &name),
+            _ => {
+                let slides = kind == "slider";
+                let high = if slides { 0.35 } else { 0.5 };
+                let parts = self.bar(slides, LAYER);
+                vec![self.piece(id, 0, &name, [0.0, 0.0], [4.0, high], parts)]
+            }
+        };
+        self.edit("", |state| state.things.extend(things.into_iter().map(Arc::new)));
+        self.select(id);
+    }
+
+    fn pause(&mut self, id: u32, name: &str) -> Vec<Thing> {
+        let layer = LAYER + 150;
+        let ids: Vec<_> = (0..6).map(|_| self.document.fresh_id()).collect();
+        let mut shade = self.sheet([0.0; 3], layer);
+        shade["figure"] = "Square".into();
+        shade["opacity"] = json!(0.6);
+        let menu = Parts::from_iter([("Menu".into(), self.blank("Menu"))]);
+        let mut back = self.button(self.t("menu.go_on"), layer + 1);
+        back["Press"]["closes"] = true.into();
+        let mut volume = self.bar(true, layer + 1);
+        volume["Bar"]["tunes"] = "Volume".into();
+        let mut out = self.button(self.t("menu.leave"), layer + 1);
+        out["Press"]["quits"] = true.into();
+        let words = |text: Value| Parts::from_iter([("Text".to_owned(), text)]);
+        let title = words(self.label(self.t("menu.pause"), 1.0, layer + 1));
+        let hint = words(self.label(self.t("menu.volume"), 0.4, layer + 1));
+        let shade = Parts::from_iter([("Sprite".into(), shade)]);
+        let mut top = self.piece(id, 0, name, [0.0, 0.0], [1.0, 1.0], menu);
+        if let Some(place) = top.parts.get_mut("Place") {
+            place["scale"] = json!([1.0, 1.0, 1.0]);
+        }
+        vec![
+            top,
+            self.piece(ids[0], id, self.t("menu.shade"), [0.0, 0.0], [60.0, 20.0], shade),
+            self.piece(ids[1], id, self.t("menu.title"), [0.0, 2.6], [1.0, 1.0], title),
+            self.piece(ids[2], id, self.t("menu.go_on"), [0.0, 1.0], [4.0, 1.0], back),
+            self.piece(ids[3], id, self.t("menu.volume"), [0.0, -0.1], [1.0, 1.0], hint),
+            self.piece(
+                ids[4],
+                id,
+                self.t("menu.slider"),
+                [0.0, -0.7],
+                [4.0, 0.35],
+                volume,
+            ),
+            self.piece(ids[5], id, self.t("menu.leave"), [0.0, -1.9], [4.0, 1.0], out),
+        ]
+    }
+}

@@ -6,8 +6,10 @@ use serde_json::Value;
 use std::path::{Path, PathBuf};
 use thrust_core::math::Vec3;
 use thrust_core::{Error, Result};
-use thrust_platform::{Flow, GlConfig, GlContext, GlFlavor, Host, Input, Key, Window, WindowConfig};
-use thrust_play::Button;
+use thrust_platform::{
+    Button as Pad, Flow, GlConfig, GlContext, GlFlavor, Host, Input, Key, Layout, Typed, Window, WindowConfig,
+};
+use thrust_play::{BACK, Button};
 use thrust_reload::Project;
 
 const BUTTONS: [(Key, Button); 13] = [
@@ -25,6 +27,24 @@ const BUTTONS: [(Key, Button); 13] = [
     (Key::Accept, Button::Accept),
     (Key::Escape, Button::Cancel),
 ];
+const PAD: &Layout = &[
+    (Pad::South, Key::Up),
+    (Pad::South, Key::Accept),
+    (Pad::East, Key::Crouch),
+    (Pad::West, Key::Interact),
+    (Pad::LeftStick, Key::Sprint),
+    (Pad::RightTrigger, Key::Click),
+    (Pad::LeftTrigger, Key::SecondClick),
+    (Pad::Start, Key::Escape),
+    (Pad::PadUp, Key::Forward),
+    (Pad::PadDown, Key::Back),
+    (Pad::PadLeft, Key::Left),
+    (Pad::PadRight, Key::Right),
+    (Pad::TiltUp, Key::Forward),
+    (Pad::TiltDown, Key::Back),
+    (Pad::TiltLeft, Key::Left),
+    (Pad::TiltRight, Key::Right),
+];
 const MOST_STEPS: u32 = 5;
 
 struct Game {
@@ -33,14 +53,29 @@ struct Game {
     show: Option<Screen>,
     last: std::time::Instant,
     owed: f32,
+    struck: u32,
     frames: Option<u32>,
     steady: bool,
     free: bool,
 }
 
+fn typed(input: &Input) -> String {
+    let letters = input.typed.iter().filter_map(|stroke| match stroke.typed {
+        Typed::Text(letter) => Some(letter),
+        Typed::Backspace => Some(BACK),
+        Typed::Enter => Some('\n'),
+        _ => None,
+    });
+    letters.collect()
+}
+
 impl Host for Game {
     fn menu_open(&self) -> Option<bool> {
         self.free.then_some(true)
+    }
+
+    fn buttons(&self) -> &Layout {
+        PAD
     }
 
     fn start(&mut self, window: &Window) -> Result<()> {
@@ -61,8 +96,12 @@ impl Host for Game {
     fn frame(&mut self, window: &Window, input: &Input) -> Result<Flow> {
         let delta = self.last.elapsed().as_secs_f32();
         self.last = std::time::Instant::now();
-        let pressed = BUTTONS.iter().filter(|(key, _)| input.held(*key));
-        let held = pressed.fold(0, |held, (_, button)| held | 1 << *button as u32);
+        let bits = |down: &dyn Fn(Key) -> bool| {
+            let down = BUTTONS.iter().filter(|(key, _)| down(*key));
+            down.fold(0, |held, (_, button)| held | 1 << *button as u32)
+        };
+        self.struck |= bits(&|key| input.pressed(key));
+        let held = bits(&|key| input.held(key)) | self.struck;
         let Some(show) = &mut self.show else {
             return Ok(Flow::Exit);
         };
@@ -79,15 +118,19 @@ impl Host for Game {
         let eye = seen(show, &mut self.session.world)?;
         let frame = show.look(&self.session.world, &eye, true);
         let fed = (held, input.look, input.cursor);
-        let buttons = self.session.hover(show, &frame, fed)?;
+        let buttons = self.session.hover(show, &frame, fed, &typed(input))?;
         self.free = buttons || is_flat(&self.session.world);
-        if self.free && input.pressed(Key::Escape) {
+        if self.free && input.pressed(Key::Escape) && !self.session.has_menu()? {
             return Ok(Flow::Exit);
         }
         self.owed = (self.owed + delta).min(STEP * MOST_STEPS as f32);
         while self.owed >= STEP {
             self.owed -= STEP;
+            self.struck = 0;
             self.session.step()?;
+            if self.session.wants_out() {
+                return Ok(Flow::Exit);
+            }
             if let Some((_, problems)) = self.session.travel()? {
                 problems.iter().for_each(|problem| eprintln!("{problem}"));
             }
@@ -136,6 +179,7 @@ pub fn run(project: Project) -> Result<()> {
         show: None,
         last: std::time::Instant::now(),
         owed: 0.0,
+        struck: 0,
         frames: frames.and_then(|frames| frames.parse().ok()),
         steady: settings.get("vsync").and_then(Value::as_bool) != Some(false),
     };

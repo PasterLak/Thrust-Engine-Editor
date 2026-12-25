@@ -255,6 +255,7 @@ pub fn top(work: &Work, index: usize, at: [f32; 2]) -> Menu {
                     .map(add)
                     .into()
             },
+            crate::gui::KINDS.map(add).into(),
             ["person", "lamp", "camera", "sound", "empty"].map(add).into(),
             vec![
                 own("make.script", "", Act::Ask(Mode::Script)),

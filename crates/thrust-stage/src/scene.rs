@@ -143,7 +143,12 @@ pub fn catalogue(registry: &Registry) -> Value {
         .collect();
     let world = registry.resources().iter();
     let world: Vec<_> = world
-        .filter(|kind| !matches!(kind.name, "Clock" | "Controls" | "Touches" | "Level" | "Radio"))
+        .filter(|kind| {
+            !matches!(
+                kind.name,
+                "Clock" | "Controls" | "Touches" | "Level" | "Radio" | "Mix" | "Answers"
+            )
+        })
         .map(|kind| entry(kind.name, (kind.kind)(), (kind.adapt)(&blank)))
         .collect();
     json!({ "say": "catalogue", "parts": parts, "world": world })

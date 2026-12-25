@@ -4,9 +4,7 @@ use serde_json::Value;
 use thrust_core::math::{Vec2, Vec3};
 use thrust_ui::{Icon, Rect, Theme, Tone, Ui, with_alpha};
 
-pub const KINDS: [&str; 7] = [
-    "Square", "Circle", "Triangle", "text", "button", "tiles", "sparks",
-];
+pub const KINDS: [&str; 6] = ["Square", "Circle", "Triangle", "text", "tiles", "sparks"];
 pub const EMPTY: char = '.';
 const CELLS: &str = "0123456789abcdefghijklmnopqrstuvwxyz";
 const NEAREST: f32 = 0.5;

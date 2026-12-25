@@ -6,10 +6,11 @@ mod parts;
 mod person;
 mod setup;
 mod track;
+mod ui;
 
 pub use controls::{Button, Controls};
 pub use flat::{
-    Align, EMPTY_CELL, Figure, Press, Radio, SCREEN, Space, Sparks, Speech, Sprite, Text, Tiles, anchored,
+    Align, EMPTY_CELL, Figure, Radio, SCREEN, Space, Sparks, Speech, Sprite, Text, Tiles, anchored,
 };
 pub use parts::{
     Body, Camera, Clock, Gravity, Lamp, Level, Look, Motion, Name, Place, Shape, Sound, Thing, Touch,
@@ -22,12 +23,13 @@ pub use thrust_ecs as ecs;
 pub use thrust_reflect as reflect;
 pub use thrust_reload as reload;
 pub use track::{Frame, Repeat, Track, play_tracks};
+pub use ui::{Answers, BACK, Bar, Field, Menu, Mix, Press, Tunes, Widget, Widgets, asked};
 
 pub mod prelude {
     pub use crate::{
-        Align, Body, Button, Camera, Clock, Controls, Figure, Frame, Gravity, Lamp, Level, Look, Motion,
-        Name, Person, Place, Press, Radio, Repeat, Shape, Sound, Space, Sparks, Speech, Sprite, Text, Thing,
-        Tiles, Touch, Touches, Track, Weather, part, resource,
+        Align, Bar, Body, Button, Camera, Clock, Controls, Field, Figure, Frame, Gravity, Lamp, Level, Look,
+        Menu, Mix, Motion, Name, Person, Place, Press, Radio, Repeat, Shape, Sound, Space, Sparks, Speech,
+        Sprite, Text, Thing, Tiles, Touch, Touches, Track, Tunes, Weather, part, resource,
     };
     pub use thrust_core::math::{EulerRot, Quat, Vec2, Vec3, Vec4};
     pub use thrust_core::{EventLog, Result};

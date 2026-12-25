@@ -137,6 +137,7 @@ const FUNCTIONS: &[&str] = &[
     "without sign",
 ];
 const FIGURES: &[&str] = &["square", "circle", "triangle", "rounded square"];
+const TUNES: &[&str] = &["volume", "music", "effects"];
 const SIDES: &[&str] = &["right", "left"];
 
 use Form::{Action, End, Event, Value, Wrap};
@@ -229,9 +230,17 @@ kinds! {
     "zoom" Looks Action, "camera: see % units high", [Number("10")], "me.camera_height({0});";
     "size" Looks NUMBER, "my size", [], "me.size()";
 
+    "set_value" Looks Action, "set my bar to %", [Number("1")], "me.set_value({0});";
+    "value" Looks NUMBER, "my bar", [], "me.value()";
+    "words" Looks WORDS, "my text", [], "me.words()";
+    "open_menu" Looks Action, "open menu %", [Thing("")], "me.open_menu({0}, true);";
+    "close_menu" Looks Action, "close menu %", [Thing("")], "me.open_menu({0}, false);";
+
     "play_sound" SOUND Action, "play sound %", [Slot::Sound], "me.sound({0});";
     "stop_sound" SOUND Action, "stop my sound", [], "me.quiet();";
     "volume" SOUND Action, "set volume to % percent", [Number("100")], "me.volume({0});";
+
+    "tune" SOUND Action, "set the % of the game to % percent", [Pick(TUNES), Number("50")], "me.tune({0}, {1});";
 
     "wait" Control Action, "wait % seconds", [Number("1")], "";
     "repeat" Control Wrap(&[""]), "repeat % times", [Number("10")], "";
@@ -247,6 +256,8 @@ kinds! {
     "remove" Control End, "remove me", [], "";
     "scene" Control Action, "go to scene %", [Scene], "me.scene({0});";
     "restart" Control Action, "start the scene again", [], "me.restart();";
+
+    "quit" Control Action, "end the game", [], "me.quit();";
 
     "touching" Sensing YES, "touching %?", [Thing("edge")], "me.touches({0})";
     "key_down" Sensing YES, "% held down?", [Pick(KEYS)], "me.holds({0})";
