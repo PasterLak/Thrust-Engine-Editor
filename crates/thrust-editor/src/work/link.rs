@@ -28,6 +28,7 @@ impl Work {
                 let words = format!("{}: {name}", self.t("scene.game"));
                 self.tell(words, Mood::Good);
             }
+            "shader" => self.hear_flaws(&message),
             "speed" => self.speeds.learn(&message),
             "status" => {
                 let playing = message.get("playing").and_then(Value::as_bool) == Some(true);
@@ -143,7 +144,9 @@ impl Work {
                     self.building.job = None;
                     self.building.failed = !good;
                     self.event(!good, format!("build  {job} {seconds:.1} s"));
+                    let mut flaws = self.keep_flaws();
                     self.problems = problems;
+                    self.problems.append(&mut flaws);
                     if !good && !self.desk.visible {
                         self.reveals.push((Pane::Drawer(Tab::Problems), false));
                     } else if good && job == Job::Live {
@@ -188,6 +191,9 @@ impl Work {
                     .map(|path| (path.clone(), marked(&path)));
                 self.scripts = scripts.collect();
                 self.watching = true;
+            }
+            if let Some(shaders) = changes.shaders {
+                self.meet_shaders(shaders);
             }
             if let Some(scenes) = changes.scenes {
                 self.scenes = scenes;

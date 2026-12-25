@@ -20,6 +20,7 @@ Blocks, Lua, Rust and C# · live code · a timeline that goes back · export wit
 - **Lua without a build.** Save the file, and a quarter of a second later the running game does something else.
 - **Keys you know from Blender.** `G X 2`, `R Z 45`, `Shift+D`, middle button to look around. F1 shows them all.
 - **3D and 2D.** Physics, materials, lights, weather and an animated person on one side; sprites, tile maps, lamps, endless backgrounds and text on the other.
+- **Shaders at hand.** Written in the editor, seen in less than a second, with a slider in the material for each value.
 - **Pictures as you need them.** Filter, size and mipmaps for each picture; small ones join in one sheet by themselves, so a whole 2D level is drawn in one step.
 - **A whole game to look into.** Lantern Isle has a title, two levels, a win and a loss, and scripts in all four languages that share their values.
 - **Menus without code.** Buttons, sliders, bars, text fields and a ready pause menu, by mouse, keys or gamepad.
@@ -61,6 +62,8 @@ Blocks, Lua, Rust and C# · live code · a timeline that goes back · export wit
 | **Lantern Isle.** A whole game, made only here, as a template | **Interface.** Texts and buttons are dragged where they belong |
 | ![A platformer at night with lamps](docs/pictures/night.jpg) | ![The import settings of a picture](docs/pictures/import.jpg) |
 | **Light in 2D.** Lamps, a dark world and clouds without an end | **Import settings.** Filter, size and sheets for each picture |
+| ![A lava shader beside its picture](docs/pictures/shaders.jpg) | ![Ground painted with the smart brush](docs/pictures/tiles.jpg) |
+| **Shaders.** Code, mistakes and values beside the picture | **Smart brush.** Edges and corners of the ground find themselves |
 
 ## Start
 

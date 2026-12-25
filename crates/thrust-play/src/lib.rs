@@ -10,6 +10,7 @@ mod parts;
 mod person;
 mod saves;
 mod setup;
+pub mod shade;
 mod track;
 mod ui;
 mod walker;

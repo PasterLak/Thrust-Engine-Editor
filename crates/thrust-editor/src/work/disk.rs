@@ -242,13 +242,17 @@ impl Work {
             slug_of(name)
         };
         let goal = path.with_file_name(format!("{new}.{}", tongue.end()));
-        self.stop();
+        if tongue != Tongue::Shader {
+            self.stop();
+        }
         self.calm()?;
         rename(path, &goal)?;
         for page in self.desk.pages.iter_mut().filter(|page| page.path == path) {
             page.path.clone_from(&goal);
         }
-        if tongue.is_named_by_file() {
+        if tongue == Tongue::Shader {
+            self.replace(&Swap::Shader(stem(path), new))?;
+        } else if tongue.is_named_by_file() {
             let part = |path: &Path| thrust_play_build::blocks::part_name(&stem(path));
             self.renamed = true;
             self.replace(&Swap::Part(part(path), part(&goal)))?;

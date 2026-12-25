@@ -1,5 +1,5 @@
 use crate::loader::Surfaces;
-use serde_json::Value;
+use serde_json::{Map, Value};
 use thrust_core::math::Vec3;
 use thrust_gl::Material;
 use thrust_play::Look;
@@ -14,6 +14,8 @@ pub struct Finish {
     metal: f32,
     glow: f32,
     tiles: f32,
+    pub shader: String,
+    pub values: Map<String, Value>,
 }
 
 pub fn linear(color: Vec3) -> Vec3 {
@@ -42,6 +44,8 @@ impl Finish {
             metal: look.metal,
             glow: look.glow,
             tiles: look.tiles,
+            shader: String::new(),
+            values: Map::new(),
         }
     }
 
@@ -71,6 +75,12 @@ impl Finish {
             metal: number("metal", 0.0),
             glow: number("glow", 0.0),
             tiles: number("tiles", 1.0),
+            shader: word("shader"),
+            values: value
+                .get("values")
+                .and_then(Value::as_object)
+                .cloned()
+                .unwrap_or_default(),
         }
     }
 

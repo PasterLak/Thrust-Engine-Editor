@@ -204,6 +204,10 @@ impl Server {
                 self.show.set_ways(value)?;
                 self.dirty = true;
             }
+            "shaders" => {
+                self.show.shaders_changed();
+                self.dirty = true;
+            }
             "quit" => return Ok(false),
             other => self.problem("stage.message", &format!("unknown message {other}")),
         }
@@ -302,6 +306,11 @@ impl Server {
         let silent = std::mem::take(&mut self.session.sounds.problems);
         for problem in std::mem::take(&mut self.show.problems).into_iter().chain(silent) {
             self.problem("stage.asset", &problem);
+        }
+        for (name, flaws) in std::mem::take(&mut self.show.flaws) {
+            let flaws = flaws.iter().map(|flaw| json!([flaw.line, flaw.text]));
+            self.link
+                .say(json!({ "say": "shader", "name": name, "flaws": flaws.collect::<Vec<_>>() }));
         }
         Ok(())
     }

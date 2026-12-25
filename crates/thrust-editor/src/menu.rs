@@ -270,6 +270,7 @@ pub fn top(work: &Work, index: usize, at: [f32; 2]) -> Menu {
             vec![
                 own("make.script", "", Act::Ask(Mode::Script)),
                 own("make.material", "", Act::Ask(Mode::Material)),
+                own("make.shader", "", Act::Ask(Mode::Shader)),
                 own("make.scene", "", Act::Ask(Mode::Scene)),
                 own("act.prefab", "", Act::SavePrefab),
             ],

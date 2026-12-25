@@ -37,6 +37,11 @@ impl Painter {
         both!(self, painter => painter.add_surface_shader(shader))
     }
 
+    #[cfg(feature = "live")]
+    pub fn is_fixed(&self) -> bool {
+        !matches!(self, Self::Plain(_))
+    }
+
     pub fn dress(&mut self, material: usize, shader: Option<usize>, values: [f32; 8]) -> Result<()> {
         both!(self, painter => painter.dress(material, shader, values))
     }

@@ -6,6 +6,7 @@ pub enum Swap {
     Asset(String, String),
     Material(String, String),
     Part(String, String),
+    Shader(String, String),
 }
 
 pub fn moved(path: &str, old: &str, new: &str) -> Option<String> {
@@ -37,7 +38,7 @@ fn renamed(map: &mut Map<String, Value>, old: &str, new: &str) -> bool {
 impl Swap {
     pub fn old(&self) -> &str {
         match self {
-            Self::Asset(old, _) | Self::Material(old, _) | Self::Part(old, _) => old,
+            Self::Asset(old, _) | Self::Material(old, _) | Self::Part(old, _) | Self::Shader(old, _) => old,
         }
     }
 
@@ -88,6 +89,16 @@ impl Swap {
                 .values_mut()
                 .fold(false, |changed, value| self.mend(value) | changed),
             Self::Part(..) => false,
+            Self::Shader(old, new) => {
+                let mut changed = false;
+                for value in materials.values_mut() {
+                    if value.get("shader").and_then(Value::as_str) == Some(old) {
+                        value["shader"] = new.clone().into();
+                        changed = true;
+                    }
+                }
+                changed
+            }
         }
     }
 }

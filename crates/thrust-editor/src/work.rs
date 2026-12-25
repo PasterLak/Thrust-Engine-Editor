@@ -5,6 +5,7 @@ mod extra;
 mod files;
 mod link;
 mod scene;
+mod shades;
 mod swap;
 
 use crate::builder::{Builder, Job, News, Problem};
@@ -37,6 +38,7 @@ pub use bonds::Bond;
 pub use disk::{Deed, Spot, above, last};
 pub use files::{MATERIAL, blank_material};
 use serde_json::{Map, Value, json};
+pub use shades::usual as usual_of;
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -76,6 +78,7 @@ pub enum Act {
     DeleteMaterial(String),
     Settings(Page),
     Import(String),
+    MakeShader(String, &'static str),
     Save,
     Snap,
     Grid,
@@ -199,6 +202,7 @@ pub struct Work {
     pub scenes: Vec<String>,
     pub material: Option<String>,
     pub settings: Option<Page>,
+    pub shaders: std::collections::BTreeMap<String, shades::Shader>,
     pub imported: String,
     pub prefs: Prefs,
     pub desk: Desk,
@@ -255,6 +259,7 @@ pub struct Work {
     pub mouse: [f32; 2],
     pub flat: bool,
     pub brush: Option<char>,
+    pub bricks: Option<crate::bricks::Bricks>,
     pub stroke: Option<u64>,
     pub ground: crate::ground::Brush,
 }
@@ -345,6 +350,7 @@ impl Work {
             scenes: Vec::new(),
             material: None,
             settings: None,
+            shaders: std::collections::BTreeMap::new(),
             imported: String::new(),
             desk,
             prefs,
@@ -401,6 +407,7 @@ impl Work {
             flat: false,
             bench: crate::blocks::Bench::default(),
             brush: None,
+            bricks: None,
             ground: crate::ground::Brush::default(),
             stroke: None,
         };
@@ -545,6 +552,9 @@ impl Work {
     }
 
     pub fn script_of(&self, part: &str) -> Option<PathBuf> {
+        if part == "Shader" {
+            return self.shader_worn().map(|(shader, _)| shader.path.clone());
+        }
         let holds = |(_, parts): &&(PathBuf, Vec<String>)| parts.iter().any(|known| known == part);
         self.scripts.iter().find(holds).map(|(path, _)| path.clone())
     }

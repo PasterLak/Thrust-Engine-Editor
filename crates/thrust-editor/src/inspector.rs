@@ -103,7 +103,33 @@ fn card(name: &str, kind: &str, blank: &Value, value: &Value, removable: bool) -
 
 fn cards(work: &Work) -> Vec<Card> {
     if let Some(value) = work.material_value() {
-        return vec![card("Material", MATERIAL, &blank_material(), &value, false)];
+        let mut material = card("Material", MATERIAL, &blank_material(), &value, false);
+        let names = std::iter::once(String::new()).chain(work.shaders.keys().cloned());
+        for (field, kind, _) in &mut material.fields {
+            if field == "shader" {
+                *kind = Kind::Choice(names.clone().collect());
+            }
+        }
+        let shader = work.shader_worn().map(|(shader, own)| {
+            let dials = shader.shade.iter().flat_map(|shade| &shade.dials);
+            let fields = dials.map(|dial| {
+                let kind = match dial.usual.len() {
+                    1 => Kind::Number(false),
+                    count => Kind::Numbers(count),
+                };
+                let value = own
+                    .get(&dial.name)
+                    .cloned()
+                    .unwrap_or_else(|| crate::work::usual_of(dial));
+                (dial.name.clone(), kind, value)
+            });
+            Card {
+                name: "Shader".into(),
+                removable: false,
+                fields: fields.collect(),
+            }
+        });
+        return std::iter::once(material).chain(shader).collect();
     }
     let group = if work.selection == 0 { "world" } else { "parts" };
     let kinds = work.catalogue.get(group).and_then(Value::as_array);

@@ -14,6 +14,7 @@ type Stamps = BTreeMap<PathBuf, (SystemTime, u64)>;
 
 pub struct Changes {
     pub scripts: Option<Vec<PathBuf>>,
+    pub shaders: Option<Vec<PathBuf>>,
     pub assets: Option<Vec<String>>,
     pub folders: Vec<String>,
     pub touched: Vec<String>,
@@ -123,6 +124,7 @@ pub fn watch(root: &Path) -> Result<Receiver<Changes>> {
     let (tell, changes) = channel();
     let assets_root = root.join("assets");
     let mut scripts = Folder::new(root.join("scripts"));
+    let mut shaders = Folder::new(root.join("shaders"));
     let mut assets = Folder::new(assets_root.clone());
     assets.folders = true;
     let mut prefabs = Folder::new(root.join("prefabs"));
@@ -130,6 +132,7 @@ pub fn watch(root: &Path) -> Result<Receiver<Changes>> {
     let work = move || {
         loop {
             let scripts = scripts.poll().map(|files| files.keys().cloned().collect());
+            let shaders: Option<Vec<_>> = shaders.poll().map(|files| files.keys().cloned().collect());
             let short = |path: &PathBuf| {
                 let name = path.strip_prefix(&assets_root).ok()?;
                 Some(name.to_string_lossy().replace('\\', "/"))
@@ -160,9 +163,14 @@ pub fn watch(root: &Path) -> Result<Receiver<Changes>> {
                     .filter(|path| path.to_string_lossy().ends_with(SCENE_END));
                 paths.map(|path| scene_name(path)).collect()
             });
-            let news = scripts.is_some() || names.is_some() || prefabs.is_some() || scenes.is_some();
+            let news = scripts.is_some()
+                || shaders.is_some()
+                || names.is_some()
+                || prefabs.is_some()
+                || scenes.is_some();
             let changes = Changes {
                 scripts,
+                shaders,
                 assets: names,
                 folders,
                 touched,

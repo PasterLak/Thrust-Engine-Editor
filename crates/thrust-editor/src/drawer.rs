@@ -136,7 +136,8 @@ fn materials(work: &Work) -> Vec<Card> {
     let assets = work.project.root.join("assets");
     let own = work.document.state.materials.iter().map(|(name, value)| {
         let texture = text(value, "texture");
-        let color = numbers::<3>(value.get("color")).unwrap_or([1.0; 3]);
+        let color = work.shader_color(value);
+        let color = color.unwrap_or_else(|| numbers::<3>(value.get("color")).unwrap_or([1.0; 3]));
         let [red, green, blue] = color.map(|side| (side.clamp(0.0, 1.0) * 255.0) as u8);
         Card {
             picture: (!texture.is_empty()).then(|| assets.join(texture)),
@@ -156,6 +157,14 @@ fn materials(work: &Work) -> Vec<Card> {
 
 fn scripts(work: &Work) -> Vec<Card> {
     let add = Card::new(work.t("make.script"), Icon::Plus, Act::Ask(Mode::Script));
+    let shaders = work.shaders.iter().map(|(name, shader)| Card {
+        spot: Some(Spot::Script(shader.path.clone())),
+        ..Card::new(
+            name.clone(),
+            crate::signs::of_script(&shader.path),
+            Act::OpenFile(shader.path.clone(), 1),
+        )
+    });
     let own = work.script_list().map(|(path, parts)| {
         let name = path.file_stem().map(|name| name.to_string_lossy().into_owned());
         Card {
@@ -168,7 +177,7 @@ fn scripts(work: &Work) -> Vec<Card> {
             )
         }
     });
-    std::iter::once(add).chain(own).collect()
+    std::iter::once(add).chain(own).chain(shaders).collect()
 }
 
 fn library(work: &Work) -> Vec<Card> {

@@ -5,12 +5,12 @@ use crate::tongue::Tongue;
 
 const CROWD: usize = 6;
 
-pub const MATERIAL: &str = "{texture: text, normal: text, arm: text, color: Vec3, roughness: f32, metal: f32, glow: f32, tiles: f32}";
+pub const MATERIAL: &str = "{texture: text, normal: text, arm: text, color: Vec3, roughness: f32, metal: f32, glow: f32, tiles: f32, shader: text}";
 
 pub fn blank_material() -> Value {
     json!({
         "texture": "", "normal": "", "arm": "", "color": [0.5, 0.5, 0.5],
-        "roughness": 0.7, "metal": 0.0, "glow": 0.0, "tiles": 1.0,
+        "roughness": 0.7, "metal": 0.0, "glow": 0.0, "tiles": 1.0, "shader": "",
     })
 }
 

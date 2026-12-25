@@ -65,3 +65,15 @@ pub fn materials(root: &Path) -> Vec<(String, Value)> {
     };
     files.filter_map(|file| read(file.path())).collect()
 }
+
+pub fn shaders(root: &Path) -> Vec<(String, String)> {
+    let files = std::fs::read_dir(root.join("shaders"))
+        .into_iter()
+        .flatten()
+        .flatten();
+    let read = |path: PathBuf| {
+        let name = path.file_name()?.to_str()?.strip_suffix(".glsl")?.to_owned();
+        Some((name, std::fs::read_to_string(&path).ok()?))
+    };
+    files.filter_map(|file| read(file.path())).collect()
+}

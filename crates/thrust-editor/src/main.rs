@@ -2,6 +2,7 @@
 mod app;
 mod arrange;
 mod blocks;
+mod bricks;
 mod builder;
 mod carry;
 mod code;

@@ -43,7 +43,8 @@ impl Show {
                     self.loader.ask(Wanted::Surfaces(used));
                 }
                 let materials = worn(look, &model, own, &finish, ready);
-                self.cast.join(key, body.clone(), materials);
+                let dress = self.dresses.worn(&finish);
+                self.cast.join(key, body.clone(), materials, dress);
             }
             let matrix = matrix_of(world, places, entity);
             let mut playing = Playing::new(entity, matrix, look, edition, actor);

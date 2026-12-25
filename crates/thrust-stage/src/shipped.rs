@@ -152,6 +152,11 @@ impl Host for Game {
         for problem in show.problems.drain(..).chain(sounds.problems.drain(..)) {
             eprintln!("{problem}");
         }
+        for (name, flaws) in show.flaws.drain(..) {
+            for flaw in flaws {
+                eprintln!("shaders/{name}.glsl:{}: {}", flaw.line, flaw.text);
+            }
+        }
         let eye = seen(show, &mut self.session.world)?;
         sounds.hear(&mut self.session.world, &eye.ear())?;
         let time = self.session.at() as f32 * STEP;

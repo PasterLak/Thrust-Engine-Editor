@@ -355,6 +355,7 @@ impl Driver {
                 self.work()?.set_field(id, part, field, new, "");
             }
             "scene" => self.work()?.act(Act::OpenScene(word.to_owned())),
+            "shader" => self.work()?.act(Act::MakeShader(word.to_owned(), "lava")),
             "script" => self.work()?.act(Act::MakeScript(
                 word.to_owned(),
                 "spawner",

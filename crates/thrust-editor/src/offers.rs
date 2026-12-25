@@ -94,7 +94,7 @@ fn of_tab(work: &Work, tab: Tab) -> Groups {
         ],
         Tab::Materials => vec![vec![material()], back, show(root.join("materials"))],
         Tab::Scripts => vec![
-            vec![script()],
+            vec![script(), own("make.shader", Act::Ask(Mode::Shader))],
             vec![own("act.build", Act::Build), own("act.outside", Act::OpenOutside)],
             back,
             show(root.join("scripts")),

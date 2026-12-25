@@ -32,6 +32,8 @@ pub struct Playing {
 struct Group {
     body: Arc<Body>,
     materials: Vec<Material>,
+    dress: Option<(usize, [f32; 8])>,
+    worn: usize,
     room: usize,
     first: usize,
     before: usize,
@@ -106,11 +108,31 @@ impl Cast {
         self.groups.contains_key(key)
     }
 
-    pub fn join(&mut self, key: Key, body: Arc<Body>, materials: Vec<Material>) {
+    pub fn dress(&self, renderer: &mut Painter) -> thrust_core::Result<()> {
+        for group in self.groups.values().filter(|group| group.room > 0) {
+            let Some((shader, values)) = group.dress else {
+                continue;
+            };
+            for material in group.worn..group.worn + group.materials.len() {
+                renderer.dress(material, Some(shader), values)?;
+            }
+        }
+        Ok(())
+    }
+
+    pub fn join(
+        &mut self,
+        key: Key,
+        body: Arc<Body>,
+        materials: Vec<Material>,
+        dress: Option<(usize, [f32; 8])>,
+    ) {
         let pose = Pose::rest(&body.rig.skeleton);
         let group = Group {
             body,
             materials,
+            dress,
+            worn: 0,
             room: 0,
             first: 0,
             before: 0,
@@ -144,6 +166,7 @@ impl Cast {
             .retain(|key, _| playing.iter().any(|playing| playing.key == *key));
         for group in self.groups.values_mut().filter(|group| group.room > 0) {
             let (material, mesh) = (desc.materials.len(), desc.meshes.len());
+            group.worn = material;
             let rig = &group.body.rig;
             desc.materials.extend(group.materials.iter().cloned());
             let parts = rig.parts.iter();

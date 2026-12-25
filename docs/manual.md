@@ -126,6 +126,28 @@ The start template `Meadow` shows all of it.
 - Exported games always use the ordinary light so far.
 - A lamp shines at night. **Shines by day** in its properties lets it shine always.
 
+## Shaders
+
+A shader draws the surface of a material by a formula: lava, a shield, marble. `Create`, `New shader` makes one from five examples in `shaders/<name>.glsl` and opens it in the Code window. With a material open, the shader is put on it at once; else choose it in the material under **Shader**.
+
+```glsl
+uniform vec3 hot_color = vec3(6.0, 1.4, 0.2);
+uniform float speed = 0.3;
+
+void dressSurface(inout Dress dress) {
+    float wave = 0.5 + 0.5 * sin(dress.place.y * 6.0 - dress.time * speed);
+    dress.glow = hot_color * wave;
+}
+```
+
+- Each `uniform` becomes a value in the properties of the material, with its own number for every material. There is room for eight numbers: `float`, `vec2`, `vec3`, `vec4`. A `vec3` with `color` in its name gets a color field.
+- `Dress` holds what can be read: `place` in the world, `view`, `uv`, `time` in seconds, `away` in meters; and what can be changed: `normal`, `color`, `glow`, `roughness`, `metal`, `shade`. Color, roughness and metal come filled from the material and its textures.
+- Besides the words of GLSL there are `fbm(vec2)` and `valueNoise(vec2)` for noise and `ramp(from, to, x)` for a soft step.
+- A change shows in the scene in less than a second. A mistake is marked in its line, and the last version that worked stays on the screen while the light is ordinary.
+- A moving shader moves in the editor while its thing is chosen, and for a while after a change. In the game it always moves.
+- With traced light the view changes to the ordinary light while a shader is worked on. The rays come back when nothing has changed for a minute; the engine then compiles them again, which takes two to three minutes for a new version.
+- Shaders work on things and characters in 3D, not on sprites, and go into exported games.
+
 ## Speed
 
 The window `Speed` shows where the time of the game goes while it runs.
@@ -326,6 +348,7 @@ World properties, `2D`: `2D scene` turns the scene flat, with a background color
 - `Sort by height` in the world properties puts what stands lower in front, for games seen from above.
 - A picture dropped into the scene becomes a sprite of the right proportions.
 - With a tile map chosen, pick a tile above the scene and paint. The map grows to all sides.
+- The smart brush (the grid button beside the tiles) sets edges and corners by itself. The picture needs a block of 3 by 3 tiles: corners, edges and the middle. Choose the middle one, switch the brush on and paint; clearing mends the edges as well.
 - `Create`, `Button` makes a button, in 2D and over a 3D game. Its part goes to a scene or tells all block scripts a message, without code; scripts read `Press.clicked`, blocks use `when I am clicked`. In a 3D scene with a button the mouse stays free.
 - `Create`, `Sparks` throws particles in 2D; the block `burst into % sparks` makes a flash of them.
 - Right button moves the view, the wheel zooms. `Camera`, `Height in 2D` is how much the game shows.
@@ -456,6 +479,7 @@ Vectors add, subtract, multiply and divide, and have `length()`, `distance(other
 | `scenes/*.scene.json` | scenes; a script changes them with `level.go("name")` |
 | `materials/*.json` | materials; a `Look` names one, all its users change together |
 | `scripts/*.rs`, `scripts/*.cs` | parts and systems; new ones start from `templates/scripts` |
+| `shaders/*.glsl` | shaders for materials |
 | `assets`, `prefabs` | models, textures, sounds, saved groups of things |
 | `thrust.json` | name, window, picture quality, light, first scene |
 

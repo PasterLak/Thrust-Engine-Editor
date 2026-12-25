@@ -1,5 +1,6 @@
+use crate::bricks::Bricks;
 use crate::view::{Lens, on_plane};
-use crate::work::Work;
+use crate::work::{Mood, Work};
 use serde_json::Value;
 use thrust_core::math::{Vec2, Vec3};
 use thrust_ui::{Icon, Rect, Theme, Tone, Ui, with_alpha};
@@ -144,6 +145,11 @@ pub fn paint(map: &str, [column, row]: [i32; 2], letter: char) -> (String, [i32;
     (text.trim_end_matches('\n').to_owned(), [left, up])
 }
 
+fn letter_at(map: &str, [column, row]: [i32; 2]) -> Option<char> {
+    let line = map.split('\n').nth(usize::try_from(row).ok()?)?;
+    line.chars().nth(usize::try_from(column).ok()?)
+}
+
 fn whole(value: &Value, name: &str) -> usize {
     value.get(name).and_then(Value::as_u64).unwrap_or(1).max(1) as usize
 }
@@ -160,13 +166,13 @@ fn tile_part([columns, rows]: [usize; 2], index: usize) -> [f32; 4] {
 pub fn brushes(ui: &mut Ui, work: &mut Work, rect: Rect) -> bool {
     let tiles = work.part(work.selection, "Tiles").filter(|_| !work.through_game);
     let Some(tiles) = tiles else {
-        work.brush = None;
+        (work.brush, work.bricks) = (None, None);
         return false;
     };
     let count = (whole(&tiles, "columns") * whole(&tiles, "rows")).clamp(1, CELLS.len());
     let columns = count.min(SHOWN);
     let rows = count.div_ceil(SHOWN);
-    let size = [columns as f32 * 32.0 + 76.0, rows as f32 * 32.0 + 8.0];
+    let size = [columns as f32 * 32.0 + 108.0, rows as f32 * 32.0 + 8.0];
     let place = Rect::new(rect.x + 10.0, rect.y + 52.0, size[0], size[1]);
     ui.draw.fill(place, 8.0, with_alpha(Theme::PANEL, 225));
     let inner = place.inset(4.0, 4.0);
@@ -174,7 +180,7 @@ pub fn brushes(ui: &mut Ui, work: &mut Work, rect: Rect) -> bool {
     let cell = |index: usize| {
         let (column, row) = (index % SHOWN, index / SHOWN);
         Rect::new(
-            inner.x + 68.0 + column as f32 * 32.0,
+            inner.x + 100.0 + column as f32 * 32.0,
             inner.y + row as f32 * 32.0,
             30.0,
             30.0,
@@ -198,12 +204,31 @@ pub fn brushes(ui: &mut Ui, work: &mut Work, rect: Rect) -> bool {
         }
     }
     let sheet = [whole(&tiles, "columns"), whole(&tiles, "rows")];
+    let around = work.brush.and_then(|letter| Bricks::around(letter, sheet));
+    let button = Rect::new(inner.x + 64.0, inner.y, 30.0, 30.0);
+    let tone = if work.bricks.is_some() {
+        Tone::Main
+    } else {
+        Tone::Quiet
+    };
+    if ui.icon_button("brush-smart", button, Icon::Grid, tone, work.t("brush.smart")) {
+        match (work.bricks, around) {
+            (None, None) => work.tell(work.t("brush.smart.how"), Mood::Bad),
+            (None, around) => work.bricks = around,
+            _ => work.bricks = None,
+        }
+    }
     let file = tiles.get("picture").and_then(Value::as_str).unwrap_or_default();
     let file = (!file.is_empty()).then(|| work.project.root.join("assets").join(file));
     let picture = file.and_then(|file| work.thumbs.get(&file));
     for (index, letter) in CELLS.chars().take(count).enumerate() {
         let own = work.brush == Some(letter);
-        let tone = if own { Tone::Main } else { Tone::Quiet };
+        let ring = work.bricks.is_some_and(|bricks| bricks.holds(letter));
+        let tone = match (own, ring) {
+            (true, _) => Tone::Main,
+            (_, true) => Tone::Plain,
+            _ => Tone::Quiet,
+        };
         let place = cell(index);
         let title = if picture.is_some() {
             String::new()
@@ -220,6 +245,11 @@ pub fn brushes(ui: &mut Ui, work: &mut Work, rect: Rect) -> bool {
     }
     if let Some(wanted) = wanted {
         work.brush = wanted;
+        if let Some(around) = wanted.and_then(|letter| Bricks::around(letter, sheet))
+            && work.bricks.is_some()
+        {
+            work.bricks = Some(around);
+        }
     }
     ui.over(place)
 }
@@ -260,7 +290,19 @@ pub fn stroke(ui: &mut Ui, work: &mut Work, lens: &Lens, usable: bool) -> bool {
         return usable;
     };
     let map = tiles.get("map").and_then(Value::as_str).unwrap_or_default();
-    let (next, [left, up]) = paint(map, cell, letter);
+    let bricks = work
+        .bricks
+        .filter(|bricks| letter == EMPTY || bricks.holds(letter));
+    if let Some(bricks) = bricks
+        && letter != EMPTY
+        && letter_at(map, cell).is_some_and(|known| bricks.holds(known))
+    {
+        return true;
+    }
+    let (mut next, [left, up]) = paint(map, cell, letter);
+    if let Some(bricks) = bricks.filter(|_| next != map) {
+        next = bricks.tidy(&next, [cell[0] + left, cell[1] + up]);
+    }
     if next != map {
         let merge = format!("paint tiles {number}");
         work.set_field(id, "Tiles", "map", next.into(), &merge);

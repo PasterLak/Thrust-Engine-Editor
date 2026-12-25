@@ -46,6 +46,9 @@ impl Work {
         } else {
             String::new()
         };
+        if part == "Shader" {
+            return self.turn_dial(field, value, &key);
+        }
         if part == "Material" {
             return self.change_material(field, value, &key);
         }

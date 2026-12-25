@@ -35,10 +35,10 @@ pub fn of_kind(kind: &str) -> Icon {
 }
 
 pub fn of_script(path: &std::path::Path) -> Icon {
-    if Tongue::of(path) == Tongue::Blocks {
-        Icon::Blocks
-    } else {
-        Icon::Code
+    match Tongue::of(path) {
+        Tongue::Blocks => Icon::Blocks,
+        Tongue::Shader => Icon::Ball,
+        _ => Icon::Code,
     }
 }
 
@@ -61,6 +61,7 @@ pub fn of_part(part: &str) -> Icon {
         "Effect" => Icon::Spark,
         "Space" => Icon::Plane,
         "Backdrop" => Icon::Picture,
+        "Shader" => Icon::Ball,
         "Look" => Icon::Paint,
         "Camera" => Icon::Camera,
         "Lamp" => Icon::Lamp,
@@ -183,7 +184,7 @@ fn of_mode(mode: &Mode) -> Icon {
         Mode::Add | Mode::Part => Icon::Plus,
         Mode::Script => Icon::Code,
         Mode::Scene | Mode::SceneCopy => Icon::Film,
-        Mode::Material => Icon::Ball,
+        Mode::Material | Mode::Shader => Icon::Ball,
         Mode::Parent => Icon::Child,
         Mode::Folder(_) => Icon::Folder,
         Mode::Name(_) => Icon::Pen,
@@ -226,6 +227,7 @@ pub fn of_act(act: &Act) -> Option<Icon> {
         Act::Game | Act::Camera => Icon::Camera,
         Act::Ask(mode) => of_mode(mode),
         Act::MakeScript(_, _, Tongue::Blocks) => Icon::Blocks,
+        Act::MakeShader(..) => Icon::Ball,
         Act::MakeScript(..) | Act::OpenFile(..) | Act::OpenCode => Icon::Code,
         Act::OpenOutside => Icon::Leave,
         Act::NewScene(..) | Act::OpenScene(_) => Icon::Film,

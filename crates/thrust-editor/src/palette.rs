@@ -2,7 +2,7 @@ use crate::arrange::ORDERS;
 use crate::drawer::Tab;
 use crate::kit::Kit;
 use crate::library::Cargo;
-use crate::project::RECIPES;
+use crate::project::{RECIPES, SHADERS};
 use crate::settings::Page;
 use crate::signs;
 use crate::tongue::Tongue;
@@ -31,6 +31,7 @@ pub enum Mode {
     Scene,
     SceneCopy,
     Material,
+    Shader,
     Parent,
     File(String, String),
     Folder(String),
@@ -193,6 +194,7 @@ fn commands(work: &Work, out: &mut Vec<Entry>) {
         (work.t("act.parent"), "", Act::Ask(Mode::Parent)),
         (work.t("act.unparent"), "", Act::SetParent(0)),
         (work.t("act.script"), "", Act::Ask(Mode::Script)),
+        (work.t("make.shader"), "", Act::Ask(Mode::Shader)),
         (work.t("make.scene"), "", Act::Ask(Mode::Scene)),
         (work.t("make.copy"), "", Act::Ask(Mode::SceneCopy)),
         (work.t("make.material"), "", Act::Ask(Mode::Material)),
@@ -304,6 +306,13 @@ fn named(work: &Work, mode: &Mode, name: &str) -> Vec<Entry> {
             });
             made.collect()
         }
+        Mode::Shader => {
+            let made = SHADERS.map(|recipe| Entry {
+                detail: "GLSL".into(),
+                ..entry(work.word("shader", recipe), Act::MakeShader(own.clone(), recipe))
+            });
+            made.into()
+        }
         Mode::Scene => vec![entry(work.t("make.scene").into(), Act::NewScene(own, false))],
         Mode::Folder(folder) => vec![entry(
             work.t("folder.new").into(),
@@ -332,7 +341,13 @@ pub fn entries(work: &Work, mode: &Mode, wanted: &str) -> Vec<Entry> {
         }
         Mode::Add => additions(work, &mut all),
         Mode::Part => parts(work, false, &mut all),
-        Mode::Script | Mode::Scene | Mode::SceneCopy | Mode::Material | Mode::Folder(_) | Mode::Name(_) => {
+        Mode::Script
+        | Mode::Shader
+        | Mode::Scene
+        | Mode::SceneCopy
+        | Mode::Material
+        | Mode::Folder(_)
+        | Mode::Name(_) => {
             return named(work, mode, wanted.trim());
         }
         Mode::Parent => things(work, &mut all, Act::SetParent),
@@ -406,6 +421,7 @@ pub fn show(ui: &mut Ui, work: &mut Work) {
     let mut rest = place.inset(10.0, 10.0);
     let hint = match palette.mode {
         Mode::Script => work.t("palette.script"),
+        Mode::Shader => work.t("palette.shader"),
         Mode::Scene | Mode::SceneCopy => work.t("palette.scene"),
         Mode::Material => work.t("palette.material"),
         Mode::Folder(_) | Mode::Name(_) => work.t("palette.name"),
@@ -432,7 +448,13 @@ pub fn show(ui: &mut Ui, work: &mut Work) {
     let first = palette.chosen.saturating_sub(SHOWN - 2);
     let naming = matches!(
         palette.mode,
-        Mode::Script | Mode::Scene | Mode::SceneCopy | Mode::Material | Mode::Folder(_) | Mode::Name(_)
+        Mode::Script
+            | Mode::Shader
+            | Mode::Scene
+            | Mode::SceneCopy
+            | Mode::Material
+            | Mode::Folder(_)
+            | Mode::Name(_)
     );
     if entries.is_empty() && !naming {
         ui.draw.label(

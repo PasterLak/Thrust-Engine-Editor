@@ -7,6 +7,7 @@ pub enum Tongue {
     Sharp,
     Blocks,
     Lua,
+    Shader,
 }
 
 const RUST: &[&str] = &[
@@ -158,6 +159,54 @@ const LUA: &[&str] = &[
     "nil", "not", "or", "part", "repeat", "return", "self", "shared", "then", "true", "until", "while",
 ];
 
+const SHADER: &[&str] = &[
+    "bool", "break", "const", "continue", "else", "false", "float", "for", "if", "in", "inout", "int",
+    "mat2", "mat3", "mat4", "out", "return", "true", "uniform", "vec2", "vec3", "vec4", "void", "while",
+];
+
+const SHADER_COMMON: &[&str] = &[
+    "abs",
+    "away",
+    "clamp",
+    "color",
+    "cos",
+    "cross",
+    "distance",
+    "dress",
+    "dressSurface",
+    "exp",
+    "fbm",
+    "float",
+    "floor",
+    "fract",
+    "glow",
+    "inout",
+    "length",
+    "max",
+    "metal",
+    "min",
+    "mix",
+    "mod",
+    "normal",
+    "normalize",
+    "place",
+    "ramp",
+    "return",
+    "roughness",
+    "shade",
+    "sin",
+    "smoothstep",
+    "sqrt",
+    "step",
+    "time",
+    "uniform",
+    "valueNoise",
+    "vec2",
+    "vec3",
+    "vec4",
+    "view",
+];
+
 fn lua_common() -> &'static [&'static str] {
     static WORDS: OnceLock<Vec<&'static str>> = OnceLock::new();
     WORDS.get_or_init(|| {
@@ -204,7 +253,10 @@ impl Tongue {
     pub fn of(path: &Path) -> Self {
         let end = path.extension().and_then(|end| end.to_str());
         let found = Self::ALL.into_iter().find(|tongue| end == Some(tongue.end()));
-        found.unwrap_or(Self::Rust)
+        match found {
+            None if end == Some("glsl") => Self::Shader,
+            found => found.unwrap_or(Self::Rust),
+        }
     }
 
     pub fn end(self) -> &'static str {
@@ -213,6 +265,7 @@ impl Tongue {
             Self::Sharp => "cs",
             Self::Blocks => "blocks",
             Self::Lua => "lua",
+            Self::Shader => "glsl",
         }
     }
 
@@ -222,6 +275,7 @@ impl Tongue {
             Self::Sharp => "C#",
             Self::Blocks => "Blocks",
             Self::Lua => "Lua",
+            Self::Shader => "GLSL",
         }
     }
 
@@ -230,6 +284,7 @@ impl Tongue {
             Self::Rust => RUST,
             Self::Sharp => SHARP,
             Self::Lua => LUA,
+            Self::Shader => SHADER,
             Self::Blocks => &[],
         }
     }
@@ -239,6 +294,7 @@ impl Tongue {
             Self::Rust => RUST_COMMON,
             Self::Sharp => SHARP_COMMON,
             Self::Lua => lua_common(),
+            Self::Shader => SHADER_COMMON,
             Self::Blocks => &[],
         }
     }
@@ -257,6 +313,7 @@ impl Tongue {
             vec![thrust_play_build::blocks::part_name(&stem)]
         };
         match self {
+            Self::Shader => Vec::new(),
             Self::Blocks => own(),
             Self::Lua => {
                 let mut lines = text
@@ -308,6 +365,16 @@ mod tests {
                     "{recipe}"
                 );
             }
+        }
+    }
+
+    #[test]
+    fn every_shader_that_comes_along_can_be_read() {
+        for recipe in crate::project::SHADERS {
+            let file = format!("shaders/{recipe}.glsl");
+            let text = std::fs::read_to_string(crate::project::templates().join(file)).unwrap();
+            let shade = thrust_play::shade::Shade::read(&text).unwrap();
+            assert!(!shade.dials.is_empty(), "{recipe}");
         }
     }
 }

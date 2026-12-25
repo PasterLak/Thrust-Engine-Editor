@@ -9,6 +9,7 @@ use thrust_core::Result;
 use thrust_core::math::{Vec2, Vec3};
 use thrust_ecs::{Entity, World};
 use thrust_platform::GlContext;
+use thrust_play::shade::Flaw;
 use thrust_play::{Space, Widget};
 
 type Shapes = Vec<(String, Arc<crate::physics::Solid>)>;
@@ -28,6 +29,7 @@ pub struct Screen {
     pub shapes: Shapes,
     pub moves: Vec<(String, crate::actors::Moves)>,
     pub problems: Vec<String>,
+    pub flaws: Vec<(String, Vec<Flaw>)>,
 }
 
 pub fn is_flat(world: &World) -> bool {
@@ -57,14 +59,22 @@ impl Screen {
             shapes: Vec::new(),
             moves: Vec::new(),
             problems: Vec::new(),
+            flaws: Vec::new(),
         })
     }
 
     fn solid(&mut self) -> Result<&mut Show> {
+        #[cfg(feature = "live")]
+        let light = self.renew();
         if self.solid.is_none() {
             let mut show = Show::new(self.context.clone(), self.size, &self.root, &self.cache)?;
             for (name, value) in &self.learned {
                 show.learn(name, value);
+            }
+            #[cfg(feature = "live")]
+            if let Some(scale) = light {
+                show.note_size(self.size);
+                show.trace_later(scale);
             }
             self.solid = Some(show);
         }
@@ -109,6 +119,7 @@ impl Screen {
             self.shapes.append(&mut solid.shapes);
             self.moves.append(&mut solid.moves);
             self.problems.append(&mut solid.problems);
+            self.flaws.append(&mut solid.dresses.news);
         }
         self.problems.append(&mut self.flat.problems);
         changed
@@ -183,6 +194,19 @@ mod live {
 
         pub fn set_ways(&mut self, value: &serde_json::Value) -> Result<()> {
             self.flat.set_ways(value)
+        }
+
+        pub fn shaders_changed(&mut self) {
+            if let Some(solid) = &mut self.solid {
+                solid.shaders_changed();
+            }
+        }
+
+        pub(super) fn renew(&mut self) -> Option<f32> {
+            let solid = self.solid.as_ref().filter(|solid| solid.worn_out)?;
+            let light = solid.tracing();
+            self.solid = None;
+            light
         }
 
         pub fn attend(&mut self, near: Option<Entity>) {

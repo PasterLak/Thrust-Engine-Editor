@@ -50,6 +50,7 @@ pub const TEMPLATES: [&str; 10] = [
     "empty",
 ];
 pub const RECIPES: [&str; 5] = ["part", "mover", "trigger", "spawner", "door"];
+pub const SHADERS: [&str; 5] = ["plain", "lava", "shield", "marble", "rust"];
 pub const SCENE_END: &str = ".scene.json";
 
 pub struct Project {
@@ -272,7 +273,9 @@ impl Project {
             })
             .collect();
         let path = self.root.join("scripts").join(match tongue {
-            Tongue::Rust | Tongue::Blocks | Tongue::Lua => format!("{module}.{}", tongue.end()),
+            Tongue::Rust | Tongue::Blocks | Tongue::Lua | Tongue::Shader => {
+                format!("{module}.{}", tongue.end())
+            }
             Tongue::Sharp => format!("{kind}.cs"),
         });
         if path.exists() {
@@ -284,6 +287,18 @@ impl Project {
         let text = std::fs::read_to_string(source).map_err(Error::wrap("editor.template", recipe))?;
         write(&path, text.replace("@KIND@", &kind).as_bytes())?;
         Ok((path, kind))
+    }
+
+    pub fn add_shader(&self, name: &str, recipe: &str) -> Result<PathBuf> {
+        let path = self.root.join("shaders").join(format!("{name}.glsl"));
+        if path.exists() {
+            return Err(Error::new("editor.exists", format!("{} exists", path.display())));
+        }
+        let source = templates().join("shaders").join(format!("{recipe}.glsl"));
+        let text = std::fs::read(source).map_err(Error::wrap("editor.template", recipe))?;
+        std::fs::create_dir_all(self.root.join("shaders")).map_err(Error::wrap("editor.write", name))?;
+        write(&path, &text)?;
+        Ok(path)
     }
 }
 

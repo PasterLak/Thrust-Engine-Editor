@@ -25,6 +25,7 @@ use thrust_play::{Look, Place, Shape, Weather};
 #[cfg(feature = "live")]
 mod aim;
 pub(crate) mod cast;
+mod dresses;
 mod effects;
 mod gather;
 mod ground;
@@ -38,6 +39,7 @@ mod rays;
 mod troupe;
 
 use cast::{Body, Cast};
+use dresses::Dresses;
 use effects::Effects;
 use key::Key;
 use painter::Painter;
@@ -87,6 +89,8 @@ pub struct Show {
     loader: Loader,
     models: HashMap<String, Arc<Model>>,
     finishes: HashMap<String, (u32, Finish)>,
+    pub dresses: Dresses,
+    pub worn_out: bool,
     edition: u32,
     known: BTreeSet<Surfaces>,
     solids: HashMap<(Shape, String), Arc<Solid>>,
@@ -100,6 +104,8 @@ pub struct Show {
     begun: std::time::Instant,
     pub near: Option<Entity>,
     pub previews: bool,
+    #[cfg(feature = "live")]
+    moving: bool,
     lamps: lamps::Lamps,
     round: u32,
     stale: bool,
@@ -148,6 +154,8 @@ impl Show {
             loader: Loader::new(&root.join("assets"), cache)?,
             models: HashMap::new(),
             finishes: HashMap::new(),
+            dresses: Dresses::new(root),
+            worn_out: false,
             edition: 0,
             known: BTreeSet::new(),
             solids: HashMap::new(),
@@ -161,6 +169,8 @@ impl Show {
             begun: std::time::Instant::now(),
             near: None,
             previews: false,
+            #[cfg(feature = "live")]
+            moving: false,
             moves: Vec::new(),
             lamps: lamps::Lamps::default(),
             round: 0,
@@ -175,6 +185,9 @@ impl Show {
         for (name, value) in settings::materials(root) {
             show.learn(&name, &value);
         }
+        show.learn_shaders();
+        #[cfg(feature = "live")]
+        show.dresses.touch(false);
         show.rebuild()?;
         Ok(show)
     }
@@ -198,6 +211,7 @@ impl Show {
         self.cast.enter(&mut desc);
         self.effects.enter(&mut desc);
         self.renderer.load_scene(&desc, &self.loader.store)?;
+        self.cast.dress(&mut self.renderer)?;
         self.stale = false;
         self.fresh = true;
         Ok(())
@@ -285,6 +299,8 @@ impl Show {
 
     pub fn learn(&mut self, name: &str, value: &serde_json::Value) {
         self.edition += 1;
+        #[cfg(feature = "live")]
+        self.dresses.touch(true);
         self.finishes
             .insert(name.to_owned(), (self.edition, Finish::read(value)));
     }
@@ -327,6 +343,7 @@ impl Show {
             .iter()
             .map(|material| self.renderer.add_material(material))
             .collect::<Result<_>>()?;
+        self.dress(&finish, &materials)?;
         let number = |part: usize| model.as_ref().map_or(0, |model| model.parts[part].material);
         let parts = shape.meshes.iter().enumerate();
         let mesh = SceneMesh {
@@ -417,6 +434,8 @@ impl Show {
         self.troupe.play(&mut self.renderer, people);
         self.cast.play(&mut self.renderer);
         self.throw(world, &places, &effects, delta)?;
+        #[cfg(feature = "live")]
+        self.preview_shaders(world);
         self.round = self.round.wrapping_add(1);
         self.lay_grounds(world, &places)?;
         let mut query = world.query::<(Entity, &Place, &Look), ()>()?;
@@ -469,6 +488,12 @@ impl Show {
             snow: weather.snow.clamp(0.0, 1.0),
             snowfall: weather.snow.clamp(0.0, 1.0),
             ..Environment::default()
+        };
+        #[cfg(feature = "live")]
+        let time = if self.moving {
+            self.begun.elapsed().as_secs_f32()
+        } else {
+            time
         };
         let view = View {
             eye: eye.from,
