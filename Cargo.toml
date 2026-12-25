@@ -12,7 +12,7 @@ publish = false
 thrust-play = { path = "crates/thrust-play" }
 thrust-wire = { path = "crates/thrust-wire" }
 thrust-play-build = { path = "crates/thrust-play-build" }
-thrust-ui = { path = "crates/thrust-ui" }
+thrust-ui = { path = "crates/thrust-ui", package = "thrust-editor-ui" }
 thrust-core = { path = "../ThrustEngine/crates/thrust-core" }
 thrust-jobs = { path = "../ThrustEngine/crates/thrust-jobs" }
 thrust-ecs = { path = "../ThrustEngine/crates/thrust-ecs" }
