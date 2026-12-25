@@ -74,7 +74,7 @@ impl Work {
             Cargo::Library(_) | Cargo::Files(_) | Cargo::Model(_) | Cargo::Prefab(_) => true,
             Cargo::Texture(_) | Cargo::Set(_) | Cargo::Material(_) => true,
             Cargo::Sound(_) | Cargo::Part(_) | Cargo::Color(_) => true,
-            Cargo::Scene(_) | Cargo::Thing(_) => false,
+            Cargo::Scene(_) | Cargo::Thing(_) | Cargo::Folder(_) => false,
         }
     }
 
@@ -107,7 +107,12 @@ impl Work {
             Cargo::Library(index) => self.library.take(index, &assets, aim),
             Cargo::Files(files) => {
                 let scripts = self.project.root.join("scripts");
-                self.library.import(files, &assets, &scripts, aim);
+                let own = if aim == Aim::Nowhere {
+                    self.folder.clone()
+                } else {
+                    String::new()
+                };
+                self.library.import(files, [&assets, &scripts], own, aim);
             }
             _ => {}
         }

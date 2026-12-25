@@ -597,6 +597,58 @@ const WORDS: &[(&str, &str, &str)] = &[
     ("history.order", "New order", "Новый порядок"),
     ("drop.brought", "Added to the project", "Добавлено в проект"),
     ("log.empty", "No problems", "Проблем нет"),
+    ("folder.new", "New folder", "Новая папка"),
+    ("folder.open", "Open", "Открыть"),
+    (
+        "folder.use",
+        "Use on the selected thing",
+        "Применить к выбранному объекту",
+    ),
+    ("folder.put", "Put into the scene", "Поставить в сцену"),
+    ("folder.bring", "Add to the project", "Добавить в проект"),
+    ("folder.material", "New material from it", "Новый материал из неё"),
+    ("folder.path", "Copy the path", "Скопировать путь"),
+    (
+        "folder.outside",
+        "Open in another program",
+        "Открыть в другой программе",
+    ),
+    ("folder.show", "Show in the file manager", "Показать в проводнике"),
+    ("folder.back", "Bring back", "Вернуть"),
+    (
+        "folder.binned",
+        "Deleted, right click brings it back",
+        "Удалено, вернуть можно правой кнопкой",
+    ),
+    (
+        "folder.itself",
+        "A folder cannot go into itself",
+        "Папку нельзя переместить в неё саму",
+    ),
+    (
+        "folder.tied",
+        "The model needs its files together, move or rename its whole folder",
+        "Файлы модели должны лежать вместе, перенесите или переименуйте всю её папку",
+    ),
+    (
+        "folder.mentioned",
+        "These scripts still use the old name",
+        "Старое имя осталось в скриптах",
+    ),
+    (
+        "folder.empty",
+        "The folder is empty. Drop files here or press the right button.",
+        "Папка пуста. Перетащите сюда файлы или нажмите правую кнопку.",
+    ),
+    (
+        "scene.needed",
+        "This scene is open or starts the game, so it stays",
+        "Эта сцена открыта или с неё начинается игра, удалить её нельзя",
+    ),
+    ("palette.name", "Name, then Enter", "Имя и Enter"),
+    ("pane.close", "Close the window", "Закрыть окно"),
+    ("log.copy", "Copy everything", "Скопировать всё"),
+    ("log.clear", "Clear the list", "Очистить список"),
 ];
 
 pub fn find(language: Language, key: &str) -> Option<&'static str> {
@@ -643,6 +695,7 @@ mod tests {
             include_str!("signs.rs"),
             include_str!("graphs.rs"),
             include_str!("work/extra.rs"),
+            include_str!("work/disk.rs"),
         ];
         for source in sources {
             for piece in source.split(".t(\"").skip(1) {

@@ -85,6 +85,27 @@ impl Work {
             Act::LookFrom(yaw, pitch) => self.look_from(yaw, pitch),
             Act::Hide(id) => self.toggle_hidden(id),
             Act::OpenAssets => launch::folder(&self.project.root.join("assets")),
+            Act::NewFolder(folder, name) => self.new_folder(&folder, &name),
+            Act::Enter(folder) => self.enter(&folder),
+            Act::Disk(deed, spot) => self.deed(deed, spot),
+            Act::Restore => self.restore(),
+            Act::Reveal(path) => launch::show(&path),
+            Act::MaterialFrom(path) => self.material_from(&path),
+            Act::Fetch(cargo, aim) => self.fetch(cargo, aim),
+            Act::CopyLog => {
+                let problems = self.problems.iter().map(|problem| {
+                    let file = problem.file.as_ref().map(|file| file.display().to_string());
+                    let place = file.map(|file| format!("{file}:{}: ", problem.line));
+                    format!("{}{} {}", place.unwrap_or_default(), problem.text, problem.detail)
+                });
+                let events = self.events.iter().map(|event| event.text.clone());
+                self.clip = Some(problems.chain(events).collect::<Vec<_>>().join("\n"));
+            }
+            Act::ClearLog => {
+                self.problems.clear();
+                self.events.clear();
+            }
+            act @ (Act::Widen(_) | Act::Shut(_)) => self.tab_acts.push(act),
             Act::OpenCode => self.open_scripts(),
             Act::OpenOutside => {
                 self.save_code();

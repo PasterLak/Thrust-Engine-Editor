@@ -19,6 +19,7 @@ mod inspector;
 mod launch;
 mod library;
 mod menu;
+mod offers;
 mod palette;
 mod panes;
 mod plane;

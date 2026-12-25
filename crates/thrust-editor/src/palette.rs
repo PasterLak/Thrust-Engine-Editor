@@ -4,7 +4,7 @@ use crate::project::RECIPES;
 use crate::settings::Page;
 use crate::signs;
 use crate::tongue::Tongue;
-use crate::work::{Act, Work};
+use crate::work::{Act, Deed, Spot, Work};
 use serde_json::Value;
 use thrust_ui::{Icon, Rect, Theme, Tone, Typed, Ui, id, with_alpha};
 use thrust_wire::text;
@@ -31,6 +31,8 @@ pub enum Mode {
     Material,
     Parent,
     File(String, String),
+    Folder(String),
+    Name(Spot),
 }
 
 pub struct Palette {
@@ -274,6 +276,14 @@ fn named(work: &Work, mode: &Mode, name: &str) -> Vec<Entry> {
             made.collect()
         }
         Mode::Scene => vec![entry(work.t("make.scene").into(), Act::NewScene(own, false))],
+        Mode::Folder(folder) => vec![entry(
+            work.t("folder.new").into(),
+            Act::NewFolder(folder.clone(), own),
+        )],
+        Mode::Name(spot) => vec![entry(
+            work.t("act.rename").into(),
+            Act::Disk(Deed::Name(own), spot.clone()),
+        )],
         Mode::SceneCopy => vec![entry(work.t("make.copy").into(), Act::NewScene(own, true))],
         _ => vec![entry(work.t("make.material").into(), Act::NewMaterial(own))],
     }
@@ -293,7 +303,7 @@ pub fn entries(work: &Work, mode: &Mode, wanted: &str) -> Vec<Entry> {
         }
         Mode::Add => additions(work, &mut all),
         Mode::Part => parts(work, &mut all),
-        Mode::Script | Mode::Scene | Mode::SceneCopy | Mode::Material => {
+        Mode::Script | Mode::Scene | Mode::SceneCopy | Mode::Material | Mode::Folder(_) | Mode::Name(_) => {
             return named(work, mode, wanted.trim());
         }
         Mode::Parent => things(work, &mut all, Act::SetParent),
@@ -335,7 +345,11 @@ pub fn show(ui: &mut Ui, work: &mut Work) {
     };
     let name = "palette-field";
     if std::mem::take(&mut palette.fresh) {
-        ui.focus(name, "");
+        let known = match &palette.mode {
+            Mode::Name(spot) => work.label_of(spot),
+            _ => String::new(),
+        };
+        ui.focus(name, &known);
     }
     let width = 620f32.min(ui.screen.w - 40.0);
     let place = Rect::new(
@@ -362,6 +376,7 @@ pub fn show(ui: &mut Ui, work: &mut Work) {
         Mode::Script => work.t("palette.script"),
         Mode::Scene | Mode::SceneCopy => work.t("palette.scene"),
         Mode::Material => work.t("palette.material"),
+        Mode::Folder(_) | Mode::Name(_) => work.t("palette.name"),
         Mode::File(_, ref field) if field == "material" => work.t("palette.finish"),
         Mode::File(..) => work.t("palette.pick"),
         Mode::Parent => work.t("palette.parent"),
@@ -385,7 +400,7 @@ pub fn show(ui: &mut Ui, work: &mut Work) {
     let first = palette.chosen.saturating_sub(SHOWN - 2);
     let naming = matches!(
         palette.mode,
-        Mode::Script | Mode::Scene | Mode::SceneCopy | Mode::Material
+        Mode::Script | Mode::Scene | Mode::SceneCopy | Mode::Material | Mode::Folder(_) | Mode::Name(_)
     );
     if entries.is_empty() && !naming {
         ui.draw.label(

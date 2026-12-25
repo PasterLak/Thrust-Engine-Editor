@@ -9,3 +9,4 @@ An editor for ThrustEngine (`../ThrustEngine`), a separate project. Read `specs/
 - Editor-only code in `thrust-stage` belongs behind the `live` feature. Shipped games must not contain it.
 - Check: `bash tools/check.sh`. Tests: `bash tools/test.sh`. Whole program without a window: `bash tools/drive.sh <script.json>`.
 - Tests use `THRUST_EDITOR_HOME` and `THRUST_EDITOR_SILENT=1`, never the user's settings.
+- With every change that users notice, update `README.md`, `docs/manual.md` and the pictures in `docs/pictures` (taken with `tools/drive.sh`, no private paths in them) in the same commit.

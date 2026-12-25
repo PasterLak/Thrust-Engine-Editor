@@ -28,6 +28,22 @@ pub fn folder(path: &Path) {
     start(Command::new(program).arg(path));
 }
 
+pub fn show(path: &Path) {
+    if path.is_dir() {
+        return folder(path);
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        let place = path.to_string_lossy().replace('/', "\\");
+        start(Command::new("explorer").raw_arg(format!("/select,\"{place}\"")));
+    }
+    #[cfg(target_os = "macos")]
+    start(Command::new("open").arg("-R").arg(path));
+    #[cfg(not(any(windows, target_os = "macos")))]
+    folder(path.parent().unwrap_or(path));
+}
+
 fn is_known(program: &str) -> bool {
     let folders = std::env::var_os("PATH").unwrap_or_default();
     std::env::split_paths(&folders).any(|folder| {

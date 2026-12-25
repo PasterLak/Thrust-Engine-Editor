@@ -8,6 +8,9 @@ impl Work {
                 self.catalogue = message;
                 self.learn_words();
                 self.give_pending();
+                if std::mem::take(&mut self.renamed) && !self.running {
+                    self.send_scene();
+                }
             }
             "level" => {
                 let name = text(&message, "name").to_owned();
@@ -181,6 +184,8 @@ impl Work {
             }
             if let Some(assets) = changes.assets {
                 self.assets = assets;
+                self.folders = changes.folders;
+                self.enter(&self.folder.clone());
                 self.thumbs.forget(&self.project.root);
                 self.say(json!({ "do": "assets", "touched": changes.touched }));
             }

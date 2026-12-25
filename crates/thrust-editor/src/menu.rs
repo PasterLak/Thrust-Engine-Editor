@@ -133,7 +133,12 @@ pub fn show(ui: &mut Ui, work: &mut Work) {
     }
     ui.close_modal();
     match picked {
-        Some(act) => work.act(act),
+        Some(act) => {
+            work.act(act);
+            if let Some(text) = work.clip.take() {
+                ui.clipboard.put(&text);
+            }
+        }
         None => work.menu = Some(menu),
     }
 }

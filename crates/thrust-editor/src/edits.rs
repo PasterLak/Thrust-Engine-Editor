@@ -274,6 +274,7 @@ impl Work {
                 self.fetch(cargo, aim);
             }
             Cargo::Scene(name) => self.act(crate::work::Act::OpenScene(name)),
+            Cargo::Folder(path) => self.enter(&path),
             Cargo::Thing(id) => {
                 if let Some(at) = at {
                     self.move_thing(id, at);

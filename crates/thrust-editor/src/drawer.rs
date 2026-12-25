@@ -1,9 +1,7 @@
-use crate::edits::merged;
 use crate::library::Cargo;
 use crate::palette::{Mode, is_model, is_picture, is_sound, score};
-use crate::work::{Act, Work};
-use crate::work::{Aim, blank_material};
-use crate::{carry, top};
+use crate::work::{Act, Aim, Deed, Spot, Work, above, last};
+use crate::{carry, offers, top};
 use std::path::PathBuf;
 use thrust_ui::{Color, Icon, Rect, Theme, Ui, id};
 use thrust_wire::{numbers, text};
@@ -28,6 +26,7 @@ struct Card {
     ink: Option<Color>,
     marked: bool,
     cargo: Option<Cargo>,
+    spot: Option<Spot>,
     act: Act,
 }
 
@@ -40,6 +39,7 @@ impl Card {
             ink: None,
             marked: false,
             cargo: None,
+            spot: None,
             act,
         }
     }
@@ -60,43 +60,62 @@ fn title(path: &str) -> String {
     if name == "albedo" { folder } else { name }.replace('_', " ")
 }
 
+fn file(work: &Work, path: &str, name: String) -> Option<Card> {
+    let own = path.to_owned();
+    let (icon, picture, cargo) = if is_model(path) {
+        (Icon::Box, work.library.preview_of(path), Cargo::Model(own))
+    } else if is_picture(path) {
+        let picture = work.project.root.join("assets").join(path);
+        (Icon::Picture, Some(picture), Cargo::Texture(own))
+    } else if is_sound(path) {
+        (Icon::Sound, None, Cargo::Sound(own))
+    } else {
+        return None;
+    };
+    Some(Card {
+        spot: Some(Spot::Asset(path.to_owned())),
+        ..Card::carried(name, icon, picture, cargo)
+    })
+}
+
+fn prefabs(work: &Work) -> impl Iterator<Item = Card> {
+    work.prefabs.iter().map(|path| {
+        let name = path.file_stem().unwrap_or_default().to_string_lossy();
+        Card {
+            spot: Some(Spot::Prefab(path.clone())),
+            ..Card::carried(
+                name.replace('_', " "),
+                Icon::Keep,
+                None,
+                Cargo::Prefab(path.clone()),
+            )
+        }
+    })
+}
+
 fn files(work: &Work) -> Vec<Card> {
-    let assets = work.project.root.join("assets");
-    let prefabs = work.prefabs.iter().map(|path| {
-        let name = path
-            .file_stem()
-            .map(|name| name.to_string_lossy().replace('_', " "));
-        Card::carried(
-            name.unwrap_or_default(),
-            Icon::Keep,
-            None,
-            Cargo::Prefab(path.clone()),
-        )
+    let here = |path: &&String| above(path) == work.folder;
+    let folders = work.folders.iter().filter(here).map(|path| Card {
+        cargo: Some(Cargo::Folder(path.clone())),
+        spot: Some(Spot::Asset(path.clone())),
+        ..Card::new(last(path), Icon::Folder, Act::Enter(path.clone()))
     });
+    let own = work.assets.iter().filter(here);
+    let own = own.filter_map(|path| {
+        let name = last(path);
+        let name = name.rsplit_once('.').map_or(name, |(name, _)| name);
+        file(work, path, name.replace('_', " "))
+    });
+    let prefabs = prefabs(work).filter(|_| work.folder.is_empty());
+    folders.chain(prefabs).chain(own).collect()
+}
+
+fn every_file(work: &Work) -> Vec<Card> {
     let inner = |path: &str| path.starts_with("models/") && !is_model(path);
     let maps = |path: &str| ["/normal.jpg", "/arm.jpg"].iter().any(|end| path.ends_with(end));
     let own = work.assets.iter().filter(|path| !inner(path) && !maps(path));
-    let assets = own.filter_map(|path| {
-        let (icon, picture, cargo) = if is_model(path) {
-            (
-                Icon::Box,
-                work.library.preview_of(path),
-                Cargo::Model(path.clone()),
-            )
-        } else if is_picture(path) {
-            (
-                Icon::Picture,
-                Some(assets.join(path)),
-                Cargo::Texture(path.clone()),
-            )
-        } else if is_sound(path) {
-            (Icon::Sound, None, Cargo::Sound(path.clone()))
-        } else {
-            return None;
-        };
-        Some(Card::carried(title(path), icon, picture, cargo))
-    });
-    prefabs.chain(assets).collect()
+    let own = own.filter_map(|path| file(work, path, title(path)));
+    prefabs(work).chain(own).collect()
 }
 
 fn scenes(work: &Work) -> Vec<Card> {
@@ -104,6 +123,7 @@ fn scenes(work: &Work) -> Vec<Card> {
     let own = work.scenes.iter().map(|name| Card {
         marked: *name == work.scene,
         cargo: Some(Cargo::Scene(name.clone())),
+        spot: Some(Spot::Scene(name.clone())),
         ..Card::new(name.clone(), Icon::Film, Act::OpenScene(name.clone()))
     });
     std::iter::once(add).chain(own).collect()
@@ -121,6 +141,7 @@ fn materials(work: &Work) -> Vec<Card> {
             ink: Some([red, green, blue, 255]),
             marked: work.material.as_ref() == Some(name),
             cargo: Some(Cargo::Material(name.clone())),
+            spot: Some(Spot::Material(name.clone())),
             ..Card::new(
                 name.replace('_', " "),
                 Icon::Ball,
@@ -137,6 +158,7 @@ fn scripts(work: &Work) -> Vec<Card> {
         let name = path.file_stem().map(|name| name.to_string_lossy().into_owned());
         Card {
             cargo: parts.first().cloned().map(Cargo::Part),
+            spot: Some(Spot::Script(path.clone())),
             ..Card::new(
                 name.unwrap_or_default(),
                 crate::signs::of_script(path),
@@ -188,14 +210,62 @@ fn receive(ui: &mut Ui, work: &mut Work, tab: Tab, rect: Rect) {
                 work.act(Act::Ask(Mode::Material));
             }
         }
-        Cargo::Texture(path) => {
-            let name = title(&path).replace(' ', "_");
-            let maps = serde_json::json!({ "texture": path, "color": [1.0, 1.0, 1.0] });
-            work.put_material(&name, merged(blank_material(), &maps), false);
-            work.edit_material(Some(name));
-        }
+        Cargo::Texture(path) => work.material_from(&path),
         cargo => work.fetch(cargo, Aim::Nowhere),
     }
+}
+
+fn asset_of(cargo: &Cargo) -> Option<&String> {
+    match cargo {
+        Cargo::Model(path) | Cargo::Texture(path) | Cargo::Sound(path) | Cargo::Folder(path) => Some(path),
+        _ => None,
+    }
+}
+
+fn take_in(ui: &mut Ui, work: &mut Work, place: Rect, folder: &str) {
+    let fits = |cargo: &Cargo| asset_of(cargo).is_some_and(|path| path != folder && above(path) != folder);
+    if let Some(cargo) = carry::accept(ui, work, place, fits)
+        && let Some(path) = asset_of(&cargo)
+    {
+        let spot = Spot::Asset(path.clone());
+        work.act(Act::Disk(Deed::Move(folder.to_owned()), spot));
+    }
+}
+
+fn trail(ui: &mut Ui, work: &mut Work, head: &mut Rect) {
+    let folder = work.folder.clone();
+    let mut steps = vec![(String::new(), "assets".to_owned())];
+    for (at, _) in folder
+        .match_indices('/')
+        .chain(std::iter::once((folder.len(), "")))
+    {
+        if !folder.is_empty() {
+            steps.push((folder[..at].to_owned(), last(&folder[..at]).to_owned()));
+        }
+    }
+    let count = steps.len();
+    for (index, (path, name)) in steps.into_iter().enumerate() {
+        let wide = ui.draw.width(&name, 13.0) + 14.0;
+        let place = head.take_left(wide.min(head.w));
+        let held = ui.touch(id(("trail", index)), place);
+        if held.over {
+            ui.draw.fill(place, Theme::RADIUS, Theme::HOVER);
+        }
+        let ink = if index + 1 == count {
+            Theme::TEXT
+        } else {
+            Theme::SOFT
+        };
+        ui.draw.label(place, &name, 13.0, ink, 0.5);
+        take_in(ui, work, place, &path);
+        if held.clicked {
+            work.enter(&path);
+        }
+        if index + 1 < count {
+            ui.icon(Icon::Right, head.take_left(12.0).center(), 8.0, Theme::FAINT);
+        }
+    }
+    head.take_left(14.0);
 }
 
 fn grid(ui: &mut Ui, work: &mut Work, tab: Tab, cards: &[Card], rect: Rect) {
@@ -245,6 +315,19 @@ fn grid(ui: &mut Ui, work: &mut Work, tab: Tab, cards: &[Card], rect: Rect) {
             work.edit_material(Some(name.clone()));
             work.change("Material", "texture", path.into(), false);
         }
+        if let Act::Enter(folder) = &card.act {
+            take_in(ui, work, place, folder);
+        }
+        if ui.over(place) && ui.right_clicked() && (card.cargo.is_some() || card.spot.is_some()) {
+            let at = ui.pointer.at;
+            work.menu = Some(offers::card(
+                work,
+                at,
+                &card.act,
+                card.cargo.as_ref(),
+                card.spot.as_ref(),
+            ));
+        }
         if held.clicked && !ui.travelled() {
             work.act(card.act.clone());
         }
@@ -252,15 +335,23 @@ fn grid(ui: &mut Ui, work: &mut Work, tab: Tab, cards: &[Card], rect: Rect) {
     ui.draw.pop_clip();
 }
 
+fn ask_menu(ui: &Ui, work: &mut Work, tab: Tab, rect: Rect) {
+    if ui.over(rect) && ui.right_clicked() && work.menu.is_none() {
+        work.menu = Some(offers::ground(work, ui.pointer.at, tab));
+    }
+}
+
 pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect, tab: Tab, filter: &mut String) {
     ui.draw.fill(rect, 0.0, Theme::PANEL);
     let mut inner = rect.inset(12.0, 8.0);
     if tab == Tab::Problems {
         top::log(ui, work, inner);
+        ask_menu(ui, work, tab, rect);
         return;
     }
     if tab == Tab::History {
         top::history(ui, work, inner);
+        ask_menu(ui, work, tab, rect);
         return;
     }
     let mut head = inner.take_top(28.0);
@@ -271,6 +362,9 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect, tab: Tab, filter: &mut Str
     }
     let wanted = ui.typed_in("drawer-find").unwrap_or(filter).to_owned();
     head.take_left(12.0);
+    if tab == Tab::Files {
+        trail(ui, work, &mut head);
+    }
     let hint = match tab {
         _ if work.library.is_busy() => work.t("drawer.busy"),
         Tab::Scenes => work.t("drawer.scenes.hint"),
@@ -286,14 +380,17 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect, tab: Tab, filter: &mut Str
         Tab::Materials => materials(work),
         Tab::Scripts => scripts(work),
         Tab::Library => library(work),
-        _ => files(work),
+        _ if wanted.is_empty() => files(work),
+        _ => every_file(work),
     };
     if !wanted.is_empty() {
         cards.retain(|card| score(&card.name, &wanted).is_some_and(|points| points > 8));
     }
     if cards.is_empty() {
-        let text = if tab == Tab::Files {
+        let text = if tab == Tab::Files && work.folder.is_empty() {
             work.t("drawer.empty").to_owned()
+        } else if tab == Tab::Files {
+            work.t("folder.empty").to_owned()
         } else {
             format!("{} {}", work.t("drawer.missing"), work.library.folder.display())
         };
@@ -302,4 +399,5 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect, tab: Tab, filter: &mut Str
     }
     grid(ui, work, tab, &cards, inner);
     receive(ui, work, tab, rect);
+    ask_menu(ui, work, tab, rect);
 }

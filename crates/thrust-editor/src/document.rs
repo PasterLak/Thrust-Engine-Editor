@@ -336,6 +336,53 @@ impl Document {
         messages
     }
 
+    pub fn replace(
+        &mut self,
+        parts: impl Fn(&mut Map<String, Value>) -> bool,
+        materials: impl Fn(&mut Map<String, Value>) -> bool,
+    ) -> Vec<Value> {
+        let old = self.state.clone();
+        let mut things: HashMap<*const Thing, Arc<Thing>> = HashMap::new();
+        let mut maps: HashMap<*const Map<String, Value>, Arc<Map<String, Value>>> = HashMap::new();
+        let steps = self
+            .undo
+            .iter_mut()
+            .chain(&mut self.redo)
+            .map(|step| &mut step.state);
+        for state in std::iter::once(&mut self.state).chain(steps) {
+            for thing in &mut state.things {
+                let fresh = things.entry(Arc::as_ptr(thing)).or_insert_with(|| {
+                    let mut own = Thing::clone(thing);
+                    if parts(&mut own.parts) {
+                        Arc::new(own)
+                    } else {
+                        thing.clone()
+                    }
+                });
+                *thing = fresh.clone();
+            }
+            let fresh = |map: &Arc<Map<String, Value>>, change: &dyn Fn(&mut Map<String, Value>) -> bool| {
+                let mut own = Map::clone(map);
+                if change(&mut own) {
+                    Arc::new(own)
+                } else {
+                    map.clone()
+                }
+            };
+            let world = maps.entry(Arc::as_ptr(&state.world));
+            state.world = world.or_insert_with(|| fresh(&state.world, &parts)).clone();
+            let own = maps.entry(Arc::as_ptr(&state.materials));
+            state.materials = own.or_insert_with(|| fresh(&state.materials, &materials)).clone();
+        }
+        let messages = differences(&old, &self.state);
+        if !messages.is_empty() {
+            self.last.0.clear();
+            self.changes += 1;
+            self.edition = fresh_edition();
+        }
+        messages
+    }
+
     fn travel(&mut self, back: bool) -> Vec<Value> {
         let (from, to) = if back {
             (&mut self.undo, &mut self.redo)

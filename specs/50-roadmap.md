@@ -2,7 +2,7 @@
 
 ## Works, checked by driving the program
 
-See the reports of `tools/drive.sh`. The list in `README.md` holds only what was run.
+See the reports of `tools/drive.sh`. The list in `docs/manual.md` holds only what was run.
 
 ## Not there yet
 

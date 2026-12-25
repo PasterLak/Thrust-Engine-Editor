@@ -1,0 +1,130 @@
+use crate::dock::Pane;
+use crate::drawer::Tab;
+use crate::library::Cargo;
+use crate::menu::{Item, Menu, item};
+use crate::palette::{Mode, is_picture};
+use crate::work::{Act, Aim, Deed, Spot, Work};
+
+const WIDTH: f32 = 270.0;
+
+type Groups = Vec<Vec<Item>>;
+
+fn care(work: &Work, spot: &Spot) -> Groups {
+    let own = |key: &'static str, deed: Deed| item(work.t(key), "", Act::Disk(deed, spot.clone()));
+    let mut first = vec![item(work.t("act.rename"), "", Act::Ask(Mode::Name(spot.clone())))];
+    if !matches!(spot, Spot::Script(_)) {
+        first.push(own("act.duplicate", Deed::Twin));
+    }
+    first.push(own("act.delete", Deed::Delete));
+    let mut last = vec![own("folder.path", Deed::CopyPath)];
+    if matches!(spot, Spot::Script(_)) || matches!(spot, Spot::Asset(path) if !work.is_folder(path)) {
+        last.push(own("folder.outside", Deed::Outside));
+    }
+    last.push(own("folder.show", Deed::Show));
+    vec![first, last]
+}
+
+fn uses(work: &Work, act: &Act, cargo: Option<&Cargo>) -> Vec<Item> {
+    let own = |key: &'static str, act: Act| item(work.t(key), "", act);
+    match (act, cargo) {
+        (Act::Enter(folder), _) => vec![
+            own("folder.open", act.clone()),
+            own("folder.new", Act::Ask(Mode::Folder(folder.clone()))),
+        ],
+        (Act::OpenScene(name), _) => vec![
+            own("folder.open", act.clone()),
+            own("scene.start", Act::StartWith(name.clone())),
+        ],
+        (Act::EditMaterial(name), _) => vec![
+            own("material.edit", act.clone()),
+            own("folder.use", Act::Put(Cargo::Material(name.clone()))),
+        ],
+        (Act::OpenFile(..), cargo) => {
+            let mut items = vec![own("folder.open", act.clone())];
+            items.extend(cargo.map(|cargo| own("folder.use", Act::Put(cargo.clone()))));
+            items
+        }
+        (_, Some(Cargo::Library(index))) => vec![
+            own("folder.put", act.clone()),
+            own("folder.bring", Act::Fetch(Cargo::Library(*index), Aim::Nowhere)),
+        ],
+        (_, Some(Cargo::Texture(path))) if is_picture(path) => vec![
+            own(if work.flat { "folder.put" } else { "folder.use" }, act.clone()),
+            own("folder.material", Act::MaterialFrom(path.clone())),
+        ],
+        _ => vec![own("folder.put", act.clone())],
+    }
+}
+
+pub fn card(work: &Work, at: [f32; 2], act: &Act, cargo: Option<&Cargo>, spot: Option<&Spot>) -> Menu {
+    let mut groups = vec![uses(work, act, cargo)];
+    groups.extend(spot.into_iter().flat_map(|spot| care(work, spot)));
+    Menu::new(at, WIDTH, groups)
+}
+
+fn of_tab(work: &Work, tab: Tab) -> Groups {
+    let own = |key: &'static str, act: Act| item(work.t(key), "", act);
+    let scene = || own("make.scene", Act::Ask(Mode::Scene));
+    let material = || own("make.material", Act::Ask(Mode::Material));
+    let script = || own("make.script", Act::Ask(Mode::Script));
+    let root = &work.project.root;
+    let show = |path: std::path::PathBuf| vec![own("folder.show", Act::Reveal(path))];
+    let back = work.binned.last().map(|(path, _)| {
+        let name = path.file_name().unwrap_or_default().to_string_lossy();
+        item(format!("{}: {name}", work.t("folder.back")), "", Act::Restore)
+    });
+    let back: Vec<_> = back.into_iter().collect();
+    match tab {
+        Tab::Files => vec![
+            vec![own("folder.new", Act::Ask(Mode::Folder(work.folder.clone())))],
+            vec![material(), script(), scene()],
+            back,
+            show(root.join("assets").join(&work.folder)),
+        ],
+        Tab::Scenes => vec![
+            vec![scene(), own("make.copy", Act::Ask(Mode::SceneCopy))],
+            back,
+            show(root.join("scenes")),
+        ],
+        Tab::Materials => vec![vec![material()], back, show(root.join("materials"))],
+        Tab::Scripts => vec![
+            vec![script()],
+            vec![own("act.build", Act::Build), own("act.outside", Act::OpenOutside)],
+            back,
+            show(root.join("scripts")),
+        ],
+        Tab::Library => vec![show(work.library.folder.clone())],
+        Tab::History => vec![vec![own("act.undo", Act::Undo), own("act.redo", Act::Redo)]],
+        Tab::Problems => vec![vec![
+            own("log.copy", Act::CopyLog),
+            own("log.clear", Act::ClearLog),
+        ]],
+    }
+}
+
+pub fn ground(work: &Work, at: [f32; 2], tab: Tab) -> Menu {
+    Menu::new(at, WIDTH, of_tab(work, tab))
+}
+
+pub fn head(work: &Work, at: [f32; 2], pane: Pane, wide: bool) -> Menu {
+    let own = |key: &'static str, act: Act| item(work.t(key), "", act);
+    let mut groups = match pane {
+        Pane::Drawer(tab) => of_tab(work, tab),
+        Pane::Things => vec![vec![own("things.add", Act::Ask(Mode::Add))]],
+        Pane::Code => vec![vec![
+            own("make.script", Act::Ask(Mode::Script)),
+            own("act.outside", Act::OpenOutside),
+        ]],
+        _ => Vec::new(),
+    };
+    let mut last = vec![Item {
+        marked: wide,
+        ..own("desk.wide", Act::Widen(pane))
+    }];
+    if pane != Pane::View {
+        last.push(own("pane.close", Act::Shut(pane)));
+    }
+    last.push(own("pane.usual", Act::UsualLayout));
+    groups.push(last);
+    Menu::new(at, WIDTH, groups)
+}

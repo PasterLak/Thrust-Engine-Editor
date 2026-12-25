@@ -1,6 +1,6 @@
 use crate::dock::{Dock, Pane, STRIP, Side, Tabs, Target};
 use crate::signs;
-use crate::work::Work;
+use crate::work::{Act, Work};
 use thrust_ui::{Icon, Rect, Theme, Tone, Typed, Ui, id, with_alpha};
 
 const GUIDE: f32 = 34.0;
@@ -12,6 +12,7 @@ enum Wish {
     Wide(Pane),
     Close(Pane),
     Drag(Pane),
+    Menu(Pane),
 }
 
 #[derive(Default)]
@@ -77,6 +78,9 @@ fn strip(ui: &mut Ui, work: &Work, bar: Rect, tabs: &Tabs, dock: &Dock, wishes: 
         }
         if held.down && ui.travelled() {
             wishes.push(Wish::Drag(*pane));
+        }
+        if over && ui.right_clicked() {
+            wishes.push(Wish::Menu(*pane));
         }
         if own {
             let mut plate = place;
@@ -327,8 +331,23 @@ impl Shell {
         if let Some(index) = raised.filter(|index| index + 1 < dock.floats.len()) {
             dock.raise(index);
         }
+        for act in std::mem::take(&mut work.tab_acts) {
+            match act {
+                Act::Widen(pane) => wishes.push(Wish::Wide(pane)),
+                Act::Shut(pane) => wishes.push(Wish::Close(pane)),
+                _ => {}
+            }
+        }
         for wish in wishes {
             match wish {
+                Wish::Menu(pane) => {
+                    work.menu = Some(crate::offers::head(
+                        work,
+                        ui.pointer.at,
+                        pane,
+                        dock.wide.is_some(),
+                    ));
+                }
                 Wish::Show(pane) => dock.reveal(pane),
                 Wish::Fold(pane) => {
                     if let Some(tabs) = dock.tabs(pane) {

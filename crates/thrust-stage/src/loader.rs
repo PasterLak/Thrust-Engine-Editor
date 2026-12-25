@@ -51,6 +51,9 @@ pub struct Loader {
     pub done: Receiver<(Wanted, Result<Loaded>)>,
     asked: HashSet<Wanted>,
     failed: Vec<Wanted>,
+    again: HashSet<Wanted>,
+    #[cfg(feature = "live")]
+    folder: std::path::PathBuf,
 }
 
 #[cfg(feature = "live")]
@@ -138,6 +141,9 @@ impl Loader {
             done,
             asked: HashSet::new(),
             failed: Vec::new(),
+            again: HashSet::new(),
+            #[cfg(feature = "live")]
+            folder: assets.to_owned(),
         })
     }
 
@@ -147,8 +153,20 @@ impl Loader {
         }
     }
 
-    pub fn failed(&mut self, wanted: Wanted) {
-        self.failed.push(wanted);
+    pub fn failed(&mut self, wanted: Wanted) -> bool {
+        let gone = self.again.remove(&wanted);
+        if gone {
+            self.asked.remove(&wanted);
+        } else {
+            self.failed.push(wanted);
+        }
+        !gone
+    }
+
+    #[cfg(feature = "live")]
+    pub fn has(&self, used: &Surfaces) -> bool {
+        let mut maps = [&used.albedo, &used.normal, &used.arm].into_iter().flatten();
+        maps.all(|map| self.folder.join(map).is_file())
     }
 
     #[cfg(feature = "live")]
@@ -157,6 +175,7 @@ impl Loader {
             self.asked.remove(&wanted);
         }
         for wanted in self.asked.iter().filter(|wanted| rests_on(wanted, touched)) {
+            self.again.insert(wanted.clone());
             let _ = self.orders.send(wanted.clone());
         }
     }
@@ -165,6 +184,28 @@ impl Loader {
 #[cfg(all(test, feature = "live"))]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_file_that_left_is_reported_only_when_asked_for_again() {
+        let root = std::env::temp_dir().join(format!("thrust-loader-{}", std::process::id()));
+        let mut loader = Loader::new(&root, &root.join("cache")).unwrap();
+        let wanted = Wanted::Model("gone.glb".into());
+        loader.ask(wanted.clone());
+        loader.renew(&["gone.glb"]);
+        assert!(!loader.failed(wanted.clone()) && !loader.asked.contains(&wanted));
+        loader.ask(wanted.clone());
+        assert!(loader.failed(wanted));
+        let used = |albedo: &str| Surfaces {
+            albedo: Some(albedo.into()),
+            normal: None,
+            arm: None,
+            cutout: false,
+        };
+        std::fs::create_dir_all(&root).unwrap();
+        std::fs::write(root.join("a.png"), "x").unwrap();
+        assert!(loader.has(&used("a.png")) && !loader.has(&used("b.png")));
+        std::fs::remove_dir_all(root).unwrap();
+    }
 
     #[test]
     fn only_what_rests_on_a_file_is_loaded_again() {

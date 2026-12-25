@@ -5,7 +5,7 @@ use crate::library::Cargo;
 use crate::palette::Mode;
 use crate::settings::Page;
 use crate::tongue::Tongue;
-use crate::work::Act;
+use crate::work::{Act, Deed};
 use serde_json::Value;
 use thrust_ui::Icon;
 
@@ -150,6 +150,8 @@ fn of_mode(mode: &Mode) -> Icon {
         Mode::Scene | Mode::SceneCopy => Icon::Film,
         Mode::Material => Icon::Ball,
         Mode::Parent => Icon::Child,
+        Mode::Folder(_) => Icon::Folder,
+        Mode::Name(_) => Icon::Pen,
         Mode::File(..) => Icon::Folder,
     }
 }
@@ -166,7 +168,7 @@ fn of_cargo(cargo: &Cargo) -> Icon {
         Cargo::Scene(_) => Icon::Film,
         Cargo::Thing(_) => Icon::Box,
         Cargo::Color(_) => Icon::Paint,
-        Cargo::Files(_) => Icon::Folder,
+        Cargo::Files(_) | Cargo::Folder(_) => Icon::Folder,
     }
 }
 
@@ -201,7 +203,19 @@ pub fn of_act(act: &Act) -> Option<Icon> {
         Act::Grid => Icon::Grid,
         Act::LookFrom(..) | Act::Hide(_) => Icon::Eye,
         Act::KeepView | Act::GoView(_) => Icon::Pin,
-        Act::OpenAssets => Icon::Folder,
+        Act::OpenAssets | Act::Enter(_) | Act::NewFolder(..) | Act::Reveal(_) => Icon::Folder,
+        Act::Disk(Deed::Name(_), _) => Icon::Pen,
+        Act::Disk(Deed::Move(_), _) => Icon::Move,
+        Act::Disk(Deed::Twin, _) => Icon::Twin,
+        Act::Disk(Deed::Delete, _) => Icon::Trash,
+        Act::Disk(Deed::Show, _) => Icon::Folder,
+        Act::Disk(Deed::Outside, _) => Icon::Leave,
+        Act::Disk(Deed::CopyPath, _) | Act::CopyLog => Icon::Copy,
+        Act::Restore => Icon::Undo,
+        Act::MaterialFrom(_) => Icon::Ball,
+        Act::Fetch(..) => Icon::Plus,
+        Act::ClearLog | Act::Shut(_) => Icon::Cross,
+        Act::Widen(_) => Icon::Wide,
         Act::Build => Icon::Hammer,
         Act::Close => Icon::Leave,
         Act::Language => Icon::Globe,

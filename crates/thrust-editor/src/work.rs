@@ -1,8 +1,10 @@
 mod acts;
+mod disk;
 mod extra;
 mod files;
 mod link;
 mod scene;
+mod swap;
 
 use crate::builder::{Builder, Job, News, Problem};
 use crate::colors::Picker;
@@ -28,6 +30,7 @@ use crate::view::{Flight, matrix};
 use crate::watch::{Changes, watch};
 use crate::words::{Language, find};
 use crate::{gizmo, launch};
+pub use disk::{Deed, Spot, above, last};
 pub use files::{MATERIAL, blank_material};
 use serde_json::{Map, Value, json};
 use std::collections::{HashSet, VecDeque};
@@ -77,6 +80,17 @@ pub enum Act {
     ForgetViews,
     Hide(u32),
     OpenAssets,
+    NewFolder(String, String),
+    Enter(String),
+    Disk(Deed, Spot),
+    Restore,
+    Reveal(PathBuf),
+    MaterialFrom(String),
+    Fetch(Cargo, Aim),
+    CopyLog,
+    ClearLog,
+    Widen(Pane),
+    Shut(Pane),
     OpenCode,
     OpenOutside,
     OpenFile(PathBuf, u32),
@@ -151,6 +165,12 @@ pub struct Work {
     pub playing: bool,
     pub running: bool,
     pub assets: Vec<String>,
+    pub folders: Vec<String>,
+    pub folder: String,
+    pub binned: Vec<(PathBuf, PathBuf)>,
+    pub clip: Option<String>,
+    pub tab_acts: Vec<Act>,
+    renamed: bool,
     scripts: Vec<(PathBuf, Vec<String>)>,
     pub scene: String,
     pub folded: HashSet<u32>,
@@ -271,6 +291,12 @@ impl Work {
             playing: false,
             running: false,
             assets: Vec::new(),
+            folders: Vec::new(),
+            folder: String::new(),
+            binned: Vec::new(),
+            clip: None,
+            tab_acts: Vec::new(),
+            renamed: false,
             scripts: Vec::new(),
             scene: project_scene,
             folded: HashSet::new(),
@@ -509,6 +535,11 @@ impl Work {
     }
 
     pub fn describe(&self) -> Value {
+        let scripts: Vec<_> = self.scripts.iter().map(|(path, _)| path).collect();
+        let files = json!({
+            "folders": self.folders, "folder": self.folder, "scripts": scripts,
+            "notice": self.notice.as_ref().map(|(text, ..)| text),
+        });
         json!({
             "project": self.project.name, "root": self.project.root, "things": self.document.state.things.len(),
             "selection": self.selection, "view": self.flight.view(), "chosen": self.chosen(), "prefabs": self.prefabs, "library": self.library.items.len(), "menu": self.menu.is_some(), "selected": self.selected().map(|thing| json!(thing.parts)),
@@ -521,7 +552,7 @@ impl Work {
             "status": self.status, "live": self.live, "pictures": self.pictures, "reloads": self.reloads,
             "stage": self.stage.as_ref().map(Stage::pid), "unsaved": self.unsaved(), "exported": self.exported,
             "desk": self.desk.describe(), "graphs": self.graph_lengths(), "history": [self.document.notes().count(), self.document.place()], "views": self.count_views(), "rows": self.rows.is_some(),
-            "catalogue": self.catalogue, "assets": self.assets, "palette": self.palette.is_some(), "scene": self.scene, "scenes": self.scenes, "materials": *self.document.state.materials, "material": self.material, "away": self.away, "settings": self.settings.is_some(), "game": self.project.settings, "names": self.document.state.things.iter().map(|thing| thing.name()).collect::<Vec<_>>(),
+            "catalogue": self.catalogue, "assets": self.assets, "files": files, "palette": self.palette.is_some(), "scene": self.scene, "scenes": self.scenes, "materials": *self.document.state.materials, "material": self.material, "away": self.away, "settings": self.settings.is_some(), "game": self.project.settings, "names": self.document.state.things.iter().map(|thing| thing.name()).collect::<Vec<_>>(),
         })
     }
 }

@@ -141,6 +141,8 @@ impl Show {
         self.actors.clear();
         #[cfg(not(feature = "live"))]
         self.solids.clear();
+        #[cfg(feature = "live")]
+        self.known.retain(|used| self.loader.has(used));
         let mut desc = SceneDesc {
             materials: vec![Material::default()],
             room: ROOM,
@@ -198,13 +200,14 @@ impl Show {
                     }
                 }
                 Err(error) => {
-                    self.problems.push(format!("{name}: {}", error.message));
                     self.solids.remove(&(Shape::Model, name.clone()));
                     self.models.remove(&name);
                     if let Wanted::Surfaces(used) = &wanted {
                         self.known.remove(used);
                     }
-                    self.loader.failed(wanted);
+                    if self.loader.failed(wanted) {
+                        self.problems.push(format!("{name}: {}", error.message));
+                    }
                 }
             }
             self.stale = true;

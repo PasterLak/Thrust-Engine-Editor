@@ -79,7 +79,7 @@ pub fn slug_of(name: &str) -> String {
     }
 }
 
-fn valid_name(name: &str) -> bool {
+pub fn valid_name(name: &str) -> bool {
     let bad = |letter: char| letter.is_control() || "<>:\"/\\|?*".contains(letter);
     !name.is_empty() && name.len() < 80 && !name.contains(bad) && !name.ends_with(['.', ' '])
 }

@@ -14,6 +14,7 @@ pub enum Cargo {
     Prefab(PathBuf),
     Set(String),
     Material(String),
+    Folder(String),
     Part(String),
     Library(usize),
     Scene(String),
@@ -107,7 +108,7 @@ fn bring(source: &Path, name: &str, texture: bool, assets: &Path) -> Result<Carg
     Ok(Cargo::Model(format!("models/{name}/{model}")))
 }
 
-fn needs(model: &Path) -> Vec<String> {
+pub fn needs(model: &Path) -> Vec<String> {
     let text = std::fs::read(model).unwrap_or_default();
     let value: Value = serde_json::from_slice(&text).unwrap_or(Value::Null);
     let lists = ["buffers", "images"].iter();
@@ -117,11 +118,12 @@ fn needs(model: &Path) -> Vec<String> {
     paths.filter(own).map(|path| path.replace("%20", " ")).collect()
 }
 
-fn import(file: &Path, assets: &Path, scripts: &Path) -> Result<Option<Cargo>> {
+fn import(file: &Path, assets: &Path, scripts: &Path, own: &str) -> Result<Option<Cargo>> {
     let (Some(name), Some(stem)) = (file.file_name(), file.file_stem()) else {
         return Ok(None);
     };
     let (name, stem) = (name.to_string_lossy(), stem.to_string_lossy());
+    let group = |usual: &str| if own.is_empty() { usual } else { own }.to_owned();
     let failed = || Error::wrap::<std::io::Error>("editor.import", file.display());
     let put = |from: &Path, to: &Path| -> Result<()> {
         std::fs::create_dir_all(to.parent().unwrap_or(to)).map_err(failed())?;
@@ -136,23 +138,26 @@ fn import(file: &Path, assets: &Path, scripts: &Path) -> Result<Option<Cargo>> {
             .flatten()
             .map(|entry| entry.path());
         let model = inner.find(|path| is_model(&path.to_string_lossy()));
-        return model.map_or(Ok(None), |model| import(&model, assets, scripts));
+        return model.map_or(Ok(None), |model| import(&model, assets, scripts, own));
     }
     if is_model(&name) {
-        let folder = assets.join("models").join(&*stem);
+        let group = group("models");
+        let folder = assets.join(&group).join(&*stem);
         for path in needs(file) {
             put(&file.with_file_name(&path), &folder.join(&path))?;
         }
         put(file, &folder.join(&*name))?;
-        return Ok(Some(Cargo::Model(format!("models/{stem}/{name}"))));
+        return Ok(Some(Cargo::Model(format!("{group}/{stem}/{name}"))));
     }
     if is_picture(&name) {
-        put(file, &assets.join("textures").join(&*name))?;
-        return Ok(Some(Cargo::Texture(format!("textures/{name}"))));
+        let group = group("textures");
+        put(file, &assets.join(&group).join(&*name))?;
+        return Ok(Some(Cargo::Texture(format!("{group}/{name}"))));
     }
     if is_sound(&name) {
-        put(file, &assets.join("sounds").join(&*name))?;
-        return Ok(Some(Cargo::Sound(format!("sounds/{name}"))));
+        let group = group("sounds");
+        put(file, &assets.join(&group).join(&*name))?;
+        return Ok(Some(Cargo::Sound(format!("{group}/{name}"))));
     }
     if crate::tongue::Tongue::known(file) {
         let target = scripts.join(&*name);
@@ -199,13 +204,27 @@ impl Library {
         });
     }
 
-    pub fn import(&self, files: Vec<PathBuf>, assets: &Path, scripts: &Path, aim: Aim) {
+    pub fn import(&self, files: Vec<PathBuf>, [assets, scripts]: [&Path; 2], own: String, aim: Aim) {
         let (assets, scripts, deliver) = (assets.to_owned(), scripts.to_owned(), self.deliver.clone());
         thread::spawn(move || {
             for file in files {
-                if let Some(outcome) = import(&file, &assets, &scripts).transpose() {
+                if let Some(outcome) = import(&file, &assets, &scripts, &own).transpose() {
                     let _ = deliver.send(outcome.map(|cargo| (cargo, aim.clone())));
                 }
+            }
+        });
+    }
+
+    pub fn twin(&self, from: PathBuf, to: PathBuf) {
+        let deliver = self.deliver.clone();
+        thread::spawn(move || {
+            let outcome = if from.is_dir() {
+                copy(&from, &to)
+            } else {
+                std::fs::copy(&from, &to).map(|_| ())
+            };
+            if let Err(error) = outcome.map_err(Error::wrap("editor.copy", from.display())) {
+                let _ = deliver.send(Err(error));
             }
         });
     }
@@ -259,10 +278,12 @@ mod tests {
         std::fs::write(from.join("lamp.gltf"), text).unwrap();
         std::fs::write(from.join("a.bin"), "x").unwrap();
         std::fs::write(from.join("maps/a b.png"), "x").unwrap();
-        let cargo = import(&from, &assets, &root.join("scripts")).unwrap();
+        let cargo = import(&from, &assets, &root.join("scripts"), "").unwrap();
         assert_eq!(cargo, Some(Cargo::Model("models/lamp/lamp.gltf".into())));
         assert!(assets.join("models/lamp/maps/a b.png").is_file());
-        assert!(import(&from.join("a.bin"), &assets, &root).is_err());
+        assert!(import(&from.join("a.bin"), &assets, &root, "").is_err());
+        let own = import(&from.join("lamp.gltf"), &assets, &root, "props/old").unwrap();
+        assert_eq!(own, Some(Cargo::Model("props/old/lamp/lamp.gltf".into())));
         std::fs::remove_dir_all(root).unwrap();
     }
 }
