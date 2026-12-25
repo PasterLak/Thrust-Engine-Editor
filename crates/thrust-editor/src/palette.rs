@@ -216,6 +216,7 @@ fn commands(work: &Work, out: &mut Vec<Entry>) {
         (work.t("drawer.motion"), "", Act::Open(Tab::Motion)),
         (work.t("act.key"), "I", Act::Key),
         (work.t("act.unkey"), "Alt+I", Act::Unkey),
+        (work.t("drawer.speed"), "", Act::Open(Tab::Speed)),
         (work.t("drawer.history"), "", Act::Open(Tab::History)),
         (work.t("pane.usual"), "", Act::UsualLayout),
         (work.t("act.language"), "", Act::Language),

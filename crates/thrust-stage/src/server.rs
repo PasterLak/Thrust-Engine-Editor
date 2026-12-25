@@ -277,6 +277,7 @@ impl Server {
         self.show.attend(near);
         let (world, people) = (&mut self.session.world, &self.session.people);
         self.show.draw(world, people, eye, how, time, STEP)?;
+        let drawn = start.elapsed();
         let rgba = self.show.read()?;
         let [x, y, z] = eye.from.to_array();
         let [right, up, back] = eye.forward.to_array();
@@ -286,6 +287,11 @@ impl Server {
             rgba,
         });
         self.frame_time = start.elapsed();
+        if self.playing {
+            let [draw, read] = [drawn, self.frame_time - drawn].map(|time| time.as_secs_f32() * 1000.0);
+            let gpu = self.show.stats().0 as f32;
+            self.session.laps.frame(draw, read, gpu);
+        }
         self.credits -= 1;
         self.dirty = false;
         let silent = std::mem::take(&mut self.session.sounds.problems);
@@ -306,6 +312,9 @@ impl Server {
         self.reported = Instant::now();
         if let Some(samples) = self.probes.take() {
             self.link.say(samples);
+        }
+        if let Some(laps) = self.session.laps.take() {
+            self.link.say(laps);
         }
         let typing = self.session.is_typing()?;
         let world = &self.session.world;

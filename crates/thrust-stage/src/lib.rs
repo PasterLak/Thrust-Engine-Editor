@@ -4,6 +4,8 @@ mod finish;
 mod flat;
 #[cfg(feature = "live")]
 mod history;
+#[cfg(feature = "live")]
+mod laps;
 mod loader;
 mod paths;
 mod people;

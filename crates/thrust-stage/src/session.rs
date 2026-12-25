@@ -1,6 +1,8 @@
 use crate::flat::Frame;
 #[cfg(feature = "live")]
 use crate::history::History;
+#[cfg(feature = "live")]
+use crate::laps::Laps;
 use crate::people::People;
 use crate::physics::Physics;
 use crate::saves::Shelf;
@@ -32,6 +34,8 @@ pub struct Session {
     pub world: World,
     #[cfg(feature = "live")]
     pub history: History,
+    #[cfg(feature = "live")]
+    pub laps: Laps,
     code: Code,
     jobs: Jobs,
     pub physics: Physics,
@@ -62,6 +66,8 @@ impl Session {
             world,
             #[cfg(feature = "live")]
             history: History::default(),
+            #[cfg(feature = "live")]
+            laps: Laps::default(),
             code: Code::Live(Box::new(reloader)),
             jobs: jobs()?,
             physics: Physics::default(),
@@ -84,6 +90,8 @@ impl Session {
             world,
             #[cfg(feature = "live")]
             history: History::default(),
+            #[cfg(feature = "live")]
+            laps: Laps::default(),
             code: Code::Built(Box::new((schedule, registry))),
             jobs: jobs()?,
             physics: Physics::default(),
@@ -200,12 +208,16 @@ impl Session {
             }
             return Ok(());
         }
+        #[cfg(feature = "live")]
+        self.laps.start();
         let number = self.world.resource::<Clock>().map_or(0, |clock| clock.step);
         #[cfg(feature = "live")]
         if let Code::Live(reloader) = &self.code {
             self.history
                 .keep(number, &self.world, reloader.types().codecs())?;
         }
+        #[cfg(feature = "live")]
+        self.laps.lap("keep");
         if let Some(mut clock) = self.world.resource_mut::<Clock>() {
             clock.step += 1;
             clock.delta = STEP;
@@ -219,21 +231,41 @@ impl Session {
         }
         self.use_widgets()?;
         thrust_play::play_tracks(&mut self.world, STEP)?;
+        #[cfg(feature = "live")]
+        self.laps.lap("widgets");
         match &mut self.code {
             #[cfg(feature = "live")]
             Code::Live(reloader) => reloader.run(&mut self.world, &self.jobs)?,
             Code::Built(built) => built.0.run(&mut self.world, &self.jobs)?,
         }
+        #[cfg(feature = "live")]
+        self.laps.lap("scripts");
         self.ways.step(&mut self.world, &self.physics, STEP)?;
+        #[cfg(feature = "live")]
+        self.laps.lap("ways");
         self.people.step(&mut self.world, &mut self.physics)?;
+        #[cfg(feature = "live")]
+        self.laps.lap("people");
         self.physics.step(&mut self.world, STEP)?;
+        #[cfg(feature = "live")]
+        self.laps.lap("physics");
         self.people.after(&mut self.world, &self.physics);
+        #[cfg(feature = "live")]
+        self.laps.lap("people");
         self.act()?;
+        #[cfg(feature = "live")]
+        self.laps.lap("moves");
         self.sounds.step(&mut self.world, STEP)?;
+        #[cfg(feature = "live")]
+        self.laps.lap("sounds");
         self.answer()?;
         if let Some(mut controls) = self.world.resource_mut::<Controls>() {
             controls.settle();
         }
+        #[cfg(feature = "live")]
+        self.laps.lap("widgets");
+        #[cfg(feature = "live")]
+        self.laps.finish(number + 1);
         Ok(())
     }
 

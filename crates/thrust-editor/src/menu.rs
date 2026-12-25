@@ -314,6 +314,7 @@ pub fn top(work: &Work, index: usize, at: [f32; 2]) -> Menu {
                 own("drawer.scripts", "", Act::Open(Tab::Scripts)),
                 own("drawer.library", "", Act::Open(Tab::Library)),
                 own("drawer.motion", "", Act::Open(Tab::Motion)),
+                own("drawer.speed", "", Act::Open(Tab::Speed)),
                 own("act.log", "F8", Act::Log),
             ],
             vec![

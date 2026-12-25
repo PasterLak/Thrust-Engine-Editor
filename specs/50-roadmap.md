@@ -14,6 +14,7 @@ See the reports of `tools/drive.sh`. The list in `docs/manual.md` holds only wha
 | Pictures inside GLB files, plain colors of glTF materials | `MaterialSource` in `thrust-asset` has neither; an import could write the pictures out |
 | Joints | Bodies touch and collide |
 | Layouts and lists inside games, a picture and a date for each saved game | `thrust-stage/src/widgets.rs`; each piece is placed by hand |
+| Speed: the time of each script, memory of textures and models | `thrust-stage/src/laps.rs` measures the parts of a step; the engine's `Schedule` tells no times of single systems |
 | Saved games: written while the game runs on, `Entity` numbers inside own parts, what physics and animated people remember between steps | `thrust-stage/src/saves.rs` writes all parts as JSON in one step |
 | Long OGG music read while it plays | `sound.rs` unpacks the whole file into memory, `thrust-audio` has a `Stream` |
 | Blocks: own blocks with named and text inputs | `a` and `b` are numbers kept in the frame of the call, `thrust-play/src/blocks.rs` |

@@ -27,6 +27,7 @@ impl Work {
                 let words = format!("{}: {name}", self.t("scene.game"));
                 self.tell(words, Mood::Good);
             }
+            "speed" => self.speeds.learn(&message),
             "status" => {
                 let playing = message.get("playing").and_then(Value::as_bool) == Some(true);
                 if self.playing && !playing && number(&message, "step") > 0.0 && self.halted(&message) {

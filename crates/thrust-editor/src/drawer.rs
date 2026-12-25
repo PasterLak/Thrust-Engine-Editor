@@ -17,6 +17,7 @@ pub enum Tab {
     Library,
     Motion,
     History,
+    Speed,
     Problems,
 }
 
@@ -352,6 +353,10 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect, tab: Tab, filter: &mut Str
     }
     if tab == Tab::Motion {
         motion::show(ui, work, inner);
+        return;
+    }
+    if tab == Tab::Speed {
+        crate::speed::show(ui, work, inner);
         return;
     }
     if tab == Tab::History {

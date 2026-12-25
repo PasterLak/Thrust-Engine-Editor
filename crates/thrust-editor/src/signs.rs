@@ -133,6 +133,7 @@ pub fn of_tab(tab: Tab) -> Icon {
         Tab::Library => Icon::Book,
         Tab::Motion => Icon::Key,
         Tab::History => Icon::Clock,
+        Tab::Speed => Icon::Chart,
         Tab::Problems => Icon::Warning,
     }
 }
@@ -146,6 +147,7 @@ pub fn word_of_tab(tab: Tab) -> &'static str {
         Tab::Library => "drawer.library",
         Tab::Motion => "drawer.motion",
         Tab::History => "drawer.history",
+        Tab::Speed => "drawer.speed",
         Tab::Problems => "act.log",
     }
 }

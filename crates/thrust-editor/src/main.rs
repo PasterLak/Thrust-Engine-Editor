@@ -41,6 +41,7 @@ mod settings;
 mod sharp;
 mod sight;
 mod signs;
+mod speed;
 mod stage;
 mod start;
 mod things;

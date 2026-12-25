@@ -24,6 +24,7 @@ use crate::reel::Reel;
 use crate::rows::Rows;
 use crate::saver::Saver;
 use crate::settings::Page;
+use crate::speed::Speed;
 use crate::stage::{Spare, Stage};
 use crate::thumbs::Thumbs;
 use crate::tongue::Tongue;
@@ -228,6 +229,7 @@ pub struct Work {
     pub grasp: Option<crate::grasp::Grasp>,
     pub hushed: bool,
     pub reel: Reel,
+    pub speeds: Speed,
     sources: HashMap<String, Option<Arc<Vec<Thing>>>>,
     counted: ((u64, u32), Option<Option<usize>>),
     pub helping: bool,
@@ -366,6 +368,7 @@ impl Work {
             grasp: None,
             hushed: false,
             reel: Reel::default(),
+            speeds: Speed::default(),
             sources: HashMap::new(),
             counted: ((0, 0), None),
             helping: false,

@@ -101,6 +101,16 @@ A glTF model with a skeleton and animations plays them with the part `Moves of t
 
 The start template `Meadow` shows all of it.
 
+## Speed
+
+The window `Speed` shows where the time of the game goes while it runs.
+
+![Speed](pictures/speed.jpg)
+
+- One column is one step, its colors are the parts of the work: scripts, physics, people, finding ways and so on. The number in the corner is the height of the whole graph. Rare peaks are cut off at the top so that the rest stays readable; the list names the worst time.
+- Point at a column to read its numbers. Click it, and the game goes back to that step: look at what was going on there.
+- A step has 16.7 ms, the picture is made beside it. Rows marked `editor only` do not exist in an exported game.
+
 ## Finding the way
 
 The part `Finds its way` (`Walker` in scripts) walks around walls, other walkers and loose things.

@@ -53,6 +53,7 @@ fn named(name: &str) -> Option<Act> {
         "scripts" => Act::Open(crate::drawer::Tab::Scripts),
         "project" => Act::Settings(crate::settings::Page::Project),
         "editor" => Act::Settings(crate::settings::Page::Editor),
+        "speed" => Act::Open(crate::drawer::Tab::Speed),
         "history" => Act::Open(crate::drawer::Tab::History),
         "here" => Act::PlayHere,
         "drop" => Act::Drop,
