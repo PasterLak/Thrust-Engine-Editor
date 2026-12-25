@@ -4,7 +4,7 @@
 
 **Make 3D and 2D games for [ThrustEngine](https://github.com/PasterLak/Thrust-Engine) in a fast editor that is written on the engine itself.**
 
-Blocks, Rust and C# · live code · a timeline that goes back · export without a trace of the editor
+Blocks, Lua, Rust and C# · live code · a timeline that goes back · export without a trace of the editor
 
 [Start](#start) · [What it does](#what-it-does) · [Manual](docs/manual.md) · [Plans](specs/50-roadmap.md) · [License](LICENSE)
 
@@ -16,7 +16,8 @@ Blocks, Rust and C# · live code · a timeline that goes back · export without 
 
 - **Play in the scene.** Press F5, change values while the game runs, drag the timeline back and go on from there.
 - **Live code.** Save a script and the running game takes it without a restart.
-- **Three ways to script.** Blocks as in Scratch, Rust, and C#. They work together in one project.
+- **Four ways to script.** Blocks as in Scratch, Lua, Rust, and C#. They work together in one project.
+- **Lua without a build.** Save the file, and a quarter of a second later the running game does something else.
 - **Keys you know from Blender.** `G X 2`, `R Z 45`, `Shift+D`, middle button to look around. F1 shows them all.
 - **3D and 2D.** Physics, materials, lights, weather and an animated person on one side; sprites, tile maps and text on the other.
 - **Menus without code.** Buttons, sliders, bars, text fields and a ready pause menu, by mouse, keys or gamepad.
@@ -43,7 +44,7 @@ Blocks, Rust and C# · live code · a timeline that goes back · export without 
 | ![Blocks](docs/pictures/blocks.jpg) | ![Files](docs/pictures/files.jpg) |
 | **Blocks.** One program as blocks, as nodes or as code | **Files.** Folders, drag and drop, right click everywhere |
 | ![Platformer](docs/pictures/platformer.jpg) | ![Start screen](docs/pictures/start.jpg) |
-| **2D.** Tile maps, sprites and buttons | **Templates.** Eight starting points for a new game |
+| **2D.** Tile maps, sprites and buttons | **Templates.** Nine starting points for a new game |
 | ![Moving a thing along an axis](docs/pictures/move.jpg) | ![The list of keys](docs/pictures/keys.jpg) |
 | **Keys of Blender.** Move, turn and scale with letters and numbers | **F1.** All keys at a glance |
 | ![The animation window](docs/pictures/animation.jpg) | ![A linked prefab](docs/pictures/prefab.jpg) |
@@ -52,6 +53,8 @@ Blocks, Rust and C# · live code · a timeline that goes back · export without 
 | **Menus.** One click adds a pause menu that works | **Characters and particles.** Robots with own moves, a fire with smoke |
 | ![Painting a landscape](docs/pictures/meadow.jpg) | ![A person walking on the stairs](docs/pictures/third-person.jpg) |
 | **Landscapes.** Hills, coats, grass and trees with brushes | **A person.** Moved by physics, not by clips |
+| ![A Lua script changes the running game](docs/pictures/lua.jpg) | |
+| **Lua.** The game runs on while its script is replaced | |
 
 ## Start
 
@@ -99,7 +102,7 @@ The editor holds nothing for export, so it stays small and a new game plays at o
 | First blocks | 2D, made only of blocks |
 | 2D platformer | tiles, coins, a lift; blocks and Rust together |
 | First person playground | grab and throw, materials, doors, two scenes |
-| Small game, Small game in C# | the same game in Rust and in C# |
+| Small game, Small game in C#, Small game in Lua | the same game in three languages |
 | Empty project | ground and a camera |
 
 ## State

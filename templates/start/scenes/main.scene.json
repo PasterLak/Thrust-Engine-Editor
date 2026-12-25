@@ -108,7 +108,7 @@
           "glow": 0.0,
           "tiles": 1.0
         },
-        "Walker": {
+        "Runner": {
           "speed": 5.0,
           "jump": 6.0
         },

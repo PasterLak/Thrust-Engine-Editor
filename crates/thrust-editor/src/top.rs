@@ -260,7 +260,9 @@ fn kind_word(kind: Kind) -> &'static str {
 
 fn spot(text: &str) -> Option<(&str, u32)> {
     let rest = &text[text.find("scripts/")?..];
-    let end = rest.find(".cs:").or_else(|| rest.find(".rs:"))? + 3;
+    let end = [".cs:", ".rs:", ".lua:"]
+        .iter()
+        .find_map(|end| Some(rest.find(end)? + end.len() - 1))?;
     let line: String = rest[end + 1..].chars().take_while(char::is_ascii_digit).collect();
     Some((&rest[..end], line.parse().ok()?))
 }
@@ -354,6 +356,7 @@ mod tests {
     fn an_event_leads_to_its_line() {
         let text = "script.error  a::b: scripts/Bad One.cs:12: IndexOutOfRangeException: x";
         assert_eq!(spot(text), Some(("scripts/Bad One.cs", 12)));
+        assert_eq!(spot("x: scripts/a.lua:3: b"), Some(("scripts/a.lua", 3)));
         assert_eq!(spot("build  Live 2.2 s"), None);
     }
 }

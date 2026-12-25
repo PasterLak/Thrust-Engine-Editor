@@ -150,6 +150,10 @@ impl Work {
                         self.revive();
                     }
                 }
+                News::Swapped => {
+                    let text = self.t("state.reloaded");
+                    self.tell(text, Mood::Good);
+                }
                 News::Exported(Ok(path)) => {
                     let text = format!("{} {}", self.t("state.exported"), path.display());
                     self.event(false, text.clone());
@@ -169,12 +173,8 @@ impl Work {
                     self.builder.order(Job::Live);
                 }
                 let marked = |path: &PathBuf| {
-                    if Tongue::of(path) == Tongue::Blocks {
-                        let stem = path.file_stem().unwrap_or_default().to_string_lossy();
-                        return vec![thrust_play_build::blocks::part_name(&stem)];
-                    }
                     let text = std::fs::read_to_string(path).unwrap_or_default();
-                    Tongue::of(path).parts(&text)
+                    Tongue::of(path).parts(path, &text)
                 };
                 let known = |path: &PathBuf| Tongue::known(path);
                 let scripts = scripts

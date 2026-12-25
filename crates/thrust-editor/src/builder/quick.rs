@@ -1,0 +1,125 @@
+use super::Problem;
+use crate::tongue::Tongue;
+use std::path::{Path, PathBuf};
+use thrust_play_build::lua;
+
+type Files = Vec<(PathBuf, String)>;
+
+pub struct Known {
+    lua: Files,
+    others: Files,
+    code: Result<String, Problem>,
+    pub problems: Vec<Problem>,
+}
+
+pub enum Swap {
+    Build,
+    Done(Vec<Problem>),
+    Mistake(Problem),
+}
+
+fn code(files: &Files) -> Result<String, Problem> {
+    let texts: Vec<_> = files
+        .iter()
+        .map(|(path, text)| (path.as_path(), text.as_str()))
+        .collect();
+    lua::outline(&texts).map_err(|(index, line, text)| Problem {
+        severe: true,
+        text,
+        detail: String::new(),
+        file: files.get(index).map(|(path, _)| path.clone()),
+        line,
+    })
+}
+
+impl Known {
+    pub fn read(root: &Path) -> Option<Self> {
+        let (mut lua, mut others) = (Vec::new(), Vec::new());
+        for entry in std::fs::read_dir(root.join("scripts")).ok()?.flatten() {
+            let path = entry.path();
+            if !path.is_file() || !Tongue::known(&path) {
+                continue;
+            }
+            let text = std::fs::read_to_string(&path).ok()?;
+            let list = if Tongue::of(&path) == Tongue::Lua {
+                &mut lua
+            } else {
+                &mut others
+            };
+            list.push((path, text.trim_start_matches('\u{feff}').to_owned()));
+        }
+        if lua.is_empty() {
+            return None;
+        }
+        lua.sort();
+        others.sort();
+        Some(Self {
+            code: code(&lua),
+            lua,
+            others,
+            problems: Vec::new(),
+        })
+    }
+
+    pub fn swap(&self, before: Option<&Self>) -> Swap {
+        match (&self.code, before) {
+            (Err(problem), _) => Swap::Mistake(problem.clone()),
+            (Ok(code), Some(before))
+                if before.code.as_ref().is_ok_and(|known| known == code)
+                    && before.others == self.others
+                    && before.lua != self.lua =>
+            {
+                Swap::Done(before.problems.clone())
+            }
+            _ => Swap::Build,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_a_change_inside_lua_goes_without_a_build() {
+        let root = std::env::temp_dir().join(format!("thrust-quick-{}", std::process::id()));
+        let scripts = root.join("scripts");
+        std::fs::create_dir_all(&scripts).unwrap();
+        let write = |name: &str, text: &str| std::fs::write(scripts.join(name), text).unwrap();
+        write("a.rs", "one");
+        assert!(Known::read(&root).is_none());
+        write(
+            "spin.lua",
+            "local A = part { speed = 1 }\nfunction A:update() end",
+        );
+        let first = Known::read(&root).unwrap();
+        assert!(matches!(first.swap(None), Swap::Build));
+        assert!(matches!(first.swap(Some(&first)), Swap::Build));
+        write(
+            "spin.lua",
+            "local A = part { speed = 1 }\nfunction A:update() self:turn(1) end",
+        );
+        let second = Known::read(&root).unwrap();
+        assert!(matches!(second.swap(Some(&first)), Swap::Done(_)));
+        write(
+            "spin.lua",
+            "local A = part { speed = 2 }\nfunction A:update() self:turn(1) end",
+        );
+        assert!(matches!(
+            Known::read(&root).unwrap().swap(Some(&second)),
+            Swap::Build
+        ));
+        write("spin.lua", "local A = part { speed = 1 }\nfunction A:update( end");
+        let Swap::Mistake(problem) = Known::read(&root).unwrap().swap(Some(&second)) else {
+            panic!("a mistake was not seen");
+        };
+        assert_eq!((problem.line, problem.file), (2, Some(scripts.join("spin.lua"))));
+        write("spin.lua", "local A = part { speed = 1 }");
+        write("a.rs", "two");
+        assert!(matches!(
+            Known::read(&root).unwrap().swap(Some(&second)),
+            Swap::Build
+        ));
+        std::fs::remove_dir_all(root).unwrap();
+    }
+}

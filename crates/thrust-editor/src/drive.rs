@@ -354,11 +354,10 @@ impl Driver {
             "script" => self.work()?.act(Act::MakeScript(
                 word.to_owned(),
                 "spawner",
-                if step.get("sharp").is_some() {
-                    Tongue::Sharp
-                } else {
-                    Tongue::Rust
-                },
+                Tongue::ALL
+                    .into_iter()
+                    .find(|tongue| step.get("tongue") == Some(&tongue.end().into()))
+                    .unwrap_or(Tongue::Rust),
             )),
             "look" => self.look = numbers::<2>(Some(value)).unwrap_or_default(),
             "fill" => self.fill(value.as_u64().unwrap_or(0) as u32)?,

@@ -177,7 +177,14 @@ impl Text {
         let [from, to] = self.range();
         let own = &self.text[self.start(self.line_of(from))..from];
         let mut indent: String = own.chars().take_while(|letter| *letter == ' ').collect();
-        let opened = own.trim_end().ends_with(['{', '(', '[']);
+        let line = own.trim();
+        let begins = |word: &str| {
+            line.strip_suffix(word)
+                .is_some_and(|rest| rest.is_empty() || rest.ends_with(' '))
+        };
+        let lua = line.contains("function") && !line.contains(';') && line.ends_with(')')
+            || ["then", "do", "else", "repeat"].into_iter().any(begins);
+        let opened = lua || line.ends_with(['{', '(', '[']);
         let closed = self.text[to..].starts_with(['}', ')', ']']);
         let outer = indent.clone();
         if opened {
@@ -344,11 +351,11 @@ impl Text {
         });
     }
 
-    pub fn comment(&mut self, now: f64) {
+    pub fn comment(&mut self, now: f64, note: &str) {
         let [first, last] = self.chosen_lines();
         let all = (first..=last).all(|line| {
             let own = self.line(line).trim_start();
-            own.is_empty() || own.starts_with("//")
+            own.is_empty() || own.starts_with(note)
         });
         self.change_lines(now, |line| {
             let own = line.trim_start();
@@ -356,10 +363,10 @@ impl Text {
             if own.is_empty() {
                 line.to_owned()
             } else if all {
-                let bare = own.trim_start_matches("//");
+                let bare = own.trim_start_matches(note);
                 format!("{gap}{}", bare.strip_prefix(' ').unwrap_or(bare))
             } else {
-                format!("{gap}// {own}")
+                format!("{gap}{note} {own}")
             }
         });
     }
@@ -468,9 +475,9 @@ mod tests {
         text.indent(false, 0.0);
         assert_eq!(text.text, "    a\n        b\n\nc");
         text.indent(true, 0.0);
-        text.comment(0.0);
+        text.comment(0.0, "//");
         assert_eq!(text.text, "// a\n    // b\n\nc");
-        text.comment(0.0);
+        text.comment(0.0, "//");
         assert_eq!(text.text, "a\n    b\n\nc");
         text.place(0, false);
         text.double(0.0);

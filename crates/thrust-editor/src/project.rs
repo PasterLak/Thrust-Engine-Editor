@@ -37,7 +37,7 @@ const FILES: &[(&str, &str)] = &[
     ),
 ];
 const EMPTY_SCENE: &str = include_str!("../../../templates/empty/scenes/main.scene.json");
-pub const TEMPLATES: [&str; 8] = [
+pub const TEMPLATES: [&str; 9] = [
     "hero",
     "meadow",
     "blocks",
@@ -45,6 +45,7 @@ pub const TEMPLATES: [&str; 8] = [
     "playground",
     "start",
     "sharp",
+    "lua",
     "empty",
 ];
 pub const RECIPES: [&str; 5] = ["part", "mover", "trigger", "spawner", "door"];
@@ -167,7 +168,7 @@ impl Project {
             &lock.map_err(Error::wrap("editor.lock", "Cargo.lock"))?,
         )?;
         let failed = || Error::wrap("editor.template", template);
-        if template == "sharp" {
+        if matches!(template, "sharp" | "lua") {
             for folder in ["assets", "scenes"] {
                 copy(&templates().join("start").join(folder), &root.join(folder)).map_err(failed())?;
             }
@@ -264,7 +265,7 @@ impl Project {
             })
             .collect();
         let path = self.root.join("scripts").join(match tongue {
-            Tongue::Rust | Tongue::Blocks => format!("{module}.{}", tongue.end()),
+            Tongue::Rust | Tongue::Blocks | Tongue::Lua => format!("{module}.{}", tongue.end()),
             Tongue::Sharp => format!("{kind}.cs"),
         });
         if path.exists() {

@@ -1,7 +1,11 @@
+mod quick;
+
 use crate::kit::Kit;
 use crate::sdk;
 use crate::tongue::Tongue;
+use quick::{Known, Swap};
 use serde_json::Value;
+use std::cell::RefCell;
 use std::io::{BufRead, BufReader, Read};
 use std::path::{Component, Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -34,6 +38,7 @@ impl std::fmt::Display for Job {
 }
 
 pub enum News {
+    Swapped,
     Began(Job),
     Compiled(String),
     Ended(Job, bool, Vec<Problem>, f32),
@@ -50,6 +55,7 @@ struct Shop {
     slug: String,
     name: String,
     news: Sender<News>,
+    known: RefCell<Option<Known>>,
 }
 
 #[cfg(windows)]
@@ -104,7 +110,9 @@ fn sharp_problem(line: &str) -> Option<Problem> {
     let (path, spot) = place.strip_suffix(')')?.rsplit_once('(')?;
     let (code, text) = text.split_once(": ")?;
     let number = spot.split(',').next()?.parse().ok()?;
-    let own = path.ends_with(".cs") && !path.ends_with("Glue.cs") && !path.ends_with("Thrust.cs");
+    let own = path.ends_with(".lua")
+        || code == "THRUST"
+        || path.ends_with(".cs") && !path.ends_with("Glue.cs") && !path.ends_with("Thrust.cs");
     Some(Problem {
         severe: true,
         text: text.to_owned(),
@@ -246,6 +254,25 @@ impl Shop {
     fn build(&self, job: Job) -> bool {
         let (start, began) = (std::time::Instant::now(), std::time::SystemTime::now());
         let _ = self.news.send(News::Began(job));
+        let own = (job == Job::Live).then(|| Known::read(&self.root)).flatten();
+        let swap = own.as_ref().map(|own| own.swap(self.known.borrow().as_ref()));
+        let ended = match swap {
+            Some(Swap::Done(problems)) => Some((true, problems)),
+            Some(Swap::Mistake(problem)) => Some((false, vec![problem])),
+            _ => None,
+        };
+        if let Some((good, problems)) = ended {
+            let seconds = start.elapsed().as_secs_f32();
+            if let Some(mut own) = own.filter(|_| good) {
+                own.problems.clone_from(&problems);
+                self.known.replace(Some(own));
+            }
+            let _ = self.news.send(News::Ended(job, good, problems, seconds));
+            if good {
+                let _ = self.news.send(News::Swapped);
+            }
+            return good;
+        }
         let mut tell = |name| {
             let _ = self.news.send(News::Compiled(name));
         };
@@ -262,6 +289,11 @@ impl Shop {
         };
         if good && job == Job::Live {
             sdk::note_built(&self.root, began);
+            let mut own = own;
+            if let Some(own) = &mut own {
+                own.problems.clone_from(&problems);
+            }
+            self.known.replace(own);
         }
         let seconds = start.elapsed().as_secs_f32();
         let _ = self.news.send(News::Ended(job, good, problems, seconds));
@@ -328,6 +360,7 @@ impl Builder {
             slug: slug.to_owned(),
             name: name.to_owned(),
             news: sender,
+            known: RefCell::new(None),
         };
         thread::Builder::new()
             .name("build".into())

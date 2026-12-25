@@ -248,7 +248,7 @@ impl Work {
         for page in self.desk.pages.iter_mut().filter(|page| page.path == path) {
             page.path.clone_from(&goal);
         }
-        if tongue == Tongue::Blocks {
+        if tongue.is_named_by_file() {
             let part = |path: &Path| thrust_play_build::blocks::part_name(&stem(path));
             self.renamed = true;
             self.replace(&Swap::Part(part(path), part(&goal)))?;

@@ -8,8 +8,8 @@ use thrust_core::Result;
 use thrust_ecs::{Component, Entity, Resource, World};
 use thrust_reflect::{Reflect, reflect};
 
-const MADE: u32 = 1;
-const COPIED: u32 = 2;
+pub(crate) const MADE: u32 = 1;
+pub(crate) const COPIED: u32 = 2;
 const DEEPEST: usize = 400;
 const LONGEST: usize = 100_000;
 pub const TURNS: u32 = 200_000;
@@ -100,7 +100,7 @@ pub trait Program: Component + Reflect + Default {
 
 pub type CopyPart = fn(&mut World, Entity, Entity) -> Result<()>;
 
-fn twin<T: Reflect>(part: &T) -> Result<T> {
+pub(crate) fn twin<T: Reflect>(part: &T) -> Result<T> {
     let mut bytes = Vec::new();
     part.encode(&mut bytes);
     T::decode(&mut bytes.as_slice())

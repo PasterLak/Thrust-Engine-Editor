@@ -1,4 +1,7 @@
+mod lua;
+
 use super::text::is_word;
+use crate::tongue::Tongue;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Ink {
@@ -155,7 +158,12 @@ fn paint(line: &str, inside: &mut Inside, keys: &[&str]) -> Vec<Piece> {
     pieces
 }
 
-pub fn paint_all<'a>(lines: impl Iterator<Item = &'a str>, keys: &[&str]) -> Vec<Vec<Piece>> {
+pub fn paint_all<'a>(lines: impl Iterator<Item = &'a str>, tongue: Tongue) -> Vec<Vec<Piece>> {
+    let keys = tongue.keys();
+    if tongue == Tongue::Lua {
+        let mut open = None;
+        return lines.map(|line| lua::paint(line, &mut open, keys)).collect();
+    }
     let mut inside = Inside::Code;
     lines.map(|line| paint(line, &mut inside, keys)).collect()
 }
@@ -165,7 +173,7 @@ mod tests {
     use super::*;
 
     fn inks(text: &str) -> Vec<(String, Ink)> {
-        let painted = paint_all(text.lines(), crate::tongue::Tongue::Rust.keys());
+        let painted = paint_all(text.lines(), Tongue::Rust);
         let lines = text.lines().zip(painted);
         lines
             .flat_map(|(line, pieces)| {

@@ -169,7 +169,7 @@ impl Page {
     fn paint(&mut self) {
         if self.painted.0 != self.text.edition {
             let lines = (0..self.text.lines()).map(|line| self.text.line(line));
-            self.painted = (self.text.edition, paint_all(lines, Tongue::of(&self.path).keys()));
+            self.painted = (self.text.edition, paint_all(lines, Tongue::of(&self.path)));
         }
     }
 
@@ -357,6 +357,7 @@ impl Desk {
         }
         let text = &mut page.text;
         let before = text.edition;
+        let note = Tongue::of(&page.path).note();
         match typed {
             Typed::Text(letter) if !letter.is_control() => text.type_letter(letter, now),
             Typed::Enter => text.enter(now),
@@ -375,7 +376,7 @@ impl Desk {
             Typed::Shortcut('z') => text.travel(!shift),
             Typed::Shortcut('y') => text.travel(false),
             Typed::Shortcut('d') => text.double(now),
-            Typed::Shortcut('q') => text.comment(now),
+            Typed::Shortcut('q') => text.comment(now, note),
             Typed::Shortcut('c' | 'x') => {
                 if text.caret == text.mark {
                     text.whole_line();

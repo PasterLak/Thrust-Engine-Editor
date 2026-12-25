@@ -167,6 +167,12 @@ const WORDS: &[(&str, &str, &str)] = &[
         "The same game, scripts in C#; needs the .NET SDK",
         "Та же игра, скрипты на C#; нужен .NET SDK",
     ),
+    ("template.lua", "Small game in Lua", "Маленькая игра на Lua"),
+    (
+        "template.lua.hint",
+        "The same game, scripts in Lua: changes work at once",
+        "Та же игра, скрипты на Lua: правки действуют сразу",
+    ),
     ("template.empty", "Empty project", "Пустой проект"),
     ("template.empty.hint", "Ground and a camera", "Земля и камера"),
     ("start.language", "English", "Русский"),

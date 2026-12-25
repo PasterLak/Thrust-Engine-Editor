@@ -35,8 +35,8 @@ const ENGINE: [CopyPart; 22] = [
 ];
 
 pub struct Me<'w> {
-    pub(super) world: &'w mut World,
-    pub(super) own: Entity,
+    pub(crate) world: &'w mut World,
+    pub(crate) own: Entity,
     copies: &'static [CopyPart],
     pub made: bool,
     pub copied: bool,
@@ -44,7 +44,7 @@ pub struct Me<'w> {
     pub flat: bool,
     pub delta: f32,
     pub time: f32,
-    twins: Vec<Entity>,
+    pub(crate) twins: Vec<Entity>,
 }
 
 fn towards(from: Vec3, to: Vec3, step: f32) -> Vec3 {
@@ -57,7 +57,7 @@ fn towards(from: Vec3, to: Vec3, step: f32) -> Vec3 {
 }
 
 impl<'w> Me<'w> {
-    pub(super) fn new(
+    pub(crate) fn new(
         world: &'w mut World,
         own: Entity,
         copies: &'static [CopyPart],
@@ -80,11 +80,15 @@ impl<'w> Me<'w> {
         }
     }
 
+    pub(crate) fn turn_to(&mut self, own: Entity, [made, copied]: [bool; 2]) {
+        (self.own, self.made, self.copied, self.gone) = (own, made, copied, false);
+    }
+
     pub(super) fn finish(self) -> (bool, Vec<Entity>) {
         (self.gone, self.twins)
     }
 
-    pub(super) fn change<T: Component>(&mut self, work: impl FnOnce(&mut T)) -> bool {
+    pub(crate) fn change<T: Component>(&mut self, work: impl FnOnce(&mut T)) -> bool {
         match self.world.get_mut::<T>(self.own) {
             Some(mut part) => {
                 work(&mut part);

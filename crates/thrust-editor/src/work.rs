@@ -414,6 +414,7 @@ impl Work {
     fn event(&mut self, bad: bool, text: String) {
         if let Some(last) = self.events.back_mut()
             && last.text == text
+            && last.bad == bad
         {
             last.count += 1;
             return;

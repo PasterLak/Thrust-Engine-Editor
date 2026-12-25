@@ -85,7 +85,7 @@ impl Me<'_> {
         self.world.entities().filter(same)
     }
 
-    pub(super) fn find(&self, name: &str) -> Option<Entity> {
+    pub(crate) fn find(&self, name: &str) -> Option<Entity> {
         let own = self.position();
         let away = |entity: &Entity| {
             let matrix = self.matrix(*entity);

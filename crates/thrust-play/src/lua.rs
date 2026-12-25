@@ -1,0 +1,405 @@
+mod ops;
+mod value;
+
+pub use mlua::{Lua, Result as Done, Table};
+pub use value::{give, take};
+
+use crate::blocks::{COPIED, CopyPart, MADE, Me, Memory, twin};
+use crate::{Name, Radio, Touches};
+use mlua::{Function, HookTriggers, IntoLuaMulti, LuaOptions, MultiValue, StdLib, Value, VmState};
+use ops::Desk;
+use std::cell::RefCell;
+use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::{Arc, Mutex, PoisonError};
+use std::time::{Duration, Instant, SystemTime};
+use thrust_core::{Error, EventLog, Result};
+use thrust_ecs::{Component, Entity, Resource, World};
+use thrust_reflect::{Reflect, Registry};
+use value::Given;
+
+const PRELUDE: &str = include_str!("lua/prelude.lua");
+const LOOK: Duration = Duration::from_millis(250);
+const PIECE: u32 = 100_000;
+const PIECES: u32 = 500;
+const RUNNING: u32 = 1;
+
+pub struct File {
+    pub name: &'static str,
+    pub show: &'static str,
+    pub path: &'static str,
+    pub text: &'static str,
+    pub shape: &'static str,
+}
+
+pub struct Kit {
+    pub files: &'static [File],
+    pub types: fn(&mut Registry),
+    pub copies: &'static [CopyPart],
+    pub live: bool,
+}
+
+pub trait Rows {
+    fn give(&self, lua: &Lua, row: &Table) -> Done<()>;
+    fn take(&mut self, row: &Table) -> Done<()>;
+}
+
+pub trait Script: Component + Reflect + Default + Rows {
+    type Shared: Resource + Default + Rows;
+    const FILE: usize;
+    const NAME: &'static str;
+    fn memory(&mut self) -> &mut Memory;
+}
+
+struct Machine {
+    lua: Lua,
+    tools: Table,
+    pieces: Arc<AtomicU32>,
+    broken: Vec<Option<String>>,
+}
+
+struct Engine {
+    kit: &'static Kit,
+    machine: Machine,
+    registry: Registry,
+    stamps: Vec<Option<SystemTime>>,
+    looked: Instant,
+}
+
+static ENGINE: Mutex<Option<Engine>> = Mutex::new(None);
+
+fn plain(error: &mlua::Error) -> String {
+    let text = match error {
+        mlua::Error::CallbackError { cause, .. } => return plain(cause),
+        mlua::Error::SyntaxError { message, .. } => message.clone(),
+        mlua::Error::RuntimeError(text) => text.clone(),
+        error => error.to_string(),
+    };
+    text.lines().next().unwrap_or_default().to_owned()
+}
+
+fn placed(file: &File, text: String) -> String {
+    if text.contains(".lua:") {
+        text
+    } else {
+        format!("{}:1: {text}", file.show)
+    }
+}
+
+impl Machine {
+    fn open(files: &[File], texts: &[String]) -> Done<Self> {
+        let parts = StdLib::TABLE | StdLib::STRING | StdLib::MATH | StdLib::UTF8;
+        let lua = Lua::new_with(parts, LuaOptions::default())?;
+        let pieces = Arc::new(AtomicU32::new(0));
+        let count = pieces.clone();
+        let often = HookTriggers::new().every_nth_instruction(PIECE);
+        lua.set_hook(often, move |_, spot| {
+            if count.fetch_add(1, Ordering::Relaxed) < PIECES {
+                return Ok(VmState::Continue);
+            }
+            let name = spot.source().short_src.unwrap_or_default().into_owned();
+            let line = spot.current_line().unwrap_or(1);
+            Err(mlua::Error::runtime(format!("{name}:{line}: this never ends")))
+        })?;
+        let tools: Table = lua.load(PRELUDE).set_name("=thrust").call(())?;
+        let mut broken = Vec::new();
+        for (file, text) in files.iter().zip(texts) {
+            let place: Table = tools.get::<Function>("place")?.call(file.name)?;
+            let chunk = lua.load(text.as_str()).set_name(format!("={}", file.show));
+            broken.push(match chunk.set_environment(place).into_function() {
+                Ok(run) => {
+                    tools.get::<Function>("add")?.call::<()>((file.name, run))?;
+                    None
+                }
+                Err(error) => Some(placed(file, plain(&error))),
+            });
+        }
+        let machine = Self {
+            lua,
+            tools,
+            pieces,
+            broken,
+        };
+        for (place, file) in files.iter().enumerate() {
+            if machine.broken[place].is_none() {
+                machine.pieces.store(0, Ordering::Relaxed);
+                let done = machine.tools.get::<Function>("bring")?.call::<Value>(file.name);
+                let error = done.err().map(|error| placed(file, plain(&error)));
+                if error.is_some() {
+                    return Ok(Self {
+                        broken: (0..files.len())
+                            .map(|index| error.clone().filter(|_| index == place))
+                            .collect(),
+                        ..machine
+                    });
+                }
+            }
+        }
+        Ok(machine)
+    }
+
+    fn whole(&self) -> bool {
+        self.broken.iter().all(Option::is_none)
+    }
+
+    fn fits(&self, files: &[File]) -> bool {
+        let shape = |file: &File| -> Done<String> { self.tools.get::<Function>("shape")?.call(file.name) };
+        let same = |file: &File| shape(file).is_ok_and(|shape| shape == file.shape);
+        self.whole() && files.iter().all(same)
+    }
+}
+
+fn stamps(kit: &Kit) -> Vec<Option<SystemTime>> {
+    let stamp = |file: &File| std::fs::metadata(file.path).and_then(|data| data.modified());
+    kit.files.iter().map(|file| stamp(file).ok()).collect()
+}
+
+fn outside(kit: &Kit) -> Option<Vec<String>> {
+    let texts = kit.files.iter().map(|file| {
+        let text = std::fs::read_to_string(file.path).ok()?;
+        Some(text.trim_start_matches('\u{feff}').to_owned())
+    });
+    texts.collect()
+}
+
+fn inside(kit: &Kit) -> Vec<String> {
+    let bare = |file: &File| file.text.trim_start_matches('\u{feff}').to_owned();
+    kit.files.iter().map(bare).collect()
+}
+
+impl Engine {
+    fn start(kit: &'static Kit) -> Done<Self> {
+        let stamps = if kit.live { stamps(kit) } else { Vec::new() };
+        let texts = if kit.live { outside(kit) } else { None };
+        let fresh = texts.and_then(|texts| Machine::open(kit.files, &texts).ok());
+        let machine = match fresh.filter(|machine| machine.fits(kit.files)) {
+            Some(machine) => machine,
+            None => Machine::open(kit.files, &inside(kit))?,
+        };
+        let mut registry = Registry::default();
+        (kit.types)(&mut registry);
+        Ok(Self {
+            kit,
+            machine,
+            registry,
+            stamps,
+            looked: Instant::now(),
+        })
+    }
+
+    fn look(&mut self) {
+        if !self.kit.live || self.looked.elapsed() < LOOK {
+            return;
+        }
+        self.looked = Instant::now();
+        let now = stamps(self.kit);
+        if now == self.stamps {
+            return;
+        }
+        self.stamps = now;
+        let fresh = outside(self.kit).and_then(|texts| Machine::open(self.kit.files, &texts).ok());
+        if let Some(machine) = fresh.filter(|machine| machine.fits(self.kit.files)) {
+            self.machine = machine;
+        }
+    }
+}
+
+struct Hooks {
+    start: Option<Function>,
+    copied: Option<Function>,
+    update: Option<Function>,
+    message: Option<Function>,
+    touch: Option<Function>,
+    click: Option<Function>,
+}
+
+impl Hooks {
+    fn of(own: &Table) -> Done<Self> {
+        Ok(Self {
+            start: own.raw_get("start")?,
+            copied: own.raw_get("copied")?,
+            update: own.raw_get("update")?,
+            message: own.raw_get("message")?,
+            touch: own.raw_get("touch")?,
+            click: own.raw_get("click")?,
+        })
+    }
+}
+
+fn call(work: Option<&Function>, given: impl IntoLuaMulti) -> Done<()> {
+    work.map_or(Ok(()), |work| work.call(given))
+}
+
+fn touched(world: &World, own: Entity) -> Vec<(String, f32)> {
+    let Some(touches) = world.resource::<Touches>() else {
+        return Vec::new();
+    };
+    let others = touches
+        .list
+        .iter()
+        .filter_map(|touch| Some((touch.other(own)?, touch.speed)));
+    let named = |other| world.get::<Name>(other).map(|name| name.text.clone());
+    others
+        .map(|(other, speed)| (named(other).unwrap_or_default(), speed))
+        .collect()
+}
+
+fn work<T: Script>(engine: &Engine, world: &mut World, mine: &[Entity]) -> Done<Option<String>> {
+    let Machine {
+        lua, tools, pieces, ..
+    } = &engine.machine;
+    let file = &engine.kit.files[T::FILE];
+    let kept: Table = tools.get::<Function>("file")?.call(file.name)?;
+    let (Some(own), Some(row)) = (
+        kept.raw_get::<Option<Table>>("own")?,
+        kept.raw_get::<Option<Table>>("row")?,
+    ) else {
+        return Ok(None);
+    };
+    let hooks = Hooks::of(&own)?;
+    let shared: Table = tools.get("shared")?;
+    let mut all = world
+        .resource_mut::<T::Shared>()
+        .map(|mut all| std::mem::take(&mut *all))
+        .unwrap_or_default();
+    all.give(lua, &shared)?;
+    let heard = world.resource::<Radio>().map(|radio| radio.heard.clone());
+    let heard = heard.unwrap_or_default();
+    let desk = Desk {
+        registry: &engine.registry,
+        own: T::NAME,
+    };
+    let mut wrong = None;
+    let me = RefCell::new(Me::new(world, mine[0], engine.kit.copies, [false; 2]));
+    let result = lua.scope(|scope| {
+        let ask = scope.create_function(|lua, (name, given): (mlua::LuaString, MultiValue)| {
+            let name = name.to_str()?;
+            let answer = desk.answer(lua, &mut me.borrow_mut(), &name, &Given::new(given));
+            match answer {
+                Ok(value) => (Value::Nil, value).into_lua_multi(lua),
+                Err(text) => format!("{}: {text}", &*name).into_lua_multi(lua),
+            }
+        })?;
+        tools.get::<Function>("bind")?.call::<()>(ask)?;
+        for &entity in mine {
+            let mut now = me.borrow_mut();
+            let Some(mut part) = now.world.get_mut::<T>(entity) else {
+                continue;
+            };
+            let memory = part.memory();
+            let copied = memory.fresh == COPIED;
+            let made = memory.code != RUNNING || memory.fresh == MADE;
+            (memory.code, memory.fresh) = (RUNNING, 0);
+            part.give(lua, &row)?;
+            now.turn_to(entity, [made && !copied, copied]);
+            let clicked = hooks.click.is_some() && now.clicked();
+            let touches = if hooks.touch.is_some() {
+                touched(now.world, entity)
+            } else {
+                Vec::new()
+            };
+            let delta = value::number(now.delta);
+            drop(now);
+            pieces.store(0, Ordering::Relaxed);
+            let step = || -> Done<()> {
+                if copied {
+                    call(hooks.copied.as_ref(), &row)?;
+                } else if made {
+                    call(hooks.start.as_ref(), &row)?;
+                }
+                if hooks.message.is_some() {
+                    for message in &heard {
+                        call(hooks.message.as_ref(), (&row, message.as_str()))?;
+                    }
+                }
+                for (other, speed) in &touches {
+                    call(
+                        hooks.touch.as_ref(),
+                        (&row, other.as_str(), value::number(*speed)),
+                    )?;
+                }
+                if clicked {
+                    call(hooks.click.as_ref(), &row)?;
+                }
+                call(hooks.update.as_ref(), (&row, delta))
+            };
+            let done = step();
+            let mut now = me.borrow_mut();
+            let twins = std::mem::take(&mut now.twins);
+            let mut kept = Ok(());
+            let mut copies = Vec::new();
+            if let Some(mut part) = now.world.get_mut::<T>(entity) {
+                kept = part.take(&row);
+                for copy in twins {
+                    let mut fresh = twin(&*part).map_err(mlua::Error::external)?;
+                    fresh.memory().fresh = COPIED;
+                    copies.push((copy, fresh));
+                }
+            }
+            for (copy, fresh) in copies {
+                let added = now.world.insert(copy, (fresh,));
+                added.map_err(mlua::Error::external)?;
+            }
+            if let Err(error) = done.and(kept) {
+                wrong.get_or_insert_with(|| placed(file, plain(&error)));
+            }
+            if now.gone {
+                now.world.despawn(entity);
+            }
+        }
+        Ok(())
+    });
+    drop(me);
+    let taken = all.take(&shared);
+    world.insert_resource(all);
+    if let Err(error) = result.and(taken) {
+        wrong.get_or_insert_with(|| placed(file, plain(&error)));
+    }
+    Ok(wrong)
+}
+
+pub fn copy<T: Script>(world: &mut World, from: Entity, to: Entity) -> Result<()> {
+    match world.get::<T>(from).map(twin).transpose()? {
+        Some(mut part) => {
+            part.memory().fresh = COPIED;
+            world.insert(to, (part,))
+        }
+        None => Ok(()),
+    }
+}
+
+pub fn run<T: Script>(world: &mut World, kit: &'static Kit) -> Result<()> {
+    let mut query = world.query::<(Entity, &T), ()>()?;
+    let mine: Vec<_> = query.on(world)?.iter().map(|(entity, _)| entity).collect();
+    if mine.is_empty() {
+        return Ok(());
+    }
+    let failed = |error: mlua::Error| Error::new("script.error", plain(&error));
+    let mut engine = ENGINE.lock().unwrap_or_else(PoisonError::into_inner);
+    if engine
+        .as_ref()
+        .is_none_or(|engine| !std::ptr::eq(engine.kit, kit))
+    {
+        *engine = Some(Engine::start(kit).map_err(failed)?);
+    }
+    let Some(engine) = engine.as_mut() else {
+        return Ok(());
+    };
+    engine.look();
+    let text = match &engine.machine.broken[T::FILE] {
+        Some(text) => Some(text.clone()),
+        None => work::<T>(engine, world, &mine).map_err(failed)?,
+    };
+    match text {
+        Some(text) if kit.live => Err(Error::new("script.error", text)),
+        Some(text) => {
+            if let Some(mut log) = world.resource_mut::<EventLog>() {
+                log.push("script.error", text);
+            }
+            Ok(())
+        }
+        None => Ok(()),
+    }
+}
+
+#[cfg(test)]
+mod tests;

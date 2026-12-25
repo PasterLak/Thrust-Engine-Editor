@@ -4,6 +4,7 @@ mod controls;
 mod effect;
 mod flat;
 mod land;
+pub mod lua;
 mod part;
 mod parts;
 mod person;

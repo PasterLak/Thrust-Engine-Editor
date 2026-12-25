@@ -168,7 +168,7 @@ pub fn of_template(template: &str) -> Icon {
         "hero" => Icon::Person,
         "meadow" => Icon::Floor,
         "playground" => Icon::Flag,
-        "sharp" => Icon::Code,
+        "sharp" | "lua" => Icon::Code,
         "blocks" => Icon::Blocks,
         "jumper" => Icon::Ball,
         _ => Icon::Spark,

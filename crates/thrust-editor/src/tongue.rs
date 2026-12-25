@@ -1,10 +1,12 @@
 use std::path::Path;
+use std::sync::OnceLock;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Tongue {
     Rust,
     Sharp,
     Blocks,
+    Lua,
 }
 
 const RUST: &[&str] = &[
@@ -151,6 +153,39 @@ const RUST_COMMON: &[&str] = &[
     "while",
 ];
 
+const LUA: &[&str] = &[
+    "and", "break", "do", "else", "elseif", "end", "false", "for", "function", "goto", "if", "in", "local",
+    "nil", "not", "or", "part", "repeat", "return", "self", "shared", "then", "true", "until", "while",
+];
+
+fn lua_common() -> &'static [&'static str] {
+    static WORDS: OnceLock<Vec<&'static str>> = OnceLock::new();
+    WORDS.get_or_init(|| {
+        let own = [
+            "click",
+            "copied",
+            "delta",
+            "direction",
+            "function",
+            "ipairs",
+            "length",
+            "local",
+            "math",
+            "message",
+            "require",
+            "return",
+            "shared",
+            "start",
+            "string",
+            "table",
+            "tostring",
+            "touch",
+            "update",
+        ];
+        own.into_iter().chain(thrust_play_build::lua::actions()).collect()
+    })
+}
+
 fn word(text: &str) -> String {
     let letters = text.trim_start().chars();
     letters
@@ -159,7 +194,7 @@ fn word(text: &str) -> String {
 }
 
 impl Tongue {
-    pub const ALL: [Self; 3] = [Self::Blocks, Self::Rust, Self::Sharp];
+    pub const ALL: [Self; 4] = [Self::Blocks, Self::Rust, Self::Sharp, Self::Lua];
 
     pub fn known(path: &Path) -> bool {
         let end = path.extension().and_then(|end| end.to_str());
@@ -177,6 +212,7 @@ impl Tongue {
             Self::Rust => "rs",
             Self::Sharp => "cs",
             Self::Blocks => "blocks",
+            Self::Lua => "lua",
         }
     }
 
@@ -185,6 +221,7 @@ impl Tongue {
             Self::Rust => "Rust",
             Self::Sharp => "C#",
             Self::Blocks => "Blocks",
+            Self::Lua => "Lua",
         }
     }
 
@@ -192,6 +229,7 @@ impl Tongue {
         match self {
             Self::Rust => RUST,
             Self::Sharp => SHARP,
+            Self::Lua => LUA,
             Self::Blocks => &[],
         }
     }
@@ -200,13 +238,38 @@ impl Tongue {
         match self {
             Self::Rust => RUST_COMMON,
             Self::Sharp => SHARP_COMMON,
+            Self::Lua => lua_common(),
             Self::Blocks => &[],
         }
     }
 
-    pub fn parts(self, text: &str) -> Vec<String> {
+    pub fn note(self) -> &'static str {
+        if self == Self::Lua { "--" } else { "//" }
+    }
+
+    pub fn is_named_by_file(self) -> bool {
+        matches!(self, Self::Blocks | Self::Lua)
+    }
+
+    pub fn parts(self, path: &Path, text: &str) -> Vec<String> {
+        let own = || {
+            let stem = path.file_stem().unwrap_or_default().to_string_lossy();
+            vec![thrust_play_build::blocks::part_name(&stem)]
+        };
         match self {
-            Self::Blocks => Vec::new(),
+            Self::Blocks => own(),
+            Self::Lua => {
+                let mut lines = text
+                    .lines()
+                    .map(|line| line.split("--").next().unwrap_or_default());
+                let makes = lines.any(|line| {
+                    let call = line
+                        .rsplit('=')
+                        .find_map(|piece| piece.trim_start().strip_prefix("part"));
+                    call.is_some_and(|rest| rest.trim_start().starts_with(['{', '(']))
+                });
+                if makes { own() } else { Vec::new() }
+            }
             Self::Rust => {
                 let lines = text.lines().filter_map(|line| line.strip_prefix("part!("));
                 lines.map(word).collect()
@@ -235,7 +298,15 @@ mod tests {
                     thrust_play_build::blocks::Program::read(&text).unwrap();
                     continue;
                 }
-                assert_eq!(tongue.parts(&text), ["Door"], "{recipe}");
+                if tongue == Tongue::Lua {
+                    let sheets = thrust_play_build::lua::read(&[("door", &text)]).unwrap();
+                    assert!(sheets[0].is_part);
+                }
+                assert_eq!(
+                    tongue.parts(Path::new("scripts/door.lua"), &text),
+                    ["Door"],
+                    "{recipe}"
+                );
             }
         }
     }

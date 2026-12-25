@@ -349,6 +349,55 @@ public static class HoverScript
 - Keep the state in parts. A `static` field is not rewound, saved or carried into new code.
 - In the editor C# runs without optimization, so an exception names its exact line; an exported game is optimized.
 
+## Lua
+
+Nothing has to be installed. A script is one file, and the file gives the part its name: `scripts/hover.lua` makes the part `Hover`.
+
+```lua
+local Hover = part {
+    height = 0.5,
+    color = vec(1, 0.4, 0.1),
+}
+
+shared { coins = 0 }
+
+function Hover:update(delta)
+    self.y = self.y + math.sin(self.time) * self.height * delta
+end
+
+function Hover:touch(other, speed)
+    if other == "Player" then
+        shared.coins = shared.coins + 1
+        self:remove()
+    end
+end
+```
+
+- `part { }` holds the values of a thing, seen and changed in the properties: numbers, texts, `true` or `false`, `vec(x, y)` and `vec(x, y, z)`. `shared { }` holds values that exist once; they are the shared variables of blocks, and texts in the game can show them: `{coins}`.
+- The game calls, when the script has them: `start()`, `copied()` for a copy instead of `start`, `update(delta)` each step, `touch(other, speed)` when bodies meet, `message(name)`, `click()`.
+- Saving the file changes the running game at once, without a build. Only new values, other first values and new files need one; the editor does it by itself.
+- Values belong into `part` or `shared`, so that saved games and the timeline know them. The script refuses to change a global name while the game runs. A `local` of the file is not kept.
+- `require "tools"` gives what `scripts/tools.lua` returns. A file without `part` is only such a helper.
+- A mistake stops the game in the editor and names its line. An endless loop is stopped as well. An exported game writes the mistake down and goes on.
+- Files, processes and the network cannot be reached from a script.
+- One step of 1000 things with a short `update` takes about 2 ms on the test PC. For many thousands of things take Rust or C#.
+
+What `self` has besides its own values: `x`, `y`, `z`, `direction`, `size`, `words` (its text), `value` (its bar), which can be changed, and `name`, `time`, `delta`, `flat`, to read. A value of one's own with the same name wins.
+
+| | |
+| --- | --- |
+| Move | `move(x, y, z)`, `put(x, y, z)` or `put("Door")`, `position()`, `forward(steps)`, `turn(degrees)`, `face(name)`, `follow(name, speed)`, `trail(name, softness)`, `walk_to(name)`, `stop_walking()`, `has_arrived()` |
+| Body | `velocity()`, `set_velocity(x, y, z)`, `push(x, y, z)`, `jump_up(speed)`, `grounded()`, `walk(speed)`, `run_and_jump(speed, jump)`, `hold_still(yes)`, `fall_over(x, y)`, `bounce()`, `stay_on_screen()` |
+| Player | `steer()` is the way of the keys, `holds("shift")`, `pressed("space")`, `clicked()`, `mouse_at()`. Keys: `up`, `down`, `left`, `right`, `space`, `shift`, `E`, `enter`, `mouse`, `right mouse` |
+| Look | `paint(red, green, blue)`, `see_through(percent)`, `grow(percent)`, `hide()`, `show()`, `set_picture(file)`, `set_figure(name)`, `set_frame(number)`, `next_frame()`, `animate(first, last, pace)`, `mirror(yes)`, `set_layer(number)`, `set_sparks(rate)`, `burst(count)`, `write(words)`, `say(words, seconds)`, `camera_height(height)` |
+| Animation | `act(clip)`, `act_once(clip)`, `has_acted()`, `start_track()`, `stop_track()` |
+| Sound | `play_sound()` its own, `play_sound(file)`, `set_volume(percent)`, `stop_sounds()`, `tune("music", percent)` |
+| Others | `touches(name)`, `distance_to(name)`, `count_of(name)`, `send(message)`, `heard(message)`, `copy()`, `copy(name)`, `remove()` |
+| Game | `go_to_scene(name)`, `restart()`, `open_menu(name)`, `close_menu(name)`, `save_game(name)`, `load_game(name)`, `has_save(name)`, `remember(name, number)`, `recall(name)`, `quit()` |
+| Everything else | `get("Body.friction")`, `set("Look.glow", 2)`, `get("Player.Place.position")`, `set("Weather.rain", 1)`: any value of a part of this thing, of a named thing, or of the world |
+
+Vectors add, subtract, multiply and divide, and have `length()`, `distance(other)`, `unit()`. `math.random` comes from the game, so that going back in time repeats the same luck. `print` writes to the events.
+
 ## Tools
 
 - Graph: right click on the name of a number. It holds every step of the last ten seconds and follows the timeline back.

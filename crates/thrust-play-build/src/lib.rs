@@ -1,21 +1,38 @@
 pub mod blocks;
 pub mod dotnet;
 mod glue;
+mod join;
+pub mod lua;
 mod shapes;
 mod sharp;
 
 use glue::World;
+use join::{block_scripts, everyone, lua_scripts};
 use shapes::{Choice, Kind, Part, rust_choices, rust_parts};
 use sharp::{Sheet, Trouble};
 use std::fmt::Write;
 use std::path::{Path, PathBuf};
 use std::{env, fs, io};
 
+const ENGINE: &str = concat!(
+    include_str!("../../thrust-play/src/parts.rs"),
+    include_str!("../../thrust-play/src/actor.rs"),
+    include_str!("../../thrust-play/src/saves.rs"),
+    include_str!("../../thrust-play/src/land.rs"),
+    include_str!("../../thrust-play/src/walker.rs"),
+    include_str!("../../thrust-play/src/effect.rs"),
+    include_str!("../../thrust-play/src/person.rs"),
+    include_str!("../../thrust-play/src/flat.rs"),
+    include_str!("../../thrust-play/src/ui.rs"),
+    include_str!("../../thrust-play/src/track.rs")
+);
+
 struct Script {
     module: String,
     path: String,
     home: String,
     programs: Vec<String>,
+    tables: Vec<String>,
     parts: Vec<String>,
     resources: Vec<String>,
     systems: Vec<String>,
@@ -37,6 +54,7 @@ fn read(module: &str, path: &str, text: &str) -> Script {
         module: module.into(),
         home: module.into(),
         programs: Vec::new(),
+        tables: Vec::new(),
         path: path.replace('\\', "/"),
         parts: named("part!("),
         resources: named("resource!("),
@@ -57,6 +75,7 @@ fn write(scripts: &[Script]) -> String {
         for (kind, names) in [
             ("component", &script.parts),
             ("component", &script.programs),
+            ("component", &script.tables),
             ("resource", &script.resources),
         ] {
             for name in names {
@@ -92,16 +111,17 @@ fn write(scripts: &[Script]) -> String {
         }
     }
     out.push_str("    Ok(())\n}\n");
-    if scripts.iter().any(|script| !script.programs.is_empty()) {
+    let copied = |script: &Script| !script.programs.is_empty() || !script.tables.is_empty();
+    if scripts.iter().any(copied) {
         out.push_str("const COPIES: &[::thrust_play::blocks::CopyPart] = &[\n");
         for script in scripts {
-            for (how, names) in [("part", &script.parts), ("program", &script.programs)] {
+            for (how, names) in [
+                ("blocks::copy_part", &script.parts),
+                ("blocks::copy_program", &script.programs),
+                ("lua::copy", &script.tables),
+            ] {
                 for name in names {
-                    let _ = writeln!(
-                        out,
-                        "    ::thrust_play::blocks::copy_{how}::<{}::{name}>,",
-                        script.module
-                    );
+                    let _ = writeln!(out, "    ::thrust_play::{how}::<{}::{name}>,", script.module);
                 }
             }
         }
@@ -153,21 +173,9 @@ fn module(source: &Source, sheet: &Sheet, choices: &[Choice]) -> String {
 }
 
 fn sharp(sources: &[Source], scripts: &mut Vec<Script>, folder: &Path, target: &Path) -> io::Result<String> {
-    let engine = concat!(
-        include_str!("../../thrust-play/src/parts.rs"),
-        include_str!("../../thrust-play/src/actor.rs"),
-        include_str!("../../thrust-play/src/saves.rs"),
-        include_str!("../../thrust-play/src/land.rs"),
-        include_str!("../../thrust-play/src/walker.rs"),
-        include_str!("../../thrust-play/src/effect.rs"),
-        include_str!("../../thrust-play/src/person.rs"),
-        include_str!("../../thrust-play/src/flat.rs"),
-        include_str!("../../thrust-play/src/ui.rs"),
-        include_str!("../../thrust-play/src/track.rs")
-    );
     let path = "::thrust_play";
-    let mut choices = rust_choices(engine, path);
-    let mut parts = rust_parts(engine, path, &choices);
+    let mut choices = rust_choices(ENGINE, path);
+    let mut parts = rust_parts(ENGINE, path, &choices);
     for script in scripts.iter().filter(|script| !script.path.is_empty()) {
         let text = fs::read_to_string(&script.path)?;
         let own = rust_choices(&text, &script.module);
@@ -231,6 +239,7 @@ fn sharp(sources: &[Source], scripts: &mut Vec<Script>, folder: &Path, target: &
             path: String::new(),
             home: "sharp".into(),
             programs: Vec::new(),
+            tables: Vec::new(),
             parts: names(false),
             resources: names(true),
             systems,
@@ -270,67 +279,16 @@ fn sharp(sources: &[Source], scripts: &mut Vec<Script>, folder: &Path, target: &
     Ok(out)
 }
 
-fn block_scripts(sources: &[Source], scripts: &mut Vec<Script>) -> io::Result<String> {
-    let mut programs = Vec::new();
-    for source in sources {
-        let mistake = |text: String| fail(source, &Trouble { line: 1, text });
-        programs.push(blocks::Program::read(&source.text).map_err(mistake)?);
+fn taken(part: &str, text: &str) -> Option<Trouble> {
+    if !ENGINE.contains(&format!("pub struct {part} {{")) {
+        return None;
     }
-    let shared = blocks::shared(&programs.iter().collect::<Vec<_>>());
-    let shared = shared.map_err(|text| fail(&sources[0], &Trouble { line: 1, text }))?;
-    let allow = "#[allow(warnings, clippy::all)]";
-    let mut out = format!("{allow}\npub mod everyone {{\n{shared}}}\n");
-    scripts.push(Script {
-        module: "everyone".into(),
-        path: String::new(),
-        home: "everyone".into(),
-        programs: Vec::new(),
-        parts: Vec::new(),
-        resources: vec!["Everyone".into()],
-        systems: Vec::new(),
-    });
-    for (source, program) in sources.iter().zip(&programs) {
-        let mistake = |text: String| fail(source, &Trouble { line: 1, text });
-        let file = source.path.file_stem().unwrap_or_default().to_string_lossy();
-        let name = blocks::part_name(&file);
-        if scripts.iter().any(|script| script.module == source.module) {
-            return Err(mistake(format!("another script is named `{}`", source.module)));
-        }
-        let engine = concat!(
-            include_str!("../../thrust-play/src/parts.rs"),
-            include_str!("../../thrust-play/src/actor.rs"),
-            include_str!("../../thrust-play/src/saves.rs"),
-            include_str!("../../thrust-play/src/land.rs"),
-            include_str!("../../thrust-play/src/walker.rs"),
-            include_str!("../../thrust-play/src/effect.rs"),
-            include_str!("../../thrust-play/src/person.rs"),
-            include_str!("../../thrust-play/src/flat.rs"),
-            include_str!("../../thrust-play/src/ui.rs"),
-            include_str!("../../thrust-play/src/track.rs")
-        );
-        let mut known = scripts
-            .iter()
-            .flat_map(|script| script.parts.iter().chain(&script.programs));
-        if known.any(|known| *known == name) || engine.contains(&format!("pub struct {name} {{")) {
-            return Err(mistake(format!("a part named `{name}` exists already")));
-        }
-        let _ = writeln!(
-            out,
-            "{allow}\npub mod {} {{\n{}}}",
-            source.module,
-            blocks::rust(&name, program)
-        );
-        scripts.push(Script {
-            module: source.module.clone(),
-            path: String::new(),
-            home: source.module.clone(),
-            programs: vec![name],
-            parts: Vec::new(),
-            resources: Vec::new(),
-            systems: vec!["run".into()],
-        });
-    }
-    Ok(out)
+    let own = format!("part!({part}");
+    let line = text.lines().position(|line| line.starts_with(&own));
+    Some(Trouble {
+        line: line.unwrap_or(0) + 1,
+        text: format!("the engine has a part named `{part}` already, choose another name"),
+    })
 }
 
 pub fn scan(folder: &str) -> io::Result<()> {
@@ -341,7 +299,7 @@ pub fn scan(folder: &str) -> io::Result<()> {
     let mut files: Vec<_> = fs::read_dir(&folder)?.collect::<io::Result<_>>()?;
     files.sort_by_key(fs::DirEntry::file_name);
     let (mut scripts, mut sources) = (Vec::new(), Vec::new());
-    let mut visual = Vec::new();
+    let (mut visual, mut tables) = (Vec::new(), Vec::new());
     for file in files {
         let path = file.path();
         let name = path
@@ -349,18 +307,27 @@ pub fn scan(folder: &str) -> io::Result<()> {
             .and_then(|name| name.to_str())
             .unwrap_or_default();
         let end = path.extension().and_then(|end| end.to_str()).unwrap_or_default();
-        if !matches!(end, "rs" | "cs" | "blocks") {
+        if !matches!(end, "rs" | "cs" | "blocks" | "lua") {
             continue;
         }
         println!("cargo::rerun-if-changed={}", path.display());
         let text = fs::read_to_string(&path)?;
         if end == "rs" {
-            scripts.push(read(name, &path.to_string_lossy(), &text));
+            let script = read(name, &path.to_string_lossy(), &text);
+            if let Some(trouble) = script.parts.iter().find_map(|part| taken(part, &text)) {
+                let module = name.to_owned();
+                return Err(fail(&Source { module, path, text }, &trouble));
+            }
+            scripts.push(script);
         } else {
             let text = text.trim_start_matches('\u{feff}').to_owned();
-            let list = if end == "cs" { &mut sources } else { &mut visual };
+            let list = match end {
+                "cs" => &mut sources,
+                "lua" => &mut tables,
+                _ => &mut visual,
+            };
             list.push(Source {
-                module: shapes::snake(name).replace(|letter: char| !letter.is_ascii_alphanumeric(), "_"),
+                module: lua::module_of(&path),
                 path,
                 text,
             });
@@ -368,13 +335,30 @@ pub fn scan(folder: &str) -> io::Result<()> {
     }
     let target = PathBuf::from(env::var("OUT_DIR").unwrap_or_default());
     let mut out = String::new();
-    if !visual.is_empty() {
-        out.push_str(&block_scripts(&visual, &mut scripts)?);
+    if let Some(first) = visual.first().or(tables.first()) {
+        let mut programs = Vec::new();
+        for source in &visual {
+            let mistake = |text: String| fail(source, &Trouble { line: 1, text });
+            programs.push(blocks::Program::read(&source.text).map_err(mistake)?);
+        }
+        let texts: Vec<_> = tables
+            .iter()
+            .map(|source: &Source| (source.module.as_str(), source.text.as_str()))
+            .collect();
+        let sheets = lua::read(&texts).map_err(|(index, trouble)| fail(&tables[index], &trouble))?;
+        let own = programs.len();
+        programs.extend(sheets.iter().map(|sheet| blocks::Program {
+            variables: sheet.shared.clone(),
+            ..blocks::Program::default()
+        }));
+        out.push_str(&everyone(first, &programs, !tables.is_empty(), &mut scripts)?);
+        out.push_str(&block_scripts(&visual, &programs[..own], &mut scripts)?);
+        out.push_str(&lua_scripts(&tables, &sheets, &mut scripts)?);
     }
     if !sources.is_empty() {
         out.push_str(&sharp(&sources, &mut scripts, &folder, &target)?);
     }
-    if !visual.is_empty() || !sources.is_empty() {
+    if !visual.is_empty() || !tables.is_empty() || !sources.is_empty() {
         scripts.sort_by(|one, other| one.module.cmp(&other.module));
     }
     out.insert_str(0, &write(&scripts));
@@ -394,6 +378,25 @@ mod tests {
         assert_eq!(script.systems, ["run"]);
         let code = write(&[script]);
         assert!(code.contains("builder.add(spin::run)") && code.contains("\"C:/a/spin.rs\""));
+    }
+
+    #[test]
+    fn a_part_cannot_take_a_name_of_the_engine() {
+        let text = "pub struct Walker;\npart!(Walker { speed: 1.0 });\n";
+        assert_eq!(taken("Walker", text).unwrap().line, 2);
+        assert!(taken("Runner", text).is_none());
+        for template in fs::read_dir(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../templates")).unwrap() {
+            let scripts = fs::read_dir(template.unwrap().path().join("scripts"));
+            for file in scripts.into_iter().flatten() {
+                let text = fs::read_to_string(file.unwrap().path()).unwrap();
+                assert!(
+                    read("own", "", &text)
+                        .parts
+                        .iter()
+                        .all(|part| taken(part, &text).is_none())
+                );
+            }
+        }
     }
 
     #[test]

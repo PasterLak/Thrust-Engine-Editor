@@ -1,6 +1,6 @@
 # Script languages
 
-Status: a plan. Only Rust works now. This fixes the boundary, so that a new language is an added crate and not a change in the engine, the stage or the editor.
+Status: Rust, C#, blocks and Lua work. The first sections are the original plan; what was built is described below, from "C# as built" on. All languages came without dynamic components in the engine, because the parts of every script become ordinary Rust parts.
 
 ## What every language shares
 
@@ -60,6 +60,15 @@ The code of a language enters an exported game only if `scripts/` has files of t
 The C# compiler of the installed SDK is called directly (under a second). The assembly is put into the game library, so reloading that library reloads C# too; each build has its own assembly name, old ones stay in memory until the stage ends. The runtime starts at the first call, from `dotnet/` beside an exported game or from the SDK in the editor.
 
 NativeAOT would remove the runtime from exports. It needs the ILCompiler package from NuGet and a platform linker.
+
+## Lua as built
+
+- Lua 5.4 through `mlua`, compiled from source with the C compiler the engine needs anyway.
+- `thrust-play-build/src/lua.rs` runs the head of each script while the game is built and reads `part { }` and `shared { }`. The part becomes a Rust part with a `Memory`, shared values become fields of `Everyone`, together with those of blocks.
+- `thrust-play/src/lua.rs` runs the scripts: one virtual machine for the game, one system for each script. Values of a thing are put into the table `self` before the calls and taken back after them, so nothing lives in the machine between steps.
+- `lua/prelude.lua` is used by both crates: names of actions, vectors, and the messages for mistakes. `lua/ops.rs` does the actions, mostly through `Me` of the blocks.
+- In the editor the game library looks at the files four times a second. New text is taken when it runs and declares the same values (`shape`). `thrust-editor/src/builder/quick.rs` decides the same way that no build is needed. First values are compared only there, because the library holds them.
+- The linker leaves the virtual machine out of a game without Lua: checked by searching an exported program.
 
 ## Blocks as built
 
