@@ -165,6 +165,8 @@ The line under the name in the properties shows the prefab and how many values d
 
 **Export** in the top bar makes a program for this system in `dist/<system>` of the project. **All commands** (Ctrl+K) lists the other systems and says how much the first export downloads. That happens once for all projects; delete `sdk/export/<system>` to free the space.
 
+The program holds no folder names of the PC that built it, and so no name of its user.
+
 Linux also exports for Windows. A game with C# gets the .NET runtime of Windows in the version of the installed SDK.
 
 ## Windows

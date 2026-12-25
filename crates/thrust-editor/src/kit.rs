@@ -85,6 +85,25 @@ fn runtime_file<'a>(releases: &'a Value, version: &str) -> Option<(&'a str, &'a 
     Some((word(file, "url")?, word(file, "hash")?))
 }
 
+fn hidden(root: &Path) -> Vec<String> {
+    let place = |name: &str| std::env::var_os(name).map(PathBuf::from);
+    let home = place("USERPROFILE").or_else(|| place("HOME"));
+    let editor = sdk::crates();
+    let editor = editor.parent().and_then(Path::parent).map(Path::to_owned);
+    let known = [
+        (home, "home"),
+        (place("RUSTUP_HOME"), "rust"),
+        (place("CARGO_HOME"), "crates"),
+        (editor, "engine"),
+        (Some(root.to_owned()), "game"),
+    ];
+    let known = known.into_iter().filter_map(|(path, name)| Some((path?, name)));
+    let known = known.filter(|(path, _)| path.components().count() > 1);
+    known
+        .map(|(path, name)| format!("--remap-path-prefix={}={name}", path.display()))
+        .collect()
+}
+
 impl Kit {
     pub fn of(system: &'static str) -> Option<Self> {
         Self::between(std::env::consts::OS, std::env::consts::ARCH, system)
@@ -216,6 +235,7 @@ impl Kit {
         }
         let mut command = sdk::cargo(root, &arguments);
         command.env("CARGO_TARGET_DIR", self.place().join("build"));
+        let mut flags = hidden(root);
         if let Some(triple) = self.triple {
             let name = triple.replace('-', "_");
             let tool = |tool: &str| {
@@ -224,17 +244,16 @@ impl Kit {
                     .join(format!("x86_64-w64-mingw32-{tool}"))
             };
             let cargo = format!("CARGO_TARGET_{}", name.to_uppercase());
+            flags.push("-Ctarget-feature=+crt-static".into());
+            flags.push("-Clink-arg=-Wno-unused-command-line-argument".into());
             command
                 .env(format!("{cargo}_LINKER"), tool("clang"))
-                .env(
-                    format!("{cargo}_RUSTFLAGS"),
-                    "-Ctarget-feature=+crt-static -Clink-arg=-Wno-unused-command-line-argument",
-                )
                 .env(format!("CC_{name}"), tool("clang"))
                 .env(format!("CXX_{name}"), tool("clang++"))
                 .env(format!("AR_{name}"), tool("ar"))
                 .env(format!("CXXSTDLIB_STATIC_{name}"), "1");
         }
+        command.env("CARGO_ENCODED_RUSTFLAGS", flags.join("\u{1f}"));
         command
     }
 
@@ -276,6 +295,21 @@ mod tests {
         ] });
         assert_eq!(runtime_file(&releases, "10.0.9"), Some(("own", "abc")));
         assert_eq!(runtime_file(&releases, "9.0.1"), None);
+    }
+
+    #[test]
+    fn exports_hide_the_folders_of_the_pc() {
+        let root = std::env::temp_dir().join("My Game");
+        let command = Kit::between("linux", "x86_64", "windows")
+            .unwrap()
+            .command(&root, "game_stage");
+        let flags = command
+            .get_envs()
+            .find(|(name, _)| *name == "CARGO_ENCODED_RUSTFLAGS");
+        let flags = flags.and_then(|(_, value)| value?.to_str()).unwrap();
+        let flags: Vec<_> = flags.split('\u{1f}').collect();
+        assert!(flags.contains(&format!("--remap-path-prefix={}=game", root.display()).as_str()));
+        assert!(flags.contains(&"-Ctarget-feature=+crt-static"));
     }
 
     #[test]

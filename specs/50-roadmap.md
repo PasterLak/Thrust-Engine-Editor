@@ -27,7 +27,6 @@ See the reports of `tools/drive.sh`. The list in `docs/manual.md` holds only wha
 | Linux export from Windows, macOS export from elsewhere | A kit in `kit.rs` with a linker and the ALSA and udev libraries of Linux; macOS needs the SDK of Apple |
 | Windows programs exported from Linux started on Windows | Built and their imports checked, not run |
 | Lua: waiting inside a script, things as values and not only names, spawning from nothing, checked hints, trying it on Linux and in the Windows export from Linux | `20-languages.md`; a waiting coroutine could not be saved or rewound |
-| Exported programs hold paths of the PC that built them | Texts of panics from `rustc`; `--remap-path-prefix` would hide them |
 | C#: NativeAOT export, a project file for other editors, debugger | See `20-languages.md` |
 | Shader cache in `thrust-gl` | Starting the renderer takes about 2 s on the test PC. The editor hides it by warming a stage on the start screen, an exported game cannot |
 | Panes as separate system windows, dropping files outside Windows | `thrust-platform` has one window and no event for dropped files; on Windows the editor listens itself |
