@@ -605,6 +605,10 @@ const WORDS: &[(&str, &str, &str)] = &[
     ("history.order", "New order", "Новый порядок"),
     ("drop.brought", "Added to the project", "Добавлено в проект"),
     ("log.empty", "No problems", "Проблем нет"),
+    ("field.saves", "Saves the game as", "Сохраняет игру как"),
+    ("field.loads", "Loads the game", "Загружает игру"),
+    ("menu.save", "Save", "Сохранить"),
+    ("menu.load", "Load", "Загрузить"),
     ("add.land", "Landscape", "Ландшафт"),
     ("part.Land", "Landscape", "Ландшафт"),
     (

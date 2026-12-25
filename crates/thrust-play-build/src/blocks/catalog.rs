@@ -263,11 +263,16 @@ kinds! {
     "scene" Control Action, "go to scene %", [Scene], "me.scene({0});";
     "restart" Control Action, "start the scene again", [], "me.restart();";
 
+    "save_game" Control Action, "save the game as %", [Text("game")], "me.save_game({0});";
+    "load_game" Control Action, "load the game %", [Text("game")], "me.load_game({0});";
+    "remember" Control Action, "remember % as %", [Number("1"), Text("best")], "me.remember({1}, {0});";
     "quit" Control Action, "end the game", [], "me.quit();";
 
     "touching" Sensing YES, "touching %?", [Thing("edge")], "me.touches({0})";
     "key_down" Sensing YES, "% held down?", [Pick(KEYS)], "me.holds({0})";
     "distance" Sensing NUMBER, "distance to %", [Thing("mouse")], "me.distance({0})";
+    "has_save" Sensing YES, "is there a saved game %?", [Text("game")], "me.has_save({0})";
+    "recall" Sensing NUMBER, "remembered %", [Text("best")], "me.recall({0})";
     "count" Sensing NUMBER, "how many %", [Thing("")], "me.count({0})";
     "mouse_x" Sensing NUMBER, "mouse x", [], "me.mouse().x";
     "mouse_y" Sensing NUMBER, "mouse y", [], "me.mouse().y";

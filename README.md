@@ -23,6 +23,7 @@ Blocks, Rust and C# · live code · a timeline that goes back · export without 
 - **A list you can read.** Fifteen equal crates take one row, groups are folders, every kind has its color.
 - **Animation without code.** Drag the time, move the thing: a door, a lift or a platform is done.
 - **Characters that walk.** A model with a skeleton stands, walks and runs by its own speed, with soft changes.
+- **Saved games.** The pause menu saves and loads the whole game, without a script.
 - **Landscapes.** Raise hills, paint earth, sand and snow, scatter trees with a brush. Grass grows by itself.
 - **They find their way.** Characters follow, stroll and walk around walls without a line of code.
 - **Fire, smoke, fountains.** Particles on the GPU, seen while you change them.

@@ -1,6 +1,4 @@
-#[cfg(feature = "live")]
-use serde_json::Map;
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
 #[cfg(feature = "live")]
 use thrust_core::Error;
 use thrust_core::Result;
@@ -114,7 +112,6 @@ pub fn set_world(world: &mut World, registry: &Registry, change: &Value) -> Resu
     (registry.find_resource(name)?.patch)(world, value)
 }
 
-#[cfg(feature = "live")]
 pub fn parts_of(world: &World, registry: &Registry, entity: Entity) -> Value {
     let kinds = registry.components().iter().filter(|kind| kind.name != "Thing");
     let parts: Map<_, _> = kinds
@@ -123,7 +120,6 @@ pub fn parts_of(world: &World, registry: &Registry, entity: Entity) -> Value {
     Value::Object(parts)
 }
 
-#[cfg(feature = "live")]
 pub fn resources(world: &World, registry: &Registry) -> Value {
     let kinds = registry.resources().iter();
     let all: Map<_, _> = kinds
@@ -146,7 +142,7 @@ pub fn catalogue(registry: &Registry) -> Value {
         .filter(|kind| {
             !matches!(
                 kind.name,
-                "Clock" | "Controls" | "Touches" | "Level" | "Radio" | "Mix" | "Answers"
+                "Clock" | "Controls" | "Touches" | "Level" | "Radio" | "Mix" | "Answers" | "Saves"
             )
         })
         .map(|kind| entry(kind.name, (kind.kind)(), (kind.adapt)(&blank)))

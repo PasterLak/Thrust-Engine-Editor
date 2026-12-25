@@ -125,6 +125,7 @@ impl Server {
             "scene" => {
                 self.playing = false;
                 let outcome = self.session.load(message.get("scene").unwrap_or(&Value::Null));
+                self.session.call(text(message, "name"));
                 self.changed(outcome);
             }
             "set" => {

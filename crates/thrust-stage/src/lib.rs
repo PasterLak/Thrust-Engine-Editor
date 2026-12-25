@@ -13,6 +13,7 @@ mod picking;
 mod picture;
 #[cfg(feature = "live")]
 mod probes;
+mod saves;
 mod scene;
 mod screen;
 #[cfg(feature = "live")]

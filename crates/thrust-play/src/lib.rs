@@ -7,6 +7,7 @@ mod land;
 mod part;
 mod parts;
 mod person;
+mod saves;
 mod setup;
 mod track;
 mod ui;
@@ -24,6 +25,7 @@ pub use parts::{
     Touches, Weather,
 };
 pub use person::Person;
+pub use saves::{Saves, slot};
 pub use setup::{begin, engine_types};
 pub use thrust_core as core;
 pub use thrust_ecs as ecs;
@@ -37,8 +39,8 @@ pub mod prelude {
     pub use crate::{
         Actor, Align, Bar, Body, Button, Camera, Clock, Controls, Effect, Field, Figure, Frame, Grain,
         Gravity, Lamp, Land, Landing, Level, Look, Menu, Mix, Motion, Name, Person, Place, Press, Radio,
-        Repeat, Shape, Sound, Space, Sparks, Speech, Sprite, Text, Thing, Tiles, Touch, Touches, Track,
-        Tunes, Walker, Weather, part, resource,
+        Repeat, Saves, Shape, Sound, Space, Sparks, Speech, Sprite, Text, Thing, Tiles, Touch, Touches,
+        Track, Tunes, Walker, Weather, part, resource,
     };
     pub use thrust_core::math::{EulerRot, Quat, Vec2, Vec3, Vec4};
     pub use thrust_core::{EventLog, Result};

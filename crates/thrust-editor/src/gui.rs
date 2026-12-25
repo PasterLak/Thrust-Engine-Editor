@@ -92,7 +92,7 @@ impl Work {
 
     fn pause(&mut self, id: u32, name: &str) -> Vec<Thing> {
         let layer = LAYER + 150;
-        let ids: Vec<_> = (0..6).map(|_| self.document.fresh_id()).collect();
+        let ids: Vec<_> = (0..8).map(|_| self.document.fresh_id()).collect();
         let mut shade = self.sheet([0.0; 3], layer);
         shade["figure"] = "Square".into();
         shade["opacity"] = json!(0.6);
@@ -103,6 +103,11 @@ impl Work {
         volume["Bar"]["tunes"] = "Volume".into();
         let mut out = self.button(self.t("menu.leave"), layer + 1);
         out["Press"]["quits"] = true.into();
+        let mut save = self.button(self.t("menu.save"), layer + 1);
+        save["Press"]["saves"] = "game".into();
+        save["Press"]["closes"] = true.into();
+        let mut load = self.button(self.t("menu.load"), layer + 1);
+        load["Press"]["loads"] = "game".into();
         let words = |text: Value| Parts::from_iter([("Text".to_owned(), text)]);
         let title = words(self.label(self.t("menu.pause"), 1.0, layer + 1));
         let hint = words(self.label(self.t("menu.volume"), 0.4, layer + 1));
@@ -115,17 +120,19 @@ impl Work {
             top,
             self.piece(ids[0], id, self.t("menu.shade"), [0.0, 0.0], [60.0, 20.0], shade),
             self.piece(ids[1], id, self.t("menu.title"), [0.0, 2.6], [1.0, 1.0], title),
-            self.piece(ids[2], id, self.t("menu.go_on"), [0.0, 1.0], [4.0, 1.0], back),
-            self.piece(ids[3], id, self.t("menu.volume"), [0.0, -0.1], [1.0, 1.0], hint),
+            self.piece(ids[2], id, self.t("menu.go_on"), [0.0, 1.35], [4.0, 1.0], back),
+            self.piece(ids[3], id, self.t("menu.volume"), [0.0, -0.95], [1.0, 1.0], hint),
             self.piece(
                 ids[4],
                 id,
                 self.t("menu.slider"),
-                [0.0, -0.7],
+                [0.0, -1.5],
                 [4.0, 0.35],
                 volume,
             ),
-            self.piece(ids[5], id, self.t("menu.leave"), [0.0, -1.9], [4.0, 1.0], out),
+            self.piece(ids[5], id, self.t("menu.leave"), [0.0, -2.6], [4.0, 1.0], out),
+            self.piece(ids[6], id, self.t("menu.save"), [-1.05, 0.1], [1.9, 1.0], save),
+            self.piece(ids[7], id, self.t("menu.load"), [1.05, 0.1], [1.9, 1.0], load),
         ]
     }
 }

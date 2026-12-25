@@ -1,4 +1,5 @@
 use crate::eye::Eye;
+use crate::saves::home;
 use crate::screen::{Screen, is_flat};
 use crate::session::{STEP, Session};
 use crate::settings::read;
@@ -131,8 +132,12 @@ impl Host for Game {
             if self.session.wants_out() {
                 return Ok(Flow::Exit);
             }
-            if let Some((_, problems)) = self.session.travel()? {
-                problems.iter().for_each(|problem| eprintln!("{problem}"));
+            match self.session.travel() {
+                Ok(went) => went
+                    .iter()
+                    .flat_map(|(_, problems)| problems)
+                    .for_each(|problem| eprintln!("{problem}")),
+                Err(error) => eprintln!("{error}"),
             }
         }
         for (model, shape) in show.shapes.drain(..) {
@@ -169,12 +174,17 @@ pub fn run(project: Project) -> Result<()> {
     let settings = read(&folder.join("thrust.json"))?;
     let first = settings.get("scene").and_then(Value::as_str);
     let scene = read(&folder.join(first.unwrap_or("scenes/main.scene.json")))?;
+    let title = settings.get("name").and_then(Value::as_str).unwrap_or("Game");
     let mut session = Session::built(&project, &folder)?;
+    if let Some(home) = home(title) {
+        session.keep_in(home);
+    }
     for problem in session.load(&scene)? {
         eprintln!("{problem}");
     }
+    let file = first.and_then(|path| path.rsplit('/').next()).unwrap_or("main");
+    session.call(file.split('.').next().unwrap_or(file));
     let frames = std::env::args().skip_while(|word| word != "--frames").nth(1);
-    let title = settings.get("name").and_then(Value::as_str).unwrap_or("Game");
     let mut game = Game {
         free: is_flat(&session.world),
         session,

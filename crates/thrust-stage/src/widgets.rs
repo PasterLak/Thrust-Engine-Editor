@@ -6,14 +6,21 @@ use thrust_core::Result;
 use thrust_core::math::Vec2;
 use thrust_ecs::{Entity, World};
 use thrust_play::{
-    Answers, Bar, Button, Controls, Field, Level, Menu, Mix, Name, Press, Radio, Text, Thing, Widgets, asked,
+    Answers, Bar, Button, Controls, Field, Level, Menu, Mix, Name, Press, Radio, Saves, Text, Thing, Widgets,
+    asked,
 };
 use thrust_reflect::Registry;
 
 const EVERYONE: &str = "Everyone";
 const PULL: f32 = 0.05;
 
-fn all<T: thrust_ecs::Component>(world: &mut World) -> Result<Vec<Entity>> {
+fn recalled(world: &World, name: &str) -> Option<Value> {
+    let words = world.resource::<Saves>()?.recall(name)?;
+    let number = words.parse::<f64>().ok().map(Value::from);
+    number.or_else(|| Some(words.into()))
+}
+
+pub fn all<T: thrust_ecs::Component>(world: &mut World) -> Result<Vec<Entity>> {
     let mut query = world.query::<Entity, thrust_ecs::With<T>>()?;
     Ok(query.on(world)?.iter().collect())
 }
@@ -102,6 +109,8 @@ struct Clicked {
     opens: String,
     closes: bool,
     quits: bool,
+    saves: String,
+    loads: String,
 }
 
 impl Session {
@@ -338,6 +347,8 @@ impl Session {
                     opens: press.opens.clone(),
                     closes: press.closes,
                     quits: press.quits,
+                    saves: press.saves.clone(),
+                    loads: press.loads.clone(),
                 });
             }
         }
@@ -347,6 +358,14 @@ impl Session {
                     level.next = click.scene;
                 }
                 level.quit |= click.quits;
+            }
+            if let Some(mut saves) = self.world.resource_mut::<Saves>() {
+                if !click.saves.is_empty() {
+                    saves.save(&click.saves);
+                }
+                if !click.loads.is_empty() {
+                    saves.load(&click.loads);
+                }
             }
             if !click.message.is_empty() {
                 self.hear(vec![click.message]);
@@ -397,7 +416,7 @@ impl Session {
         let mut answers = Answers::default();
         for name in names {
             if answers.of(&name).is_none()
-                && let Some(value) = look_up(world, registry, &name)
+                && let Some(value) = look_up(world, registry, &name).or_else(|| recalled(world, &name))
             {
                 answers.names.push(name);
                 answers.words.push(plain(&value));

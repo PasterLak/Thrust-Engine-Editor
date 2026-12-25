@@ -1,5 +1,5 @@
 use super::Me;
-use crate::{Bar, Level, Menu, Mix, Text, Tunes};
+use crate::{Bar, Level, Menu, Mix, Saves, Text, Tunes};
 
 impl Me<'_> {
     pub fn set_value(&mut self, value: f32) {
@@ -36,6 +36,36 @@ impl Me<'_> {
         {
             *level = (percent / 100.0).clamp(0.0, 1.0);
         }
+    }
+
+    pub fn save_game(&mut self, name: &str) {
+        if let Some(mut saves) = self.world.resource_mut::<Saves>() {
+            saves.save(name);
+        }
+    }
+
+    pub fn load_game(&mut self, name: &str) {
+        if let Some(mut saves) = self.world.resource_mut::<Saves>() {
+            saves.load(name);
+        }
+    }
+
+    pub fn has_save(&self, name: &str) -> bool {
+        self.world
+            .resource::<Saves>()
+            .is_some_and(|saves| saves.has(name))
+    }
+
+    pub fn remember(&mut self, name: &str, number: f32) {
+        if let Some(mut saves) = self.world.resource_mut::<Saves>() {
+            saves.remember(name, &number.to_string());
+        }
+    }
+
+    pub fn recall(&self, name: &str) -> f32 {
+        self.world
+            .resource::<Saves>()
+            .map_or(0.0, |saves| saves.number(name))
     }
 
     pub fn quit(&mut self) {

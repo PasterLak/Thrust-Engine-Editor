@@ -267,7 +267,7 @@ World properties, `2D`: `2D scene` turns the scene flat, with a background color
 | Bar | shows a number between `Least` and `Most`: health, loading |
 | Slider | a bar that can be dragged, with `Step`. `Changes` ties it to the volume of the game, of music or of effects |
 | Text field | takes typed text. `Tell everyone` is sent with Enter |
-| Pause menu | shade, title, continue, volume, leave. Escape opens and closes it, the game stands still meanwhile |
+| Pause menu | shade, title, continue, save, load, volume, leave. Escape opens and closes it, the game stands still meanwhile |
 
 - What lies in the list below a thing with the part `Menu` is seen only while the menu is open. In the editor it shows while it, or something in it, is selected. While a menu is open, only its own pieces react.
 - `Shows the variable` ties a bar to a number: `coins` for a variable shared by block scripts, or `Player.Body.friction` for a value of a thing. A slider also writes it.
@@ -275,6 +275,17 @@ World properties, `2D`: `2D scene` turns the scene flat, with a background color
 - With two pieces or more on the screen, arrows and W A S D choose one, Enter or Space presses it, left and right move a slider. A gamepad does the same with its stick and buttons.
 - Blocks: `set my bar to %`, `my bar`, `my text`, `open menu %`, `close menu %`, `set the % of the game to % percent`, `end the game`. Scripts read `Bar.value`, `Bar.changed`, `Press.clicked`, `Field.done`.
 - `Is music` in a `Sound` puts it under the music volume, everything else is effects. Sounds are 16-bit WAV or OGG Vorbis.
+
+## Saved games
+
+`Save` and `Load` in the pause menu work at once. Any button can do it: fill in `Saves the game as` or `Loads the game` with a name.
+
+- A saved game holds everything: the scene, all things with all their parts, values of scripts, variables of blocks, weather and time. Loading brings the player to the right scene and closes the menus.
+- Besides that, a game can remember single values between runs, such as a best score. They stay when a game is loaded. A text shows them in braces: `Best: {best}`.
+- Blocks: `save the game as %`, `load the game %`, `is there a saved game %?`, `remember % as %`, `remembered %`.
+- Rust: the resource `Saves` with `save(name)`, `load(name)`, `has(name)`, `remember(name, words)`, `recall(name)`, `number(name)`.
+- In the editor the files are in `.thrust/saves` of the project. An exported game keeps them in the folder of the user: `%APPDATA%/<game>/saves`, `~/.local/share/<game>/saves` or `~/Library/Application Support/<game>/saves`. It also keeps the volumes there.
+- When a part gets new fields later, old saved games still load; the new fields get their usual values. A value that cannot be read is reported and left out. Do not keep `Entity` in a part that should survive.
 
 ## C#
 

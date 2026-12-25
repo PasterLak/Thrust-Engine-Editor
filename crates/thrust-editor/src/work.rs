@@ -432,7 +432,7 @@ impl Work {
         self.away = false;
         self.reel.posed.clear();
         let scene = self.document.state.show();
-        self.say(json!({ "do": "scene", "scene": scene }));
+        self.say(json!({ "do": "scene", "scene": scene, "name": self.scene }));
         self.watch();
         self.tell_graphs();
         self.say(json!({ "do": "time", "mode": "speed", "speed": self.speed }));

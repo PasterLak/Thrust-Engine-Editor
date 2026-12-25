@@ -3,6 +3,7 @@ use crate::flat::Frame;
 use crate::history::History;
 use crate::people::People;
 use crate::physics::Physics;
+use crate::saves::Shelf;
 use crate::sound::Sounds;
 use crate::{scene, settings};
 use serde_json::Value;
@@ -40,6 +41,7 @@ pub struct Session {
     ways: crate::paths::Ways,
     pub actors: crate::actors::Actors,
     root: PathBuf,
+    pub(crate) shelf: Shelf,
 }
 
 fn jobs() -> Result<Jobs> {
@@ -69,6 +71,7 @@ impl Session {
             ways: crate::paths::Ways::default(),
             actors: crate::actors::Actors::default(),
             root: root.to_owned(),
+            shelf: Shelf::new(root.join(".thrust").join("saves"), false),
         })
     }
 
@@ -90,7 +93,12 @@ impl Session {
             ways: crate::paths::Ways::default(),
             actors: crate::actors::Actors::default(),
             root: root.to_owned(),
+            shelf: Shelf::new(root.join("saves"), true),
         })
+    }
+
+    pub fn keep_in(&mut self, folder: PathBuf) {
+        self.shelf = Shelf::new(folder, true);
     }
 
     pub fn parts(&mut self) -> (&mut World, &Registry) {
@@ -141,7 +149,23 @@ impl Session {
         let problems = scene::load(world, registry, value)?;
         world.insert_resource(Controls::default());
         self.widgets = Widgets::default();
+        self.unpack();
         self.answer()?;
+        Ok(problems)
+    }
+
+    pub fn call(&mut self, name: &str) {
+        if let Some(mut level) = self.world.resource_mut::<Level>() {
+            name.clone_into(&mut level.name);
+        }
+    }
+
+    pub fn enter(&mut self, value: &Value, name: &str) -> Result<Vec<String>> {
+        let mix = self.world.resource::<Mix>().copied().unwrap_or_default();
+        self.pack();
+        let problems = self.load(value)?;
+        self.world.insert_resource(mix);
+        self.call(name);
         Ok(problems)
     }
 
@@ -151,6 +175,9 @@ impl Session {
     }
 
     pub fn travel(&mut self) -> Result<Option<(String, Vec<String>)>> {
+        if let Some(loaded) = self.keep_saves()? {
+            return Ok(Some(loaded));
+        }
         let next = self.world.resource_mut::<Level>();
         let next = next
             .map(|mut level| std::mem::take(&mut level.next))
@@ -159,12 +186,7 @@ impl Session {
             return Ok(None);
         }
         let scene = settings::read(&settings::scene_path(&self.root, &next))?;
-        let mix = self.world.resource::<Mix>().copied().unwrap_or_default();
-        let problems = self.load(&scene)?;
-        self.world.insert_resource(mix);
-        if let Some(mut level) = self.world.resource_mut::<Level>() {
-            level.name.clone_from(&next);
-        }
+        let problems = self.enter(&scene, &next)?;
         Ok(Some((next, problems)))
     }
 

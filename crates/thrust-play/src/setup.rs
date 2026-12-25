@@ -1,7 +1,7 @@
 use crate::{
     Actor, Answers, Bar, Body, Camera, Clock, Controls, Effect, Field, Gravity, Lamp, Land, Level, Look,
-    Menu, Mix, Name, Person, Place, Press, Radio, Sound, Space, Sparks, Speech, Sprite, Text, Thing, Tiles,
-    Touches, Track, Walker, Weather,
+    Menu, Mix, Name, Person, Place, Press, Radio, Saves, Sound, Space, Sparks, Speech, Sprite, Text, Thing,
+    Tiles, Touches, Track, Walker, Weather,
 };
 use thrust_core::{EventLog, Result};
 use thrust_ecs::World;
@@ -43,7 +43,8 @@ pub fn engine_types(registry: &mut Registry) {
         .resource::<Space>()
         .resource::<Radio>()
         .resource::<Mix>()
-        .resource::<Answers>();
+        .resource::<Answers>()
+        .resource::<Saves>();
 }
 
 pub fn begin(world: &mut World) -> Result<()> {
@@ -57,6 +58,7 @@ pub fn begin(world: &mut World) -> Result<()> {
     world.insert_resource(Radio::default());
     world.insert_resource(Mix::default());
     world.insert_resource(Answers::default());
+    world.insert_resource(Saves::default());
     world.insert_resource(EventLog::new(EVENTS));
     Ok(())
 }
