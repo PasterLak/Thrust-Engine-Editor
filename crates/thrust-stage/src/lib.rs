@@ -5,6 +5,7 @@ mod flat;
 #[cfg(feature = "live")]
 mod history;
 mod loader;
+mod paths;
 mod people;
 mod physics;
 #[cfg(feature = "live")]

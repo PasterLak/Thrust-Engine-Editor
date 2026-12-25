@@ -3,6 +3,7 @@ mod sense;
 mod ui;
 
 pub use me::Me;
+pub use sense::is_called;
 use thrust_core::Result;
 use thrust_ecs::{Component, Entity, Resource, World};
 use thrust_reflect::{Reflect, reflect};

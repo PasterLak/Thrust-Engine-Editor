@@ -2325,6 +2325,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "thrust-navigation"
+version = "0.1.0"
+dependencies = [
+ "thrust-core",
+ "thrust-spatial",
+]
+
+[[package]]
 name = "thrust-physics"
 version = "0.1.0"
 dependencies = [
@@ -2435,6 +2443,7 @@ dependencies = [
  "thrust-ecs",
  "thrust-gl",
  "thrust-jobs",
+ "thrust-navigation",
  "thrust-physics",
  "thrust-platform",
  "thrust-play",

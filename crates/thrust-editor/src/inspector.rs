@@ -11,6 +11,7 @@ use thrust_wire::text;
 const LABEL: f32 = 104.0;
 const GAP: f32 = 4.0;
 
+const WALKER_STATE: [&str; 5] = ["going", "wish", "rest", "walks", "home"];
 const ACTOR_STATE: [&str; 7] = ["shown", "at", "before", "before_at", "faded", "speed", "trail"];
 
 #[derive(Clone, Debug, PartialEq)]
@@ -135,6 +136,7 @@ fn cards(work: &Work) -> Vec<Card> {
                 (shaped || field != "model")
                     && field != "memory"
                     && !(name == "Bar" && field == "changed")
+                    && !(name == "Walker" && WALKER_STATE.contains(&field.as_str()))
                     && !(name == "Actor" && ACTOR_STATE.contains(&field.as_str()))
                     && !(name == "Field" && field == "done")
                     && !(name == "Track" && matches!(field.as_str(), "frames" | "home" | "at"))
@@ -466,6 +468,7 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect) {
                 | "Track"
                 | "Actor"
                 | "Effect"
+                | "Walker"
                 | "Bar"
                 | "Field"
                 | "Menu"

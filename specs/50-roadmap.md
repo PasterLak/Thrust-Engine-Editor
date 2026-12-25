@@ -17,7 +17,8 @@ See the reports of `tools/drive.sh`. The list in `docs/manual.md` holds only wha
 | Long OGG music read while it plays | `sound.rs` unpacks the whole file into memory, `thrust-audio` has a `Stream` |
 | Blocks: own blocks with named and text inputs | `a` and `b` are numbers kept in the frame of the call, `thrust-play/src/blocks.rs` |
 | Particles that come back when the time is turned back; in 2D, sparks that stay behind a moving thing | `Sparks` has no state, its picture follows from the time alone, so it rewinds for free |
-| Other bodies and clothes for `Person`, people moved by the game (walk to a point) | The mannequin comes from `thrust-character` |
+| Other bodies and clothes for `Person` | The mannequin comes from `thrust-character` |
+| Ways: the walkable ground shown in the scene, sizes of walkers, jumps and ladders, a crowd that comes back when the time is turned back, 2D | `thrust-stage/src/paths.rs` has one mesh for all walkers |
 | 2D: lights, slopes and autotiles, sprites sorted by height, a flat camera in the engine | `thrust-stage/src/flat` draws by itself, the engine has no orthographic camera |
 | VR and Android export | Host programs and templates; Android needs an SDK on the machine |
 | Linux export from Windows, macOS export from elsewhere | A kit in `kit.rs` with a linker and the ALSA and udev libraries of Linux; macOS needs the SDK of Apple |

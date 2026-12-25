@@ -8,7 +8,7 @@ use thrust_core::Result;
 use thrust_core::math::{Affine3A, Vec2, Vec3, vec2, vec3};
 use thrust_ecs::{Entity, World};
 use thrust_physics::Doll;
-use thrust_play::{Body, Button, Camera, Controls, Person, Place, Sound, Thing};
+use thrust_play::{Body, Button, Camera, Controls, Person, Place, Sound, Thing, Walker};
 use thrust_reflect::Reflect;
 
 const LEAST_LYING: f32 = 0.6;
@@ -238,7 +238,10 @@ impl People {
             one.agree(place, person, physics, &self.bones);
             let feet = place.position;
             let (knock, lie, films) = (person.knock, person.lie, person.camera);
-            let input = input(person, world.resource::<Controls>());
+            let input = match world.get::<Walker>(entity).filter(|_| !person.keys) {
+                Some(walker) => Input::toward(walker.wish, one.character.memory.look.x, &settings(person)),
+                None => input(person, world.resource::<Controls>()),
+            };
             let velocity = world.get::<Body>(entity).map_or(Vec3::ZERO, |body| body.velocity);
             let was_down = one.character.memory.down;
             let (outcome, steps, wanted, feet) = if was_down {

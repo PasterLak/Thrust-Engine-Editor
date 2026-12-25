@@ -85,6 +85,16 @@ A glTF model with a skeleton and animations plays them with the part `Moves of t
 - Textures have to be files beside the model; pictures packed into a GLB and plain material colors are not read.
 - The playground has two robots with `Idle`, `Walk`, `Run`, `Wave` and `Jump`, made by `tools/robot.py`.
 
+## Finding the way
+
+The part `Finds its way` (`Walker` in scripts) walks around walls, other walkers and loose things.
+
+- `Walks to` is the name of a thing; it is followed when it moves. `Strolls around` walks to one place after another near the first one. `Stops at a distance of` leaves room before the goal.
+- Ground and walls are all things with a body that is `Fixed`. The way is found again when they move, so a door can close.
+- Together with `Moves of the model`, the character walks and runs by itself. With a loose body, it is pushed by its speed and can fall. A `Person` with `Moved by keys` off walks too.
+- Rust: `walker.go(place)`, `walker.walk_to("Door")`, `walker.stop()`, `walker.arrived`, `walker.lost`. Blocks: `walk around things to %`, `stop walking`, `have I arrived?`.
+- Only in 3D. Walkers are 0.3 m wide to each side and 1.8 m high when the way is searched, whatever their own size is. Steps up to 0.35 m are climbed.
+
 ## Particles
 
 `Create`: `Fire`, `Smoke` and `Fountain` are three sets of values of the part `Particles` (`Effect` in scripts). They fly up along the green axis of the thing; its scale makes all of it larger.

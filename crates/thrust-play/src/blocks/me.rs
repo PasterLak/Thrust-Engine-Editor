@@ -2,14 +2,15 @@ use super::{CopyPart, copy_part};
 use crate::{
     Actor, Bar, Body, Button, Camera, Clock, Controls, Effect, Field, Figure, Lamp, Level, Look, Menu,
     Motion, Name, Person, Place, Press, Radio, Sound, Space, Sparks, Speech, Sprite, Text, Thing, Tiles,
-    Track,
+    Track, Walker,
 };
 use thrust_core::EventLog;
 use thrust_core::math::{Vec2, Vec3};
 use thrust_ecs::{Component, Entity, World};
 
 const FOREVER: f32 = 1e9;
-const ENGINE: [CopyPart; 20] = [
+const ENGINE: [CopyPart; 21] = [
+    copy_part::<Walker>,
     copy_part::<Effect>,
     copy_part::<Actor>,
     copy_part::<Name>,
@@ -211,6 +212,21 @@ impl<'w> Me<'w> {
             }
             self.put(towards(from, spot, speed.max(0.0) * self.delta));
         }
+    }
+
+    pub fn walk_to(&mut self, name: &str) {
+        self.needs::<Walker>();
+        self.change::<Walker>(|walker| walker.walk_to(name));
+    }
+
+    pub fn stop_walking(&mut self) {
+        self.change::<Walker>(Walker::stop);
+    }
+
+    pub fn has_arrived(&self) -> bool {
+        self.world
+            .get::<Walker>(self.own)
+            .is_some_and(|walker| walker.arrived)
     }
 
     pub fn trail(&mut self, name: &str, softness: f32) {

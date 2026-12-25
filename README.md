@@ -23,6 +23,7 @@ Blocks, Rust and C# · live code · a timeline that goes back · export without 
 - **A list you can read.** Fifteen equal crates take one row, groups are folders, every kind has its color.
 - **Animation without code.** Drag the time, move the thing: a door, a lift or a platform is done.
 - **Characters that walk.** A model with a skeleton stands, walks and runs by its own speed, with soft changes.
+- **They find their way.** Characters follow, stroll and walk around walls without a line of code.
 - **Fire, smoke, fountains.** Particles on the GPU, seen while you change them.
 - **Linked prefabs.** Change one copy, press one button, and all copies in all scenes follow.
 - **Files that stay connected.** Rename or move anything with a right click, scenes and materials follow.

@@ -185,6 +185,11 @@ fn split(matrix: &Affine3A) -> (Vec3, (Vec3, Quat)) {
 }
 
 impl Physics {
+    pub fn solid(&self, model: &str) -> Option<(&[Vec3], &[[u32; 3]])> {
+        let solid = self.solids.get(model)?;
+        Some((&solid.points, &solid.triangles))
+    }
+
     pub fn learn(&mut self, model: String, solid: Arc<Solid>) {
         self.edition += 1;
         self.solids.insert(model, solid);

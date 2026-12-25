@@ -188,6 +188,9 @@ kinds! {
     "set_z" Motion Action, "set z to %", [Number("0")], "me.set_z({0});";
     "walk" Motion Action, "walk with the keys at speed %", [Number("4")], "me.walk({0});";
     "run_jump" Motion Action, "run and jump with the keys, speed % jump %", [Number("5"), Number("8")], "me.run_and_jump({0}, {1});";
+    "walk_to" Motion Action, "walk around things to %", [Thing("")], "me.walk_to({0});";
+    "stop_walking" Motion Action, "stop walking", [], "me.stop_walking();";
+    "arrived" Motion YES, "have I arrived?", [], "me.has_arrived()";
     "follow" Motion Action, "follow % at speed %", [Thing(""), Number("2")], "me.follow({0}, {1});";
     "trail" Motion Action, "drift to % softly, % seconds", [Thing(""), Number("0.2")], "me.trail({0}, {1});";
     "bounce" Motion Action, "bounce off the edge", [], "me.bounce();";

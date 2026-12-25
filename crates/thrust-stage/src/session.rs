@@ -37,6 +37,7 @@ pub struct Session {
     pub people: People,
     pub sounds: Sounds,
     pub(crate) widgets: Widgets,
+    ways: crate::paths::Ways,
     pub actors: crate::actors::Actors,
     root: PathBuf,
 }
@@ -65,6 +66,7 @@ impl Session {
             people: People::default(),
             sounds: Sounds::new(&root.join("assets")),
             widgets: Widgets::default(),
+            ways: crate::paths::Ways::default(),
             actors: crate::actors::Actors::default(),
             root: root.to_owned(),
         })
@@ -85,6 +87,7 @@ impl Session {
             people: People::default(),
             sounds: Sounds::new(&root.join("assets")),
             widgets: Widgets::default(),
+            ways: crate::paths::Ways::default(),
             actors: crate::actors::Actors::default(),
             root: root.to_owned(),
         })
@@ -131,6 +134,7 @@ impl Session {
         #[cfg(feature = "live")]
         self.history.clear();
         self.physics.clear();
+        self.ways.clear();
         self.people.clear();
         self.sounds.silence();
         let (world, registry) = self.parts();
@@ -198,6 +202,7 @@ impl Session {
             Code::Live(reloader) => reloader.run(&mut self.world, &self.jobs)?,
             Code::Built(built) => built.0.run(&mut self.world, &self.jobs)?,
         }
+        self.ways.step(&mut self.world, &self.physics, STEP)?;
         self.people.step(&mut self.world, &mut self.physics)?;
         self.physics.step(&mut self.world, STEP)?;
         self.people.after(&mut self.world, &self.physics);
