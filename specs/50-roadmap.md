@@ -9,7 +9,7 @@ See the reports of `tools/drive.sh`. The list in `docs/manual.md` holds only wha
 | What | Why, and what it needs |
 | --- | --- |
 | Vulkan and ray traced picture | The stage draws with `thrust-gl`. A second backend behind the same `Show` interface |
-| Animation of single values (light, color), curves, events, `Track` in C# | `Track` moves the place of a thing between keys, `thrust-play/src/track.rs` |
+| Animation: curves drawn by hand, several animations per thing, `Track` in C# | `Track` moves places, any numbers and the world, `thrust-play/src/track.rs` |
 | Characters: layers (wave while walking), sounds at steps, feet on slopes, things held in a hand | `Actor` plays one move at a time, `thrust-stage/src/picture/cast.rs`. `thrust-animation` has masks, cues and limbs |
 | Pictures inside GLB files, plain colors of glTF materials | `MaterialSource` in `thrust-asset` has neither; an import could write the pictures out |
 | Joints | Bodies touch and collide |

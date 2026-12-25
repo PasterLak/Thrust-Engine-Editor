@@ -1,3 +1,5 @@
+mod lines;
+
 use crate::dock::Pane;
 use crate::drawer::Tab;
 use crate::work::{Work, triple};
@@ -5,7 +7,10 @@ use serde_json::{Value, json};
 use std::collections::HashMap;
 use thrust_core::math::{Quat, Vec3};
 use thrust_play::reflect::Reflect;
-use thrust_play::{Frame, Place, Track};
+use thrust_play::{Curve, Frame, Place, Track};
+
+use lines::Lit;
+pub use lines::{Row, values_of};
 
 pub const NEAR: f32 = 0.012;
 
@@ -13,9 +18,13 @@ pub struct Reel {
     pub time: f32,
     pub going: bool,
     pub seen: bool,
+    open: bool,
     pub posing: bool,
     pub span: f32,
     pub posed: HashMap<u32, Value>,
+    pub row: Row,
+    pub host: Option<u32>,
+    lit: Lit,
     loose: (Vec<u32>, f32),
     told: (u64, f32),
 }
@@ -26,9 +35,13 @@ impl Default for Reel {
             time: 0.0,
             going: false,
             seen: false,
+            open: false,
             posing: true,
             span: 4.0,
             posed: HashMap::new(),
+            row: Row::Pose,
+            host: None,
+            lit: Lit::default(),
             loose: (Vec::new(), 0.0),
             told: (0, 0.0),
         }
@@ -53,7 +66,7 @@ fn show_frame(frame: &Frame) -> Value {
     let at = (f64::from(frame.at) * 1000.0).round() / 1000.0;
     json!({
         "at": at, "position": triple(frame.position), "rotation": triple(frame.rotation),
-        "scale": triple(frame.scale),
+        "scale": triple(frame.scale), "curve": format!("{:?}", frame.curve),
     })
 }
 
@@ -92,6 +105,7 @@ pub fn offset(home: &Place, place: &Place, near: Vec3, at: f32) -> Frame {
         position: back * (place.position - home.position),
         rotation: nearest(turned.rotation, near),
         scale,
+        ..Frame::default()
     }
 }
 
@@ -136,7 +150,9 @@ impl Work {
         };
         let time = self.reel.time;
         let near = track.frame(time).map_or(Vec3::ZERO, |frame| frame.rotation);
-        put(&mut track.frames, offset(&home, &place_of(place), near, time));
+        let curve = track.frame(time).map(|frame| frame.curve).unwrap_or(Curve::Usual);
+        let frame = offset(&home, &place_of(place), near, time);
+        put(&mut track.frames, Frame { curve, ..frame });
         if self.is_posed(id) {
             self.reel.posed.insert(id, place.clone());
             self.say(json!({ "do": "set", "id": id, "parts": { "Place": place } }));
@@ -156,7 +172,11 @@ impl Work {
             .filter(|id| self.has_part(*id, "Place"))
             .collect();
         for id in ids {
-            if self.has_part(id, "Track") {
+            if let Some(track) = self.track(id) {
+                let row = self.active_row(&track);
+                if self.add_mark(id, row) {
+                    continue;
+                }
                 if let Some(place) = self.part(id, "Place") {
                     self.record(id, &place, &merge);
                 }
@@ -182,6 +202,10 @@ impl Work {
         let merge = format!("key {}", self.document.changes);
         for id in self.chosen() {
             let Some(mut track) = self.track(id) else { continue };
+            let row = self.active_row(&track);
+            if self.drop_marks(id, row) {
+                continue;
+            }
             let count = track.frames.len();
             track.frames.retain(|frame| (frame.at - time).abs() >= NEAR);
             if track.frames.len() != count {
@@ -193,7 +217,7 @@ impl Work {
     pub fn next_key(&mut self, forward: bool) {
         let time = self.reel.time;
         let tracks = self.chosen().into_iter().filter_map(|id| self.track(id));
-        let times = tracks.flat_map(|track| track.frames).map(|frame| frame.at);
+        let times = tracks.flat_map(|track| track.times().collect::<Vec<_>>());
         let next = if forward {
             times.filter(|at| *at > time + NEAR).reduce(f32::min)
         } else {
@@ -215,22 +239,44 @@ impl Work {
                 self.say(json!({ "do": "set", "id": id, "parts": { "Place": place } }));
             }
         }
+        self.dim();
         self.reel.told = (0, 0.0);
+    }
+
+    fn reel_time(&self, track: &Track) -> f32 {
+        if self.reel.going {
+            self.reel.time * track.pace.max(0.0)
+        } else {
+            self.reel.time
+        }
+    }
+
+    pub fn is_animating(&self) -> bool {
+        self.reel.open && !self.running && self.material.is_none()
+    }
+
+    pub fn put_out(&mut self) {
+        self.reel.posed.clear();
+        self.reel.lit = Lit::default();
     }
 
     pub fn settle_reel(&mut self, delta: f32) {
         let seen = std::mem::take(&mut self.reel.seen);
+        self.reel.open = seen;
         if !seen || self.running || self.away || self.through_game {
             self.reel.going = false;
         }
         if !seen || self.running || self.away || !(self.reel.posing || self.reel.going) {
-            if !self.reel.posed.is_empty() {
+            if !self.reel.posed.is_empty() || !self.reel.lit.is_empty() {
                 self.rest_reel();
             }
             return;
         }
         if self.reel.going {
             self.reel.time += delta;
+        }
+        if self.track(self.selection).is_some() {
+            self.reel.host = Some(self.selection);
         }
         if self.reel.told == (self.document.edition, self.reel.time) {
             return;
@@ -239,7 +285,9 @@ impl Work {
             self.reel.loose.0.clear();
         }
         let mut ids = self.tracked();
+        self.light(&ids);
         ids.retain(|id| !self.reel.loose.0.contains(id));
+        ids.retain(|id| self.track(*id).is_some_and(|track| !track.frames.is_empty()));
         if self.reel.going {
             let lengths = ids.iter().filter_map(|id| self.track(*id));
             let longest = lengths
@@ -260,12 +308,8 @@ impl Work {
             let (Some(track), Some(home)) = (self.track(id), self.home(id)) else {
                 continue;
             };
-            let time = if self.reel.going {
-                self.reel.time * track.pace.max(0.0)
-            } else {
-                self.reel.time
-            };
-            let frame = track.frame(track.folded(time)).unwrap_or_default();
+            let time = track.folded(self.reel_time(&track));
+            let Some(frame) = track.frame(time) else { continue };
             let place = show_place(&frame.on(&home));
             if self.reel.posed.get(&id) != Some(&place) {
                 self.say(json!({ "do": "set", "id": id, "parts": { "Place": place } }));

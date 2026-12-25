@@ -102,6 +102,8 @@ impl Work {
             Act::Arrange(order) if chosen => self.arrange(order),
             Act::Key if chosen => self.add_key(),
             Act::Unkey if chosen => self.drop_key(),
+            Act::KeyField(part, field) => self.key_field(&part, &field),
+            Act::Curve(curve) => self.bend(curve),
             Act::Bond(bond) if chosen => self.bond(bond),
             Act::Keys => self.helping = true,
             Act::Reveal(path) => launch::show(&path),

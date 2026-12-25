@@ -31,7 +31,7 @@ pub use thrust_core as core;
 pub use thrust_ecs as ecs;
 pub use thrust_reflect as reflect;
 pub use thrust_reload as reload;
-pub use track::{Frame, Repeat, Track, play_tracks};
+pub use track::{Cue, Curve, Frame, Line, Mark, Repeat, Track, play_tracks, shaped};
 pub use ui::{Answers, BACK, Bar, Field, Menu, Mix, Press, Tunes, Widget, Widgets, asked};
 pub use walker::Walker;
 

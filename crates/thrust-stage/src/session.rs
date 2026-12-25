@@ -230,7 +230,8 @@ impl Session {
             radio.turn();
         }
         self.use_widgets()?;
-        thrust_play::play_tracks(&mut self.world, STEP)?;
+        let (world, registry) = self.parts();
+        thrust_play::play_tracks(world, registry, STEP)?;
         #[cfg(feature = "live")]
         self.laps.lap("widgets");
         match &mut self.code {

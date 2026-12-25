@@ -251,7 +251,7 @@ pub fn of_act(act: &Act) -> Option<Icon> {
         Act::Arrange(Order::Line(_) | Order::Even(_)) => Icon::Sliders,
         Act::Arrange(Order::Mixed) => Icon::Redo,
         Act::Arrange(Order::Alike | Order::Children) => Icon::Target,
-        Act::Key => Icon::Key,
+        Act::Key | Act::KeyField(..) | Act::Curve(_) => Icon::Key,
         Act::Unkey => Icon::Trash,
         Act::Bond(Bond::Push) => Icon::Up,
         Act::Bond(Bond::Pull) => Icon::Undo,

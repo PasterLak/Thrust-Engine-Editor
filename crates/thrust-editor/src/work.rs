@@ -96,6 +96,8 @@ pub enum Act {
     FoldAll(bool),
     Key,
     Unkey,
+    KeyField(String, String),
+    Curve(thrust_play::Curve),
     Bond(Bond),
     Arrange(crate::arrange::Order),
     Keys,
@@ -434,7 +436,7 @@ impl Work {
 
     fn send_scene(&mut self) {
         self.away = false;
-        self.reel.posed.clear();
+        self.put_out();
         let scene = self.document.state.show();
         self.say(json!({ "do": "scene", "scene": scene, "name": self.scene }));
         self.watch();
@@ -492,8 +494,16 @@ impl Work {
         }
         self.changed_at = self.now;
         for message in &messages {
-            if message.pointer("/parts/Place").is_some() {
-                self.reel.posed.remove(&(number(message, "id") as u32));
+            let id = number(message, "id") as u32;
+            let parts = message.get("parts").and_then(Value::as_object);
+            for part in parts.into_iter().flat_map(serde_json::Map::keys) {
+                if part == "Place" {
+                    self.reel.posed.remove(&id);
+                }
+                self.outdated(id, part);
+            }
+            if text(message, "do") == "world" {
+                self.outdated(0, text(message, "name"));
             }
         }
         let messages = messages.into_iter();

@@ -114,14 +114,8 @@ fn cards(work: &Work) -> Vec<Card> {
             continue;
         }
         let value = if work.selection == 0 {
-            Some(
-                work.document
-                    .state
-                    .world
-                    .get(name)
-                    .cloned()
-                    .unwrap_or_else(|| blank.clone()),
-            )
+            let own = work.document.state.world.get(name).cloned();
+            Some(work.lit(0, name, own.unwrap_or_else(|| blank.clone())))
         } else if name == "Name" {
             None
         } else {
@@ -139,7 +133,8 @@ fn cards(work: &Work) -> Vec<Card> {
                     && !(name == "Walker" && WALKER_STATE.contains(&field.as_str()))
                     && !(name == "Actor" && ACTOR_STATE.contains(&field.as_str()))
                     && !(name == "Field" && field == "done")
-                    && !(name == "Track" && matches!(field.as_str(), "frames" | "home" | "at"))
+                    && !(name == "Track"
+                        && matches!(field.as_str(), "frames" | "lines" | "cues" | "home" | "at"))
                     && !(name == "Land" && matches!(field.as_str(), "heights" | "paint" | "cells"))
                     && (name, field.as_str()) != ("Tiles", "map")
                     && !(finished && own.contains(&field.as_str()))
@@ -185,7 +180,7 @@ fn speed(field: &str) -> f64 {
     }
 }
 
-fn is_color(field: &str) -> bool {
+pub fn is_color(field: &str) -> bool {
     field.contains("color") || field.contains("colour")
 }
 
@@ -347,6 +342,34 @@ fn control(
     }
 }
 
+fn key_button(ui: &mut Ui, work: &Work, line: &mut Rect, part: &str, field: &str) -> bool {
+    let place = line.take_right(20.0);
+    line.take_right(GAP);
+    let held = ui.touch(id(("field-key", part, field)), place);
+    let known = work.mark_at(part, field);
+    let ink = match known {
+        Some(_) => Theme::ACCENT,
+        None if held.over => Theme::TEXT,
+        None => Theme::FAINT,
+    };
+    let ([x, y], size) = (place.center(), 5.0);
+    let points = [
+        [x - size, y],
+        [x, y - size],
+        [x + size, y],
+        [x, y + size],
+        [x - size, y],
+    ];
+    if known == Some(true) {
+        ui.draw.triangle([points[0], points[1], points[2]], ink);
+        ui.draw.triangle([points[0], points[3], points[2]], ink);
+    } else {
+        ui.draw.path(&points, 1.2, ink);
+    }
+    ui.tooltip(held, place, work.t("inspector.key"));
+    held.clicked
+}
+
 fn bond(ui: &mut Ui, work: &mut Work, rest: &mut Rect) {
     let Some((name, count)) = work.bond_changes() else {
         return;
@@ -384,6 +407,7 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect) {
     ui.draw.fill(rect, 0.0, Theme::PANEL);
     let mut rest = rect.inset(12.0, 10.0);
     let selection = work.selection;
+    let moving = work.is_animating();
     let head = rest.take_top(30.0);
     if let Some(material) = work.material.clone() {
         let mut head = head;
@@ -530,7 +554,17 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect) {
                         ..item(work.t("inspector.graph"), "", act)
                     });
                 }
+                if work.can_move(&card.name, value) {
+                    let act = Act::KeyField(card.name.clone(), field.clone());
+                    rows.push(item(work.t("inspector.key"), "", act));
+                }
                 work.menu = Some(Menu::new(ui.pointer.at, 220.0, vec![rows]));
+            }
+            if moving
+                && work.can_move(&card.name, value)
+                && key_button(ui, work, &mut line, &card.name, field)
+            {
+                act = Some(Act::KeyField(card.name.clone(), field.clone()));
             }
             let name = (card.name.as_str(), field.as_str(), selection);
             let fits = |cargo: &Cargo| {

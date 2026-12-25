@@ -1,13 +1,14 @@
+mod exact;
+mod strip;
+
 use crate::menu::Menu;
-use crate::reel::{NEAR, track_of};
+use crate::reel::track_of;
 use crate::work::{Act, Work};
 use serde_json::json;
-use thrust_core::math::Vec3;
-use thrust_play::Track;
 use thrust_ui::{Icon, Rect, Theme, Tone, Ui, id, with_alpha};
 use thrust_wire::text;
 
-const NAMES: f32 = 150.0;
+const NAMES: f32 = 190.0;
 const ROW: f32 = 24.0;
 const RULER: f32 = 22.0;
 const STEP: f32 = 0.05;
@@ -44,6 +45,9 @@ fn buttons(ui: &mut Ui, work: &mut Work, head: &mut Rect, tracked: bool) {
     if button(ui, work, "add", Icon::Plus, Tone::Plain, "act.key") {
         work.act(Act::Key);
     }
+    if button(ui, work, "cue", Icon::Flag, Tone::Quiet, "motion.cue") {
+        work.add_cue();
+    }
     if tracked && button(ui, work, "drop", Icon::Trash, Tone::Quiet, "act.unkey") {
         work.act(Act::Unkey);
     }
@@ -76,53 +80,6 @@ fn options(ui: &mut Ui, work: &mut Work, head: &mut Rect) {
     }
 }
 
-fn exact(ui: &mut Ui, work: &mut Work, mut row: Rect, track: &Track) {
-    let time = work.reel.time;
-    let Some(index) = track
-        .frames
-        .iter()
-        .position(|frame| (frame.at - time).abs() < NEAR)
-    else {
-        let hint = work.t("motion.between");
-        ui.draw.label(row, hint, Theme::SMALL, Theme::FAINT, 0.0);
-        return;
-    };
-    let own = work.selection;
-    let mut frames = track.frames.clone();
-    let mut changed = false;
-    let wide = ((row.w - 30.0) / 3.0).min(300.0);
-    let steps = [0.02, 0.5, 0.01];
-    for (field, key) in ["field.position", "field.rotation", "field.scale"]
-        .into_iter()
-        .enumerate()
-    {
-        let mut group = row.take_left(wide);
-        row.take_left(10.0);
-        let label = group.take_left(66f32.min(group.w * 0.3));
-        ui.draw.label(label, work.t(key), 12.0, Theme::FAINT, 0.0);
-        let side = (group.w - 6.0) / 3.0;
-        let frame = &mut frames[index];
-        let slot: &mut Vec3 = match field {
-            0 => &mut frame.position,
-            1 => &mut frame.rotation,
-            _ => &mut frame.scale,
-        };
-        for axis in 0..3 {
-            let place = Rect::new(group.x + axis as f32 * (side + 3.0), group.y, side, group.h);
-            let name = ("frame", own, index, field, axis);
-            let mark = Some(Theme::AXES[axis]);
-            let value = (f64::from(slot[axis]) * 1000.0).round() / 1000.0;
-            if let Some(next) = ui.number(name, place, value, steps[field], mark) {
-                slot[axis] = next as f32;
-                changed = true;
-            }
-        }
-    }
-    if changed {
-        work.put_frames(own, &frames, &format!("frame {own} {index}"));
-    }
-}
-
 fn ruler(ui: &mut Ui, work: &mut Work, bar: Rect, full: Rect) {
     let span = work.reel.span;
     let step = [0.1, 0.25, 0.5, 1.0, 2.0, 5.0, 10.0, 30.0, 60.0]
@@ -148,65 +105,6 @@ fn ruler(ui: &mut Ui, work: &mut Work, bar: Rect, full: Rect) {
         let time = (ui.pointer.at[0] - bar.x) / bar.w * span;
         work.reel.time = snapped(time, ui.pointer.modifiers.control);
         work.reel.going = false;
-    }
-}
-
-fn row(ui: &mut Ui, work: &mut Work, own: u32, rect: Rect, bar: Rect) {
-    let Some(track) = work.track(own) else { return };
-    let chosen = work.is_chosen(own);
-    if chosen {
-        ui.draw.fill(rect, 4.0, with_alpha(Theme::ACCENT, 34));
-    }
-    let name = work.document.state.find(own).map(|thing| thing.name().to_owned());
-    let label = Rect::new(rect.x + 8.0, rect.y, NAMES - 14.0, rect.h);
-    let ink = if chosen { Theme::TEXT } else { Theme::SOFT };
-    ui.draw.label(label, &name.unwrap_or_default(), 13.0, ink, 0.0);
-    if ui.touch(id(("motion-name", own)), label).clicked {
-        work.select(own);
-    }
-    let span = work.reel.span;
-    let middle = rect.center()[1];
-    let place = |at: f32| bar.x + at / span * bar.w;
-    let ends = track.frames.iter().map(|frame| frame.at).reduce(f32::min);
-    if let Some(first) = ends {
-        let line = [[place(first), middle], [place(track.length()), middle]];
-        ui.draw.line(line[0], line[1], 3.0, with_alpha(Theme::ACCENT, 70));
-    }
-    for (index, frame) in track.frames.iter().enumerate() {
-        let at = [place(frame.at), middle];
-        let held = ui.touch(
-            id(("motion-key", own, index)),
-            Rect::new(at[0] - 7.0, rect.y, 14.0, rect.h),
-        );
-        let near = (frame.at - work.reel.time).abs() < NEAR;
-        let ink = if near || held.over || held.down {
-            Theme::ACCENT
-        } else {
-            Theme::TEXT
-        };
-        let size = if held.over || held.down { 6.5 } else { 5.0 };
-        let [x, y] = at;
-        ui.draw
-            .triangle([[x - size, y], [x, y - size], [x + size, y]], ink);
-        ui.draw
-            .triangle([[x - size, y], [x, y + size], [x + size, y]], ink);
-        if held.started {
-            work.select(own);
-            work.reel.time = frame.at;
-            work.reel.going = false;
-        }
-        if held.down && ui.travelled() && held.moved[0] != 0.0 {
-            let wanted = (ui.pointer.at[0] - bar.x) / bar.w * span;
-            let next = snapped(wanted, ui.pointer.modifiers.control);
-            let mut others = track.frames.iter().enumerate();
-            let taken = others.any(|(other, frame)| other != index && (frame.at - next).abs() < NEAR);
-            if !taken && (next - frame.at).abs() > 1e-4 {
-                let mut frames = track.frames.clone();
-                frames[index].at = next;
-                work.put_frames(own, &frames, &format!("slide {own} {index}"));
-                work.reel.time = next;
-            }
-        }
     }
 }
 
@@ -245,7 +143,7 @@ pub fn show(ui: &mut Ui, work: &mut Work, mut inner: Rect) {
     ui.draw.label(head, hint, Theme::SMALL, Theme::FAINT, 0.0);
     inner.take_top(6.0);
     if let Some(track) = &own {
-        exact(ui, work, inner.take_top(26.0), track);
+        exact::show(ui, work, inner.take_top(26.0), track);
         inner.take_top(4.0);
     }
     if ids.is_empty() {
@@ -263,12 +161,13 @@ pub fn show(ui: &mut Ui, work: &mut Work, mut inner: Rect) {
     ruler(ui, work, bar, inner);
     let mut list = inner;
     list.take_top(RULER);
-    let offset = ui.scroll("motion", list, ids.len() as f32 * ROW);
+    let strips = strip::strips(work, &ids);
+    let offset = ui.scroll("motion", list, strips.len() as f32 * ROW);
     ui.draw.push_clip(list);
-    for (index, own) in ids.into_iter().enumerate() {
+    for (index, strip) in strips.iter().enumerate() {
         let y = list.y + index as f32 * ROW - offset;
         if y + ROW > list.y && y < list.bottom() {
-            row(ui, work, own, Rect::new(list.x, y, list.w - 8.0, ROW), bar);
+            strip::show(ui, work, strip, Rect::new(list.x, y, list.w - 8.0, ROW), bar);
         }
     }
     ui.draw.pop_clip();

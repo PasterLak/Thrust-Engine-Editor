@@ -71,7 +71,18 @@ The *Animation* window moves things without code: doors, lifts, platforms, coins
 - Drag a diamond to change its time. Times snap to 0.05 s, with Ctrl to 0.01 s. The exact numbers of a key stand above the time line; they are counted from the place of the thing.
 - *Once*, *Loop*, *Back and forth* and *Smooth* are set per thing, *Pace* in its properties.
 - While the window is open, the scene shows the pose at the line. With the pen button off, or in another window, the thing stands at its own place, and moving it moves the whole animation. A copy also starts out this way.
+- Every key says how to go to the next one: even, smooth, slow start, slow end, jump, spring or bounce. The button with the small graph stands beside the numbers of a key; *As set above* follows *Smooth*.
 - Blocks: *start my animation*, *stop my animation*. Rust: a script that asks for `&mut Track` can call `start()` or set `playing`. C# has no access to it yet.
+
+### Colors, light, weather and messages
+
+![Animated light](pictures/glow.jpg)
+
+- While the *Animation* window is open, a small diamond stands beside every number, color and switch in the properties. Click it to set a key; change the value at another time, and the next key is set by itself. A second click deletes the key. A filled diamond means a key at this time. This works for parts of your own scripts too.
+- The world can move as well: select *World* and use the diamonds of the hour, the clouds or the rain. Such keys are kept by a thing with an animation, the one that was selected last.
+- Each value gets its own row under the selected thing. Click the name of a row to add and delete keys only there.
+- The flag sends a message at the time of the line. Blocks hear it with *when I receive*, scripts with `radio.heard("ring")`.
+- Switches change when the time passes their key, numbers and colors follow all the time and win over scripts that change the same value.
 
 ## Characters with own moves
 

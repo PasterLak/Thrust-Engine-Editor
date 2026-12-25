@@ -78,7 +78,8 @@ impl Work {
         {
             return Some(place.clone());
         }
-        self.document.state.find(id)?.parts.get(part).cloned()
+        let value = self.document.state.find(id)?.parts.get(part).cloned();
+        value.map(|value| self.lit(id, part, value))
     }
 
     pub fn set_field(&mut self, id: u32, part: &str, field: &str, value: Value, merge: &str) {
@@ -99,6 +100,14 @@ impl Work {
             }
             if !ids.is_empty() {
                 self.set_fields(&ids, part, field, value, merge);
+            }
+            return;
+        }
+        if ids.iter().any(|id| self.is_lit(*id, part, field)) {
+            let touched = |id: &u32| !self.retouch(*id, part, field, value, merge);
+            let rest: Vec<_> = ids.iter().copied().filter(touched).collect();
+            if !rest.is_empty() {
+                self.set_fields(&rest, part, field, value, merge);
             }
             return;
         }
@@ -153,6 +162,9 @@ impl Work {
     }
 
     pub fn set_world(&mut self, name: &str, field: &str, value: Value, merge: &str) {
+        if self.retouch(0, name, field, &value, merge) {
+            return;
+        }
         let blank = self.blank(name);
         self.edit(merge, |state| {
             let slot = Arc::make_mut(&mut state.world)
