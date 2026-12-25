@@ -56,6 +56,7 @@ pub fn of_part(part: &str) -> Icon {
         "Sparks" => Icon::Spark,
         "Track" => Icon::Key,
         "Actor" => Icon::Person,
+        "Land" => Icon::Floor,
         "Walker" => Icon::Pin,
         "Effect" => Icon::Spark,
         "Space" => Icon::Plane,
@@ -97,6 +98,8 @@ pub fn of_thing(thing: &Thing) -> Icon {
         Icon::Sound
     } else if (has("Effect") || has("Sparks")) && !has("Look") {
         Icon::Spark
+    } else if has("Land") {
+        Icon::Floor
     } else if has("Tiles") {
         Icon::Grid
     } else if has("Sprite") {
@@ -161,6 +164,7 @@ pub fn of_template(template: &str) -> Icon {
     match template {
         "empty" => Icon::Box,
         "hero" => Icon::Person,
+        "meadow" => Icon::Floor,
         "playground" => Icon::Flag,
         "sharp" => Icon::Code,
         "blocks" => Icon::Blocks,

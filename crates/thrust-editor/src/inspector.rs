@@ -140,6 +140,7 @@ fn cards(work: &Work) -> Vec<Card> {
                     && !(name == "Actor" && ACTOR_STATE.contains(&field.as_str()))
                     && !(name == "Field" && field == "done")
                     && !(name == "Track" && matches!(field.as_str(), "frames" | "home" | "at"))
+                    && !(name == "Land" && matches!(field.as_str(), "heights" | "paint" | "cells"))
                     && (name, field.as_str()) != ("Tiles", "map")
                     && !(finished && own.contains(&field.as_str()))
             });
@@ -469,6 +470,7 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect) {
                 | "Actor"
                 | "Effect"
                 | "Walker"
+                | "Land"
                 | "Bar"
                 | "Field"
                 | "Menu"

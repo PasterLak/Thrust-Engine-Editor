@@ -108,6 +108,7 @@ fn additions(work: &Work, out: &mut Vec<Entry>) {
         SHAPES
             .into_iter()
             .chain(["text", "person", "lamp"])
+            .chain(["land"])
             .chain(crate::effects::KINDS)
             .collect()
     };

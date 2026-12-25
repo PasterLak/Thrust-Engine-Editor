@@ -106,7 +106,7 @@ impl Work {
         name
     }
 
-    fn add(&mut self, name: &str, more: Map<String, Value>, at: Option<Vec3>, height: f32) {
+    pub fn add(&mut self, name: &str, more: Map<String, Value>, at: Option<Vec3>, height: f32) {
         let height = if self.flat { 0.0 } else { height };
         let position = at.unwrap_or_else(|| self.spot()) + Vec3::Y * height;
         let id = self.document.fresh_id();
@@ -149,6 +149,7 @@ impl Work {
                 let effect = crate::effects::preset(kind, self.blank("Effect"));
                 self.add(&title, one("Effect", effect), None, 0.1);
             }
+            "land" => self.add_land(&title),
             "sparks" => {
                 let sparks = self.blank("Sparks");
                 self.add(&title, one("Sparks", sparks), None, 0.0);

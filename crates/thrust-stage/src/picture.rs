@@ -27,6 +27,7 @@ mod aim;
 pub(crate) mod cast;
 mod effects;
 mod gather;
+mod ground;
 mod key;
 mod troupe;
 
@@ -87,6 +88,7 @@ pub struct Show {
     troupe: Troupe,
     cast: Cast,
     effects: Effects,
+    grounds: ground::Grounds,
     bodies: HashMap<String, Arc<Body>>,
     begun: std::time::Instant,
     pub near: Option<Entity>,
@@ -145,6 +147,7 @@ impl Show {
             troupe: Troupe::default(),
             cast: Cast::default(),
             effects: Effects::default(),
+            grounds: ground::Grounds::default(),
             bodies: HashMap::new(),
             begun: std::time::Instant::now(),
             near: None,
@@ -168,6 +171,7 @@ impl Show {
     fn rebuild(&mut self) -> Result<()> {
         self.drawn.clear();
         self.actors.clear();
+        self.grounds.forget();
         #[cfg(not(feature = "live"))]
         self.solids.clear();
         #[cfg(feature = "live")]
@@ -435,6 +439,7 @@ impl Show {
         self.cast.play(&mut self.renderer);
         self.throw(world, &places, &effects, delta)?;
         self.round = self.round.wrapping_add(1);
+        self.lay_grounds(world, &places)?;
         let mut query = world.query::<(Entity, &Place, &Look), ()>()?;
         let entities: Vec<_> = query.on(world)?.iter().map(|(entity, ..)| entity).collect();
         let acting = |entity: &Entity| self.cast.playing.iter().any(|playing| playing.entity == *entity);

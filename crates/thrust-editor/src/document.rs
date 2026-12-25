@@ -8,6 +8,7 @@ use thrust_core::{Error, Result};
 
 const MOST_STEPS: usize = 300;
 const MERGE: f64 = 1.0;
+pub const STROKE: &str = "stroke ";
 const VERSION: u64 = 1;
 
 #[derive(Clone, PartialEq, Debug, Default)]
@@ -346,7 +347,8 @@ impl Document {
         if messages.is_empty() && same_order(&old, &self.state) && same_links(&old, &self.state) {
             return messages;
         }
-        let same = !merge.is_empty() && self.last.0 == merge && now - self.last.1 < MERGE;
+        let lasting = merge.starts_with(STROKE) || now - self.last.1 < MERGE;
+        let same = !merge.is_empty() && self.last.0 == merge && lasting;
         if !same {
             let note = note_of(&old, &self.state, &messages);
             self.undo.push(Step { state: old, note });

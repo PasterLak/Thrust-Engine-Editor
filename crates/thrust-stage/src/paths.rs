@@ -8,7 +8,9 @@ use thrust_ecs::{Entity, World};
 use thrust_navigation::{
     Builder, Crowd, GROUND, Gait, ItemId, Mesh, Obstacle, Scenery, Shape as Size, State, WalkerId,
 };
-use thrust_play::{Actor, Body, Look, Motion, Name, Person, Place, Shape, Thing, Walker, blocks::is_called};
+use thrust_play::{
+    Actor, Body, Land, Look, Motion, Name, Person, Place, Shape, Thing, Walker, blocks::is_called,
+};
 
 const MOST_TILES: usize = 16_384;
 const MOST_WALKERS: usize = 512;
@@ -68,9 +70,16 @@ impl Paths {
                 && !body.trigger
                 && (look.shape != Shape::Model || physics.solid(&look.model).is_some())
         });
-        let still: Vec<_> = still
+        let mut still: Vec<_> = still
             .map(|(entity, _, look)| (entity, look.shape, look.model.clone()))
             .collect();
+        let mut query = world.query::<(Entity, &Body, &Land), ()>()?;
+        let lands = query.on(world)?;
+        let lands = lands.iter().filter(|(_, body, _)| !body.trigger);
+        still.extend(lands.map(|(entity, _, land)| {
+            let name = format!("{} {} {}", land.size, land.cells, land.heights);
+            (entity, Shape::Plane, name)
+        }));
         for (entity, shape, model) in still {
             let matrix = matrix_of(world, places, entity);
             if let Some(laid) = self.laid.get_mut(&entity) {
@@ -80,7 +89,15 @@ impl Paths {
                 }
                 self.scenery.remove(laid.item);
             }
-            let item = if shape == Shape::Model {
+            let relief = world.get::<Land>(entity).map(Land::relief);
+            let item = if let Some(relief) = relief {
+                let (points, triangles) = relief.surface();
+                let points: Vec<_> = points
+                    .iter()
+                    .map(|point| matrix.transform_point3(*point))
+                    .collect();
+                self.scenery.add(&points, &triangles, GROUND)
+            } else if shape == Shape::Model {
                 let Some((points, triangles)) = physics.solid(&model) else {
                     continue;
                 };

@@ -37,8 +37,9 @@ const FILES: &[(&str, &str)] = &[
     ),
 ];
 const EMPTY_SCENE: &str = include_str!("../../../templates/empty/scenes/main.scene.json");
-pub const TEMPLATES: [&str; 7] = [
+pub const TEMPLATES: [&str; 8] = [
     "hero",
+    "meadow",
     "blocks",
     "jumper",
     "playground",

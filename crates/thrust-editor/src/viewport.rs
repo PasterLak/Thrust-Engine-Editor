@@ -3,7 +3,7 @@ use crate::document::Thing;
 use crate::menu::Menu;
 use crate::view::Lens;
 use crate::work::{Act, Mood, Work};
-use crate::{carry, gizmo, graphs, grasp, menu, plane, rows, sight};
+use crate::{carry, gizmo, graphs, grasp, ground, menu, plane, rows, sight};
 use serde_json::{Value, json};
 use thrust_core::math::Vec3;
 use thrust_ui::{Icon, Rect, Theme, Ui, id, mix, with_alpha};
@@ -352,6 +352,7 @@ pub fn show(ui: &mut Ui, work: &mut Work, mut rect: Rect, flying: &Flying, delta
     let tools = graphs | (!work.through_game && tools(ui, work, rect));
     let tools = tools | rows::show(ui, work, rect);
     let tools = tools | (work.flat && plane::brushes(ui, work, rect));
+    let tools = tools | (!work.flat && ground::brushes(ui, work, rect));
     let lens = Lens::new(&view, rect);
     let tools = tools | (!work.flat && !work.through_game && sight::ball(ui, work, &lens, rect));
     let over = ui.over(rect) && !tools;
@@ -381,7 +382,10 @@ pub fn show(ui: &mut Ui, work: &mut Work, mut rect: Rect, flying: &Flying, delta
         marks(ui, work, &lens, usable && work.grab.is_none())
     };
     rows::preview(ui, work, &lens);
-    let busy = plane::stroke(ui, work, &lens, usable) || gizmo::show(ui, work, &lens, usable) || grasped;
+    let busy = plane::stroke(ui, work, &lens, usable)
+        || ground::stroke(ui, work, &lens, usable, delta)
+        || gizmo::show(ui, work, &lens, usable)
+        || grasped;
     let held = if tools {
         thrust_ui::Held::default()
     } else {

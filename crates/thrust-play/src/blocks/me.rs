@@ -1,6 +1,6 @@
 use super::{CopyPart, copy_part};
 use crate::{
-    Actor, Bar, Body, Button, Camera, Clock, Controls, Effect, Field, Figure, Lamp, Level, Look, Menu,
+    Actor, Bar, Body, Button, Camera, Clock, Controls, Effect, Field, Figure, Lamp, Land, Level, Look, Menu,
     Motion, Name, Person, Place, Press, Radio, Sound, Space, Sparks, Speech, Sprite, Text, Thing, Tiles,
     Track, Walker,
 };
@@ -9,7 +9,8 @@ use thrust_core::math::{Vec2, Vec3};
 use thrust_ecs::{Component, Entity, World};
 
 const FOREVER: f32 = 1e9;
-const ENGINE: [CopyPart; 21] = [
+const ENGINE: [CopyPart; 22] = [
+    copy_part::<Land>,
     copy_part::<Walker>,
     copy_part::<Effect>,
     copy_part::<Actor>,

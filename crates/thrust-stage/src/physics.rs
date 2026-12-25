@@ -3,7 +3,7 @@ mod near;
 use crate::eye::{matrix_of, places};
 use rapier3d::prelude::{
     ColliderBuilder, ColliderHandle, PhysicsWorld, Pose, RigidBodyBuilder, RigidBodyHandle, Rotation,
-    SharedShape, Vector,
+    SharedShape, TriMeshFlags, Vector,
 };
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
@@ -12,7 +12,8 @@ use thrust_core::Result;
 use thrust_core::math::{Affine3A, Quat, Vec3};
 use thrust_ecs::{Entity, World};
 use thrust_play::{
-    Body, Figure, Gravity, Look, Motion, Person, Place, Shape, Sprite, Text, Thing, Tiles, Touch, Touches,
+    Body, Figure, Gravity, Land, Look, Motion, Person, Place, Relief, Shape, Sprite, Text, Thing, Tiles,
+    Touch, Touches,
 };
 
 const THICK: f32 = 0.05;
@@ -34,6 +35,7 @@ enum Form {
     Flat(Figure),
     Tiles,
     Person,
+    Land(f32, u32),
 }
 
 #[derive(Clone, PartialEq)]
@@ -144,6 +146,12 @@ fn tiles(key: &Key) -> Option<ColliderBuilder> {
     (!shapes.is_empty()).then(|| ColliderBuilder::compound(shapes))
 }
 
+fn land(key: &Key, wide: f32, cells: u32) -> Option<ColliderBuilder> {
+    let (points, triangles) = Relief::read(wide, cells, &key.model, "").surface();
+    let points = points.iter().map(|point| vector(*point * key.size)).collect();
+    ColliderBuilder::trimesh_with_flags(points, triangles, TriMeshFlags::FIX_INTERNAL_EDGES).ok()
+}
+
 fn shape(key: &Key, solid: Option<&Solid>) -> Option<ColliderBuilder> {
     let size = key.size.abs().max(Vec3::splat(SMALLEST));
     let half = size * 0.5;
@@ -152,6 +160,7 @@ fn shape(key: &Key, solid: Option<&Solid>) -> Option<ColliderBuilder> {
         Form::Solid(shape) => shape,
         Form::Flat(figure) => return flat(figure, half),
         Form::Tiles => return tiles(key),
+        Form::Land(wide, cells) => return land(key, wide, cells),
         Form::Person => {
             let [low, high] = [LIFTED + WIDE, TALL - WIDE].map(|y| vector(Vec3::Y * y));
             return Some(ColliderBuilder::new(SharedShape::capsule(low, high, WIDE)));
@@ -276,7 +285,15 @@ impl Physics {
                 (found.key.size, found.state.place) = split(&matrix_of(world, &known, found.entity));
             }
         }
+        let mut query = world.query::<(Entity, &Land), ()>()?;
+        let lands = query.on(world)?;
+        let lands: HashMap<_, _> = lands.iter().collect();
         for found in &mut found {
+            if let Some(land) = lands.get(&found.entity) {
+                found.key.form = Form::Land(land.size, land.cells);
+                found.key.model.clone_from(&land.heights);
+                found.key.motion = Motion::Fixed;
+            }
             if found.key.form.is_flat() {
                 found.state.place.0.z = 0.0;
             }

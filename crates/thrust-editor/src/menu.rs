@@ -259,7 +259,11 @@ pub fn top(work: &Work, index: usize, at: [f32; 2]) -> Menu {
             if work.flat {
                 Vec::new()
             } else {
-                crate::effects::KINDS.map(add).into()
+                ["land"]
+                    .into_iter()
+                    .chain(crate::effects::KINDS)
+                    .map(add)
+                    .collect()
             },
             ["person", "lamp", "camera", "sound", "empty"].map(add).into(),
             vec![

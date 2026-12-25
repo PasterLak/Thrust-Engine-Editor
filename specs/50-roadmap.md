@@ -19,6 +19,7 @@ See the reports of `tools/drive.sh`. The list in `docs/manual.md` holds only wha
 | Particles that come back when the time is turned back; in 2D, sparks that stay behind a moving thing | `Sparks` has no state, its picture follows from the time alone, so it rewinds for free |
 | Other bodies and clothes for `Person` | The mannequin comes from `thrust-character` |
 | Ways: the walkable ground shown in the scene, sizes of walkers, jumps and ladders, a crowd that comes back when the time is turned back, 2D | `thrust-stage/src/paths.rs` has one mesh for all walkers |
+| Landscape: own textures for the coats, finer and larger grounds with less detail far away, holes, wind in the grass, copies scattered without one thing each | `thrust-stage/src/picture/ground.rs`; the grass is one mesh per patch, so `Motion::Grass` cannot bend single blades |
 | 2D: lights, slopes and autotiles, sprites sorted by height, a flat camera in the engine | `thrust-stage/src/flat` draws by itself, the engine has no orthographic camera |
 | VR and Android export | Host programs and templates; Android needs an SDK on the machine |
 | Linux export from Windows, macOS export from elsewhere | A kit in `kit.rs` with a linker and the ALSA and udev libraries of Linux; macOS needs the SDK of Apple |

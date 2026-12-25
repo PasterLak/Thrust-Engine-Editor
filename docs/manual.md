@@ -85,6 +85,22 @@ A glTF model with a skeleton and animations plays them with the part `Moves of t
 - Textures have to be files beside the model; pictures packed into a GLB and plain material colors are not read.
 - The playground has two robots with `Idle`, `Walk`, `Run`, `Wave` and `Jump`, made by `tools/robot.py`.
 
+## Landscape
+
+`Create` → `Landscape` adds ground of 96 × 96 m with grass and turns the first brush on. The brushes are shown whenever a landscape is selected.
+
+![Landscape](pictures/meadow.jpg)
+
+- Raise, lower, smooth, level to the height where the stroke begins. `Ctrl` turns raise into lower. `Radius` and `Strength` are numbers to drag.
+- Five coats: grass, earth, sand, stone and snow. Their borders are uneven by themselves. Slopes steeper than `Stone on slopes from` become stone without painting.
+- `Scatter models` puts models from `assets` on the ground, turned and sized at random, at least `Distance` apart. They become things below the landscape with a fixed body. `Clear models` removes them again. One stroke is one step of undo.
+- `New hills` makes a new relief with a calm place in the middle.
+- `Grass` is the number of blades on a square metre; grass grows only on the grass coat. 0 turns it off.
+- People, loose things and walkers use the ground when the landscape has a body. Scripts ask `land.height(x, z)`, counted from the middle of the landscape.
+- The brushes work while the game runs too, with the free camera (`F6`).
+
+The start template `Meadow` shows all of it.
+
 ## Finding the way
 
 The part `Finds its way` (`Walker` in scripts) walks around walls, other walkers and loose things.

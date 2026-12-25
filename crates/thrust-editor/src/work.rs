@@ -246,6 +246,7 @@ pub struct Work {
     pub flat: bool,
     pub brush: Option<char>,
     pub stroke: Option<u64>,
+    pub ground: crate::ground::Brush,
 }
 
 fn vector(value: &Value, name: &str, fallback: Vec3) -> Vec3 {
@@ -383,6 +384,7 @@ impl Work {
             flat: false,
             bench: crate::blocks::Bench::default(),
             brush: None,
+            ground: crate::ground::Brush::default(),
             stroke: None,
         };
         if built {

@@ -17,6 +17,7 @@ mod effects;
 mod gizmo;
 mod graphs;
 mod grasp;
+mod ground;
 mod gui;
 mod home;
 mod inspector;
