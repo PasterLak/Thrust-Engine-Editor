@@ -62,7 +62,7 @@ impl Start {
         let mut wish = None;
         let mut page = ui
             .screen
-            .middle(880f32.min(ui.screen.w - 40.0), 620f32.min(ui.screen.h - 20.0));
+            .middle(880f32.min(ui.screen.w - 40.0), 780f32.min(ui.screen.h - 20.0));
         let title = page.take_top(64.0);
         let y = title.center()[1];
         let mark = [
@@ -106,8 +106,19 @@ impl Start {
             self.looked = false;
         }
         left.take_top(16.0);
+        let line = left.take_bottom(20.0);
+        if let Some(trouble) = &self.trouble {
+            ui.draw
+                .label(left.take_bottom(24.0), trouble, Theme::SMALL, Theme::BAD, 0.0);
+        }
+        left.take_bottom(10.0);
+        let create = left.take_bottom(38.0);
+        left.take_bottom(8.0);
+        let offset = ui.scroll("templates", left, TEMPLATES.len() as f32 * 58.0);
+        ui.draw.push_clip(left);
         for (index, template) in TEMPLATES.iter().enumerate() {
-            let row = left.take_top(58.0).inset(0.0, 3.0);
+            let top = left.y + index as f32 * 58.0 - offset;
+            let row = Rect::new(left.x, top + 3.0, left.w - 8.0, 52.0);
             let held = ui.touch(id(("template", index)), row);
             let own = index == self.template;
             let ground = if held.over { Theme::HOVER } else { Theme::RAISED };
@@ -128,15 +139,9 @@ impl Start {
                 self.template = index;
             }
         }
-        left.take_top(8.0);
+        ui.draw.pop_clip();
         let name = ui.typed_in("new-name").unwrap_or(&self.name).trim().to_owned();
-        if ui.sign_button(
-            "create",
-            left.take_top(38.0),
-            Icon::Plus,
-            t("start.create"),
-            Tone::Main,
-        ) {
+        if ui.sign_button("create", create, Icon::Plus, t("start.create"), Tone::Main) {
             let name = if name.is_empty() {
                 "My Game".to_owned()
             } else {
@@ -148,17 +153,11 @@ impl Start {
                 TEMPLATES[self.template],
             ));
         }
-        left.take_top(10.0);
-        if let Some(trouble) = &self.trouble {
-            ui.draw
-                .label(left.take_top(24.0), trouble, Theme::SMALL, Theme::BAD, 0.0);
-        }
         let (ink, text) = match &self.sdk {
             Preparing::Ready => (Theme::LIVE, t("sdk.ready").to_owned()),
             Preparing::Busy(name, count) => (Theme::WARN, format!("{}  {count}  {name}", t("sdk.busy"))),
             Preparing::Failed(text) => (Theme::BAD, format!("{}: {text}", t("sdk.failed"))),
         };
-        let line = left.take_bottom(20.0);
         ui.draw.dot([line.x + 5.0, line.center()[1]], 4.0, ink);
         let mut words = line;
         words.take_left(16.0);
