@@ -1,4 +1,6 @@
+use super::float::{SHOWN, about, call, offers};
 use super::ink::Ink;
+use super::mind::State;
 use super::{Desk, Page};
 use crate::builder::Problem;
 use crate::words::{Language, find};
@@ -7,7 +9,7 @@ use thrust_ui::{Color, Icon, Rect, Theme, Tone, Typed, Ui, id, with_alpha};
 
 const GUTTER: f32 = 52.0;
 
-fn color(ink: Ink) -> Color {
+pub(super) fn color(ink: Ink) -> Color {
     match ink {
         Ink::Plain => [208, 212, 222, 255],
         Ink::Key => [255, 138, 76, 255],
@@ -153,22 +155,30 @@ fn seek(ui: &mut Ui, desk: &mut Desk, bar: Rect, language: Language) {
         .label(rest, &count.to_string(), Theme::SMALL, Theme::FAINT, 0.0);
 }
 
-struct Paper {
+pub(super) struct Paper {
     rect: Rect,
-    cell: f32,
-    row: f32,
-    size: f32,
+    pub cell: f32,
+    pub row: f32,
+    pub size: f32,
     shift: f32,
 }
 
 impl Paper {
-    fn x(&self, column: usize) -> f32 {
+    pub fn x(&self, column: usize) -> f32 {
         self.rect.x + GUTTER + column as f32 * self.cell - self.shift
     }
 
-    fn y(&self, line: usize, scroll: f32) -> f32 {
+    pub fn y(&self, line: usize, scroll: f32) -> f32 {
         self.rect.y + 6.0 + line as f32 * self.row - scroll
     }
+}
+
+fn under(ui: &Ui, page: &Page, paper: &Paper) -> Option<usize> {
+    let [x, y] = ui.pointer.at;
+    let line = ((y - paper.rect.y - 6.0 + page.scroll) / paper.row).max(0.0) as usize;
+    let column = (x - paper.x(0)) / paper.cell;
+    let own = (line < page.text.lines()).then(|| page.text.line(line).chars().count())?;
+    (column >= 0.0 && (column as usize) < own).then(|| page.text.at(line, column as usize))
 }
 
 fn mouse(ui: &mut Ui, page: &mut Page, paper: &Paper) -> bool {
@@ -287,54 +297,27 @@ fn rows(ui: &mut Ui, page: &mut Page, paper: &Paper, problems: &[Problem], wante
     }
 }
 
-fn offers(ui: &mut Ui, desk: &mut Desk, paper: &Paper) {
-    let (Some(offer), Some(page)) = (&mut desk.offer, desk.pages.get(desk.shown)) else {
-        return;
+fn helper(ui: &mut Ui, desk: &mut Desk, foot: &mut Rect, language: Language) {
+    let (key, asks) = match desk.state() {
+        Some(State::Starting) => ("desk.hints.starting", false),
+        Some(State::Installing) => ("desk.hints.installing", false),
+        Some(State::Missing) => ("desk.hints.missing", true),
+        Some(State::Lost) => ("desk.hints.lost", true),
+        Some(State::Ready) | None => return,
     };
-    let text = &page.text;
-    let line = text.line_of(text.caret);
-    let left = paper.x(text.column(text.word_at(text.caret)[0])) - 8.0;
-    let long = offer
-        .words
-        .iter()
-        .map(|word| word.chars().count())
-        .max()
-        .unwrap_or(0);
-    let (wide, high) = (
-        long as f32 * paper.cell + 44.0,
-        offer.words.len() as f32 * paper.row + 8.0,
-    );
-    let below = paper.y(line + 1, page.scroll) + 3.0;
-    let top = if below + high > ui.screen.h {
-        below - high - paper.row - 6.0
-    } else {
-        below
+    let text = find(language, key).unwrap_or(key);
+    let wide = ui.draw.width(text, 11.0) + 16.0;
+    let place = foot.take_left(wide.min(foot.w));
+    let held = ui.touch(id("desk-hints"), place);
+    let ink = match (asks, held.over) {
+        (true, true) => Theme::TEXT,
+        (true, false) => Theme::ACCENT,
+        _ => Theme::WARN,
     };
-    let place = Rect::new(left.min(ui.screen.w - wide - 6.0), top, wide, high);
-    offer.place = Some(place);
-    let was = ui.draw.lift(true);
-    ui.draw.push_clip(ui.screen);
-    ui.draw.shadow(place, 6.0, 12.0);
-    ui.draw.fill(place, 6.0, Theme::RAISED);
-    ui.draw.frame(place, 6.0, 1.0, Theme::EDGE);
-    let mut rest = place.inset(4.0, 4.0);
-    for (index, word) in offer.words.iter().enumerate() {
-        let row = rest.take_top(paper.row);
-        if index == offer.chosen {
-            ui.draw.fill(row, 4.0, with_alpha(Theme::ACCENT, 70));
-        }
-        let kind = word.starts_with(|letter: char| letter.is_uppercase());
-        let (icon, ink) = if kind {
-            (Icon::Box, Ink::Kind)
-        } else {
-            (Icon::Tag, Ink::Call)
-        };
-        ui.icon(icon, [row.x + 12.0, row.center()[1]], 11.0, color(ink));
-        let place = [row.x + 26.0, row.center()[1] + paper.size * 0.34];
-        ui.draw.code(word, place, paper.size, Theme::TEXT);
+    ui.draw.label(place, text, 11.0, ink, 0.0);
+    if asks && held.clicked {
+        desk.install();
     }
-    ui.draw.pop_clip();
-    ui.draw.lift(was);
 }
 
 pub fn show(
@@ -386,7 +369,7 @@ pub fn show(
     let spot = desk.offer.as_mut().and_then(|offer| {
         let place = offer.place.filter(|place| place.contains(ui.pointer.at))?;
         let row = ((ui.pointer.at[1] - place.y - 4.0) / paper.row).max(0.0) as usize;
-        offer.chosen = row.min(offer.words.len() - 1);
+        offer.chosen = (offer.first + row.min(SHOWN - 1)).min(offer.words.len() - 1);
         Some(place)
     });
     if spot.is_some() && ui.pressed() && !ui.blocked() {
@@ -416,15 +399,26 @@ pub fn show(
     page.scroll = ui.scroll(&name, rest, content);
     if spot.is_none() && mouse(ui, page, &paper) {
         ui.stop_typing();
-        (desk.focused, desk.offer) = (true, None);
+        desk.focused = true;
+        desk.quiet_down();
+        if ui.pointer.modifiers.control {
+            desk.go_to_origin();
+        }
     }
+    let place = desk.pages.get(desk.shown).and_then(|page| {
+        let still = !ui.pointer.down && !ui.blocked() && ui.over(rest);
+        still.then(|| under(ui, page, &paper)).flatten()
+    });
+    desk.aim_at(place, ui.now());
     let Some(page) = desk.pages.get_mut(desk.shown) else {
         return Ok(None);
     };
     ui.draw.push_clip(rest);
     rows(ui, page, &paper, problems, &wanted, focused);
     ui.draw.pop_clip();
-    let state = if page.is_changed() {
+    let state = if page.locked {
+        "desk.locked"
+    } else if page.is_changed() {
         "desk.changed"
     } else {
         "desk.saved"
@@ -439,8 +433,11 @@ pub fn show(
     let mut foot = foot.inset(12.0, 0.0);
     ui.draw
         .label(foot.take_right(190f32.min(foot.w)), &note, 11.0, Theme::SOFT, 1.0);
+    helper(ui, desk, &mut foot, language);
     let keys = find(language, "desk.keys").unwrap_or_default();
     ui.draw.label(foot, keys, 11.0, Theme::FAINT, 0.0);
+    about(ui, desk, &paper);
+    call(ui, desk, &paper);
     offers(ui, desk, &paper);
     Ok(None)
 }

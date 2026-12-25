@@ -212,6 +212,7 @@ impl App {
             Ok(mut code) => {
                 code.editor.clone_from(&self.home.prefs.code);
                 code.desk.size = self.home.prefs.letters;
+                code.desk.hints = self.home.prefs.hints;
                 self.code = Some(code);
                 self.start.trouble = None;
                 self.remember(root);

@@ -215,12 +215,23 @@ Scripts open beside the running game. A pause in typing saves the file, the game
 | --- | --- |
 | Ctrl+F, F3, Shift+F3 | find, next, previous |
 | Tab or Enter | take the offered word |
+| Ctrl+L | everything that fits here |
+| F12 or Ctrl+click, Shift+F12 | where a name comes from, and back |
 | Ctrl+Q, Ctrl+D | comment, repeat the line |
 | Tab, Shift+Tab | move lines in and out |
 | Ctrl+W, Ctrl+Tab | close the file, next file |
 | Escape | back to the scene |
 
 Another program can be named in the editor settings.
+
+### Hints for Rust
+
+![Hints](pictures/hints.jpg)
+
+- After a dot the list shows only what the value really has, with its types. Behind an open bracket a line shows the values the function takes. Resting the pointer on a name tells what it is.
+- F12 also opens the sources of the engine and of Rust. They are read only.
+- The helper is `rust-analyzer`. The editor takes the one from `rustup`, else the one of a VS Code extension. If there is none, the bottom line of the code window offers to install it. It starts with the first Rust file you open and takes about 700 MB of memory; `Checked code hints for Rust` in the settings turns it off. Without it the editor offers words of the file and of the parts, as it does for C#.
+- In projects that are only code, names made by macros of other libraries are not known.
 
 ## Blocks
 

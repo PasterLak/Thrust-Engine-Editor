@@ -594,8 +594,8 @@ const WORDS: &[(&str, &str, &str)] = &[
     ("desk.saved", "saved", "сохранено"),
     (
         "desk.keys",
-        "Ctrl+F find   Ctrl+Q comment   Ctrl+D double",
-        "Ctrl+F поиск   Ctrl+Q комментарий   Ctrl+D повтор строки",
+        "F12 definition   Ctrl+L words   Ctrl+F find   Ctrl+Q comment   Ctrl+D double",
+        "F12 к определению   Ctrl+L варианты   Ctrl+F поиск   Ctrl+Q комментарий   Ctrl+D повтор строки",
     ),
     ("pane.things", "Things", "Объекты"),
     ("pane.inspector", "Properties", "Свойства"),
@@ -605,6 +605,32 @@ const WORDS: &[(&str, &str, &str)] = &[
     ("history.order", "New order", "Новый порядок"),
     ("drop.brought", "Added to the project", "Добавлено в проект"),
     ("log.empty", "No problems", "Проблем нет"),
+    (
+        "set.hints",
+        "Checked code hints for Rust",
+        "Проверенные подсказки для Rust",
+    ),
+    ("desk.locked", "read only", "только чтение"),
+    (
+        "desk.hints.starting",
+        "Hints: reading the code",
+        "Подсказки: читаю код",
+    ),
+    (
+        "desk.hints.installing",
+        "Hints: installing rust-analyzer",
+        "Подсказки: ставлю rust-analyzer",
+    ),
+    (
+        "desk.hints.missing",
+        "Install code hints (rust-analyzer)",
+        "Установить подсказки кода (rust-analyzer)",
+    ),
+    (
+        "desk.hints.lost",
+        "Hints stopped. Start again",
+        "Подсказки остановились. Запустить снова",
+    ),
     ("drawer.speed", "Speed", "Скорость"),
     (
         "speed.none",

@@ -93,6 +93,7 @@ fn key(name: &str) -> Option<Typed> {
         "f2" => Typed::Function(2),
         "f5" => Typed::Function(5),
         "f9" => Typed::Function(9),
+        "f12" => Typed::Function(12),
         _ => return None,
     })
 }
@@ -389,7 +390,10 @@ impl Driver {
             }
             "key" => self.typed(
                 key(word).ok_or_else(|| failed(format!("no key {word}")))?,
-                Modifiers::default(),
+                Modifiers {
+                    shift: text(step, "with") == "shift",
+                    ..Modifiers::default()
+                },
             )?,
             "shortcut" => {
                 let modifiers = Modifiers {

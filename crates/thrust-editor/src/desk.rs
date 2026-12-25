@@ -1,5 +1,8 @@
+mod float;
 mod ink;
+mod mind;
 mod text;
+mod think;
 mod view;
 
 use crate::builder::Problem;
@@ -10,7 +13,8 @@ use crate::tongue::Tongue;
 use crate::work::{Mood, Work};
 use ink::{Piece, paint_all};
 use std::path::{Path, PathBuf};
-use text::{Text, Way, is_word};
+use text::{Text, Way};
+use think::{Offer, Thought, is_inside, same};
 use thrust_core::{Error, Result};
 use thrust_play_build::blocks::Program;
 use thrust_ui::{Clipboard, Rect, Stroke, Typed, Ui};
@@ -20,9 +24,11 @@ const LARGEST: u64 = 2_000_000;
 const IDLE: f64 = 1.2;
 const LOOK: f64 = 1.0;
 const OFFERS: usize = 8;
+
 pub struct Page {
     pub path: PathBuf,
     pub text: Text,
+    pub locked: bool,
     saved: String,
     returns: bool,
     painted: (u64, Vec<Vec<Piece>>),
@@ -30,13 +36,6 @@ pub struct Page {
     scroll: f32,
     follow: bool,
     program: Option<(u64, std::result::Result<Program, String>)>,
-}
-
-#[derive(Default)]
-struct Offer {
-    words: Vec<String>,
-    chosen: usize,
-    place: Option<Rect>,
 }
 
 #[derive(Default)]
@@ -49,6 +48,9 @@ pub struct Desk {
     pub live: bool,
     pub size: f32,
     pub words: Vec<String>,
+    pub root: PathBuf,
+    pub hints: bool,
+    thought: Thought,
     looked: f64,
     offer: Option<Offer>,
     seeking: bool,
@@ -77,6 +79,7 @@ impl Page {
             saved: text.clone(),
             text: Text::new(text),
             returns,
+            locked: false,
             painted: (0, Vec::new()),
             touched: 0.0,
             scroll: 0.0,
@@ -196,7 +199,7 @@ pub fn panel(ui: &mut Ui, work: &mut Work, rect: Rect) {
             cargo => carry::word_for_code(&cargo),
         };
         let now = ui.now();
-        if let (Some(word), Some(page)) = (word, work.desk.page()) {
+        if let (Some(word), Some(page)) = (word, work.desk.page().filter(|page| !page.locked)) {
             page.text.put(&word, now);
             page.touched = now;
         }
@@ -205,8 +208,10 @@ pub fn panel(ui: &mut Ui, work: &mut Work, rect: Rect) {
 }
 
 impl Desk {
-    pub fn new(live: bool, size: f32) -> Self {
+    pub fn new(root: &Path, live: bool, size: f32) -> Self {
         Self {
+            root: root.to_owned(),
+            hints: true,
             live,
             size,
             ..Self::default()
@@ -218,11 +223,13 @@ impl Desk {
     }
 
     pub fn open(&mut self, path: &Path, line: u32) -> Result<()> {
-        let known = self.pages.iter().position(|page| page.path == path);
+        let known = self.pages.iter().position(|page| same(&page.path, path));
         self.shown = match known {
             Some(index) => index,
             None => {
-                self.pages.push(Page::open(path)?);
+                let mut page = Page::open(path)?;
+                page.locked = !is_inside(path, &self.root);
+                self.pages.push(page);
                 self.pages.len() - 1
             }
         };
@@ -234,7 +241,8 @@ impl Desk {
             page.text.go(Way::Home, false);
             page.follow = true;
         }
-        (self.visible, self.focused, self.raised, self.offer) = (true, true, true, None);
+        (self.visible, self.focused, self.raised) = (true, true, true);
+        self.quiet_down();
         Ok(())
     }
 
@@ -287,58 +295,12 @@ impl Desk {
             "visible": self.visible, "focused": self.focused, "pages": self.pages.len(),
             "text": page.map(|page| page.text.text.as_str()), "changed": page.map(Page::is_changed),
             "line": page.map(|page| page.text.line_of(page.text.caret) + 1),
-            "offers": self.offer.as_ref().map(|offer| offer.words.clone()),
+            "offers": self.offer.as_ref().map(|offer| offer.words.iter().map(|word| word.text.clone()).collect::<Vec<_>>()),
+            "hints": self.state().map(|state| format!("{state:?}")), "locked": page.map(|page| page.locked),
+            "about": self.thought.aim.as_ref().map(|aim| aim.about.as_str()),
+            "call": self.thought.call.as_ref().map(|call| call.label.as_str()),
+            "file": page.map(Page::name),
         })
-    }
-
-    fn offer(&mut self) {
-        self.offer = None;
-        let Some(page) = self.pages.get(self.shown) else {
-            return;
-        };
-        let text = &page.text;
-        let [from, to] = text.word_at(text.caret);
-        let start = &text.text[from..text.caret];
-        if start.chars().count() < 2 || start.starts_with(|letter: char| letter.is_ascii_digit()) {
-            return;
-        }
-        let low = start.to_lowercase();
-        let around = [&text.text[..from], &text.text[to..]];
-        let near = around
-            .into_iter()
-            .flat_map(|part| part.split(|letter| !is_word(letter)));
-        let known = self.words.iter().map(String::as_str);
-        let mut words: Vec<String> = Vec::new();
-        for word in near
-            .chain(known)
-            .chain(Tongue::of(&page.path).common().iter().copied())
-        {
-            let fits = word.len() > start.len() && word.to_lowercase().starts_with(&low);
-            if fits && !words.iter().any(|known| known == word) {
-                words.push(word.to_owned());
-            }
-        }
-        words.sort_by_key(|word| (!word.starts_with(start), word.len()));
-        words.truncate(OFFERS);
-        if !words.is_empty() {
-            self.offer = Some(Offer {
-                words,
-                ..Offer::default()
-            });
-        }
-    }
-
-    fn accept(&mut self, now: f64) -> bool {
-        let Some(offer) = self.offer.take() else {
-            return false;
-        };
-        let Some(page) = self.pages.get_mut(self.shown) else {
-            return false;
-        };
-        let [from, _] = page.text.word_at(page.text.caret);
-        page.text.mark = from;
-        page.text.put(&offer.words[offer.chosen], now);
-        true
     }
 
     fn type_in(&mut self, stroke: Stroke, rows: usize, clipboard: &mut Clipboard, now: f64) -> Result<bool> {
@@ -358,6 +320,10 @@ impl Desk {
             return Ok(true);
         }
         match typed {
+            Typed::Escape if self.thought.call.is_some() => self.thought.call = None,
+            Typed::Function(12) if shift => self.go_back()?,
+            Typed::Function(12) => self.go_to_origin(),
+            Typed::Shortcut('l') if control => self.offer_all(),
             Typed::Escape if self.seeking => self.seeking = false,
             Typed::Escape => self.focused = false,
             Typed::Shortcut('s') => self.save()?,
@@ -381,6 +347,14 @@ impl Desk {
         let Some(page) = self.pages.get_mut(self.shown) else {
             return Ok(false);
         };
+        let writes = match typed {
+            Typed::Text(_) | Typed::Enter | Typed::Tab | Typed::Backspace | Typed::Delete => true,
+            Typed::Shortcut(letter) => "zydqxv".contains(letter),
+            _ => false,
+        };
+        if page.locked && writes {
+            return Ok(true);
+        }
         let text = &mut page.text;
         let before = text.edition;
         match typed {
@@ -427,7 +401,7 @@ impl Desk {
         }
         match typed {
             Typed::Text(_) | Typed::Backspace if page.text.edition != before => self.offer(),
-            _ => self.offer = None,
+            _ => self.quiet_down(),
         }
         Ok(true)
     }
@@ -444,7 +418,7 @@ mod tests {
         std::fs::create_dir_all(&root).unwrap();
         let path = root.join("a.rs");
         std::fs::write(&path, "one\r\ntwo\r\n").unwrap();
-        let mut desk = Desk::new(true, 13.0);
+        let mut desk = Desk::new(&root, true, 13.0);
         desk.open(&path, 2).unwrap();
         let mut clipboard = Clipboard::private();
         let mut press = |desk: &mut Desk, typed| {
@@ -455,7 +429,7 @@ mod tests {
         for letter in "velo".chars() {
             press(&mut desk, Typed::Text(letter));
         }
-        assert_eq!(desk.offer.as_ref().unwrap().words, ["velocity"]);
+        assert_eq!(desk.offer.as_ref().unwrap().words[0].text, "velocity");
         press(&mut desk, Typed::Tab);
         desk.poll(1.5).unwrap();
         assert!(desk.is_waiting());

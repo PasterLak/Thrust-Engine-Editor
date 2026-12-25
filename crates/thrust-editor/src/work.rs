@@ -283,6 +283,7 @@ impl Work {
         let builder = Builder::new(&project.root, &project.slug, &project.name)?;
         builder.order(Job::Live);
         let built = crate::sdk::is_built(&project.root, &project.slug);
+        let desk = Desk::new(&project.root, prefs.autosave, prefs.letters);
         let mut work = Self {
             saver: Saver::new(
                 project.scene.clone(),
@@ -332,7 +333,7 @@ impl Work {
             scenes: Vec::new(),
             material: None,
             settings: None,
-            desk: Desk::new(prefs.autosave, prefs.letters),
+            desk,
             prefs,
             graphs: Vec::new(),
             rows: None,
@@ -567,10 +568,18 @@ impl Work {
             return true;
         }
         (self.desk.live, self.desk.size) = (self.prefs.autosave, self.prefs.letters);
+        self.desk.hints = self.prefs.hints;
+        let thinks = match self.desk.think(now) {
+            Ok(thinks) => thinks,
+            Err(error) => {
+                self.tell(error.message, Mood::Bad);
+                true
+            }
+        };
         if let Err(error) = self.desk.poll(now) {
             self.tell(error.message, Mood::Bad);
         }
-        busy || self.reel.going || self.building.job.is_some() || self.desk.is_waiting()
+        busy || thinks || self.reel.going || self.building.job.is_some() || self.desk.is_waiting()
     }
 
     pub fn finish(&mut self) {

@@ -248,7 +248,7 @@ impl Code {
             failed: false,
             tests: None,
             closing: false,
-            desk: Desk::new(false, 13.0),
+            desk: Desk::new(root, false, 13.0),
             agent: None,
             looking: true,
             game: None,
@@ -424,6 +424,10 @@ impl Code {
         self.now = now;
         self.desk.refresh_at(now);
         let mut busy = self.task.is_some() || self.looking;
+        match self.desk.think(now) {
+            Ok(thinks) => busy |= thinks,
+            Err(error) => self.line(error.to_string()),
+        }
         while let Ok(news) = self.news.try_recv() {
             busy = true;
             self.hear(news);

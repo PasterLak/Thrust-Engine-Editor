@@ -149,6 +149,9 @@ fn editor(form: &mut Form, work: &mut Work) {
     if form.toggle(work.t("set.autosave"), prefs.autosave) {
         prefs.autosave = !prefs.autosave;
     }
+    if form.toggle(work.t("set.hints"), prefs.hints) {
+        prefs.hints = !prefs.hints;
+    }
     if let Some(code) = form.text(work.t("set.code"), &prefs.code, work.t("set.code.hint")) {
         prefs.code = code.trim().to_owned();
     }
@@ -162,7 +165,7 @@ pub fn show(ui: &mut Ui, work: &mut Work) {
     let Some(page) = work.settings else { return };
     let usual = ui
         .screen
-        .middle(620f32.min(ui.screen.w - 30.0), 632f32.min(ui.screen.h - 30.0));
+        .middle(620f32.min(ui.screen.w - 30.0), 664f32.min(ui.screen.h - 30.0));
     let place = ui.sheet_now("settings", usual);
     let away = ui.pressed() && !place.contains(ui.pointer.at) && work.menu.is_none();
     ui.open_modal(place);
