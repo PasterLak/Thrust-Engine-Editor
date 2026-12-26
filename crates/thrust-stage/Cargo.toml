@@ -19,6 +19,7 @@ thrust-platform.workspace = true
 thrust-gl.workspace = true
 thrust-gpu = { workspace = true, optional = true }
 thrust-render = { workspace = true, optional = true }
+thrust-xr = { workspace = true, optional = true }
 thrust-audio.workspace = true
 thrust-animation.workspace = true
 thrust-character.workspace = true
@@ -33,7 +34,8 @@ serde_json.workspace = true
 
 [features]
 default = []
-live = ["dep:thrust-wire", "rays"]
+live = ["dep:thrust-wire", "rays", "vr"]
+vr = ["dep:thrust-xr"]
 rays = ["dep:thrust-gpu", "dep:thrust-render"]
 
 [lints]

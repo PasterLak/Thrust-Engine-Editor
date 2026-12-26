@@ -346,7 +346,8 @@ impl Shop {
             None
         };
         sdk::claim(&kit.builds(), &self.root, &self.slug)?;
-        Ok(kit.command(&self.root, &format!("{}_stage", self.slug), icon.as_deref()))
+        let vr = system == "windows" && self.settings().get("vr").and_then(Value::as_bool) == Some(true);
+        Ok(kit.command(&self.root, &format!("{}_stage", self.slug), icon.as_deref(), vr))
     }
 
     fn settings(&self) -> Value {

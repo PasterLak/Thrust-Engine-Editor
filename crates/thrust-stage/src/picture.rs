@@ -489,7 +489,7 @@ impl Show {
         Ok(())
     }
 
-    pub fn render(&mut self, world: &World, eye: Eye, time: f32, delta: f32) -> Result<()> {
+    fn surroundings(&mut self, world: &World) -> (Environment, bool) {
         let fallback = Weather::default();
         let weather = world.resource::<Weather>().unwrap_or(&fallback);
         let now = [
@@ -515,6 +515,28 @@ impl Show {
             snowfall: weather.snow.clamp(0.0, 1.0),
             ..Environment::default()
         };
+        (environment, reset)
+    }
+
+    #[cfg(feature = "vr")]
+    pub fn render_eyes(
+        &mut self,
+        world: &World,
+        view: &thrust_gl::Eyes<'_>,
+        layers: &[thrust_core::HostLayer; 2],
+    ) -> Result<()> {
+        let (environment, reset) = self.surroundings(world);
+        let view = thrust_gl::Eyes { reset, ..*view };
+        self.renderer.render_eyes(&view, layers, &environment)
+    }
+
+    #[cfg(feature = "live")]
+    pub fn painter(&mut self) -> &mut Painter {
+        &mut self.renderer
+    }
+
+    pub fn render(&mut self, world: &World, eye: Eye, time: f32, delta: f32) -> Result<()> {
+        let (environment, reset) = self.surroundings(world);
         #[cfg(feature = "live")]
         let time = if self.moving {
             self.begun.elapsed().as_secs_f32()

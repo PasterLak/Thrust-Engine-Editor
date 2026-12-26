@@ -1,0 +1,911 @@
+{
+ "version": 1,
+ "world": {
+  "Weather": {
+   "hour": 15.5,
+   "clouds": 0.3,
+   "mist": 0.03,
+   "wind": 0.2
+  }
+ },
+ "things": [
+  {
+   "id": 1,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Floor"
+    },
+    "Place": {
+     "position": [
+      0,
+      0,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      10,
+      1,
+      10
+     ]
+    },
+    "Look": {
+     "shape": "Plane",
+     "material": "Planks"
+    },
+    "Body": {
+     "motion": "Fixed"
+    }
+   }
+  },
+  {
+   "id": 2,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Back wall"
+    },
+    "Place": {
+     "position": [
+      0,
+      0.6,
+      -5
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      10,
+      1.2,
+      0.2
+     ]
+    },
+    "Look": {
+     "shape": "Box",
+     "material": "Plaster"
+    },
+    "Body": {
+     "motion": "Fixed"
+    }
+   }
+  },
+  {
+   "id": 3,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Front wall"
+    },
+    "Place": {
+     "position": [
+      0,
+      0.6,
+      5
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      10,
+      1.2,
+      0.2
+     ]
+    },
+    "Look": {
+     "shape": "Box",
+     "material": "Plaster"
+    },
+    "Body": {
+     "motion": "Fixed"
+    }
+   }
+  },
+  {
+   "id": 4,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Left wall"
+    },
+    "Place": {
+     "position": [
+      -5,
+      0.6,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      0.2,
+      1.2,
+      10
+     ]
+    },
+    "Look": {
+     "shape": "Box",
+     "material": "Plaster"
+    },
+    "Body": {
+     "motion": "Fixed"
+    }
+   }
+  },
+  {
+   "id": 5,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Right wall"
+    },
+    "Place": {
+     "position": [
+      5,
+      0.6,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      0.2,
+      1.2,
+      10
+     ]
+    },
+    "Look": {
+     "shape": "Box",
+     "material": "Plaster"
+    },
+    "Body": {
+     "motion": "Fixed"
+    }
+   }
+  },
+  {
+   "id": 6,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Player"
+    },
+    "Place": {
+     "position": [
+      0,
+      0.85,
+      2.4
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      0.5,
+      1.7,
+      0.5
+     ]
+    },
+    "Look": {
+     "shape": "Cylinder",
+     "hidden": true
+    },
+    "Body": {
+     "motion": "Free",
+     "upright": true,
+     "friction": 0.0,
+     "bounce": 0.0
+    },
+    "Player": {}
+   }
+  },
+  {
+   "id": 7,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Eyes"
+    },
+    "Place": {
+     "position": [
+      0,
+      1.65,
+      2.4
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Camera": {
+     "angle": 75.0,
+     "active": true
+    },
+    "Eyes": {}
+   }
+  },
+  {
+   "id": 8,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Head"
+    },
+    "Place": {
+     "position": [
+      0,
+      1.65,
+      2.4
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Tracked": {
+     "follows": "Head"
+    }
+   }
+  },
+  {
+   "id": 9,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Left hand"
+    },
+    "Place": {
+     "position": [
+      -0.2,
+      1.25,
+      2.0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      0.08,
+      0.05,
+      0.16
+     ]
+    },
+    "Look": {
+     "shape": "Box",
+     "color": [
+      0.1,
+      0.11,
+      0.13
+     ],
+     "roughness": 0.5
+    },
+    "Tracked": {
+     "follows": "LeftHand"
+    },
+    "Grab": {}
+   }
+  },
+  {
+   "id": 10,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Right hand"
+    },
+    "Place": {
+     "position": [
+      0.2,
+      1.25,
+      2.0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      0.08,
+      0.05,
+      0.16
+     ]
+    },
+    "Look": {
+     "shape": "Box",
+     "color": [
+      0.1,
+      0.11,
+      0.13
+     ],
+     "roughness": 0.5
+    },
+    "Tracked": {
+     "follows": "RightHand"
+    },
+    "Grab": {}
+   }
+  },
+  {
+   "id": 11,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Table"
+    },
+    "Place": {
+     "position": [
+      0,
+      0.8,
+      1.5
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1.8,
+      0.08,
+      0.7
+     ]
+    },
+    "Look": {
+     "shape": "Box",
+     "material": "Oak"
+    },
+    "Body": {
+     "motion": "Fixed"
+    }
+   }
+  },
+  {
+   "id": 12,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Leg"
+    },
+    "Place": {
+     "position": [
+      -0.8,
+      0.38,
+      1.25
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      0.07,
+      0.76,
+      0.07
+     ]
+    },
+    "Look": {
+     "shape": "Box",
+     "material": "Iron"
+    },
+    "Body": {
+     "motion": "Fixed"
+    }
+   }
+  },
+  {
+   "id": 13,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Leg"
+    },
+    "Place": {
+     "position": [
+      -0.8,
+      0.38,
+      1.75
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      0.07,
+      0.76,
+      0.07
+     ]
+    },
+    "Look": {
+     "shape": "Box",
+     "material": "Iron"
+    },
+    "Body": {
+     "motion": "Fixed"
+    }
+   }
+  },
+  {
+   "id": 14,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Leg"
+    },
+    "Place": {
+     "position": [
+      0.8,
+      0.38,
+      1.25
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      0.07,
+      0.76,
+      0.07
+     ]
+    },
+    "Look": {
+     "shape": "Box",
+     "material": "Iron"
+    },
+    "Body": {
+     "motion": "Fixed"
+    }
+   }
+  },
+  {
+   "id": 15,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Leg"
+    },
+    "Place": {
+     "position": [
+      0.8,
+      0.38,
+      1.75
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      0.07,
+      0.76,
+      0.07
+     ]
+    },
+    "Look": {
+     "shape": "Box",
+     "material": "Iron"
+    },
+    "Body": {
+     "motion": "Fixed"
+    }
+   }
+  },
+  {
+   "id": 16,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Cube"
+    },
+    "Place": {
+     "position": [
+      -0.6,
+      0.92,
+      1.45
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      0.14,
+      0.14,
+      0.14
+     ]
+    },
+    "Look": {
+     "shape": "Box",
+     "material": "Red_plastic"
+    },
+    "Body": {
+     "motion": "Free",
+     "density": 1.0,
+     "bounce": 0.2
+    },
+    "Handy": {}
+   }
+  },
+  {
+   "id": 17,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Cube"
+    },
+    "Place": {
+     "position": [
+      -0.35,
+      0.92,
+      1.45
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      0.14,
+      0.14,
+      0.14
+     ]
+    },
+    "Look": {
+     "shape": "Box",
+     "material": "Copper"
+    },
+    "Body": {
+     "motion": "Free",
+     "density": 1.0,
+     "bounce": 0.2
+    },
+    "Handy": {}
+   }
+  },
+  {
+   "id": 18,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Cube"
+    },
+    "Place": {
+     "position": [
+      -0.09999999999999998,
+      0.92,
+      1.45
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      0.14,
+      0.14,
+      0.14
+     ]
+    },
+    "Look": {
+     "shape": "Box",
+     "material": "Neon_blue"
+    },
+    "Body": {
+     "motion": "Free",
+     "density": 1.0,
+     "bounce": 0.2
+    },
+    "Handy": {}
+   }
+  },
+  {
+   "id": 19,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Ball"
+    },
+    "Place": {
+     "position": [
+      0.3,
+      0.91,
+      1.45
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      0.13,
+      0.13,
+      0.13
+     ]
+    },
+    "Look": {
+     "shape": "Ball",
+     "material": "Rubber"
+    },
+    "Body": {
+     "motion": "Free",
+     "density": 1.0,
+     "bounce": 0.6
+    },
+    "Handy": {}
+   }
+  },
+  {
+   "id": 20,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Ball"
+    },
+    "Place": {
+     "position": [
+      0.5,
+      0.91,
+      1.45
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      0.13,
+      0.13,
+      0.13
+     ]
+    },
+    "Look": {
+     "shape": "Ball",
+     "material": "Rubber"
+    },
+    "Body": {
+     "motion": "Free",
+     "density": 1.0,
+     "bounce": 0.6
+    },
+    "Handy": {}
+   }
+  },
+  {
+   "id": 21,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Ball"
+    },
+    "Place": {
+     "position": [
+      0.7,
+      0.91,
+      1.45
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      0.13,
+      0.13,
+      0.13
+     ]
+    },
+    "Look": {
+     "shape": "Ball",
+     "material": "Rubber"
+    },
+    "Body": {
+     "motion": "Free",
+     "density": 1.0,
+     "bounce": 0.6
+    },
+    "Handy": {}
+   }
+  },
+  {
+   "id": 22,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Shelf"
+    },
+    "Place": {
+     "position": [
+      0,
+      0.5,
+      -3
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      2.4,
+      1.0,
+      0.4
+     ]
+    },
+    "Look": {
+     "shape": "Box",
+     "material": "Oak"
+    },
+    "Body": {
+     "motion": "Fixed"
+    }
+   }
+  },
+  {
+   "id": 23,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Can"
+    },
+    "Place": {
+     "position": [
+      -0.6,
+      1.13,
+      -3
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      0.16,
+      0.26,
+      0.16
+     ]
+    },
+    "Look": {
+     "shape": "Cylinder",
+     "material": "Copper"
+    },
+    "Body": {
+     "motion": "Free",
+     "density": 0.6,
+     "bounce": 0.2
+    },
+    "Handy": {}
+   }
+  },
+  {
+   "id": 24,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Can"
+    },
+    "Place": {
+     "position": [
+      -0.19999999999999996,
+      1.13,
+      -3
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      0.16,
+      0.26,
+      0.16
+     ]
+    },
+    "Look": {
+     "shape": "Cylinder",
+     "material": "Red_plastic"
+    },
+    "Body": {
+     "motion": "Free",
+     "density": 0.6,
+     "bounce": 0.2
+    },
+    "Handy": {}
+   }
+  },
+  {
+   "id": 25,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Can"
+    },
+    "Place": {
+     "position": [
+      0.20000000000000007,
+      1.13,
+      -3
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      0.16,
+      0.26,
+      0.16
+     ]
+    },
+    "Look": {
+     "shape": "Cylinder",
+     "material": "Copper"
+    },
+    "Body": {
+     "motion": "Free",
+     "density": 0.6,
+     "bounce": 0.2
+    },
+    "Handy": {}
+   }
+  },
+  {
+   "id": 26,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Can"
+    },
+    "Place": {
+     "position": [
+      0.6000000000000002,
+      1.13,
+      -3
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      0.16,
+      0.26,
+      0.16
+     ]
+    },
+    "Look": {
+     "shape": "Cylinder",
+     "material": "Red_plastic"
+    },
+    "Body": {
+     "motion": "Free",
+     "density": 0.6,
+     "bounce": 0.2
+    },
+    "Handy": {}
+   }
+  }
+ ]
+}

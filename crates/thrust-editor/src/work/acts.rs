@@ -7,7 +7,7 @@ impl Work {
         self.say(json!({ "do": "time", "mode": mode }));
     }
 
-    pub(super) fn stop(&mut self) {
+    pub(crate) fn stop(&mut self) {
         self.playing = false;
         self.captured = false;
         self.through_game = false;
@@ -137,6 +137,9 @@ impl Work {
             Act::PlayHere => self.play_here(),
             Act::Bake => self.bake(true),
             Act::Unbake => self.bake(false),
+            Act::Wear => self.wear(None),
+            Act::TakeOff => self.take_off(),
+            Act::Peek(model) => self.wear(Some(model)),
             Act::Render => self.render(),
             Act::RenderEnough => self.say(json!({ "do": "enough" })),
             Act::Drop if chosen => self.ask_drop(),

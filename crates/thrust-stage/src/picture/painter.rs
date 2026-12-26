@@ -1,7 +1,11 @@
 use std::sync::Arc;
 use thrust_asset::AssetStore;
+#[cfg(feature = "vr")]
+use thrust_core::HostLayer;
 use thrust_core::Result;
 use thrust_core::math::Affine3A;
+#[cfg(feature = "vr")]
+use thrust_gl::Eyes;
 #[cfg(feature = "live")]
 use thrust_gl::FrameStats;
 use thrust_gl::{
@@ -107,6 +111,28 @@ impl Painter {
 
     pub fn render(&mut self, view: &View, environment: &Environment) -> Result<()> {
         both!(self, painter => painter.render(view, environment))
+    }
+
+    #[cfg(feature = "vr")]
+    pub fn render_eyes(
+        &mut self,
+        view: &Eyes<'_>,
+        layers: &[HostLayer; 2],
+        environment: &Environment,
+    ) -> Result<()> {
+        match self {
+            Self::Plain(painter) => painter.render_eyes(view, layers, environment),
+            #[cfg(feature = "live")]
+            _ => Err(thrust_core::Error::new("xr.light", "traced light has one eye")),
+        }
+    }
+
+    #[cfg(feature = "live")]
+    pub fn plain(&mut self) -> Result<&mut Renderer> {
+        match self {
+            Self::Plain(painter) => Ok(painter),
+            _ => Err(thrust_core::Error::new("xr.light", "traced light has one eye")),
+        }
     }
 
     pub fn resize(&mut self, size: [u32; 2]) -> Result<()> {

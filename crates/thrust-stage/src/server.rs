@@ -522,7 +522,7 @@ impl Server {
     }
 }
 
-fn offscreen() -> Result<GlContext> {
+pub fn offscreen() -> Result<GlContext> {
     GlContext::offscreen(GlConfig {
         flavor: GlFlavor::Desktop,
         debug: false,

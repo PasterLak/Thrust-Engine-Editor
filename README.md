@@ -20,6 +20,7 @@ Blocks, Lua, Rust and C# · live code · a timeline that goes back · export wit
 - **Lua without a build.** Save the file, and a quarter of a second later the running game does something else.
 - **Keys you know from Blender.** `G X 2`, `R Z 45`, `Shift+D`, middle button to look around. F1 shows them all.
 - **Rendered pictures.** One button makes a picture of the scene by tracing its light, as in Blender, up to 8K.
+- **VR.** Play the scene in a headset from the editor, or look through six simulated ones without wearing any. Hands, grabbing and throwing are in the template.
 - **3D and 2D.** Physics, materials, lights, weather and an animated person on one side; sprites, tile maps, lamps, endless backgrounds and text on the other.
 - **Shaders at hand.** Written in the editor, seen in less than a second, with a slider in the material for each value.
 - **Pictures as you need them.** Filter, size and mipmaps for each picture; small ones join in one sheet by themselves, so a whole 2D level is drawn in one step.
@@ -69,6 +70,8 @@ Blocks, Lua, Rust and C# · live code · a timeline that goes back · export wit
 | **Before.** A room with the ordinary light | **Baked light.** The same room four seconds later, no card with rays needed |
 | ![The page for rendering a picture](docs/pictures/render-page.jpg) | ![The playground as a rendered picture](docs/pictures/render.jpg) |
 | **Render.** Size, quality and camera of a picture | **The result.** Every ray traced, for covers, posters and wallpapers |
+| ![The page for headsets](docs/pictures/headset.jpg) | ![What both eyes see](docs/pictures/headset-eyes.jpg) |
+| **Headset.** Start the game in it, or measure it for six models | **Both eyes.** The VR room as a Quest 3 would show it |
 
 ## Start
 
@@ -118,6 +121,7 @@ The editor holds nothing for export, so it stays small and a new game plays at o
 | Third person | a person with live animation and physics, stairs, crates, a lift, a turnstile |
 | First blocks | 2D, made only of blocks |
 | 2D platformer | tiles, coins, a lift; blocks and Rust together |
+| VR room | hands that pick up and throw things, a table, a shelf to hit; also works in a window |
 | First person playground | grab and throw, materials, doors, two scenes |
 | Small game, Small game in C#, Small game in Lua | the same game in three languages |
 | Empty project | ground and a camera |

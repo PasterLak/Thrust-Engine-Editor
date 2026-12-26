@@ -191,6 +191,16 @@ pub fn run(project: Project) -> Result<()> {
     }
     let file = first.and_then(|path| path.rsplit('/').next()).unwrap_or("main");
     session.call(file.split('.').next().unwrap_or(file));
+    #[cfg(feature = "vr")]
+    if settings.get("vr").and_then(Value::as_bool) == Some(true) && !is_flat(&session.world) {
+        match crate::headset::find(title) {
+            Ok(source) => {
+                let cache = folder.join("cache");
+                return crate::headset::wear(session, source, [&folder, &cache]);
+            }
+            Err(error) => eprintln!("{error}"),
+        }
+    }
     let frames = std::env::args().skip_while(|word| word != "--frames").nth(1);
     let mut game = Game {
         free: is_flat(&session.world),

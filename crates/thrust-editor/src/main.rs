@@ -16,6 +16,7 @@ mod drive;
 mod edits;
 mod effects;
 mod gizmo;
+mod goggles;
 mod graphs;
 mod grasp;
 mod ground;
@@ -242,7 +243,8 @@ fn main() -> ExitCode {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
             eprintln!("{error}");
-            if argument("--drive").or_else(|| argument("--export")).is_none() {
+            let orders = ["--drive", "--export", "--prepare"];
+            if !std::env::args().any(|word| orders.contains(&word.as_str())) {
                 thrust_platform::show_error("Thrust Editor", &error.to_string());
             }
             ExitCode::FAILURE

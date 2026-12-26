@@ -167,6 +167,21 @@ impl Screen {
         Ok(())
     }
 
+    #[cfg(feature = "vr")]
+    pub fn draw_eyes(
+        &mut self,
+        world: &mut World,
+        people: &People,
+        view: &thrust_gl::Eyes<'_>,
+        layers: &[thrust_core::HostLayer; 2],
+    ) -> Result<()> {
+        let show = self.solid()?;
+        show.sync(world, people, view.delta)?;
+        show.render_eyes(world, view, layers)?;
+        self.gather();
+        Ok(())
+    }
+
     pub fn present(&mut self) -> Result<()> {
         match &mut self.solid {
             Some(solid) if !self.is_flat => solid.present(),
@@ -262,6 +277,24 @@ mod live {
                 .as_mut()
                 .map(|solid| std::mem::take(&mut solid.oven.news));
             news.unwrap_or_default()
+        }
+
+        pub fn stand_in_layers(&mut self) -> Result<[thrust_core::HostLayer; 2]> {
+            self.solid()?.painter().plain()?.stand_in_layers()
+        }
+
+        pub fn save_eyes(
+            &mut self,
+            layers: &[thrust_core::HostLayer; 2],
+            file: &std::path::Path,
+        ) -> Result<()> {
+            let painter = self.solid()?.painter().plain()?;
+            let [left, right] = [painter.read_layer(layers[0])?, painter.read_layer(layers[1])?];
+            let [wide, high] = layers[0].size;
+            let line = wide as usize * 4;
+            let rows = left.chunks(line).zip(right.chunks(line));
+            let both: Vec<u8> = rows.flat_map(|(left, right)| [left, right].concat()).collect();
+            thrust_asset::save_png(file, [wide * 2, high], &both)
         }
 
         pub fn shoot(

@@ -241,6 +241,7 @@ pub fn top(work: &Work, index: usize, at: [f32; 2]) -> Menu {
                 own("act.build", "F7", Act::Build),
                 own("act.bake", "", Act::Bake),
                 own("set.render", "", Act::Settings(Page::Render)),
+                own("set.headset", "", Act::Settings(Page::Headset)),
                 own("act.export", "", Act::Export(std::env::consts::OS)),
             ],
             vec![
@@ -270,7 +271,7 @@ pub fn top(work: &Work, index: usize, at: [f32; 2]) -> Menu {
             },
             ["person", "lamp", "camera", "sound", "empty"]
                 .into_iter()
-                .chain((!work.flat).then_some("bakery"))
+                .chain(["bakery", "hands"].into_iter().filter(|_| !work.flat))
                 .map(add)
                 .collect(),
             vec![

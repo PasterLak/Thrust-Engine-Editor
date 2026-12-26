@@ -18,6 +18,7 @@ pub struct Prefs {
     pub letters: f32,
     pub blender: bool,
     pub hints: bool,
+    pub runtime: String,
 }
 
 impl Prefs {
@@ -34,11 +35,8 @@ impl Prefs {
             grid: on("grid", true),
             scale: number("scale", 1.0).clamp(0.5, 3.0),
             autosave: on("autosave", true),
-            code: saved
-                .get("code")
-                .and_then(Value::as_str)
-                .unwrap_or_default()
-                .to_owned(),
+            code: thrust_wire::text(saved, "code").to_owned(),
+            runtime: thrust_wire::text(saved, "runtime").to_owned(),
             letters: number("letters", 13.0).clamp(9.0, 28.0),
             blender: on("blender", true),
             hints: on("hints", true),
@@ -49,7 +47,7 @@ impl Prefs {
         json!({
             "fly": self.fly, "snap": self.snap, "steps": self.steps, "grid": self.grid,
             "scale": self.scale, "autosave": self.autosave, "code": self.code, "letters": self.letters,
-            "blender": self.blender, "hints": self.hints,
+            "blender": self.blender, "hints": self.hints, "runtime": self.runtime,
         })
     }
 }

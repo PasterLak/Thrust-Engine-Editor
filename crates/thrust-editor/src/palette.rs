@@ -109,7 +109,7 @@ fn additions(work: &Work, out: &mut Vec<Entry>) {
         SHAPES
             .into_iter()
             .chain(["text", "person", "lamp"])
-            .chain(["land", "bakery"])
+            .chain(["land", "bakery", "hands"])
             .chain(crate::effects::KINDS)
             .collect()
     };
@@ -220,6 +220,8 @@ fn commands(work: &Work, out: &mut Vec<Entry>) {
         (work.t("act.unbake"), "", Act::Unbake),
         (work.t("set.render"), "", Act::Settings(Page::Render)),
         (work.t("act.render"), "", Act::Render),
+        (work.t("set.headset"), "", Act::Settings(Page::Headset)),
+        (work.t("act.wear"), "", Act::Wear),
         (work.t("act.log"), "F8", Act::Log),
         (work.t("drawer.files"), "F9", Act::Open(Tab::Files)),
         (work.t("drawer.library"), "", Act::Open(Tab::Library)),

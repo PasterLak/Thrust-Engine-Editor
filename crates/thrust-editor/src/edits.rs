@@ -177,6 +177,7 @@ impl Work {
             "empty" => self.add(&title, Map::new(), None, 0.0),
             "lamp" => self.add(&title, one("Lamp", self.blank("Lamp")), None, 2.5),
             "bakery" => self.add(&title, one("Baked", self.blank("Baked")), None, 2.0),
+            "hands" => self.add_hands(),
             "camera" => self.add(&title, one("Camera", self.blank("Camera")), None, 1.7),
             "sound" => self.add(&title, one("Sound", self.blank("Sound")), None, 1.0),
             shape => {

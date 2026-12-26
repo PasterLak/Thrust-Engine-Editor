@@ -24,6 +24,7 @@ const ENGINE: &str = concat!(
     include_str!("../../thrust-play/src/person.rs"),
     include_str!("../../thrust-play/src/flat.rs"),
     include_str!("../../thrust-play/src/ui.rs"),
+    include_str!("../../thrust-play/src/tracked.rs"),
     include_str!("../../thrust-play/src/track.rs")
 );
 

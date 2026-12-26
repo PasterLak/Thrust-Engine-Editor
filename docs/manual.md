@@ -156,6 +156,28 @@ Choose **World** and press **Bake light** (also in **Project** and with `Ctrl+K`
 - The graphics driver prepares a new kind of scene once: about half a minute, and several minutes when the scene has shaders of its own. After that a picture starts in seconds.
 - It needs a card with ray tracing and the shader compiler, as traced light does. Particles and 2D things are not in the picture.
 
+## VR
+
+![What both eyes see](pictures/headset-eyes.jpg)
+
+**Project**, `Headset` has everything for VR. It works on Windows with every headset whose program speaks OpenXR: Meta Quest over Link or Air Link, SteamVR (Index, Vive and others), Windows Mixed Reality, Pico, Varjo.
+
+| Setting | What it does |
+| --- | --- |
+| Starts in the headset | the exported game for Windows looks for a headset first; without one it opens a window |
+| Headset program | which of the installed programs is used from the editor, when there are several |
+| Play in the headset | runs the scene as it is now, saved or not. Scripts that you save reach the running game |
+| Look without a headset | runs two seconds at roughly the picture size, view and rate of a headset, saves what both eyes see into `renders` and compares the time of the graphics card with the time the headset gives it |
+
+- `Create`, `Hands for VR` adds two hands, and a camera if there is none. The part `Follows the headset` moves its thing with the head, the left or the right hand.
+- The camera of the game is where the player stands and which way is ahead. The head moves freely around it. The menu button makes the present place of the head the middle again.
+- `Tracked` tells a script what the hand does: `seen`, `trigger`, `squeeze`, `stick`, `primary`, `secondary`. Write a number from 0 to 1 into `shake` and the controller vibrates once.
+- Controllers also press the usual buttons, so an ordinary game can be played: left stick walks, right stick looks around, right trigger fires, left trigger aims, first button of the right hand jumps, second one uses.
+- Text and buttons fixed on the screen are not shown in a headset. 2D scenes and traced light do not work there.
+- The times of `Look without a headset` are too long while other programs use the card.
+
+The start template `VR room` has hands that pick up and throw things, turning in steps with the right stick, and walking where you look.
+
 ## Shaders
 
 A shader draws the surface of a material by a formula: lava, a shield, marble. `Create`, `New shader` makes one from five examples in `shaders/<name>.glsl` and opens it in the Code window. With a material open, the shader is put on it at once; else choose it in the material under **Shader**.

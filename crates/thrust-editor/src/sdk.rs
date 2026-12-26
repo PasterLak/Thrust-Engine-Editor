@@ -48,6 +48,21 @@ pub fn stages() -> PathBuf {
     sdk().join("stages")
 }
 
+pub fn stage_copy() -> Result<PathBuf> {
+    let own = stages();
+    std::fs::create_dir_all(&own).map_err(failed)?;
+    let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH);
+    let name = format!(
+        "stage-{}-{:x}{}",
+        std::process::id(),
+        stamp.unwrap_or_default().as_nanos(),
+        std::env::consts::EXE_SUFFIX
+    );
+    let program = own.join(name);
+    std::fs::copy(stage_program(), &program).map_err(failed)?;
+    Ok(program)
+}
+
 pub fn stage_program() -> PathBuf {
     let name = format!("{}_stage{}", slug_of(WARM), std::env::consts::EXE_SUFFIX);
     target().join("debug").join(name)

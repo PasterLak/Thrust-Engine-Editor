@@ -12,6 +12,7 @@ mod saves;
 mod setup;
 pub mod shade;
 mod track;
+mod tracked;
 mod ui;
 mod walker;
 
@@ -35,15 +36,16 @@ pub use thrust_ecs as ecs;
 pub use thrust_reflect as reflect;
 pub use thrust_reload as reload;
 pub use track::{Cue, Curve, Frame, Line, Mark, Repeat, Track, play_tracks, shaped};
+pub use tracked::{Follows, Tracked};
 pub use ui::{Answers, BACK, Bar, Field, Menu, Mix, Press, Tunes, Widget, Widgets, asked};
 pub use walker::Walker;
 
 pub mod prelude {
     pub use crate::{
         Actor, Align, Backdrop, Baked, Bar, Body, Button, Camera, Clock, Controls, Effect, Field, Figure,
-        Frame, Grain, Gravity, Lamp, Land, Landing, Level, Look, Menu, Mix, Motion, Name, Person, Place,
-        Press, Radio, Repeat, Saves, Shape, Sound, Space, Sparks, Speech, Sprite, Text, Thing, Tiles, Touch,
-        Touches, Track, Tunes, Walker, Weather, part, resource,
+        Follows, Frame, Grain, Gravity, Lamp, Land, Landing, Level, Look, Menu, Mix, Motion, Name, Person,
+        Place, Press, Radio, Repeat, Saves, Shape, Sound, Space, Sparks, Speech, Sprite, Text, Thing, Tiles,
+        Touch, Touches, Track, Tracked, Tunes, Walker, Weather, part, resource,
     };
     pub use thrust_core::math::{EulerRot, Quat, Vec2, Vec3, Vec4};
     pub use thrust_core::{EventLog, Result};

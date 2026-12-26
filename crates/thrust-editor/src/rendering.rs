@@ -54,7 +54,7 @@ impl Wanted {
     }
 }
 
-fn free_name(folder: &Path, scene: &str) -> PathBuf {
+pub(crate) fn free_name(folder: &Path, scene: &str) -> PathBuf {
     let named = |number: u32| folder.join(format!("{scene} {number}.png"));
     let free = (1..).map(named).find(|file| !file.exists());
     free.unwrap_or_else(|| named(0))

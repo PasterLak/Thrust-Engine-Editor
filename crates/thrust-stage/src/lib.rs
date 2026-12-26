@@ -2,6 +2,8 @@ mod actors;
 mod eye;
 mod finish;
 mod flat;
+#[cfg(feature = "vr")]
+mod headset;
 #[cfg(feature = "live")]
 mod history;
 #[cfg(feature = "live")]
@@ -35,7 +37,29 @@ use thrust_core::{Error, Result};
 use thrust_reload::Project;
 
 #[cfg(feature = "live")]
+fn try_on(mut paths: impl Iterator<Item = PathBuf>) -> Result<()> {
+    let missing = || Error::new("stage.headset", "folder, library, scene and cache are needed");
+    let mut path = || paths.next().ok_or_else(missing);
+    let [root, library, scene, cache] = [path()?, path()?, path()?, path()?];
+    let source = match std::env::var("THRUST_HEADSET") {
+        Ok(order) => headset::simulated(&order)?,
+        Err(_) => headset::find("Thrust Editor")?,
+    };
+    let mut session = session::Session::live(&library, &root)?;
+    for problem in session.load(&settings::read(&scene)?)? {
+        eprintln!("{problem}");
+    }
+    let file = scene.file_name().unwrap_or_default().to_string_lossy();
+    session.call(file.split('.').next().unwrap_or_default());
+    headset::wear(session, source, [&root, &cache])
+}
+
+#[cfg(feature = "live")]
 fn attend() -> Result<()> {
+    let mut words = std::env::args_os().skip(1);
+    if words.next().is_some_and(|word| word == "--headset") {
+        return try_on(words.map(PathBuf::from));
+    }
     let missing = || {
         Error::new(
             "stage.editor",

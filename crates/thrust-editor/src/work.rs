@@ -70,6 +70,9 @@ pub enum Act {
     Unbake,
     Render,
     RenderEnough,
+    Wear,
+    TakeOff,
+    Peek(usize),
     Focus,
     Rename,
     Game,
@@ -176,6 +179,7 @@ pub struct Work {
     pub light: String,
     pub baked: String,
     pub rendering: Rendering,
+    pub goggles: crate::goggles::Goggles,
     pub newest: u32,
     pub hauled: Option<(u32, [f32; 2], [f32; 2])>,
     pub added: Option<String>,
@@ -323,6 +327,7 @@ impl Work {
             light: String::new(),
             baked: String::new(),
             rendering: Rendering::default(),
+            goggles: crate::goggles::Goggles::default(),
             newest: 0,
             hauled: None,
             added: None,
@@ -440,7 +445,7 @@ impl Work {
         self.notice = Some((text.into(), self.now + NOTICE, mood));
     }
 
-    fn event(&mut self, bad: bool, text: String) {
+    pub(crate) fn event(&mut self, bad: bool, text: String) {
         if let Some(last) = self.events.back_mut()
             && last.text == text
             && last.bad == bad
@@ -599,7 +604,7 @@ impl Work {
         self.poll_build();
         self.poll_files();
         self.poll_start();
-        let busy = self.poll_stage() | self.poll_library();
+        let busy = self.poll_stage() | self.poll_library() | self.poll_goggles();
         let wanted = (self.flight.view(), self.size, self.through_game);
         if self.stage.is_some() && self.told != Some(wanted) {
             self.told = Some(wanted);
@@ -656,6 +661,7 @@ impl Work {
         });
         state["light"] = json!(self.light);
         state["baked"] = json!(self.baked);
+        state["headset"] = json!({ "busy": self.goggles.is_busy(), "last": self.goggles.last, "file": self.goggles.file, "runtimes": self.goggles.runtimes });
         state["rendering"] = json!({ "state": self.rendering.state, "share": self.rendering.share, "file": self.rendering.file });
         state["motion"] = crate::motion::describe(self);
         state["bond"] = json!(self.bond_of(self.selection));

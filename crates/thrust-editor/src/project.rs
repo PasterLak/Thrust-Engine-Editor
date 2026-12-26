@@ -37,13 +37,14 @@ const FILES: &[(&str, &str)] = &[
     ),
 ];
 const EMPTY_SCENE: &str = include_str!("../../../templates/empty/scenes/main.scene.json");
-pub const TEMPLATES: [&str; 10] = [
+pub const TEMPLATES: [&str; 11] = [
     "isle",
     "hero",
     "meadow",
     "blocks",
     "jumper",
     "playground",
+    "vr",
     "start",
     "sharp",
     "lua",
@@ -185,10 +186,13 @@ impl Project {
         } else {
             "scenes/main.scene.json"
         };
-        let settings = json!({
+        let mut settings = json!({
             "name": name, "slug": slug, "scene": first,
             "window": [1280, 720], "vsync": true, "quality": "high",
         });
+        if template == "vr" {
+            settings["vr"] = true.into();
+        }
         write(&root.join("thrust.json"), format!("{settings:#}\n").as_bytes())?;
         Self::open(&root)
     }

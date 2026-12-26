@@ -15,7 +15,7 @@ Pictures have two credits: the stage draws the next one only after the editor ha
 | --- | --- | --- |
 | `thrust-play` | what scripts use: parts, controls, `part!`, `resource!` | yes |
 | `thrust-play-build` | finds scripts at build time | build only |
-| `thrust-stage` | loads scenes, runs and draws them | yes, without `live` |
+| `thrust-stage` | loads scenes, runs and draws them; `headset.rs` is built with the feature `vr` | yes, without `live`; `vr` only for games that start in a headset |
 | `thrust-wire` | messages between editor and stage | no |
 | `thrust-ui` (package `thrust-editor-ui`, the engine has a `thrust-ui` too) | immediate interface on OpenGL | no |
 | `thrust-editor` | the program | no |

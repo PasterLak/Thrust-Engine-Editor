@@ -28,7 +28,9 @@ See the reports of `tools/drive.sh`. The list in `docs/manual.md` holds only wha
 | 2D: steps of a walker that keep to a slope downhill, shadows of lamps, a flat camera in the engine | `thrust-stage/src/flat` draws by itself, the engine has no orthographic camera |
 | Filter, mipmaps and size of one 3D texture | The engine has only `texture_side` and `anisotropy` for all of them. The size of one picture works in exported games, where the file itself is made smaller |
 | An icon in Windows programs exported from Linux | `builder/badge.rs` writes a `.res` file, which the mingw linker does not take |
-| VR and Android export | Host programs and templates; Android needs an SDK on the machine |
+| VR: a run in a real headset, menus in the world, joints of bare hands, ground markers for jumps, Linux | The loop is checked with simulated headsets only. The engine draws no overlay for two eyes and takes OpenGL for headsets only on Windows |
+| VR: buttons of Vive, Windows Mixed Reality, Reverb G2, Cosmos, Focus 3, Pico and Varjo controllers | They are ready on the branch `vr` of the engine and work here without a change once it is merged. Until then these controllers depend on the program of the headset to translate them |
+| Android export | A host program and an SDK on the machine |
 | macOS export from elsewhere, Linux on ARM | macOS needs the SDK of Apple |
 | Linux games exported from Windows: on a real desktop with sound and gamepads | Started in Ubuntu 24.04 on a hidden screen with a software renderer |
 | Windows programs exported from Linux started on Windows | Built and their imports checked, not run |

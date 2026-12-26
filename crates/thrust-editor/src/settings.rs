@@ -16,6 +16,7 @@ pub enum Page {
     Export,
     Import,
     Render,
+    Headset,
     Editor,
 }
 
@@ -65,6 +66,26 @@ impl Form<'_> {
         let mut picked = None;
         for (index, name) in names.iter().enumerate() {
             let place = Rect::new(row.x + index as f32 * wide, row.y, wide - 4.0, row.h);
+            let tone = if index == chosen { Tone::Main } else { Tone::Plain };
+            if self.ui.button(("setting", title, index), place, name, tone) {
+                picked = Some(index);
+            }
+        }
+        picked
+    }
+
+    pub fn pick(&mut self, title: &str, names: &[String], chosen: usize) -> Option<usize> {
+        let mut row = self.row(title);
+        let (left, whole) = (row.x, row.w);
+        let mut picked = None;
+        for (index, name) in names.iter().enumerate() {
+            let wide = (self.ui.draw.width(name, Theme::SIZE) + 22.0).min(whole);
+            if wide > row.w && row.w < whole {
+                let next = self.rest.take_top(ROW);
+                row = Rect::new(left, next.y + 2.0, whole, row.h);
+            }
+            let place = row.take_left(wide);
+            row.take_left(4.0);
             let tone = if index == chosen { Tone::Main } else { Tone::Plain };
             if self.ui.button(("setting", title, index), place, name, tone) {
                 picked = Some(index);
@@ -179,7 +200,7 @@ pub fn show(ui: &mut Ui, work: &mut Work) {
     let Some(page) = work.settings else { return };
     let usual = ui
         .screen
-        .middle(700f32.min(ui.screen.w - 30.0), 664f32.min(ui.screen.h - 30.0));
+        .middle(770f32.min(ui.screen.w - 30.0), 664f32.min(ui.screen.h - 30.0));
     let place = ui.sheet_now("settings", usual);
     let away = ui.pressed() && !place.contains(ui.pointer.at) && work.menu.is_none();
     ui.open_modal(place);
@@ -201,6 +222,7 @@ pub fn show(ui: &mut Ui, work: &mut Work) {
         (Page::Export, "set.export"),
         (Page::Import, "set.import"),
         (Page::Render, "set.render"),
+        (Page::Headset, "set.headset"),
         (Page::Editor, "set.editor"),
     ];
     let pages = pages
@@ -214,6 +236,7 @@ pub fn show(ui: &mut Ui, work: &mut Work) {
             Page::Export => Icon::Export,
             Page::Import => Icon::Picture,
             Page::Render => Icon::Camera,
+            Page::Headset => Icon::Goggles,
             Page::Editor => Icon::Gear,
         };
         let tone = if kind == page { Tone::Main } else { Tone::Quiet };
@@ -230,6 +253,7 @@ pub fn show(ui: &mut Ui, work: &mut Work) {
         Page::Export => crate::parcel::export(&mut form, work),
         Page::Import => crate::parcel::import(&mut form, work),
         Page::Render => crate::rendering::page(&mut form, work),
+        Page::Headset => crate::goggles::page(&mut form, work),
         Page::Editor => editor(&mut form, work),
     }
     if shut || away || (!ui.is_typing() && ui.take(Typed::Escape)) {
