@@ -539,6 +539,20 @@ World properties, `2D`: `2D scene` turns the scene flat, with a background color
 - Blocks: `set my bar to %`, `my bar`, `my text`, `open menu %`, `close menu %`, `set the % of the game to % percent`, `end the game`. Scripts read `Bar.value`, `Bar.changed`, `Press.clicked`, `Field.done`.
 - `Is music` in a `Sound` puts it under the music volume, everything else is effects. Sounds are 16-bit WAV or OGG Vorbis.
 
+### Rows, grids and edges
+
+![A menu, a grid that scrolls and a counter in the corner](pictures/lists.jpg)
+
+Pieces can place themselves, so an interface fits every screen.
+
+- **Rows and grids** puts everything that lies inside the thing into a column, a row or a grid. The panel grows with its content unless `Panel fits the content` is off. While a list is chosen, new buttons and sliders go into it. Drag a piece in the game view, or a line in the list of things, to change the order.
+- `Lines at once` shows a part of a long list. The mouse wheel turns it, arrows and a gamepad turn it at its end, scripts set `Rows.first`.
+- Copies made by a script take their place in the list as well: put them inside it.
+- **Sticks to the edge** keeps a piece at an edge, a corner or the middle of the screen. Drag it, and it takes the nearest edge. `Whole width` and `Whole height` stretch it.
+- What is wider or higher than the screen shrinks, for example on a narrow window.
+- **Look of the interface** on a menu or a panel gives everything inside it the same colors, letters and corners. Pictures keep their own.
+- `Create` has a list of buttons, a grid that scrolls and a counter in the corner.
+
 ## Saved games
 
 `Save` and `Load` in the pause menu work at once. Any button can do it: fill in `Saves the game as` or `Loads the game` with a name.

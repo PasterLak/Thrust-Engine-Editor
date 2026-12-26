@@ -6,7 +6,7 @@ const GAP: f32 = 0.12;
 const CIRCLE: f32 = 1.0;
 
 impl Flat {
-    pub(super) fn bar(&mut self, matrix: &Affine3A, sprite: &Sprite, bar: &Bar) {
+    pub(super) fn bar(&mut self, matrix: &Affine3A, sprite: &Sprite, bar: &Bar, color: Vec3) {
         let across = matrix.transform_vector3(Vec3::X);
         let up = matrix.transform_vector3(Vec3::Y);
         let size = Vec2::new(across.length(), up.length());
@@ -22,7 +22,7 @@ impl Flat {
         let from = room.x * -0.5;
         let round = sprite.figure != Figure::Square || !sprite.picture.is_empty();
         let corner = if round { wide.min(room.y) * 0.3 } else { 0.0 };
-        let [red, green, blue] = bar.color.to_array();
+        let [red, green, blue] = color.to_array();
         let color = [red, green, blue, sprite.opacity.clamp(0.0, 1.0)];
         if wide > 1e-4 {
             let half = Vec2::new(wide, room.y) * 0.5;

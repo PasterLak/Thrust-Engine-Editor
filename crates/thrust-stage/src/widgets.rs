@@ -7,8 +7,8 @@ use thrust_core::Result;
 use thrust_core::math::{Vec2, Vec3};
 use thrust_ecs::{Entity, World};
 use thrust_play::{
-    Answers, Bar, Binds, Button, Controls, Field, Level, Menu, Mix, Name, Press, Radio, Saves, Text, Thing,
-    Widgets, asked,
+    Answers, Bar, Binds, Button, Controls, Field, Level, Menu, Mix, Name, Press, Radio, Rows, Saves, Sprite,
+    Text, Thing, Widgets, asked,
 };
 use thrust_reflect::Registry;
 
@@ -177,6 +177,40 @@ impl Session {
         Ok(any)
     }
 
+    pub fn wheel(&mut self, screen: &Screen, point: Vec2, lines: f32) -> Result<()> {
+        if lines == 0.0 {
+            return Ok(());
+        }
+        let world = &self.world;
+        let rolls = |entity| world.get::<Rows>(entity).is_some_and(|rows| rows.shown > 0);
+        if let Some(list) = screen.widget(point, rolls) {
+            self.roll(list, if lines > 0.0 { -1 } else { 1 })?;
+        }
+        Ok(())
+    }
+
+    fn roll(&mut self, list: Entity, by: i32) -> Result<bool> {
+        let Some(id) = self.world.get::<Thing>(list).map(|thing| thing.id) else {
+            return Ok(false);
+        };
+        let mut query = self
+            .world
+            .query::<(&Thing, Option<&Sprite>, Option<&Text>), ()>()?;
+        let found = query.on(&mut self.world)?;
+        let count = found.iter().filter(|(thing, sprite, text)| {
+            let hidden = sprite.map_or(text.is_some_and(|text| text.hidden), |sprite| sprite.hidden);
+            thing.parent == id && !hidden
+        });
+        let count = count.count();
+        let Some(mut rows) = self.world.get_mut::<Rows>(list) else {
+            return Ok(false);
+        };
+        let last = rows.last(count);
+        let old = rows.first.min(last);
+        rows.first = old.saturating_add_signed(by).min(last);
+        Ok(rows.first != old)
+    }
+
     pub fn aim(&mut self, eye: &Eye, [x, y]: [f32; 2], [wide, high]: [u32; 2]) {
         let clicks = self.world.resource::<Controls>();
         if clicks.is_none_or(|controls| !controls.pressed(Button::Click)) {
@@ -232,7 +266,7 @@ impl Session {
     pub(crate) fn use_widgets(&mut self) -> Result<()> {
         let controls = self.world.resource::<Controls>().copied().unwrap_or_default();
         let mut widgets = std::mem::take(&mut self.widgets);
-        self.walk(&mut widgets, &controls);
+        self.walk(&mut widgets, &controls)?;
         let keys = widgets.by_keys;
         let button = if keys { Button::Accept } else { Button::Click };
         let (pressed, held) = (controls.pressed(button), controls.held(button));
@@ -246,7 +280,7 @@ impl Session {
         Ok(())
     }
 
-    fn walk(&mut self, widgets: &mut Widgets, controls: &Controls) {
+    fn walk(&mut self, widgets: &mut Widgets, controls: &Controls) -> Result<()> {
         let ways = [
             (Button::Left, Vec2::NEG_X),
             (Button::Right, Vec2::X),
@@ -254,19 +288,43 @@ impl Session {
             (Button::Back, Vec2::NEG_Y),
         ];
         let Some((_, way)) = ways.into_iter().find(|(button, _)| controls.pressed(*button)) else {
-            return;
+            return Ok(());
         };
         if widgets.list.len() < 2 && !widgets.by_keys {
-            return;
+            return Ok(());
         }
         let slides = widgets.chosen.filter(|_| widgets.by_keys && way.x != 0.0);
         if let Some(mut bar) = slides.and_then(|chosen| self.world.get_mut::<Bar>(chosen)) {
             bar.nudge(way.x);
-            return;
+            return Ok(());
         }
         let next = widgets.next(way);
         widgets.by_keys = true;
+        let list_of = |entity: Option<Entity>| {
+            let parent = self.world.get::<Thing>(entity?)?.parent;
+            Some(parent).filter(|parent| *parent != 0)
+        };
+        let place = |own: Option<Entity>| {
+            let found = widgets.list.iter().find(|widget| Some(widget.entity) == own);
+            found.map(|widget| widget.at)
+        };
+        let ahead = place(next)
+            .zip(place(widgets.chosen))
+            .is_some_and(|(next, own)| (next - own).dot(way) > 0.0);
+        let list =
+            list_of(widgets.chosen).filter(|list| way.y != 0.0 && !(ahead && list_of(next) == Some(*list)));
+        if let Some(list) = list {
+            let list = crate::eye::places(&mut self.world)?.get(&list).copied();
+            let by = if way.y > 0.0 { -1 } else { 1 };
+            let rolls = |list: &Entity| self.world.get::<Rows>(*list).is_some_and(|rows| rows.shown > 0);
+            if let Some(list) = list.filter(rolls)
+                && self.roll(list, by)?
+            {
+                return Ok(());
+            }
+        }
         widgets.chosen = next.or(widgets.chosen);
+        Ok(())
     }
 
     fn type_in(&mut self, widgets: &mut Widgets, pressed: bool) -> Result<()> {

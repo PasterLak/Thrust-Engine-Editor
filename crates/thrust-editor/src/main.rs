@@ -33,6 +33,7 @@ mod launch;
 mod library;
 mod limits;
 mod links;
+mod lists;
 mod menu;
 mod motion;
 mod offers;

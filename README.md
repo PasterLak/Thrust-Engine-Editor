@@ -27,7 +27,7 @@ Blocks, Lua, Rust and C# · live code · a timeline that goes back · export wit
 - **Shaders at hand.** Written in the editor, seen in less than a second, with a slider in the material for each value.
 - **Pictures as you need them.** Filter, size and mipmaps for each picture; small ones join in one sheet by themselves, so a whole 2D level is drawn in one step.
 - **A whole game to look into.** Lantern Isle has a title, two levels, a win and a loss, and scripts in all four languages that share their values.
-- **Menus without code.** Buttons, sliders, bars, text fields and a ready pause menu, by mouse, keys or gamepad.
+- **Menus without code.** Buttons, sliders, bars, text fields and a ready pause menu, by mouse, keys or gamepad. Lists, grids and edges fit them to every screen.
 - **A list you can read.** Fifteen equal crates take one row, groups are folders, every kind has its color.
 - **Animation without code.** Drag the time, move the thing: a door, a lift or a platform is done.
 - **Characters that walk.** A model with a skeleton stands, walks and runs by its own speed, with soft changes.
@@ -74,6 +74,8 @@ Blocks, Lua, Rust and C# · live code · a timeline that goes back · export wit
 | **Render.** Size, quality and camera of a picture | **The result.** Every ray traced, for covers, posters and wallpapers |
 | ![Things tied together without code](docs/pictures/signals.jpg) | ![The keys of a game](docs/pictures/controls.jpg) |
 | **When… then….** Drag a line from a button to a door, without code | **Controls.** Own actions, and keys the player can change |
+| ![A menu and a grid that place themselves](docs/pictures/lists.jpg) | ![A light with keys for its color](docs/pictures/glow.jpg) |
+| **Rows, grids and edges.** One look for a whole menu, on every screen | **Keys for any value.** A diamond beside each number, color and switch |
 | ![The editor in the light theme](docs/pictures/themes.jpg) | ![The editor settings](docs/pictures/look.jpg) |
 | **Themes.** Eight themes, from midnight to paper | **Your size.** Eight accent colors, an interface from 75% to 250% |
 | ![A car jumps from a ramp](docs/pictures/car.jpg) | ![A map with layers](docs/pictures/layers.jpg) |

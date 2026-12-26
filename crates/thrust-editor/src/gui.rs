@@ -5,14 +5,14 @@ use std::collections::HashSet;
 use std::sync::Arc;
 
 pub const KINDS: [&str; 5] = ["button", "bar", "slider", "field", "menu"];
-const LAYER: i32 = 50;
+pub const LAYER: i32 = 50;
 const ORANGE: [f64; 3] = [1.0, 0.55, 0.25];
-const DARK: [f64; 3] = [0.13, 0.14, 0.18];
+pub const DARK: [f64; 3] = [0.13, 0.14, 0.18];
 
 type Parts = Map<String, Value>;
 
 impl Work {
-    fn sheet(&self, color: [f64; 3], layer: i32) -> Value {
+    pub fn sheet(&self, color: [f64; 3], layer: i32) -> Value {
         let mut sprite = self.blank("Sprite");
         sprite["figure"] = "Rounded".into();
         sprite["color"] = json!(color);
@@ -21,7 +21,7 @@ impl Work {
         sprite
     }
 
-    fn label(&self, words: &str, size: f64, layer: i32) -> Value {
+    pub fn label(&self, words: &str, size: f64, layer: i32) -> Value {
         let mut text = self.blank("Text");
         text["words"] = words.into();
         text["size"] = json!(size);
@@ -30,7 +30,7 @@ impl Work {
         text
     }
 
-    fn button(&self, words: &str, layer: i32) -> Parts {
+    pub fn button(&self, words: &str, layer: i32) -> Parts {
         Parts::from_iter([
             ("Sprite".into(), self.sheet(ORANGE, layer)),
             ("Text".into(), self.label(words, 0.5, layer + 1)),
@@ -44,7 +44,15 @@ impl Work {
         Parts::from_iter([("Sprite".into(), self.sheet(DARK, layer)), ("Bar".into(), bar)])
     }
 
-    fn piece(&self, id: u32, parent: u32, name: &str, at: [f64; 2], size: [f64; 2], parts: Parts) -> Thing {
+    pub fn piece(
+        &self,
+        id: u32,
+        parent: u32,
+        name: &str,
+        at: [f64; 2],
+        size: [f64; 2],
+        parts: Parts,
+    ) -> Thing {
         let mut place = self.blank("Place");
         place["position"] = json!([at[0], at[1], 0.0]);
         place["scale"] = json!([size[0], size[1], 1.0]);
@@ -64,7 +72,8 @@ impl Work {
         let name = self.word("add", kind);
         let name = self.free_name(&name, &mut HashSet::new());
         let id = self.document.fresh_id();
-        let things = match kind {
+        let mut things = match kind {
+            "list" | "grid" | "corner" => self.list_pieces(kind, id, &name),
             "button" => {
                 let parts = self.button(self.t("add.play"), LAYER);
                 vec![self.piece(id, 0, &name, [0.0, 0.0], [3.0, 1.0], parts)]
@@ -86,6 +95,18 @@ impl Work {
                 vec![self.piece(id, 0, &name, [0.0, 0.0], [4.0, high], parts)]
             }
         };
+        let around = if self.has_part(self.selection, "Rows") {
+            Some(self.selection)
+        } else {
+            self.list_around(self.selection)
+        };
+        if let Some(list) = around.filter(|_| !matches!(kind, "menu" | "corner")) {
+            let inside = self.document.state.things.iter();
+            let count = inside.filter(|thing| thing.parent == list).count();
+            things[0].parent = list;
+            things[0].parts.remove("Dock");
+            things[0].parts["Place"]["position"] = json!([count, 0.0, 0.0]);
+        }
         self.edit("", |state| state.things.extend(things.into_iter().map(Arc::new)));
         self.select(id);
     }

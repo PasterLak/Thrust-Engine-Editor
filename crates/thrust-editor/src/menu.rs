@@ -262,7 +262,11 @@ pub fn top(work: &Work, index: usize, at: [f32; 2]) -> Menu {
                     .map(add)
                     .into()
             },
-            crate::gui::KINDS.map(add).into(),
+            crate::gui::KINDS
+                .into_iter()
+                .chain(crate::lists::KINDS)
+                .map(add)
+                .collect(),
             if work.flat {
                 Vec::new()
             } else {

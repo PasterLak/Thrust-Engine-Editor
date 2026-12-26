@@ -13,6 +13,7 @@ See the reports of `tools/drive.sh`. The list in `docs/manual.md` holds only wha
 | Characters: layers (wave while walking), sounds at steps, feet on slopes, things held in a hand | `Actor` plays one move at a time, `thrust-stage/src/picture/cast.rs`. `thrust-animation` has masks, cues and limbs |
 | Pictures inside GLB files, plain colors of glTF materials | `MaterialSource` in `thrust-asset` has neither; an import could write the pictures out |
 | Joints: limits of a ball joint, ropes that touch things | `thrust-stage/src/physics/joints.rs`; ropes are one distance and only drawn as a curve, `thrust-stage/src/strands.rs`. `thrust-physics` has ropes, but for its own world of bodies |
+| Interfaces: half a line while scrolling, blocks that ask `touching mouse?` of a piece in a list | `thrust-play/src/layout.rs` shows whole lines; `under_mouse` in `blocks/sense.rs` does not know the layout |
 | Controls: how far a stick or trigger is pushed | Actions are pressed or not, `thrust-play/src/binds.rs`; `Controls` has 32 bits |
 | When… then…: connections that follow a renamed thing, own conditions | They keep names, `thrust-play/src/signals.rs` |
 | Cars: gears and sound of the motor, tyre marks and smoke, getting in and out, wheels that push at walls from the side | `thrust-stage/src/physics/wheels.rs` feels the ground with five rays a wheel |

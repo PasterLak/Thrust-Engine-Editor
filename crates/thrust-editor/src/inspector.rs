@@ -692,6 +692,9 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect) {
                 | "Menu"
                 | "Space"
                 | "Everyone"
+                | "Dock"
+                | "Rows"
+                | "Style"
         );
         if card.removable {
             let place = head.take_right(26.0).inset(1.0, 3.0);

@@ -148,7 +148,7 @@ impl Work {
                 self.add(&title, one("Text", text), at, 0.0);
                 self.through_game |= !self.flat;
             }
-            "button" | "bar" | "slider" | "field" | "menu" => {
+            "button" | "bar" | "slider" | "field" | "menu" | "list" | "grid" | "corner" => {
                 self.add_gui(kind);
                 self.through_game |= !self.flat;
             }

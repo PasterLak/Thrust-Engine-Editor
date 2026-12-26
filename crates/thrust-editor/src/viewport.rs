@@ -347,6 +347,7 @@ pub fn show(ui: &mut Ui, work: &mut Work, mut rect: Rect, flying: &Flying, delta
     plane::settle(work);
     let part = |at: f32, from: f32, size: f32| ((at - from) / size.max(1.0)).clamp(0.0, 1.0);
     let [x, y] = ui.pointer.at;
+    work.over_game = ui.over(rect);
     work.mouse = [part(x, rect.x, rect.w), part(y, rect.y, rect.h)];
     let scale = ui.draw.scale;
     work.size = [rect.w, rect.h].map(|side| ((side * scale).round() as u32).max(64));

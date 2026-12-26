@@ -482,7 +482,7 @@ impl App {
         ui.draw_tip();
         let typing = ui.is_typing() || work.grasp.is_some() || work.palette.is_some() || work.desk.focused;
         let down = if typing { Vec::new() } else { moment.down.clone() };
-        work.control(down, moment.look);
+        work.control(down, moment.look, moment.pointer.scroll);
     }
 
     pub fn drop_files(&mut self, files: Vec<PathBuf>) {

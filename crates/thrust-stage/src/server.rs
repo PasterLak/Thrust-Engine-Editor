@@ -42,6 +42,7 @@ struct Server {
     look: [f32; 2],
     cursor: [f32; 2],
     typed: String,
+    wheel: f32,
     buttons: bool,
     speed: f32,
     owed: f32,
@@ -187,6 +188,7 @@ impl Server {
                 self.look[0] += x;
                 self.look[1] += y;
                 self.typed.push_str(text(message, "typed"));
+                self.wheel += message.get("wheel").and_then(Value::as_f64).unwrap_or(0.0) as f32;
                 if let Some(at) = numbers::<2>(message.get("at")) {
                     self.cursor = at;
                 }
@@ -266,6 +268,8 @@ impl Server {
         let frame = self.show.look(&self.session.world, &eye, self.through_game);
         let held = self.held | std::mem::take(&mut self.struck);
         let fed = (held, std::mem::take(&mut self.look), self.cursor);
+        let turned = std::mem::take(&mut self.wheel);
+        self.session.wheel(&self.show, frame.point(self.cursor), turned)?;
         self.buttons = self
             .session
             .hover(&self.show, &frame, fed, &std::mem::take(&mut self.typed))?;
@@ -609,6 +613,7 @@ pub fn run(address: &str, token: &str, cache: &Path) -> Result<()> {
         look: [0.0; 2],
         cursor: [0.5; 2],
         typed: String::new(),
+        wheel: 0.0,
         buttons: false,
         speed: 1.0,
         owed: 0.0,

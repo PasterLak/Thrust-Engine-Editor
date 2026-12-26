@@ -1,7 +1,7 @@
 use crate::work::Work;
 use serde_json::{Value, json};
 use thrust_core::math::Vec2;
-use thrust_play::{SCREEN, anchored};
+use thrust_play::{Laid, SCREEN, anchored};
 use thrust_ui::{Rect, Theme, Ui};
 
 const USUAL: f32 = SCREEN * 8.0 / 9.0;
@@ -43,7 +43,12 @@ impl Work {
     }
 
     fn piece_box(&self, id: u32, rect: Rect) -> Option<Rect> {
-        let place = self.global(id);
+        let laid = self.laid.get(&id);
+        let (place, shrink, free) = match laid {
+            Some(Laid::Out) => return None,
+            Some(Laid::At(own, shrink)) => (*own, *shrink, false),
+            _ => (self.global(id), 1.0, true),
+        };
         let (scale, _, at) = place.to_scale_rotation_translation();
         let mut size = Vec2::ZERO;
         if is_fixed(self.part(id, "Sprite").as_ref()) {
@@ -54,7 +59,8 @@ impl Work {
             let own = number(&text, "size");
             let longest = words.lines().map(|line| line.chars().count()).max().unwrap_or(0);
             let lines = words.lines().count().max(1);
-            size = size.max(Vec2::new(longest as f32 * 0.52, lines as f32 * 1.2) * own);
+            let letters = Vec2::new(longest as f32 * 0.52, lines as f32 * 1.2) * own * shrink;
+            size = size.max(letters);
         }
         if size == Vec2::ZERO {
             return None;
@@ -62,7 +68,11 @@ impl Work {
         let unit = rect.h / SCREEN;
         let size = (size * unit).max(Vec2::splat(12.0));
         let middle = Vec2::from(rect.center());
-        let x = anchored(at.x, rect.w * 0.5 / unit);
+        let x = if free {
+            anchored(at.x, rect.w * 0.5 / unit)
+        } else {
+            at.x
+        };
         let center = middle + Vec2::new(x, -at.y) * unit;
         Some(Rect::new(
             center.x - size.x * 0.5,
@@ -98,6 +108,17 @@ impl Work {
     fn haul(&mut self, id: u32, to: Vec2, rect: Rect, fine: bool) {
         let half = rect.w * 0.5 / (rect.h / SCREEN);
         let step = if fine { 100.0 } else { 10.0 };
+        if let Some(list) = self.list_around(id) {
+            self.slip(id, list, to);
+            return;
+        }
+        if self.has_part(id, "Dock") {
+            let size = self.piece_box(id, rect).map_or(Vec2::ZERO, |place| {
+                Vec2::new(place.w, place.h) * SCREEN / rect.h.max(1.0)
+            });
+            self.dock_at(id, to, size, Vec2::new(half, SCREEN * 0.5), step);
+            return;
+        }
         let wanted = (Vec2::new(released(to.x, half), to.y) * step).round() / step;
         let own = self.global(id).translation;
         let away = wanted - Vec2::new(own.x, own.y);
@@ -123,10 +144,11 @@ impl Work {
 }
 
 pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect, usable: bool) -> bool {
-    if work.flat || !work.through_game || work.running {
+    if !work.through_game || work.running {
         work.hauled = None;
         return false;
     }
+    work.laid = work.plan(Vec2::new(rect.w / rect.h.max(1.0), 1.0) * SCREEN * 0.5);
     let at = ui.pointer.at;
     let found = if usable { work.piece_at(at, rect) } else { None };
     if ui.pressed()

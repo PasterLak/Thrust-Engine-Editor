@@ -7,6 +7,7 @@ mod effect;
 mod flat;
 mod joint;
 mod land;
+mod layout;
 pub mod lua;
 mod part;
 mod parts;
@@ -31,6 +32,7 @@ pub use flat::{
 };
 pub use joint::{Bond, Joint};
 pub use land::{Land, Relief};
+pub use layout::{Dock, Flow, Laid, Rows, Side, Slot, Style, flat_place, lay, size_of_words};
 pub use parts::{
     Baked, Body, Camera, Clock, Gravity, Lamp, Level, Look, Motion, Name, Place, Shape, Sound, Thing, Touch,
     Touches, Weather,

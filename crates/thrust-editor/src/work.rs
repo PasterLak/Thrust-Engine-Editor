@@ -188,6 +188,8 @@ pub struct Work {
     pub goggles: crate::goggles::Goggles,
     pub newest: u32,
     pub hauled: Option<(u32, [f32; 2], [f32; 2])>,
+    pub laid: std::collections::HashMap<u32, thrust_play::Laid>,
+    pub over_game: bool,
     pub added: Option<String>,
     pub status: Value,
     pub live: Value,
@@ -342,6 +344,8 @@ impl Work {
             goggles: crate::goggles::Goggles::default(),
             newest: 0,
             hauled: None,
+            laid: std::collections::HashMap::new(),
+            over_game: false,
             added: None,
             status: Value::Null,
             live: Value::Null,
@@ -604,7 +608,7 @@ impl Work {
         }
     }
 
-    pub fn control(&mut self, down: Vec<&'static str>, look: [f32; 2]) {
+    pub fn control(&mut self, down: Vec<&'static str>, look: [f32; 2], wheel: f32) {
         let wanted = self.playing && self.through_game;
         let held = if wanted { down } else { Vec::new() };
         let moved = wanted && self.captured && look != [0.0; 2];
@@ -616,10 +620,11 @@ impl Work {
         } else {
             self.controls.2
         };
+        let wheel = if wanted && self.over_game { wheel } else { 0.0 };
         let typed = std::mem::take(&mut self.typed);
-        if held != self.controls.0 || moved || at != self.controls.2 || !typed.is_empty() {
+        if held != self.controls.0 || moved || at != self.controls.2 || !typed.is_empty() || wheel != 0.0 {
             let look = if moved { look } else { [0.0; 2] };
-            self.say(json!({ "do": "controls", "keys": held, "look": look, "at": at, "typed": typed }));
+            self.say(json!({ "do": "controls", "keys": held, "look": look, "at": at, "typed": typed, "wheel": wheel }));
         }
         self.controls = (held, moved, at);
     }

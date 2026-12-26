@@ -948,6 +948,39 @@ const WORDS: &[(&str, &str, &str)] = &[
     ("theme.light", "Light", "Светлая"),
     ("theme.paper", "Paper", "Бумага"),
     ("theme.contrast", "Contrast", "Контраст"),
+    ("add.list", "List of buttons", "Список кнопок"),
+    ("add.grid", "Grid that scrolls", "Сетка с прокруткой"),
+    ("add.corner", "Counter in the corner", "Счётчик в углу"),
+    ("add.cell", "Cell", "Ячейка"),
+    ("part.Rows", "Rows and grids", "Ряды и сетки"),
+    ("part.Dock", "Sticks to the edge", "Держится края"),
+    ("part.Style", "Look of the interface", "Стиль интерфейса"),
+    ("field.flow", "Laid out as", "Располагать"),
+    ("field.space", "Gap between", "Промежуток"),
+    ("field.pad", "Margin inside", "Отступ внутри"),
+    ("field.fits", "Panel fits the content", "Панель по содержимому"),
+    ("field.stretch", "Fill the width", "Заполнять ширину"),
+    ("field.shown", "Lines at once, 0 = all", "Строк сразу, 0 = все"),
+    ("field.first", "First line", "Первая строка"),
+    ("field.side", "Edge", "Край"),
+    ("field.aside", "Side gap", "Отступ сбоку"),
+    ("field.panel", "Panels", "Панели"),
+    ("field.button", "Buttons", "Кнопки"),
+    ("field.letters", "Size of letters", "Размер букв"),
+    ("field.square", "Square corners", "Прямые углы"),
+    ("add.Column", "Column", "Столбец"),
+    ("add.Row", "Row", "Ряд"),
+    ("add.Grid", "Grid", "Сетка"),
+    ("add.TopLeft", "Top left", "Слева сверху"),
+    ("add.Top", "Top", "Сверху"),
+    ("add.TopRight", "Top right", "Справа сверху"),
+    ("add.BottomLeft", "Bottom left", "Слева снизу"),
+    ("add.Bottom", "Bottom", "Снизу"),
+    ("add.BottomRight", "Bottom right", "Справа снизу"),
+    ("field.cells", "Cells in a row", "Ячеек в ряду"),
+    ("field.rise", "Height gap", "Отступ по высоте"),
+    ("field.wide", "Whole width", "Во всю ширину"),
+    ("field.tall", "Whole height", "Во всю высоту"),
     ("add.car", "Car", "Машина"),
     ("add.wheel", "Wheel", "Колесо"),
     ("add.shell", "Shell", "Кузов"),
@@ -1665,15 +1698,31 @@ const WORDS: &[(&str, &str, &str)] = &[
     ("log.clear", "Clear the list", "Очистить список"),
 ];
 
+static KNOWN: LazyLock<HashMap<&str, [&'static str; 3]>> = LazyLock::new(|| {
+    let german: HashMap<_, _> = german::WORDS.iter().copied().collect();
+    let row = |(key, english, russian): &(&'static str, &'static str, &'static str)| {
+        let german = german.get(key).copied().unwrap_or(english);
+        (*key, [*english, *russian, german])
+    };
+    WORDS.iter().map(row).collect()
+});
+
+static BACK: LazyLock<[HashMap<&str, &str>; 3]> = LazyLock::new(|| {
+    let of = |own: usize| {
+        let rows = WORDS.iter().rev().filter_map(|(key, ..)| KNOWN.get(key));
+        rows.map(|row| (row[own], row[0])).collect()
+    };
+    [of(0), of(1), of(2)]
+});
+
+pub fn in_english(language: Language, title: &str) -> String {
+    let known = &BACK[language as usize];
+    let pieces = title.split(": ");
+    let pieces = pieces.map(|piece| known.get(piece).copied().unwrap_or(piece));
+    pieces.collect::<Vec<_>>().join(": ")
+}
+
 pub fn find(language: Language, key: &str) -> Option<&'static str> {
-    static KNOWN: LazyLock<HashMap<&str, [&'static str; 3]>> = LazyLock::new(|| {
-        let german: HashMap<_, _> = german::WORDS.iter().copied().collect();
-        let row = |(key, english, russian): &(&'static str, &'static str, &'static str)| {
-            let german = german.get(key).copied().unwrap_or(english);
-            (*key, [*english, *russian, german])
-        };
-        WORDS.iter().map(row).collect()
-    });
     KNOWN.get(key).map(|row| row[language as usize])
 }
 
@@ -1681,6 +1730,13 @@ pub fn find(language: Language, key: &str) -> Option<&'static str> {
 mod tests {
     use super::*;
     use std::collections::HashSet;
+
+    #[test]
+    fn a_command_is_known_by_its_english_words() {
+        let title = "Hinzufügen: Quader";
+        assert_eq!(in_english(Language::German, title), "Add: Box");
+        assert_eq!(in_english(Language::Russian, "Добавить: a.png"), "Add: a.png");
+    }
 
     #[test]
     fn every_key_is_known_once_and_every_used_key_exists() {

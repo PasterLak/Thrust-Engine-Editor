@@ -6,6 +6,7 @@ use crate::project::{RECIPES, SHADERS};
 use crate::settings::Page;
 use crate::signs;
 use crate::tongue::Tongue;
+use crate::words::{Language, in_english};
 use crate::work::{Act, Deed, Spot, Work};
 use serde_json::Value;
 use thrust_ui::{Icon, Rect, Theme, Tone, Typed, Ui, id, with_alpha};
@@ -116,6 +117,7 @@ fn additions(work: &Work, out: &mut Vec<Entry>) {
     for kind in shapes
         .into_iter()
         .chain(crate::gui::KINDS)
+        .chain(crate::lists::KINDS)
         .chain(crate::joints::KINDS)
         .chain(["car", "camera", "sound", "empty"])
     {
@@ -387,7 +389,12 @@ pub fn entries(work: &Work, mode: &Mode, wanted: &str) -> Vec<Entry> {
         .into_iter()
         .filter_map(|entry| {
             let whole = entry.title.to_lowercase() == wanted.trim().to_lowercase();
-            Some((score(&entry.title, wanted)? + 100 * i32::from(whole), entry))
+            let own = score(&entry.title, wanted);
+            let points = own.or_else(|| {
+                let foreign = work.language != Language::English;
+                foreign.then(|| score(&in_english(work.language, &entry.title), wanted))?
+            });
+            Some((points? + 100 * i32::from(whole), entry))
         })
         .collect();
     if !wanted.is_empty() {

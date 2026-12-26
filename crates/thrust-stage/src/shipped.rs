@@ -88,6 +88,7 @@ impl Host for Game {
         let frame = show.look(&self.session.world, &eye, true);
         let cursor = if self.free { input.cursor } else { [0.5; 2] };
         let fed = (held, input.look, cursor);
+        self.session.wheel(show, frame.point(cursor), input.scroll)?;
         let buttons = self.session.hover(show, &frame, fed, &typed(input))?;
         self.session.aim(&eye, cursor, window.size());
         self.free = buttons || is_flat(&self.session.world);

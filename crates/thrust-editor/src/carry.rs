@@ -206,6 +206,14 @@ impl Work {
                 });
             }
         });
+        if self.has_part(parent, "Rows") {
+            let inside = self.document.state.things.iter();
+            let ids: Vec<_> = inside
+                .filter(|thing| thing.parent == parent)
+                .map(|thing| thing.id)
+                .collect();
+            self.order_list(parent, &ids, "");
+        }
     }
 }
 
