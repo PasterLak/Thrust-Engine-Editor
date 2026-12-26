@@ -7,6 +7,7 @@ pub enum Swap {
     Material(String, String),
     Part(String, String),
     Shader(String, String),
+    Scene(String, String),
 }
 
 pub fn moved(path: &str, old: &str, new: &str) -> Option<String> {
@@ -35,10 +36,83 @@ fn renamed(map: &mut Map<String, Value>, old: &str, new: &str) -> bool {
     true
 }
 
+fn exchanged(value: Option<&mut Value>, old: &str, new: &str) -> bool {
+    match value {
+        Some(Value::String(text)) if text.trim() == old => {
+            new.clone_into(text);
+            true
+        }
+        _ => false,
+    }
+}
+
+fn led(path: &str, place: usize, old: &str, new: &str) -> Option<String> {
+    let mut steps: Vec<_> = path.split('.').collect();
+    let step = steps.get_mut(place).filter(|step| step.trim() == old)?;
+    *step = new;
+    (path.split('.').count() == place + 2).then(|| steps.join("."))
+}
+
+fn led_words(words: &str, old: &str, new: &str) -> Option<String> {
+    let named = thrust_play::asked(words).filter_map(|path| Some((path, led(path, 1, old, new)?)));
+    let named: Vec<_> = named.collect();
+    let next = named.iter().fold(words.to_owned(), |words, (path, next)| {
+        words.replace(&format!("{{{path}}}"), &format!("{{{next}}}"))
+    });
+    (!named.is_empty()).then_some(next)
+}
+
+fn rewritten(value: Option<&mut Value>, change: impl FnOnce(&str) -> Option<String>) -> bool {
+    let Some(Value::String(text)) = value else {
+        return false;
+    };
+    change(text).map(|next| *text = next).is_some()
+}
+
+fn each<'a>(value: &'a mut Value, name: &str) -> impl Iterator<Item = &'a mut Value> {
+    let list = value.get_mut(name).and_then(Value::as_array_mut);
+    list.into_iter().flatten()
+}
+
+fn does(signal: &Value, wanted: &str) -> bool {
+    signal.get("does").and_then(Value::as_str) == Some(wanted)
+}
+
 impl Swap {
     pub fn old(&self) -> &str {
         match self {
-            Self::Asset(old, _) | Self::Material(old, _) | Self::Part(old, _) | Self::Shader(old, _) => old,
+            Self::Asset(old, _)
+            | Self::Material(old, _)
+            | Self::Part(old, _)
+            | Self::Shader(old, _)
+            | Self::Scene(old, _) => old,
+        }
+    }
+
+    fn mend_words(&self, part: &str, value: &mut Value) -> bool {
+        match (part, self) {
+            ("Press", Self::Scene(old, new)) => exchanged(value.get_mut("scene"), old, new),
+            ("Signals", Self::Scene(old, new)) => each(value, "list")
+                .filter(|signal| does(signal, "Scene"))
+                .fold(false, |changed, signal| {
+                    exchanged(signal.get_mut("what"), old, new) | changed
+                }),
+            ("Signals", Self::Part(old, new)) => each(value, "list")
+                .filter(|signal| does(signal, "Set"))
+                .fold(false, |changed, signal| {
+                    rewritten(signal.get_mut("what"), |what| {
+                        let (path, rest) = what.split_at(what.find(['=', '+', '-', '*'])?);
+                        Some(led(path, 0, old, new)? + rest)
+                    }) | changed
+                }),
+            ("Track", Self::Part(old, new)) => each(value, "lines").fold(false, |changed, line| {
+                exchanged(line.get_mut("part"), old, new) | changed
+            }),
+            ("Bar", Self::Part(old, new)) => rewritten(value.get_mut("shows"), |path| led(path, 1, old, new)),
+            ("Text", Self::Part(old, new)) => {
+                rewritten(value.get_mut("words"), |words| led_words(words, old, new))
+            }
+            _ => false,
         }
     }
 
@@ -75,6 +149,7 @@ impl Swap {
             _ => false,
         };
         for (name, value) in parts.iter_mut() {
+            changed |= self.mend_words(name, value);
             if !WORDS.contains(&name.as_str()) {
                 changed |= self.mend(value);
             }
@@ -88,7 +163,7 @@ impl Swap {
             Self::Asset(..) => materials
                 .values_mut()
                 .fold(false, |changed, value| self.mend(value) | changed),
-            Self::Part(..) => false,
+            Self::Part(..) | Self::Scene(..) => false,
             Self::Shader(old, new) => {
                 let mut changed = false;
                 for value in materials.values_mut() {
@@ -126,5 +201,48 @@ mod tests {
         assert_eq!(parts["Gate"]["speed"], 1.0);
         assert!(!Swap::Part("Door".into(), "Gate".into()).mend(&mut scene));
         assert_eq!(moved("textures/a.png.glb", "textures/a.png", "b"), None);
+    }
+
+    #[test]
+    fn buttons_and_connections_follow_a_scene() {
+        let mut scene = json!({ "things": [{ "parts": {
+            "Text": { "words": "Cave" }, "Press": { "scene": "Cave", "message": "Cave" },
+            "Signals": { "list": [
+                { "does": "Scene", "what": "Cave" }, { "does": "Tell", "what": "Cave" }, { "does": "Scene", "what": "" },
+            ] },
+        } }] });
+        assert!(Swap::Scene("Cave".into(), "Deep".into()).mend(&mut scene));
+        let parts = &scene["things"][0]["parts"];
+        assert_eq!(parts["Press"], json!({ "scene": "Deep", "message": "Cave" }));
+        let whats = [0, 1, 2].map(|index| parts["Signals"]["list"][index]["what"].as_str().unwrap());
+        assert_eq!(
+            (whats, &parts["Text"]["words"]),
+            (["Deep", "Cave", ""], &json!("Cave"))
+        );
+        assert!(!Swap::Scene("Cave".into(), "Deep".into()).mend(&mut scene));
+    }
+
+    #[test]
+    fn everything_that_names_a_part_follows_it() {
+        let mut parts = json!({
+            "Text": { "words": "{Left.Door.speed} of {Door.open} {doors}" },
+            "Bar": { "shows": "Left.Door.speed" },
+            "Track": { "lines": [{ "part": "Door", "field": "speed" }, { "part": "Look", "field": "glow" }] },
+            "Signals": { "list": [
+                { "does": "Set", "what": "Door.speed + 0.5" }, { "does": "Set", "what": "Look.glow = Door.speed" },
+                { "does": "Tell", "what": "Door.speed" },
+            ] },
+        });
+        let parts = parts.as_object_mut().unwrap();
+        assert!(Swap::Part("Door".into(), "Gate".into()).mend_parts(parts));
+        assert_eq!(parts["Text"]["words"], "{Left.Gate.speed} of {Door.open} {doors}");
+        assert_eq!(parts["Bar"]["shows"], "Left.Gate.speed");
+        let named = [0, 1].map(|index| parts["Track"]["lines"][index]["part"].as_str().unwrap());
+        assert_eq!(named, ["Gate", "Look"]);
+        let whats = [0, 1, 2].map(|index| parts["Signals"]["list"][index]["what"].as_str().unwrap());
+        assert_eq!(
+            whats,
+            ["Gate.speed + 0.5", "Look.glow = Door.speed", "Door.speed"]
+        );
     }
 }

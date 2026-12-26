@@ -24,6 +24,7 @@ const THICK: f32 = 0.05;
 const STEEPEST: f32 = 0.6;
 const SMALLEST: f32 = 0.001;
 const FLAT: f32 = 0.5;
+const ROUNDING: f32 = 1e-5;
 const LIFTED: f32 = 0.35;
 const TALL: f32 = 1.8;
 const WIDE: f32 = 0.28;
@@ -78,6 +79,7 @@ struct Found {
     key: Key,
     state: State,
     shown: (Vec3, Vec3),
+    nested: bool,
     through: bool,
 }
 
@@ -310,6 +312,7 @@ impl Physics {
                         spin: body.spin,
                     },
                     shown: (place.position, place.rotation),
+                    nested: false,
                     through: body.through,
                 }
             })
@@ -322,6 +325,7 @@ impl Physics {
                 .is_some_and(|thing| thing.parent != 0)
             {
                 (found.key.size, found.state.place) = split(&matrix_of(world, &known, found.entity));
+                found.nested = true;
             }
         }
         let flat = world.resource::<Space>().is_some_and(|space| space.flat);
@@ -416,11 +420,15 @@ impl Physics {
         self.world.remove_body(handle);
     }
 
-    fn put(&mut self, found: Found) {
-        let same = self
-            .kept
-            .get_mut(&found.entity)
-            .filter(|kept| kept.key == found.key);
+    fn put(&mut self, mut found: Found) {
+        let known = self.kept.get_mut(&found.entity);
+        if let Some(kept) = &known
+            && found.nested
+            && (kept.key.size - found.key.size).length() <= kept.key.size.length() * ROUNDING
+        {
+            found.key.size = kept.key.size;
+        }
+        let same = known.filter(|kept| kept.key == found.key);
         let Some(kept) = same else {
             if let Some(old) = self.kept.remove(&found.entity) {
                 self.remove(old.handle);
@@ -452,8 +460,7 @@ impl Physics {
             return;
         };
         oneway::let_through(body, found.through);
-        let nested = found.state.place.0.truncate() != found.shown.0.truncate();
-        let moved = if nested {
+        let moved = if found.nested {
             found.state.place.0.distance(kept.state.place.0) > 1e-4
                 || found.state.place.1.angle_between(kept.state.place.1) > 1e-3
         } else {

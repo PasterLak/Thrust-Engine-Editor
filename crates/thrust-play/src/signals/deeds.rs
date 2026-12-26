@@ -1,6 +1,6 @@
 use super::{Deed, OTHER, Signal, Signals, name_of};
 use crate::blocks::Me;
-use crate::{Body, Level, Look, Menu, Place, Sound, Sprite, Text, Thing, Track};
+use crate::{Body, Level, Look, Menu, Place, Sound, Sprite, Text, Thing, Track, Walker};
 use thrust_core::EventLog;
 use thrust_core::math::Vec3;
 use thrust_ecs::{Entity, World};
@@ -118,6 +118,16 @@ fn copy(world: &mut World, registry: &Registry, from: Entity, own: Entity) {
     }
     if let (Some(mut place), Some(at)) = (world.get_mut::<Place>(twin), at) {
         place.position = at;
+    }
+    if let Some(at) = at {
+        if let Some(mut track) = world.get_mut::<Track>(twin)
+            && let Some(home) = track.home.first_mut()
+        {
+            *home = at;
+        }
+        if let Some(mut walker) = world.get_mut::<Walker>(twin) {
+            walker.home.clear();
+        }
     }
     show(world, twin, false);
 }

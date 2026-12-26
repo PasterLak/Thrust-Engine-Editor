@@ -67,6 +67,42 @@ fn scripts_can_push_move_and_remove_bodies() {
 }
 
 #[test]
+fn a_solid_child_goes_along_with_a_parent_that_turns_or_moves_away() {
+    let mut world = World::new(WorldLimits::default());
+    world.insert_resource(Touches::default());
+    let parent = world
+        .spawn((Place::default(), Thing { id: 1, parent: 0 }))
+        .unwrap();
+    let carried = Body {
+        motion: Motion::Carried,
+        ..Body::default()
+    };
+    let place = Place {
+        scale: Vec3::new(4.0, 1.0, 1.0),
+        ..Place::at(Vec3::Y)
+    };
+    let child = world
+        .spawn((place, carried, Look::default(), Thing { id: 2, parent: 1 }))
+        .unwrap();
+    let mut physics = Physics::default();
+    run(&mut physics, &mut world, 1);
+    let handle = physics.kept[&child].handle;
+    for step in 1..=90 {
+        *world.get_mut::<Place>(parent).unwrap() = Place {
+            position: Vec3::Z * step as f32 * 0.1,
+            rotation: Vec3::Y * step as f32,
+            ..Place::default()
+        };
+        run(&mut physics, &mut world, 1);
+    }
+    assert!(physics.kept[&child].handle == handle);
+    let body = physics.world.bodies.get(handle).unwrap();
+    let way = Quat::from_array(body.position().rotation.to_array()) * Vec3::X;
+    assert!((way - Vec3::NEG_Z).length() < 0.01, "{way}");
+    assert!((plain(body.translation()) - Vec3::new(0.0, 1.0, 9.0)).length() < 0.01);
+}
+
+#[test]
 fn a_child_body_falls_in_the_world_and_keeps_its_parent() {
     let mut world = world();
     let parent = Place {

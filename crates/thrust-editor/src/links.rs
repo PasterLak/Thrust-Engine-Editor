@@ -119,9 +119,18 @@ pub fn roots(state: &State, name: &str) -> Vec<u32> {
 pub fn renew(state: &mut State, root: u32, source: &Source, force: bool, fresh: &mut dyn FnMut() -> u32) {
     let mut ids = members(state, root, source.name);
     let family = state.family(root);
+    let known: HashSet<u32> = ids.keys().copied().collect();
+    for thing in source.new {
+        if !known.contains(&thing.id) && (force || find(source.old, thing.id).is_none()) {
+            ids.insert(thing.id, fresh());
+        }
+    }
     for thing in source.new {
         let old = find(source.old, thing.id);
-        if let Some(id) = ids.get(&thing.id).copied() {
+        let Some(id) = ids.get(&thing.id).copied() else {
+            continue;
+        };
+        if known.contains(&thing.id) {
             let above = |thing: &Thing| ids.get(&thing.parent).copied();
             let (was, next) = (old.and_then(above), above(thing));
             state.change(id, |mine| {
@@ -130,9 +139,7 @@ pub fn renew(state: &mut State, root: u32, source: &Source, force: bool, fresh: 
                     mine.parent = next;
                 }
             });
-        } else if old.is_none() || force {
-            let id = fresh();
-            ids.insert(thing.id, id);
+        } else {
             state.things.push(Arc::new(Thing {
                 id,
                 parent: ids.get(&thing.parent).copied().unwrap_or(root),
@@ -273,6 +280,33 @@ mod tests {
         renew(&mut state, 20, &source, true, &mut || 0);
         assert_eq!(color(&state, 20), 2.0);
         assert!(state.find(22).is_none());
+    }
+
+    #[test]
+    fn a_child_listed_before_its_parent_still_lands_in_it() {
+        let mut state = scene();
+        let whole = [
+            thing(1, 0, 1.0, None),
+            thing(4, 3, 1.0, None),
+            thing(3, 1, 1.0, None),
+        ];
+        let source = Source {
+            name: "crate",
+            old: &whole,
+            new: &whole,
+        };
+        let mut next = 100;
+        renew(&mut state, 10, &source, true, &mut || {
+            next += 1;
+            next
+        });
+        let copy = |own: u32| {
+            let mut things = state.things.iter().filter(|thing| thing.id > 100);
+            things
+                .find(|thing| thing.link.as_ref().unwrap().id == own)
+                .unwrap()
+        };
+        assert_eq!((copy(3).parent, copy(4).parent), (10, copy(3).id));
     }
 
     #[test]

@@ -409,7 +409,7 @@ The Files window shows the folders of `assets`; the path above the cards leads b
 | the tab of a window | the same as its empty place, whole width, close, usual layout |
 
 - Drag a file or folder onto a folder, or onto the path above, to move it.
-- Renaming and moving keep the game whole: all scenes, prefabs and materials get the new name, also those in the undo history. Scripts are not rewritten; the editor names those that still use the old name.
+- Renaming and moving keep the game whole: all scenes, prefabs and materials get the new name, also those in the undo history. Buttons and connections that lead to a renamed scene follow it, and so do animations, bars, texts and connections that use a value of a renamed Lua or block script. Scripts are not rewritten; the editor names those that still use the old name.
 - Files that a glTF model needs stay together: move or rename the whole folder of the model.
 - Deleted files go to `.thrust/bin` in the project. `Bring back` returns the last one until the editor is closed. A deleted material comes back with undo.
 - Files dropped from Explorer land in the folder that is open.

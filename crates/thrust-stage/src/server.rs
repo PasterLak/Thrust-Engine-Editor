@@ -149,7 +149,11 @@ impl Server {
                 let outcome = scene::set_world(world, registry, message).map(|()| Vec::new());
                 self.changed(outcome);
             }
-            "time" => self.time(text(message, "mode"), message)?,
+            "time" => {
+                if let Err(error) = self.time(text(message, "mode"), message) {
+                    self.problem(error.code, &error.message);
+                }
+            }
             "view" => {
                 if let Some([x, y, z, right, up, back, angle]) = numbers::<7>(message.get("view")) {
                     self.eye = Eye {

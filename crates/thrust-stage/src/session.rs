@@ -61,8 +61,10 @@ impl Session {
     #[cfg(feature = "live")]
     pub fn live(library: &Path, root: &Path) -> Result<Self> {
         let mut world = World::new(WorldLimits::default());
+        let binds = crate::keys::of_project(root);
+        world.insert_resource(binds.clone());
         let reloader = Reloader::open(library, &mut world)?;
-        world.insert_resource(crate::keys::of_project(root));
+        world.insert_resource(binds);
         Ok(Self {
             world,
             #[cfg(feature = "live")]

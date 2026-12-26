@@ -49,7 +49,12 @@ fn stem(path: &Path) -> String {
 }
 
 fn rename(from: &Path, to: &Path) -> Result<()> {
-    let same = from.to_string_lossy().to_lowercase() == to.to_string_lossy().to_lowercase();
+    let listed = |path: &Path| {
+        let files = path.parent().and_then(|folder| std::fs::read_dir(folder).ok());
+        files.is_some_and(|files| files.flatten().any(|file| file.path() == path))
+    };
+    let same = from.to_string_lossy().to_lowercase() == to.to_string_lossy().to_lowercase()
+        && !(from != to && listed(from) && listed(to));
     if to.exists() && !same {
         return Err(Error::new("editor.exists", format!("{} exists", to.display())));
     }
@@ -234,8 +239,7 @@ impl Work {
         for name in self.scenes.iter_mut().filter(|name| *name == old) {
             new.clone_into(name);
         }
-        self.mention(old);
-        Ok(())
+        self.replace(&Swap::Scene(old.to_owned(), new.to_owned()))
     }
 
     fn rename_script(&mut self, path: &Path, name: &str) -> Result<()> {
@@ -482,6 +486,14 @@ mod tests {
         rename(&first, &root.join("in/A.png")).unwrap();
         assert!(!first.exists() && root.join("in/A.png").is_file());
         assert_eq!(std::fs::read_to_string(&second).unwrap(), "b");
+        let large = root.join("B.png");
+        if !large.exists() {
+            std::fs::write(&large, "B").unwrap();
+            assert!(rename(&second, &large).is_err());
+            std::fs::remove_file(&large).unwrap();
+        }
+        rename(&second, &large).unwrap();
+        assert_eq!(std::fs::read_to_string(&large).unwrap(), "b");
         std::fs::remove_dir_all(root).unwrap();
         assert_eq!(
             (above("a/b/c"), last("a/b/c"), inside("", "x")),

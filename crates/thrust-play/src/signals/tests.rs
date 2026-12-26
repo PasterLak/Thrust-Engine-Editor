@@ -158,3 +158,37 @@ fn a_copy_does_not_take_over_what_still_waits() {
     assert!(!world.contains(own));
     assert_eq!(world.len(), before + 1);
 }
+
+#[test]
+fn a_copy_of_a_moving_thing_moves_where_it_was_made() {
+    let (mut world, registry) = stage();
+    let own = named(
+        &mut world,
+        1,
+        0,
+        "Gun",
+        vec![signal(When::Hear, "fire", Deed::Copy, "Coin", "")],
+    );
+    world.get_mut::<Place>(own).unwrap().position = Vec3::X * 5.0;
+    let coin = named(&mut world, 2, 0, "Coin", Vec::new());
+    let frame = |at: f32| crate::Frame {
+        at,
+        position: Vec3::Y * at,
+        ..crate::Frame::default()
+    };
+    let track = Track {
+        frames: vec![frame(0.0), frame(4.0)],
+        ease: false,
+        ..Track::default()
+    };
+    world.insert(coin, (track,)).unwrap();
+    crate::play_tracks(&mut world, &registry, 1.0).unwrap();
+    world.resource_mut::<Radio>().unwrap().heard = vec!["fire".into()];
+    play_signals(&mut world, &registry, 0.1, false).unwrap();
+    crate::play_tracks(&mut world, &registry, 1.0).unwrap();
+    let copies = world.entities().filter(|one| *one != coin && *one != own);
+    let places: Vec<_> = copies.filter_map(|one| world.get::<Place>(one)).collect();
+    assert_eq!(places.len(), 1);
+    assert_eq!(places[0].position.x, 5.0);
+    assert_eq!(world.get::<Place>(coin).unwrap().position.x, 0.0);
+}

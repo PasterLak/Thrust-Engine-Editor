@@ -99,6 +99,22 @@ mod tests {
     });
 
     #[test]
+    fn a_reload_knows_everything_but_what_the_stage_brings() {
+        let mut world = World::default();
+        crate::begin(&mut world).unwrap();
+        let mut registry = thrust_reflect::Registry::default();
+        crate::engine_types(&mut registry);
+        let known = |name: &str| registry.resources().iter().any(|kind| kind.path == name);
+        let types = world.known_types();
+        let names = types
+            .iter()
+            .map(|kind| kind.name)
+            .filter(|name| name.starts_with("thrust_play::"));
+        let unknown: Vec<_> = names.filter(|name| !known(name)).collect();
+        assert_eq!(unknown, ["thrust_play::binds::Binds"]);
+    }
+
+    #[test]
     fn missing_fields_take_the_declared_defaults() {
         let value: Value = [("label".to_owned(), Value::from("slow"))].into_iter().collect();
         for spin in [Spin::adapt(Some(&value)), Spin::parse(&value)] {
