@@ -2,6 +2,7 @@ pub mod blocks;
 pub mod dotnet;
 mod glue;
 mod join;
+pub mod loose;
 pub mod lua;
 mod shapes;
 mod sharp;

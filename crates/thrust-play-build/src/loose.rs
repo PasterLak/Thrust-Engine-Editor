@@ -1,0 +1,137 @@
+use crate::blocks::{self, Program, Type, Variable};
+use crate::lua::{self, Sheet, Start, module_of};
+use std::path::Path;
+
+pub type Mistake = (usize, u32, String);
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Page {
+    pub module: String,
+    pub shape: String,
+    pub part: Option<String>,
+    pub fields: Vec<(String, Start)>,
+    pub program: Option<Program>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Loose {
+    pub pages: Vec<Page>,
+    pub shared: Vec<(String, Start)>,
+}
+
+pub fn runs(path: &Path) -> bool {
+    path.extension()
+        .is_some_and(|end| end == "lua" || end == "blocks")
+}
+
+fn start(variable: &Variable) -> Start {
+    let text = &variable.start;
+    match variable.kind {
+        Type::Flag => Start::Flag(matches!(text.as_str(), "yes" | "true")),
+        Type::Number => {
+            let value = text.trim().parse::<f32>().ok();
+            Start::Number(value.filter(|value| value.is_finite()).unwrap_or(0.0))
+        }
+        Type::Text => Start::Text(text.clone()),
+        Type::List => {
+            let items = text.split(',').map(str::trim).filter(|item| !item.is_empty());
+            Start::List(items.map(str::to_owned).collect())
+        }
+    }
+}
+
+fn of_sheet(sheet: &Sheet, part: String) -> Page {
+    let fields = sheet.fields.iter().zip(&sheet.starts);
+    Page {
+        module: String::new(),
+        shape: sheet.shape.clone(),
+        part: sheet.is_part.then_some(part),
+        fields: fields
+            .map(|((name, ..), start)| (name.clone(), start.clone()))
+            .collect(),
+        program: None,
+    }
+}
+
+fn of_program(program: Program, part: String) -> Result<Page, String> {
+    let mut fields: Vec<(String, Start)> = Vec::new();
+    for variable in program.variables.iter().filter(|own| !own.shared) {
+        let name = blocks::field(&variable.name);
+        if fields.iter().any(|(known, _)| *known == name) {
+            return Err(format!("two variables are named `{}`", variable.name));
+        }
+        fields.push((name, start(variable)));
+    }
+    Ok(Page {
+        module: String::new(),
+        shape: String::new(),
+        part: Some(part),
+        fields,
+        program: Some(program),
+    })
+}
+
+fn sheets(files: &[(&Path, &str)]) -> Result<Vec<Option<Sheet>>, Mistake> {
+    let is_lua = |path: &Path| path.extension().is_some_and(|end| end == "lua");
+    let places: Vec<_> = (0..files.len()).filter(|index| is_lua(files[*index].0)).collect();
+    let names: Vec<_> = places.iter().map(|index| module_of(files[*index].0)).collect();
+    let texts = names.iter().zip(&places);
+    let texts: Vec<_> = texts
+        .map(|(name, index)| (name.as_str(), files[*index].1))
+        .collect();
+    let found =
+        lua::read(&texts).map_err(|(index, trouble)| (places[index], trouble.line as u32, trouble.text))?;
+    let mut all: Vec<_> = files.iter().map(|_| None).collect();
+    for (index, sheet) in places.into_iter().zip(found) {
+        all[index] = Some(sheet);
+    }
+    Ok(all)
+}
+
+pub fn read(files: &[(&Path, &str)]) -> Result<Loose, Mistake> {
+    let mut pages: Vec<Page> = Vec::new();
+    let mut shared: Vec<Variable> = Vec::new();
+    let sheets = if files.is_empty() {
+        Vec::new()
+    } else {
+        sheets(files)?
+    };
+    for (index, ((path, text), sheet)) in files.iter().zip(sheets).enumerate() {
+        let mistake = |text: String| (index, 1, text);
+        let name = module_of(path);
+        if pages.iter().any(|page| page.module == name) {
+            return Err(mistake(format!("another script is named `{name}`")));
+        }
+        let part = blocks::part_name(&path.file_stem().unwrap_or_default().to_string_lossy());
+        let (page, own) = if let Some(sheet) = sheet {
+            (of_sheet(&sheet, part), sheet.shared)
+        } else {
+            let program = Program::read(text).map_err(mistake)?;
+            let own = program.variables.iter().filter(|own| own.shared);
+            let own = own.cloned().collect();
+            (of_program(program, part).map_err(mistake)?, own)
+        };
+        if let Some(part) = &page.part
+            && (crate::of_engine(part) || pages.iter().any(|page| page.part.as_ref() == Some(part)))
+        {
+            return Err(mistake(format!("a part named `{part}` exists already")));
+        }
+        for variable in own {
+            let same = |known: &&Variable| blocks::field(&known.name) == blocks::field(&variable.name);
+            match shared.iter().find(same) {
+                Some(known) if known.kind != variable.kind => {
+                    let (own, other) = (blocks::type_name(variable.kind), blocks::type_name(known.kind));
+                    let name = &variable.name;
+                    let text = format!("`{name}` is a {own} here and a {other} in another script");
+                    return Err(mistake(text));
+                }
+                Some(_) => {}
+                None => shared.push(variable),
+            }
+        }
+        pages.push(Page { module: name, ..page });
+    }
+    let shared = shared.iter();
+    let shared = shared.map(|own| (blocks::field(&own.name), start(own))).collect();
+    Ok(Loose { pages, shared })
+}

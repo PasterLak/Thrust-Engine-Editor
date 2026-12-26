@@ -7,7 +7,7 @@ mod history;
 #[cfg(feature = "live")]
 mod laps;
 mod loader;
-#[cfg(feature = "live")]
+#[cfg(feature = "loose")]
 mod loose;
 mod paths;
 mod people;
@@ -62,8 +62,17 @@ pub fn serve() -> ExitCode {
     }
 }
 
+#[cfg(feature = "loose")]
+pub fn play_loose() -> ExitCode {
+    shown(shipped::run(session::Session::packed))
+}
+
 pub fn play(project: Project) -> ExitCode {
-    match shipped::run(project) {
+    shown(shipped::run(|folder| session::Session::built(&project, folder)))
+}
+
+fn shown(outcome: thrust_core::Result<()>) -> ExitCode {
+    match outcome {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
             thrust_platform::show_error("Thrust", &error.to_string());

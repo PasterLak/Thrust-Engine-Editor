@@ -1,0 +1,113 @@
+use super::{Job, News, Shop, bundle, copy_folder, goods, has_sharp};
+use crate::kit::Kit;
+use crate::sdk;
+use serde_json::Value;
+use std::cell::RefCell;
+use std::path::{Path, PathBuf};
+use std::process::Command;
+use std::sync::mpsc::channel;
+use std::thread;
+use thrust_core::{Error, Result};
+
+impl Shop {
+    pub(super) fn player(&self, system: &'static str) -> Option<PathBuf> {
+        let has_icon = system == "windows" && !goods::Wish::read(&self.settings()).icon.is_empty();
+        if has_icon || !sdk::is_loose(&self.root) {
+            return None;
+        }
+        let player = sdk::ready_game(Kit::of(system)?.ending());
+        player.is_file().then_some(player)
+    }
+
+    fn kit(system: &'static str) -> Result<Kit> {
+        Kit::of(system).ok_or_else(|| Error::new("editor.export", system))
+    }
+
+    pub(super) fn export_command(
+        &self,
+        system: &'static str,
+        tell: &mut dyn FnMut(String),
+    ) -> Result<Command> {
+        let kit = Self::kit(system)?;
+        kit.install(&self.root, has_sharp(&self.root), tell)?;
+        let wish = goods::Wish::read(&self.settings());
+        let failed = Error::wrap::<std::io::Error>("editor.icon", &wish.icon);
+        let place = self.root.join("dist").join("icon.res");
+        let icon = if system == "windows" && kit.is_own() {
+            goods::icon(&self.root, &wish, &place).map_err(failed)?
+        } else {
+            None
+        };
+        sdk::claim(&kit.builds(), &self.root, &self.slug)?;
+        Ok(kit.command(&self.root, &format!("{}_stage", self.slug), icon.as_deref()))
+    }
+
+    fn settings(&self) -> Value {
+        crate::home::read(&self.root.join("thrust.json")).unwrap_or_default()
+    }
+
+    pub(super) fn package(&self, system: &'static str) -> Result<PathBuf> {
+        let kit = Self::kit(system)?;
+        let place = self.root.join("dist").join(system);
+        let wrap = || Error::wrap::<std::io::Error>("editor.export", place.display());
+        let end = kit.ending();
+        let data = place.join("data");
+        std::fs::create_dir_all(&data).map_err(wrap())?;
+        let player = self.player(system);
+        let built = || kit.program(&format!("{}_stage", self.slug));
+        let program = player.clone().unwrap_or_else(built);
+        let own = place.join(format!("{}{end}", self.name));
+        std::fs::copy(&program, &own).map_err(wrap())?;
+        std::fs::copy(self.root.join("thrust.json"), data.join("thrust.json")).map_err(wrap())?;
+        goods::deliver(&self.root, &data, &self.settings()).map_err(wrap())?;
+        for folder in ["scenes", "materials", "shaders", "scripts"] {
+            let (from, to) = (self.root.join(folder), data.join(folder));
+            if to.is_dir() {
+                std::fs::remove_dir_all(&to).map_err(wrap())?;
+            }
+            if from.is_dir() && (folder != "scripts" || player.is_some()) {
+                copy_folder(&from, &to).map_err(wrap())?;
+            }
+        }
+        if has_sharp(&self.root) {
+            crate::sharp::pack(&place.join("dotnet"), kit.runtime().as_deref()).map_err(wrap())?;
+        }
+        if cfg!(windows) && !kit.is_own() {
+            let bundle = place.with_file_name(format!("{} {system}.tar", self.name));
+            bundle::pack(&place, &self.name, &own, &bundle).map_err(wrap())?;
+        }
+        Ok(place)
+    }
+}
+
+pub fn export(root: &Path, system: &'static str) -> Result<PathBuf> {
+    let project = crate::project::Project::open(root)?;
+    let (news, told) = channel();
+    let shop = Shop {
+        root: project.root.clone(),
+        slug: project.slug.clone(),
+        name: project.name.clone(),
+        news,
+        known: RefCell::new(None),
+    };
+    let teller = thread::spawn(move || {
+        let mut troubles = Vec::new();
+        for news in told {
+            match news {
+                News::Compiled(name) => println!("{name}"),
+                News::Ended(_, _, problems, _) => troubles = problems,
+                _ => {}
+            }
+        }
+        troubles
+    });
+    let good = shop.build(Job::Export(system));
+    let place = good.then(|| shop.package(system));
+    drop(shop);
+    let troubles = teller.join().unwrap_or_default();
+    for problem in &troubles {
+        let file = problem.file.as_ref().map(|file| file.display().to_string());
+        println!("{}:{}: {}", file.unwrap_or_default(), problem.line, problem.text);
+    }
+    place.unwrap_or_else(|| Err(Error::new("editor.export", "the game does not build")))
+}

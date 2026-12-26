@@ -31,20 +31,7 @@ pub enum Start {
     Text(String),
     Flat([f32; 2]),
     Space([f32; 3]),
-}
-
-#[derive(Clone, Debug, PartialEq)]
-pub struct Page {
-    pub module: String,
-    pub shape: String,
-    pub part: Option<String>,
-    pub fields: Vec<(String, Start)>,
-}
-
-#[derive(Clone, Debug, PartialEq)]
-pub struct Loose {
-    pub pages: Vec<Page>,
-    pub shared: Vec<(String, Start)>,
+    List(Vec<String>),
 }
 
 fn plain(error: &mlua::Error) -> String {
@@ -284,63 +271,6 @@ pub fn outline(files: &[(&Path, &str)]) -> Result<String, (usize, u32, String)> 
         );
     }
     Ok(out)
-}
-
-fn shared_start(variable: &Variable) -> Start {
-    match variable.kind {
-        Type::Flag => Start::Flag(variable.start == "true"),
-        Type::Number => Start::Number(variable.start.parse().unwrap_or(0.0)),
-        Type::Text | Type::List => Start::Text(variable.start.clone()),
-    }
-}
-
-pub fn loose(files: &[(&Path, &str)]) -> Result<Loose, (usize, u32, String)> {
-    let names: Vec<_> = files.iter().map(|(path, _)| module_of(path)).collect();
-    let texts = names.iter().zip(files);
-    let texts: Vec<_> = texts.map(|(name, (_, text))| (name.as_str(), *text)).collect();
-    let sheets = read(&texts).map_err(|(index, trouble)| (index, trouble.line as u32, trouble.text))?;
-    let mut pages: Vec<Page> = Vec::new();
-    let mut shared: Vec<(usize, &Variable)> = Vec::new();
-    for (index, ((name, (path, _)), sheet)) in names.iter().zip(files).zip(&sheets).enumerate() {
-        let mistake = |text: String| Err((index, 1, text));
-        if pages.iter().any(|page| page.module == *name) {
-            return mistake(format!("another script is named `{name}`"));
-        }
-        let stem = path.file_stem().unwrap_or_default().to_string_lossy();
-        let part = sheet.is_part.then(|| blocks::part_name(&stem));
-        if let Some(part) = &part
-            && (crate::of_engine(part) || pages.iter().any(|page| page.part.as_ref() == Some(part)))
-        {
-            return mistake(format!("a part named `{part}` exists already"));
-        }
-        for variable in &sheet.shared {
-            match shared.iter().find(|(_, known)| known.name == variable.name) {
-                Some((_, known)) if known.kind != variable.kind => {
-                    let (own, other) = (blocks::type_name(variable.kind), blocks::type_name(known.kind));
-                    let name = &variable.name;
-                    return mistake(format!(
-                        "`{name}` is a {own} here and a {other} in another script"
-                    ));
-                }
-                Some(_) => {}
-                None => shared.push((index, variable)),
-            }
-        }
-        let fields = sheet.fields.iter().zip(&sheet.starts);
-        pages.push(Page {
-            module: name.clone(),
-            shape: sheet.shape.clone(),
-            part,
-            fields: fields
-                .map(|((name, ..), start)| (name.clone(), start.clone()))
-                .collect(),
-        });
-    }
-    let shared = shared.into_iter();
-    let shared = shared
-        .map(|(_, variable)| (variable.name.clone(), shared_start(variable)))
-        .collect();
-    Ok(Loose { pages, shared })
 }
 
 pub fn rows(name: &str, fields: &[String]) -> String {

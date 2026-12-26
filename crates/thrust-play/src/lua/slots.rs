@@ -1,5 +1,5 @@
 use super::{CopyPart, Done, Kit, Lua, Rows, Script, Table, copy, give, run, take};
-use crate::blocks::Memory;
+use crate::blocks::{self, Flow, Me, Memory, Program};
 use std::sync::{Arc, PoisonError, RwLock};
 use thrust_core::math::{Vec2, Vec3};
 use thrust_core::{Error, Result};
@@ -17,13 +17,26 @@ pub enum Cell {
     Text(String),
     Flat(Vec2),
     Space(Vec3),
+    List(Vec<String>),
 }
 
 pub type Fields = Vec<(&'static str, Cell)>;
 
+pub trait Play: Send + Sync {
+    fn code(&self) -> u32;
+    fn flows(&self) -> usize;
+    fn step(&self, own: &mut [Cell], all: &mut [Cell], me: &mut Me, flows: &mut [Flow]);
+}
+
+#[derive(Clone)]
+pub enum Work {
+    Lua(usize),
+    Blocks(Arc<dyn Play>),
+}
+
 pub struct SlotPart {
     pub name: &'static str,
-    pub file: usize,
+    pub work: Work,
     pub fields: Fields,
 }
 
@@ -57,6 +70,7 @@ macro_rules! inside {
             Cell::Text($value) => $work,
             Cell::Flat($value) => $work,
             Cell::Space($value) => $work,
+            Cell::List($value) => $work,
         }
     };
 }
@@ -165,6 +179,17 @@ fn with_part<const N: usize, R>(work: impl FnOnce(&Fields) -> R) -> R {
     work(part.map_or(&none, |part| &part.fields))
 }
 
+fn work_of(place: usize) -> Option<Work> {
+    Some(outline()?.parts.get(place)?.work.clone())
+}
+
+fn play_of(place: usize) -> Option<Arc<dyn Play>> {
+    match work_of(place) {
+        Some(Work::Blocks(play)) => Some(play),
+        _ => None,
+    }
+}
+
 impl<const N: usize> Component for Slot<N> {}
 
 impl<const N: usize> Default for Slot<N> {
@@ -240,9 +265,10 @@ impl<const N: usize> Script for Slot<N> {
     const NAME: &'static str = "";
 
     fn file() -> usize {
-        outline()
-            .and_then(|all| Some(all.parts.get(N)?.file))
-            .unwrap_or(0)
+        match work_of(N) {
+            Some(Work::Lua(file)) => file,
+            _ => 0,
+        }
     }
 
     fn name() -> &'static str {
@@ -253,6 +279,30 @@ impl<const N: usize> Script for Slot<N> {
 
     fn memory(&mut self) -> &mut Memory {
         &mut self.memory
+    }
+}
+
+impl<const N: usize> Program for Slot<N> {
+    type Shared = Everyone;
+    const CODE: u32 = 0;
+    const FLOWS: usize = 0;
+
+    fn code() -> u32 {
+        play_of(N).map_or(0, |play| play.code())
+    }
+
+    fn flows() -> usize {
+        play_of(N).map_or(0, |play| play.flows())
+    }
+
+    fn memory(&mut self) -> &mut Memory {
+        &mut self.memory
+    }
+
+    fn step(&mut self, all: &mut Everyone, me: &mut Me, flows: &mut [Flow]) {
+        if let Some(play) = play_of(N) {
+            play.step(&mut self.cells, &mut all.cells, me, flows);
+        }
     }
 }
 
@@ -324,7 +374,10 @@ impl Rows for Everyone {
 
 fn run_slot<const N: usize>(mut commands: Commands) {
     if let Some(outline) = outline() {
-        commands.run(move |world| run::<Slot<N>>(world, outline.kit));
+        commands.run(move |world| match outline.parts.get(N).map(|part| &part.work) {
+            Some(Work::Blocks(_)) => blocks::run::<Slot<N>>(world, outline.kit.copies),
+            _ => run::<Slot<N>>(world, outline.kit),
+        });
     }
 }
 
@@ -350,7 +403,10 @@ fn copy_slot<const N: usize>(
     from: thrust_ecs::Entity,
     to: thrust_ecs::Entity,
 ) -> Result<()> {
-    copy::<Slot<N>>(world, from, to)
+    match work_of(N) {
+        Some(Work::Blocks(_)) => blocks::copy_program::<Slot<N>>(world, from, to),
+        _ => copy::<Slot<N>>(world, from, to),
+    }
 }
 
 static COPIES: [CopyPart; MOST] = each!(copy_slot: 0 8 16 24 32 40 48 56);

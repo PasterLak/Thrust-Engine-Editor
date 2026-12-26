@@ -40,10 +40,10 @@ const FILES: &[(&str, &str)] = &[
 const EMPTY_SCENE: &str = include_str!("../../../templates/empty/scenes/main.scene.json");
 pub const TEMPLATES: [&str; 10] = [
     "lua",
+    "blocks",
     "isle",
     "hero",
     "meadow",
-    "blocks",
     "jumper",
     "playground",
     "start",

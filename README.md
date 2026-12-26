@@ -80,11 +80,11 @@ cargo run --release -p thrust-editor
 
 The first start compiles the engine once for all projects into `sdk/`. After that a new project compiles only its own scripts. C# scripts also need the .NET SDK 8 or newer.
 
-`tools/package-windows.sh` builds a ready zip for Windows x64 on Linux: `target/windows-package/ThrustEditor-windows-x64.zip`. It brings the engine compiled, so projects without scripts or with Lua scripts open at once, without the internet and without Rust. Keep `thrust-editor.exe` next to the folders `ThrustEditor` and `ThrustEngine`. The rest is downloaded into `sdk/tools` when a project needs it, without administrator rights and without changing the system:
+`tools/package-windows.sh` builds a ready zip for Windows x64 on Linux: `target/windows-package/ThrustEditor-windows-x64.zip`. It brings the engine compiled, so projects without scripts or with only blocks and Lua open and are exported for Windows at once, without the internet and without Rust. Keep `thrust-editor.exe` next to the folders `ThrustEditor` and `ThrustEngine`. The rest is downloaded into `sdk/tools` when a project needs it, without administrator rights and without changing the system:
 
 | What | When | Download |
 | --- | --- | --- |
-| Rust and a C++ compiler | the first project with Rust, C# or blocks, or the first export, if there is no Rust 1.90 or newer with a working linker | about 300 MB |
+| Rust and a C++ compiler | the first project with Rust or C#, or the first export for Linux or with an own icon, if there is no Rust 1.90 or newer with a working linker | about 300 MB |
 | .NET SDK | the first project with a C# script, if there is none | 304 MB |
 
 On Linux the engine also needs the ALSA and udev headers:

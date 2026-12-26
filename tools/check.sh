@@ -4,7 +4,8 @@ cd "$(dirname "$0")/.."
 cargo fmt --all --check
 cargo clippy -q --offline --workspace --all-targets -- -D warnings
 cargo clippy -q --offline -p thrust-stage --all-targets --features live -- -D warnings
-if cargo tree --offline -p thrust-stage --no-default-features -e normal | grep -q thrust-wire; then
+cargo clippy -q --offline -p thrust-stage --all-targets --features loose -- -D warnings
+if cargo tree --offline -p thrust-stage --no-default-features --features loose -e normal | grep -q thrust-wire; then
     echo "a shipped game would contain editor code" >&2
     exit 1
 fi

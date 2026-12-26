@@ -8,9 +8,8 @@ See the reports of `tools/drive.sh`. The list in `docs/manual.md` holds only wha
 
 | What | Why, and what it needs |
 | --- | --- |
-| Blocks without a build | They become Rust. Turned into Lua they would run in the ready stage |
-| Export of Lua games without Rust | `kit.rs` always builds. It needs a ready player for each system |
-| Start templates without a build | Only `lua` and `empty` have no Rust, C# or blocks |
+| Export without Rust for another system or with an own icon | `ready/` has only a player for Windows. A player for Linux must be linked against an old glibc, an icon must be written into the resources of the finished program |
+| Start templates without a build | Only `lua`, `blocks` and `empty` have no Rust or C# |
 | Shader compiler for traced light | It is not downloaded. Without `tools/setup-sdk.sh` the view stays with OpenGL |
 | Traced light in exported games | `Painter::Rays` is built only with the feature `rays`, which `live` turns on. A game needs compiled shaders in its data (`AssetStore` packs), a Vulkan window and the flat layer over it |
 | Animation: curves drawn by hand, several animations per thing, `Track` in C# | `Track` moves places, any numbers and the world, `thrust-play/src/track.rs` |

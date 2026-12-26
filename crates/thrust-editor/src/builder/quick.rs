@@ -3,7 +3,7 @@ use crate::sdk;
 use crate::tongue::Tongue;
 use std::path::{Path, PathBuf};
 use thrust_core::Result as Done;
-use thrust_play_build::lua;
+use thrust_play_build::{loose, lua};
 
 type Files = Vec<(PathBuf, String)>;
 
@@ -15,10 +15,8 @@ pub struct Known {
 }
 
 pub fn loose(root: &Path) -> Vec<Problem> {
-    match Known::read(root).map(|known| known.code) {
-        Some(Err(problem)) => vec![problem],
-        _ => Vec::new(),
-    }
+    let known = Known::read(root, true);
+    known.and_then(|known| known.code.err()).into_iter().collect()
 }
 
 pub enum Swap {
@@ -27,13 +25,20 @@ pub enum Swap {
     Mistake(Problem),
 }
 
-fn code(files: &Files) -> Result<String, Problem> {
+fn code(files: &Files, whole: bool) -> Result<String, Problem> {
     let texts: Vec<_> = files
         .iter()
         .map(|(path, text)| (path.as_path(), text.as_str()))
         .collect();
-    lua::loose(&texts)
-        .and_then(|_| lua::outline(&texts))
+    let outline = |_| {
+        if whole {
+            Ok(String::new())
+        } else {
+            lua::outline(&texts)
+        }
+    };
+    loose::read(&texts)
+        .and_then(outline)
         .map_err(|(index, line, text)| Problem {
             severe: true,
             text,
@@ -44,7 +49,7 @@ fn code(files: &Files) -> Result<String, Problem> {
 }
 
 impl Known {
-    pub fn read(root: &Path) -> Option<Self> {
+    pub fn read(root: &Path, whole: bool) -> Option<Self> {
         let (mut lua, mut others) = (Vec::new(), Vec::new());
         for entry in std::fs::read_dir(root.join("scripts")).ok()?.flatten() {
             let path = entry.path();
@@ -52,7 +57,7 @@ impl Known {
                 continue;
             }
             let text = std::fs::read_to_string(&path).ok()?;
-            let list = if Tongue::of(&path) == Tongue::Lua {
+            let list = if whole || Tongue::of(&path) == Tongue::Lua {
                 &mut lua
             } else {
                 &mut others
@@ -65,7 +70,7 @@ impl Known {
         lua.sort();
         others.sort();
         Some(Self {
-            code: code(&lua),
+            code: code(&lua, whole),
             lua,
             others,
             problems: Vec::new(),
@@ -116,37 +121,37 @@ mod tests {
         std::fs::create_dir_all(&scripts).unwrap();
         let write = |name: &str, text: &str| std::fs::write(scripts.join(name), text).unwrap();
         write("a.rs", "one");
-        assert!(Known::read(&root).is_none());
+        assert!(Known::read(&root, false).is_none());
         write(
             "spin.lua",
             "local A = part { speed = 1 }\nfunction A:update() end",
         );
-        let first = Known::read(&root).unwrap();
+        let first = Known::read(&root, false).unwrap();
         assert!(matches!(first.swap(None), Swap::Build));
         assert!(matches!(first.swap(Some(&first)), Swap::Build));
         write(
             "spin.lua",
             "local A = part { speed = 1 }\nfunction A:update() self:turn(1) end",
         );
-        let second = Known::read(&root).unwrap();
+        let second = Known::read(&root, false).unwrap();
         assert!(matches!(second.swap(Some(&first)), Swap::Done(_)));
         write(
             "spin.lua",
             "local A = part { speed = 2 }\nfunction A:update() self:turn(1) end",
         );
         assert!(matches!(
-            Known::read(&root).unwrap().swap(Some(&second)),
+            Known::read(&root, false).unwrap().swap(Some(&second)),
             Swap::Build
         ));
         write("spin.lua", "local A = part { speed = 1 }\nfunction A:update( end");
-        let Swap::Mistake(problem) = Known::read(&root).unwrap().swap(Some(&second)) else {
+        let Swap::Mistake(problem) = Known::read(&root, false).unwrap().swap(Some(&second)) else {
             panic!("a mistake was not seen");
         };
         assert_eq!((problem.line, problem.file), (2, Some(scripts.join("spin.lua"))));
         write("spin.lua", "local A = part { speed = 1 }");
         write("a.rs", "two");
         assert!(matches!(
-            Known::read(&root).unwrap().swap(Some(&second)),
+            Known::read(&root, false).unwrap().swap(Some(&second)),
             Swap::Build
         ));
         std::fs::remove_dir_all(root).unwrap();

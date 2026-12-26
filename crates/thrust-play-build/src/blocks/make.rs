@@ -1,5 +1,6 @@
 use super::catalog::{Form, Slot, Type};
 use super::model::{Block, Fill, Program, Variable};
+use super::states::{Step, Walk};
 use std::fmt::Write;
 
 const RESERVED: &[&str] = &[
@@ -25,32 +26,17 @@ pub fn field(name: &str) -> String {
     word
 }
 
-fn waits(block: &Block) -> bool {
-    let own = matches!(
-        block.is.id,
-        "wait"
-            | "wait_until"
-            | "glide"
-            | "say_for"
-            | "repeat"
-            | "forever"
-            | "repeat_until"
-            | "stop"
-            | "remove"
-            | "do"
-            | "do_with"
-            | "back"
-    );
-    own || block.arms.iter().flatten().any(waits)
-}
-
 fn quoted(text: &str) -> String {
     format!("{text:?}").replace('{', "\\u{7b}")
 }
 
-fn decimal(text: &str) -> String {
+pub fn decimal_of(text: &str) -> f32 {
     let value = text.trim().replace(',', ".").parse::<f32>().ok();
-    format!("{:?}", value.filter(|value| value.is_finite()).unwrap_or(0.0))
+    value.filter(|value| value.is_finite()).unwrap_or(0.0)
+}
+
+fn decimal(text: &str) -> String {
+    format!("{:?}", decimal_of(text))
 }
 
 pub fn color(text: &str) -> [f32; 3] {
@@ -77,12 +63,18 @@ fn converted(from: Type, to: Type, code: &str) -> String {
     }
 }
 
+pub fn type_of(program: &Program, block: &Block) -> Type {
+    match (block.is.id, block.is.form, block.slots.first()) {
+        ("variable", _, Some(Fill::Plain(name))) => {
+            program.variable(name).map_or(Type::Number, |known| known.kind)
+        }
+        (_, Form::Value(kind), _) => kind,
+        _ => Type::Number,
+    }
+}
+
 pub struct Maker<'a> {
     pub program: &'a Program,
-    states: Vec<String>,
-    marks: Vec<Option<&'a Block>>,
-    calls: Vec<(&'a str, usize)>,
-    slots: usize,
     pub plain: bool,
 }
 
@@ -90,10 +82,6 @@ impl<'a> Maker<'a> {
     pub fn new(program: &'a Program) -> Self {
         Self {
             program,
-            states: Vec::new(),
-            marks: Vec::new(),
-            calls: Vec::new(),
-            slots: 0,
             plain: false,
         }
     }
@@ -101,17 +89,6 @@ impl<'a> Maker<'a> {
     fn place(variable: &Variable) -> String {
         let home = if variable.shared { "all" } else { "self" };
         format!("{home}.{}", field(&variable.name))
-    }
-
-    pub fn type_of(&self, block: &Block) -> Type {
-        match (block.is.id, block.is.form, block.slots.first()) {
-            ("variable", _, Some(Fill::Plain(name))) => self
-                .program
-                .variable(name)
-                .map_or(Type::Number, |known| known.kind),
-            (_, Form::Value(kind), _) => kind,
-            _ => Type::Number,
-        }
     }
 
     fn value(&self, block: &Block) -> String {
@@ -131,7 +108,10 @@ impl<'a> Maker<'a> {
             };
         }
         if id == "function" {
-            let value = self.slot(block, 1, Type::Number);
+            let mut value = self.slot(block, 1, Type::Number);
+            if !self.plain && matches!(block.slots.get(1), Some(Fill::Plain(_))) {
+                value.push_str("_f32");
+            }
             return match plain(0) {
                 "sine" => format!("({value}).to_radians().sin()"),
                 "cosine" => format!("({value}).to_radians().cos()"),
@@ -146,7 +126,7 @@ impl<'a> Maker<'a> {
 
     fn slot(&self, block: &Block, index: usize, wanted: Type) -> String {
         match block.slots.get(index) {
-            Some(Fill::Block(inner)) => converted(self.type_of(inner), wanted, &self.value(inner)),
+            Some(Fill::Block(inner)) => converted(type_of(self.program, inner), wanted, &self.value(inner)),
             Some(Fill::Plain(text)) => match wanted {
                 Type::Number => decimal(text),
                 Type::Text => format!("{}.to_owned()", quoted(text)),
@@ -245,213 +225,77 @@ impl<'a> Maker<'a> {
         out.push('\n');
     }
 
-    fn state(&mut self, mark: Option<&'a Block>) -> usize {
-        self.marks.push(mark);
-        self.states.push(String::new());
-        self.states.len()
-    }
-
-    fn put(&mut self, state: usize, code: &str) {
-        self.states[state - 1].push_str(code);
-        self.states[state - 1].push('\n');
-    }
-
-    fn kept(&mut self, count: usize) -> usize {
-        self.slots += count;
-        self.slots - count
-    }
-
-    fn arm(&mut self, blocks: &'a [Block], from: usize, end: &str) {
-        if let Some(last) = self.chain(blocks, from) {
-            self.put(last, end);
-        }
-    }
-
-    fn chain(&mut self, blocks: &'a [Block], from: usize) -> Option<usize> {
-        let mut now = from;
-        for block in blocks {
-            now = self.flow(block, now)?;
-        }
-        Some(now)
-    }
-
-    fn flow(&mut self, block: &'a Block, now: usize) -> Option<usize> {
-        if !waits(block) {
-            let mut code = String::new();
-            self.plain(block, &mut code);
-            self.put(now, code.trim_end());
-            return Some(now);
-        }
-        match block.is.id {
-            "stop" => {
-                self.put(now, "flow.at = 0;\nreturn;");
-                return None;
+    fn step(&self, step: &Step) -> String {
+        match step {
+            Step::Do(block) => {
+                let mut code = String::new();
+                self.plain(block, &mut code);
+                code.trim_end().to_owned()
             }
-            "remove" => {
-                self.put(now, "me.gone = true;\nreturn;");
-                return None;
-            }
-            "back" => {
-                self.put(now, "flow.back();");
-                return None;
-            }
-            "do" | "do_with" => {
-                let Some(Fill::Plain(name)) = block.slots.first() else {
-                    return Some(now);
-                };
-                if self.program.defined(name).is_none() {
-                    return Some(now);
-                }
-                let known = self.calls.iter().find(|(known, _)| known == name);
-                let entry = known.map(|(_, entry)| *entry);
-                let entry = entry.unwrap_or_else(|| {
-                    let entry = self.state(None);
-                    self.calls.push((name, entry));
-                    entry
-                });
-                let after = self.state(None);
-                let given = [1, 2].map(|index| match block.slots.get(index) {
+            Step::Stop => "flow.at = 0;\nreturn;".into(),
+            Step::Gone => "me.gone = true;\nreturn;".into(),
+            Step::Back => "flow.back();".into(),
+            Step::Call(entry, after, block) => {
+                let [a, b] = [1, 2].map(|index| match block.slots.get(index) {
                     Some(_) => self.slot(block, index, Type::Number),
                     None => "0.0".into(),
                 });
-                let [a, b] = given;
-                let code = format!("let given = [{a}, {b}];\nflow.call({entry}, {after}, given);");
-                self.put(now, &code);
-                return Some(after);
+                format!("let given = [{a}, {b}];\nflow.call({entry}, {after}, given);")
             }
-            _ => {}
-        }
-        let next = self.state(Some(block));
-        match block.is.id {
-            "wait" | "say_for" => {
-                if block.is.id == "say_for" {
-                    let code = self.filled(block);
-                    self.put(now, &code);
-                }
-                let place = usize::from(block.is.id == "say_for");
-                let seconds = self.slot(block, place, Type::Number);
-                self.put(now, &format!("flow.wait = {seconds};\nflow.at = {next};"));
-                self.put(next, "if flow.waits(me.delta) { return; }");
+            Step::Wait(block, place, next) => {
+                let seconds = self.slot(block, *place, Type::Number);
+                format!("flow.wait = {seconds};\nflow.at = {next};")
             }
-            "glide" => {
-                let kept = self.kept(3);
+            Step::Waits => "if flow.waits(me.delta) { return; }".into(),
+            Step::Glide(block, kept, next) => {
                 let [seconds, x, y] = [0, 1, 2].map(|index| self.slot(block, index, Type::Number));
-                self.put(
-                    now,
-                    &format!(
-                        "flow.wait = {seconds};\nlet value = {x};\nflow.keep({kept}, value);\nlet value = {y};\nflow.keep({}, value);\nflow.keep({}, me.position().z);\nflow.at = {next};",
-                        kept + 1,
-                        kept + 2
-                    ),
-                );
-                self.put(
-                    next,
-                    &format!(
-                        "me.glide(flow.wait, [flow.kept({kept}), flow.kept({}), flow.kept({})]);\nif flow.waits(me.delta) {{ return; }}",
-                        kept + 1,
-                        kept + 2
-                    ),
-                );
+                format!(
+                    "flow.wait = {seconds};\nlet value = {x};\nflow.keep({kept}, value);\nlet value = {y};\nflow.keep({}, value);\nflow.keep({}, me.position().z);\nflow.at = {next};",
+                    kept + 1,
+                    kept + 2
+                )
             }
-            "wait_until" => {
-                self.put(now, &format!("flow.at = {next};"));
-                let until = self.slot(block, 0, Type::Flag);
-                self.put(next, &format!("if !{until} {{ return; }}"));
-            }
-            "forever" => {
-                self.put(now, &format!("flow.at = {next};"));
-                self.arm(&block.arms[0], next, &format!("flow.at = {next};\nreturn;"));
-                return None;
-            }
-            "repeat" => {
-                let (kept, after) = (self.kept(1), self.state(None));
+            Step::Gliding(kept) => format!(
+                "me.glide(flow.wait, [flow.kept({kept}), flow.kept({}), flow.kept({})]);\nif flow.waits(me.delta) {{ return; }}",
+                kept + 1,
+                kept + 2
+            ),
+            Step::Go(next) => format!("flow.at = {next};"),
+            Step::Pause(next) => format!("flow.at = {next};\nreturn;"),
+            Step::Until(block) => format!("if !{} {{ return; }}", self.slot(block, 0, Type::Flag)),
+            Step::Count(block, kept, next) => {
                 let count = self.slot(block, 0, Type::Number);
-                self.put(
-                    now,
-                    &format!(
-                        "let value = blocks::times({count});\nflow.keep({kept}, value);\nflow.at = {next};"
-                    ),
-                );
-                self.put(
-                    next,
-                    &format!(
-                        "let left = flow.kept({kept});\nif left < 0.5 {{ flow.at = {after}; continue; }}\nflow.keep({kept}, left - 1.0);"
-                    ),
-                );
-                self.arm(&block.arms[0], next, &format!("flow.at = {next};\nreturn;"));
-                return Some(after);
-            }
-            "repeat_until" => {
-                let (until, after) = (self.slot(block, 0, Type::Flag), self.state(None));
-                self.put(now, &format!("flow.at = {next};"));
-                self.put(next, &format!("if {until} {{ flow.at = {after}; continue; }}"));
-                self.arm(&block.arms[0], next, &format!("flow.at = {next};\nreturn;"));
-                return Some(after);
-            }
-            "at_once" => {
-                let (kept, after) = (self.kept(1), self.state(None));
-                let count = self.slot(block, 0, Type::Number);
-                self.put(
-                    now,
-                    &format!("let value = blocks::at_once({count}) as f32;\nflow.keep({kept}, value);\nflow.at = {next};"),
-                );
-                self.put(
-                    next,
-                    &format!(
-                        "let left = flow.kept({kept});\nif left < 0.5 {{ flow.at = {after}; continue; }}\nflow.keep({kept}, left - 1.0);"
-                    ),
-                );
-                self.arm(&block.arms[0], next, &format!("flow.at = {next};"));
-                return Some(after);
-            }
-            _ => {
-                let (what, after) = (self.slot(block, 0, Type::Flag), self.state(None));
-                let other = if block.arms.len() > 1 {
-                    self.state(None)
-                } else {
-                    after
+                let count = match block.is.id {
+                    "repeat" => format!("blocks::times({count})"),
+                    _ => format!("blocks::at_once({count}) as f32"),
                 };
-                self.put(
-                    now,
-                    &format!("flow.at = if {what} {{ {next} }} else {{ {other} }};"),
-                );
-                self.arm(&block.arms[0], next, &format!("flow.at = {after};"));
-                if let Some(arm) = block.arms.get(1) {
-                    self.arm(arm, other, &format!("flow.at = {after};"));
-                }
-                return Some(after);
+                format!("let value = {count};\nflow.keep({kept}, value);\nflow.at = {next};")
+            }
+            Step::Left(kept, after) => format!(
+                "let left = flow.kept({kept});\nif left < 0.5 {{ flow.at = {after}; continue; }}\nflow.keep({kept}, left - 1.0);"
+            ),
+            Step::Leave(block, after) => {
+                let until = self.slot(block, 0, Type::Flag);
+                format!("if {until} {{ flow.at = {after}; continue; }}")
+            }
+            Step::Branch(block, next, other) => {
+                let what = self.slot(block, 0, Type::Flag);
+                format!("flow.at = if {what} {{ {next} }} else {{ {other} }};")
             }
         }
-        Some(next)
     }
 
     pub fn event(&self, head: &Block) -> String {
         self.filled(head)
     }
 
-    pub fn stack(&mut self, blocks: &'a [Block]) -> Vec<String> {
-        self.states.clear();
-        self.marks.clear();
-        self.calls.clear();
-        self.slots = 0;
-        let first = self.state(None);
-        self.arm(blocks, first, "flow.at = 0;\nreturn;");
-        let mut done = 0;
-        while let Some((name, entry)) = self.calls.get(done).copied() {
-            self.slots = 2;
-            self.arm(
-                self.program.defined(name).unwrap_or_default(),
-                entry,
-                "flow.back();",
-            );
-            done += 1;
-        }
-        std::mem::take(&mut self.states)
-    }
-
-    pub fn running(mut self, blocks: &'a [Block], at: usize) -> Option<&'a Block> {
-        self.stack(blocks);
-        self.marks.get(at.checked_sub(1)?).copied().flatten()
+    pub fn stack(&self, blocks: &'a [Block]) -> Vec<String> {
+        let states = Walk::over(self.program, blocks).states();
+        let state = |steps: &Vec<Step>| -> String {
+            let lines = steps.iter().map(|step| self.step(step) + "\n");
+            lines.collect()
+        };
+        states.iter().map(state).collect()
     }
 
     pub fn pretty(&self, blocks: &[Block], depth: usize, out: &mut String) {

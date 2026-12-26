@@ -11,7 +11,6 @@ use thrust_platform::{
     Button as Pad, Flow, GlConfig, GlContext, GlFlavor, Host, Input, Key, Layout, Typed, Window, WindowConfig,
 };
 use thrust_play::{BACK, Button};
-use thrust_reload::Project;
 
 const BUTTONS: [(Key, Button); 13] = [
     (Key::Forward, Button::Forward),
@@ -175,14 +174,14 @@ impl Host for Game {
     }
 }
 
-pub fn run(project: Project) -> Result<()> {
+pub fn run(open: impl FnOnce(&Path) -> Result<Session>) -> Result<()> {
     let program = std::env::current_exe().map_err(Error::wrap("game.path", "program"))?;
     let folder = program.parent().unwrap_or(Path::new(".")).join("data");
     let settings = read(&folder.join("thrust.json"))?;
     let first = settings.get("scene").and_then(Value::as_str);
     let scene = read(&folder.join(first.unwrap_or("scenes/main.scene.json")))?;
     let title = settings.get("name").and_then(Value::as_str).unwrap_or("Game");
-    let mut session = Session::built(&project, &folder)?;
+    let mut session = open(&folder)?;
     if let Some(home) = home(title) {
         session.keep_in(home);
     }

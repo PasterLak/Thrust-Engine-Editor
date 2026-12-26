@@ -227,9 +227,9 @@ Windows also exports for Linux, and Linux for Windows. A game with C# gets the .
 
 ## Without a build
 
-- Projects without scripts or with only Lua scripts (up to 64) need no build: they run in the engine that comes with the editor. New parts and fields of a Lua script appear while the game runs.
-- Rust, C# and blocks need Rust. On Windows the editor downloads it into `sdk/tools` for the first such project if the PC has none that works, and .NET for the first C# script. This needs the internet once and takes several minutes.
-- Exporting a game needs Rust for every kind of script.
+- Projects without scripts or with only blocks and Lua scripts (up to 64 files) need no build: they run in the engine that comes with the editor. New parts, variables and fields appear while the game runs.
+- Rust and C# scripts need Rust, and so do blocks and Lua in the same project as them. On Windows the editor downloads it into `sdk/tools` for the first such project if the PC has none that works, and .NET for the first C# script. This needs the internet once and takes several minutes.
+- The zip for Windows also brings a compiled player, so such a project is exported for Windows at once and without Rust. Its scripts lie readable in `data/scripts` of the game. An icon of your own, another system, and an editor built from its sources still need Rust for the export.
 - If a download fails, open the project again. Delete `sdk/tools` to get the space back.
 
 ## Windows
@@ -324,7 +324,7 @@ A script can be put together from blocks, without typing code. New script, then 
 - A variable can be a list: add, remove, replace, count, look for a thing in it.
 - `My blocks`: `my block` starts a block of one's own, `do` runs it, with two numbers `a` and `b` if wanted. It may wait and may call itself; endless calls slow nothing else down.
 - While the game plays, the block at which the selected thing waits is lit.
-- Blocks are compiled to Rust. They rewind, reload while the game runs, and are exported like Rust scripts.
+- Blocks run without a build, or are compiled to Rust when the project has Rust or C# scripts too. Both do the same. They rewind and reload while the game runs.
 
 | Key | Action |
 | --- | --- |

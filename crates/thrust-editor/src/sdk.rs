@@ -99,6 +99,11 @@ pub fn ready_stage() -> PathBuf {
     editor_root().join("ready").join(name)
 }
 
+pub fn ready_game(ending: &str) -> PathBuf {
+    let name = format!("thrust-ready-game{ending}");
+    editor_root().join("ready").join(name)
+}
+
 pub fn has_stage() -> bool {
     is_ready() || ready_stage().is_file()
 }
@@ -111,7 +116,7 @@ pub fn is_loose(root: &Path) -> bool {
     let mut count = 0;
     for path in files.map(|file| file.path()) {
         if path.is_file() && Tongue::known(&path) {
-            if Tongue::of(&path) != Tongue::Lua {
+            if !thrust_play_build::loose::runs(&path) {
                 return false;
             }
             count += 1;

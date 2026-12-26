@@ -34,12 +34,17 @@ serde_json.workspace = true
 
 [features]
 default = []
-live = ["dep:thrust-wire", "dep:thrust-play-build", "rays"]
+loose = ["dep:thrust-play-build"]
+live = ["dep:thrust-wire", "loose", "rays"]
 rays = ["dep:thrust-gpu", "dep:thrust-render"]
 
 [[bin]]
 name = "thrust-ready-stage"
 required-features = ["live"]
+
+[[bin]]
+name = "thrust-ready-game"
+required-features = ["loose"]
 
 [lints]
 workspace = true

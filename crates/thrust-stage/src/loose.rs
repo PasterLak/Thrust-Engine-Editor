@@ -1,37 +1,33 @@
+#[cfg(feature = "live")]
+mod change;
+mod play;
+mod works;
+
 use std::path::{Path, PathBuf};
-use std::time::{Duration, Instant, SystemTime};
+use std::sync::Arc;
+use std::time::SystemTime;
 use thrust_core::{Error, Result};
-use thrust_ecs::{Entity, Schedule, World};
+use thrust_ecs::{Schedule, World};
 use thrust_jobs::Jobs;
 use thrust_play::core::math::{Vec2, Vec3};
-use thrust_play::lua::slots::{self, Cell, Fields, MOST, Outline, SlotPart, find_part, is_loose, part_name};
+use thrust_play::lua::slots::{self, Cell, Fields, MOST, Outline, SlotPart, Work};
 use thrust_play::lua::{File, Kit};
-use thrust_play_build::lua::{self, Start};
-use thrust_reflect::{Registry, Value};
-use thrust_reload::Reload;
-
-const LOOK: Duration = Duration::from_millis(250);
+use thrust_play_build::loose;
+use thrust_play_build::lua::Start;
+use thrust_reflect::Registry;
 
 type Stamps = Vec<(PathBuf, Option<SystemTime>)>;
 
 pub struct Loose {
-    folder: PathBuf,
-    stamps: Stamps,
-    looked: Instant,
-    known: lua::Loose,
+    #[cfg(feature = "live")]
+    watch: change::Watch,
     schedule: Schedule,
     types: Registry,
-    number: u32,
-}
-
-struct Kept {
-    parts: Vec<(Entity, &'static str, Value)>,
-    shared: Option<Value>,
 }
 
 fn stamps(folder: &Path) -> Stamps {
     let files = std::fs::read_dir(folder).into_iter().flatten().flatten();
-    let files = files.filter(|file| file.path().extension().is_some_and(|end| end == "lua"));
+    let files = files.filter(|file| loose::runs(&file.path()));
     let mut all: Stamps = files
         .map(|file| {
             let time = file.metadata().and_then(|about| about.modified()).ok();
@@ -53,6 +49,7 @@ fn cell(start: &Start) -> Cell {
         Start::Text(text) => Cell::Text(text.clone()),
         Start::Flat(place) => Cell::Flat(Vec2::from(*place)),
         Start::Space(place) => Cell::Space(Vec3::from(*place)),
+        Start::List(list) => Cell::List(list.clone()),
     }
 }
 
@@ -62,7 +59,7 @@ fn fields(own: &[(String, Start)]) -> Fields {
         .collect()
 }
 
-fn read(stamps: &Stamps) -> Result<(lua::Loose, Vec<String>)> {
+fn read(stamps: &Stamps) -> Result<(loose::Loose, Vec<String>)> {
     let mut texts = Vec::new();
     for (path, _) in stamps {
         let text = std::fs::read_to_string(path).map_err(Error::wrap("script.file", path.display()))?;
@@ -73,45 +70,51 @@ fn read(stamps: &Stamps) -> Result<(lua::Loose, Vec<String>)> {
         .zip(&texts)
         .map(|((path, _), text)| (path.as_path(), text.as_str()))
         .collect();
-    let known = lua::loose(&files).map_err(|(index, line, text)| {
+    let known = loose::read(&files).map_err(|(index, line, text)| {
         let name = stamps.get(index).and_then(|(path, _)| path.file_name());
         let name = name.unwrap_or_default().to_string_lossy();
         Error::new("script.error", format!("scripts/{name}:{line}: {text}"))
     })?;
     let count = known.pages.iter().filter(|page| page.part.is_some()).count();
     if count > MOST {
-        let text = format!("{count} Lua parts, only {MOST} run without a build");
+        let text = format!("{count} parts, only {MOST} run without a build");
         return Err(Error::new("script.many", text));
     }
     Ok((known, texts))
 }
 
-fn wear(known: &lua::Loose, stamps: &Stamps, texts: &[String]) {
-    let mut files = Vec::new();
-    let mut parts = Vec::new();
-    for (index, ((page, (path, _)), text)) in known.pages.iter().zip(stamps).zip(texts).enumerate() {
-        let name = path.file_name().unwrap_or_default().to_string_lossy();
-        files.push(File {
-            name: lasting(&page.module),
-            show: lasting(&format!("scripts/{name}")),
-            path: lasting(&path.to_string_lossy()),
-            text: lasting(text),
-            shape: lasting(&page.shape),
-        });
+fn wear(known: &loose::Loose, stamps: &Stamps, texts: &[String], live: bool) {
+    let shared: Vec<_> = known.shared.iter().map(|(name, _)| name.clone()).collect();
+    let (mut files, mut parts) = (Vec::new(), Vec::new());
+    let mut pages: Vec<_> = known.pages.iter().zip(stamps.iter().zip(texts)).collect();
+    pages.sort_by_key(|(page, _)| &page.module);
+    for (page, ((path, _), text)) in pages {
+        let work = if let Some(program) = &page.program {
+            Work::Blocks(Arc::new(play::Player::new(program, &shared)))
+        } else {
+            let name = path.file_name().unwrap_or_default().to_string_lossy();
+            files.push(File {
+                name: lasting(&page.module),
+                show: lasting(&format!("scripts/{name}")),
+                path: lasting(&path.to_string_lossy()),
+                text: lasting(text),
+                shape: lasting(&page.shape),
+            });
+            Work::Lua(files.len() - 1)
+        };
         if let Some(part) = &page.part {
             parts.push(SlotPart {
                 name: lasting(part),
-                file: index,
+                work,
                 fields: fields(&page.fields),
             });
         }
     }
-    parts.sort_by_key(|part| files[part.file].name);
     let kit = Kit {
         files: files.leak(),
         types: slots::types,
         copies: slots::copies(parts.len()),
-        live: true,
+        live,
     };
     slots::wear(Outline {
         parts,
@@ -129,20 +132,17 @@ fn plan(world: &mut World) -> Result<(Schedule, Registry)> {
 }
 
 impl Loose {
-    pub fn open(folder: &Path, world: &mut World) -> Result<Self> {
+    pub fn open(folder: &Path, world: &mut World, live: bool) -> Result<Self> {
         let stamps = stamps(folder);
         let (known, texts) = read(&stamps)?;
-        wear(&known, &stamps, &texts);
+        wear(&known, &stamps, &texts, live);
         (slots::PROJECT.start)(world)?;
         let (schedule, types) = plan(world)?;
         Ok(Self {
-            folder: folder.to_owned(),
-            stamps,
-            looked: Instant::now(),
-            known,
+            #[cfg(feature = "live")]
+            watch: change::Watch::new(folder, stamps, known),
             schedule,
             types,
-            number: 0,
         })
     }
 
@@ -153,87 +153,19 @@ impl Loose {
     pub fn run(&mut self, world: &mut World, jobs: &Jobs) -> Result<()> {
         self.schedule.run(world, jobs)
     }
-
-    fn take_out(&self, world: &mut World) -> Result<Kept> {
-        let entities: Vec<_> = world.entities().collect();
-        let mut parts = Vec::new();
-        for kind in self.types.components().iter().filter(|kind| is_loose(kind.path)) {
-            for entity in &entities {
-                if let Some(value) = (kind.pick)(world, *entity, &[]) {
-                    parts.push((*entity, part_name(kind), value));
-                    (kind.remove)(world, *entity)?;
-                }
-            }
-        }
-        let mut shared = self.types.resources().iter();
-        let shared = shared.find(|kind| is_loose(kind.path));
-        Ok(Kept {
-            parts,
-            shared: shared.and_then(|kind| (kind.pick)(world, &[])),
-        })
-    }
-
-    fn put_back(&self, world: &mut World, kept: Kept) -> Result<()> {
-        let known: Vec<_> = self.types.components().iter().map(part_name).collect();
-        for (entity, name, value) in kept.parts {
-            if known.contains(&name) {
-                let kind = find_part(&self.types, name)?;
-                (kind.patch)(world, entity, &(kind.adapt)(&value)?)?;
-            }
-        }
-        world.insert_resource(slots::Everyone::default());
-        let mut shared = self.types.resources().iter();
-        if let (Some(kind), Some(value)) = (shared.find(|kind| is_loose(kind.path)), kept.shared) {
-            (kind.patch)(world, &(kind.adapt)(&value)?)?;
-        }
-        Ok(())
-    }
-
-    pub fn poll(&mut self, world: &mut World) -> Result<Option<Reload>> {
-        if self.looked.elapsed() < LOOK {
-            return Ok(None);
-        }
-        self.looked = Instant::now();
-        let now = stamps(&self.folder);
-        if now == self.stamps {
-            return Ok(None);
-        }
-        let Ok((known, texts)) = read(&now) else {
-            return Ok(None);
-        };
-        self.stamps = now;
-        if known == self.known {
-            return Ok(None);
-        }
-        let old: Vec<_> = self.types.components().iter().map(part_name).collect();
-        let kept = self.take_out(world)?;
-        wear(&known, &self.stamps, &texts);
-        self.known = known;
-        (self.schedule, self.types) = plan(world)?;
-        self.put_back(world, kept)?;
-        self.number += 1;
-        let new: Vec<_> = self.types.components().iter().map(part_name).collect();
-        let loose = |name: &&&'static str| {
-            self.known
-                .pages
-                .iter()
-                .any(|page| page.part.as_deref() == Some(**name))
-        };
-        Ok(Some(Reload {
-            number: self.number,
-            migrated: new.iter().filter(loose).copied().collect(),
-            removed: old.into_iter().filter(|name| !new.contains(name)).collect(),
-        }))
-    }
 }
 
 #[cfg(test)]
+#[cfg(feature = "live")]
 mod tests {
     use crate::scene;
     use crate::session::Session;
     use serde_json::{Value, json};
     use std::path::{Path, PathBuf};
+    use std::sync::{Mutex, PoisonError};
     use std::time::Duration;
+
+    static TURN: Mutex<()> = Mutex::new(());
 
     fn project(name: &str, scripts: &[(&str, &str)]) -> PathBuf {
         let root = std::env::temp_dir().join(format!("thrust-loose-{name}-{}", std::process::id()));
@@ -258,6 +190,7 @@ mod tests {
 
     #[test]
     fn one_program_runs_different_lua_projects_without_a_library() {
+        let _turn = TURN.lock().unwrap_or_else(PoisonError::into_inner);
         let first = project(
             "first",
             &[
@@ -329,5 +262,52 @@ mod tests {
         for root in [first, second] {
             std::fs::remove_dir_all(root).unwrap();
         }
+    }
+
+    #[test]
+    fn blocks_and_lua_share_variables_and_change_without_a_build() {
+        let _turn = TURN.lock().unwrap_or_else(PoisonError::into_inner);
+        let steps_of = |more: &str| {
+            json!({
+                "variables": [
+                    { "name": "My List", "kind": "list", "start": "a, b" },
+                    { "name": "n", "kind": "number", "start": "0" },
+                    { "name": "Score", "kind": "number", "start": "1", "shared": true },
+                ],
+                "stacks": [
+                    { "blocks": [
+                        { "is": "when_start" },
+                        { "is": "repeat", "slots": ["3"], "arms": [[{ "is": "do", "slots": ["up"] }]] },
+                        { "is": "list_add", "slots": [{ "is": "variable", "slots": ["n"] }, "My List"] },
+                    ]},
+                    { "blocks": [
+                        { "is": "define", "slots": ["up"] },
+                        { "is": "change", "slots": ["n", more] },
+                        { "is": "change", "slots": ["Score", "1"] },
+                    ]},
+                ],
+            })
+            .to_string()
+        };
+        let lua = "local Tick = part {}\nshared { score = 1 }\nfunction Tick:start()\n  shared.score = shared.score + 10\nend";
+        let root = project("blocks", &[("climb.blocks", &steps_of("2")), ("tick.lua", lua)]);
+        let mut session = Session::live(Path::new(""), &root).unwrap();
+        let place = json!({ "position": [0.0, 0.0, 0.0] });
+        let things = json!({ "things": [{ "id": 1, "parts": { "Place": place, "Climb": {}, "Tick": {} } }] });
+        assert_eq!(session.load(&things).unwrap(), Vec::<String>::new());
+        steps(&mut session, 10);
+        let climb = part(&mut session, 1, "Climb");
+        assert_eq!(climb["my_list"], json!(["a", "b", "6"]));
+        assert_eq!(climb["n"], 6.0);
+        let (world, registry) = session.parts();
+        assert_eq!(scene::resources(world, registry)["Everyone"]["score"], 14.0);
+
+        std::fs::write(root.join("scripts/climb.blocks"), steps_of("5")).unwrap();
+        std::thread::sleep(Duration::from_millis(300));
+        assert!(session.poll().unwrap().is_some());
+        steps(&mut session, 10);
+        assert_eq!(part(&mut session, 1, "Climb")["n"], 21.0);
+        drop(session);
+        std::fs::remove_dir_all(root).unwrap();
     }
 }

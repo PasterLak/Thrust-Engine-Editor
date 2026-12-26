@@ -3,7 +3,7 @@ use crate::flat::Frame;
 use crate::history::History;
 #[cfg(feature = "live")]
 use crate::laps::Laps;
-#[cfg(feature = "live")]
+#[cfg(feature = "loose")]
 use crate::loose::Loose;
 use crate::people::People;
 use crate::physics::Physics;
@@ -29,7 +29,7 @@ pub const STEP: f32 = 1.0 / 60.0;
 enum Code {
     #[cfg(feature = "live")]
     Live(Box<Reloader>),
-    #[cfg(feature = "live")]
+    #[cfg(feature = "loose")]
     Loose(Box<Loose>),
     Built(Box<(Schedule, Registry)>),
 }
@@ -62,14 +62,7 @@ fn jobs() -> Result<Jobs> {
 }
 
 impl Session {
-    #[cfg(feature = "live")]
-    pub fn live(library: &Path, root: &Path) -> Result<Self> {
-        let mut world = World::new(WorldLimits::default());
-        let code = if library.as_os_str().is_empty() {
-            Code::Loose(Box::new(Loose::open(&root.join("scripts"), &mut world)?))
-        } else {
-            Code::Live(Box::new(Reloader::open(library, &mut world)?))
-        };
+    fn with(world: World, code: Code, root: &Path, shelf: Shelf) -> Result<Self> {
         Ok(Self {
             world,
             #[cfg(feature = "live")]
@@ -85,8 +78,28 @@ impl Session {
             ways: crate::paths::Ways::default(),
             actors: crate::actors::Actors::default(),
             root: root.to_owned(),
-            shelf: Shelf::new(root.join(".thrust").join("saves"), false),
+            shelf,
         })
+    }
+
+    #[cfg(feature = "live")]
+    pub fn live(library: &Path, root: &Path) -> Result<Self> {
+        let mut world = World::new(WorldLimits::default());
+        let code = if library.as_os_str().is_empty() {
+            Code::Loose(Box::new(Loose::open(&root.join("scripts"), &mut world, true)?))
+        } else {
+            Code::Live(Box::new(Reloader::open(library, &mut world)?))
+        };
+        let shelf = Shelf::new(root.join(".thrust").join("saves"), false);
+        Self::with(world, code, root, shelf)
+    }
+
+    #[cfg(feature = "loose")]
+    pub fn packed(root: &Path) -> Result<Self> {
+        let mut world = World::new(WorldLimits::default());
+        let loose = Loose::open(&root.join("scripts"), &mut world, false)?;
+        let shelf = Shelf::new(root.join("saves"), true);
+        Self::with(world, Code::Loose(Box::new(loose)), root, shelf)
     }
 
     pub fn built(project: &Project, root: &Path) -> Result<Self> {
@@ -94,23 +107,8 @@ impl Session {
         let schedule = project.begin(&mut world)?;
         let mut registry = Registry::default();
         (project.types)(&mut registry);
-        Ok(Self {
-            world,
-            #[cfg(feature = "live")]
-            history: History::default(),
-            #[cfg(feature = "live")]
-            laps: Laps::default(),
-            code: Code::Built(Box::new((schedule, registry))),
-            jobs: jobs()?,
-            physics: Physics::default(),
-            people: People::default(),
-            sounds: Sounds::new(&root.join("assets")),
-            widgets: Widgets::default(),
-            ways: crate::paths::Ways::default(),
-            actors: crate::actors::Actors::default(),
-            root: root.to_owned(),
-            shelf: Shelf::new(root.join("saves"), true),
-        })
+        let code = Code::Built(Box::new((schedule, registry)));
+        Self::with(world, code, root, Shelf::new(root.join("saves"), true))
     }
 
     pub fn keep_in(&mut self, folder: PathBuf) {
@@ -121,7 +119,7 @@ impl Session {
         let registry = match &self.code {
             #[cfg(feature = "live")]
             Code::Live(reloader) => reloader.types(),
-            #[cfg(feature = "live")]
+            #[cfg(feature = "loose")]
             Code::Loose(loose) => loose.types(),
             Code::Built(built) => &built.1,
         };
@@ -266,7 +264,7 @@ impl Session {
         match &mut self.code {
             #[cfg(feature = "live")]
             Code::Live(reloader) => reloader.run(&mut self.world, &self.jobs)?,
-            #[cfg(feature = "live")]
+            #[cfg(feature = "loose")]
             Code::Loose(loose) => loose.run(&mut self.world, &self.jobs)?,
             Code::Built(built) => built.0.run(&mut self.world, &self.jobs)?,
         }
