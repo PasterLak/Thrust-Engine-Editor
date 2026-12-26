@@ -1,6 +1,7 @@
 use crate::code::is_code;
 use crate::home::Home;
-use crate::project::{Project, TEMPLATES};
+use crate::project::{Project, TEMPLATES, change_light, light_of};
+use crate::settings::LIGHTS;
 use crate::signs;
 use crate::words::find;
 use std::path::PathBuf;
@@ -18,17 +19,32 @@ pub enum Preparing {
 pub struct Start {
     name: String,
     path: String,
-    found: Vec<(PathBuf, String)>,
+    found: Vec<Found>,
+    traced: bool,
     looked: bool,
     template: usize,
     pub sdk: Preparing,
     pub trouble: Option<String>,
 }
 
+struct Found {
+    path: PathBuf,
+    name: String,
+    light: Option<&'static str>,
+}
+
 pub enum Wish {
-    Create(PathBuf, String, &'static str),
+    Create(PathBuf, String, &'static str, &'static str),
     Language,
     Open(PathBuf),
+}
+
+fn word_of(light: &str) -> &'static str {
+    if light == LIGHTS[1] {
+        "light.traced"
+    } else {
+        "light.plain"
+    }
 }
 
 impl Start {
@@ -47,7 +63,11 @@ impl Start {
         self.found = known
             .map(|path| {
                 let name = path.file_name().map(|name| name.to_string_lossy().into_owned());
-                (path, name.unwrap_or_default())
+                Found {
+                    light: light_of(&path),
+                    name: name.unwrap_or_default(),
+                    path,
+                }
             })
             .collect();
     }
@@ -105,7 +125,29 @@ impl Start {
             home.projects = PathBuf::from(folder);
             self.looked = false;
         }
-        left.take_top(16.0);
+        left.take_top(8.0);
+        ui.draw.label(
+            left.take_top(20.0),
+            t("set.light"),
+            Theme::SMALL,
+            Theme::SOFT,
+            0.0,
+        );
+        let mut row = left.take_top(32.0);
+        let wide = row.w / LIGHTS.len() as f32;
+        for (index, light) in LIGHTS.into_iter().enumerate() {
+            let place = row.take_left(wide);
+            let place = Rect::new(place.x, place.y, place.w - 4.0, place.h);
+            let tone = if usize::from(self.traced) == index {
+                Tone::Main
+            } else {
+                Tone::Plain
+            };
+            if ui.button(("new-light", index), place, t(word_of(light)), tone) {
+                self.traced = index == 1;
+            }
+        }
+        left.take_top(12.0);
         let line = left.take_bottom(20.0);
         if let Some(trouble) = &self.trouble {
             ui.draw
@@ -151,6 +193,7 @@ impl Start {
                 home.projects.clone(),
                 name,
                 TEMPLATES[self.template],
+                LIGHTS[usize::from(self.traced)],
             ));
         }
         let (ink, text) = match &self.sdk {
@@ -182,29 +225,44 @@ impl Start {
         }
         let offset = ui.scroll("recent", right, self.found.len() as f32 * 50.0);
         ui.draw.push_clip(right);
-        for (index, (path, name)) in self.found.iter().enumerate() {
+        for (index, found) in self.found.iter_mut().enumerate() {
             let row = Rect::new(
                 right.x,
                 right.y + index as f32 * 50.0 - offset,
                 right.w - 8.0,
                 46.0,
             );
-            let held = ui.touch(id(("recent", index)), row);
+            let (mut open, mut change) = (row, None);
+            if let Some(light) = found.light {
+                let side = open.take_right(118.0);
+                let place = Rect::new(side.x, side.y + 9.0, side.w - 10.0, side.h - 18.0);
+                change = Some((place, light));
+            }
+            let held = ui.touch(id(("recent", index)), open);
             ui.draw.fill(
                 row,
                 Theme::RADIUS,
                 if held.over { Theme::HOVER } else { Theme::RAISED },
             );
-            let mut inner = row.inset(12.0, 4.0);
+            let mut inner = open.inset(12.0, 4.0);
             let mark = inner.take_left(20.0);
             ui.icon(Icon::Folder, mark.center(), 17.0, Theme::ACCENT);
             inner.take_left(12.0);
             ui.draw
-                .label(inner.take_top(21.0), name, Theme::SIZE, Theme::TEXT, 0.0);
+                .label(inner.take_top(21.0), &found.name, Theme::SIZE, Theme::TEXT, 0.0);
             ui.draw
-                .label(inner, &path.to_string_lossy(), 11.0, Theme::FAINT, 0.0);
+                .label(inner, &found.path.to_string_lossy(), 11.0, Theme::FAINT, 0.0);
             if held.clicked {
-                wish = Some(Wish::Open(path.clone()));
+                wish = Some(Wish::Open(found.path.clone()));
+            }
+            if let Some((place, light)) = change
+                && ui.button(("recent-light", index), place, t(word_of(light)), Tone::Plain)
+            {
+                let next = LIGHTS[usize::from(light == LIGHTS[0])];
+                match change_light(&found.path, next) {
+                    Ok(()) => found.light = Some(next),
+                    Err(error) => self.trouble = Some(error.message),
+                }
             }
         }
         ui.draw.pop_clip();

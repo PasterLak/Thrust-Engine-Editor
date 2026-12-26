@@ -152,6 +152,10 @@ impl Work {
                         self.reveals.push((Pane::Drawer(Tab::Problems), false));
                     } else if good && job == Job::Live {
                         self.fresh = true;
+                        let loose = crate::sdk::is_loose(&self.project.root);
+                        if self.stage.as_ref().is_some_and(|stage| stage.loose != loose) {
+                            self.start_stage();
+                        }
                         self.revive();
                     }
                     let last = crate::sdk::library(&self.project.slug);

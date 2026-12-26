@@ -1,4 +1,5 @@
 use crate::described;
+use crate::lua::slots::part_name;
 use thrust_core::Result;
 use thrust_ecs::{Entity, World};
 use thrust_reflect::{Registry, Value, reflect};
@@ -144,7 +145,10 @@ pub(super) struct Touch {
 impl Touch {
     pub fn apply(&self, world: &mut World, registry: &Registry) -> Result<()> {
         let path = [self.field.as_str()];
-        let component = registry.components().iter().find(|kind| kind.name == self.part);
+        let component = registry
+            .components()
+            .iter()
+            .find(|kind| part_name(kind) == self.part);
         let component = component.filter(|kind| (kind.has)(world, self.entity));
         let resource = registry.resources().iter().find(|kind| kind.name == self.part);
         let old = match (component, resource) {

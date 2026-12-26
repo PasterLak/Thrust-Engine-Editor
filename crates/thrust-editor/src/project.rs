@@ -1,5 +1,6 @@
 use crate::home::{read, write};
 use crate::sdk::editor_root;
+use crate::settings::LIGHTS;
 use crate::tongue::Tongue;
 use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
@@ -38,6 +39,7 @@ const FILES: &[(&str, &str)] = &[
 ];
 const EMPTY_SCENE: &str = include_str!("../../../templates/empty/scenes/main.scene.json");
 pub const TEMPLATES: [&str; 10] = [
+    "lua",
     "isle",
     "hero",
     "meadow",
@@ -46,7 +48,6 @@ pub const TEMPLATES: [&str; 10] = [
     "playground",
     "start",
     "sharp",
-    "lua",
     "empty",
 ];
 pub const RECIPES: [&str; 5] = ["part", "mover", "trigger", "spawner", "door"];
@@ -124,6 +125,21 @@ pub fn file_name(name: &str) -> String {
 
 pub fn templates() -> PathBuf {
     editor_root().join("templates")
+}
+
+pub fn light_of(root: &Path) -> Option<&'static str> {
+    let settings = read(&root.join("thrust.json")).ok()?;
+    let traced = settings.get("light").and_then(Value::as_str) == Some(LIGHTS[1]);
+    Some(LIGHTS[usize::from(traced)])
+}
+
+pub fn change_light(root: &Path, light: &str) -> Result<()> {
+    let path = root.join("thrust.json");
+    let mut settings = read(&path)?;
+    if let Some(fields) = settings.as_object_mut() {
+        fields.insert("light".to_owned(), json!(light));
+    }
+    write(&path, format!("{settings:#}\n").as_bytes())
 }
 
 fn copy(from: &Path, to: &Path) -> std::io::Result<()> {
@@ -237,6 +253,12 @@ impl Project {
 
     pub fn scene_name(&self) -> String {
         scene_name(&self.scene)
+    }
+
+    pub fn set_light(&mut self, light: &str) -> Result<()> {
+        change_light(&self.root, light)?;
+        self.settings["light"] = json!(light);
+        Ok(())
     }
 
     pub fn save_settings(&self) -> Result<()> {

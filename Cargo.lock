@@ -2762,6 +2762,7 @@ dependencies = [
  "thrust-physics",
  "thrust-platform",
  "thrust-play",
+ "thrust-play-build",
  "thrust-reflect",
  "thrust-reload",
  "thrust-render",

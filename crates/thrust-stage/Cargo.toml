@@ -7,6 +7,7 @@ publish.workspace = true
 
 [dependencies]
 thrust-play.workspace = true
+thrust-play-build = { workspace = true, optional = true }
 thrust-wire = { workspace = true, optional = true }
 thrust-core.workspace = true
 thrust-jobs.workspace = true
@@ -33,8 +34,12 @@ serde_json.workspace = true
 
 [features]
 default = []
-live = ["dep:thrust-wire", "rays"]
+live = ["dep:thrust-wire", "dep:thrust-play-build", "rays"]
 rays = ["dep:thrust-gpu", "dep:thrust-render"]
+
+[[bin]]
+name = "thrust-ready-stage"
+required-features = ["live"]
 
 [lints]
 workspace = true

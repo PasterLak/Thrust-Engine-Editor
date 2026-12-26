@@ -112,13 +112,13 @@ A glTF model with a skeleton and animations plays them with the part `Moves of t
 
 The start template `Meadow` shows all of it.
 
-## Light
-**Project settings > Light** chooses how the view is drawn.
+## Renderer
+**Renderer** on the start screen chooses how the view of a new project is drawn. The button beside a project in the list changes it, and so does **Project settings > Renderer**.
 
-| Light | What |
+| Renderer | What |
 | --- | --- |
-| Ordinary | OpenGL, runs on every PC |
-| Traced rays | Vulkan: lamps throw shadows, light bounces between things. Needs a card with ray tracing |
+| OpenGL | Runs on every PC with OpenGL 3.3 |
+| Vulkan, rays | Lamps throw shadows, light bounces between things. Needs a card with ray tracing, else the view stays with OpenGL |
 
 - The view starts with the ordinary light and changes by itself when the rays are ready. The very first time takes about a minute, later about a second. The line at the bottom shows it.
 - **Picture quality** sets how many pixels are traced, from half to all of them.
@@ -224,6 +224,13 @@ Windows also exports for Linux, and Linux for Windows. A game with C# gets the .
 - The icon is any picture in `assets`. It is put only into programs for Windows that are exported on Windows.
 - A file counts as used when a scene, a material, a prefab or a script names its whole path in quotes. A path that a script puts together from pieces is not found: leave the switch off then.
 - Without a window: `thrust-editor --export linux <folder of the project>`.
+
+## Without a build
+
+- Projects without scripts or with only Lua scripts (up to 64) need no build: they run in the engine that comes with the editor. New parts and fields of a Lua script appear while the game runs.
+- Rust, C# and blocks need Rust. On Windows the editor downloads it into `sdk/tools` for the first such project if the PC has none that works, and .NET for the first C# script. This needs the internet once and takes several minutes.
+- Exporting a game needs Rust for every kind of script.
+- If a download fails, open the project again. Delete `sdk/tools` to get the space back.
 
 ## Windows
 

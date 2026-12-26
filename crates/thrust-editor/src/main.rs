@@ -31,6 +31,7 @@ mod links;
 mod menu;
 mod motion;
 mod offers;
+mod outfit;
 mod palette;
 mod panes;
 mod parcel;

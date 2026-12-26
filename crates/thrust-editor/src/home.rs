@@ -118,10 +118,10 @@ impl Home {
                 .and_then(Value::as_object)
                 .cloned()
                 .unwrap_or_default(),
-            library: saved.get("library").and_then(path).unwrap_or_else(|| {
-                let own = Path::new(env!("CARGO_MANIFEST_DIR"));
-                own.ancestors().nth(3).unwrap_or(own).join("AssetLibrary")
-            }),
+            library: saved
+                .get("library")
+                .and_then(path)
+                .unwrap_or_else(|| crate::sdk::editor_root().with_file_name("AssetLibrary")),
             prefs: Prefs::read(saved.get("prefs").unwrap_or(&Value::Null)),
             dock: Dock::read(saved.get("dock")),
             file,

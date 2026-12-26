@@ -1,4 +1,5 @@
 mod ops;
+pub mod slots;
 mod value;
 
 pub use mlua::{Lua, Result as Done, Table};
@@ -48,6 +49,14 @@ pub trait Script: Component + Reflect + Default + Rows {
     const FILE: usize;
     const NAME: &'static str;
     fn memory(&mut self) -> &mut Memory;
+
+    fn file() -> usize {
+        Self::FILE
+    }
+
+    fn name() -> &'static str {
+        Self::NAME
+    }
 }
 
 struct Machine {
@@ -247,7 +256,7 @@ fn work<T: Script>(engine: &Engine, world: &mut World, mine: &[Entity]) -> Done<
     let Machine {
         lua, tools, pieces, ..
     } = &engine.machine;
-    let file = &engine.kit.files[T::FILE];
+    let file = &engine.kit.files[T::file()];
     let kept: Table = tools.get::<Function>("file")?.call(file.name)?;
     let (Some(own), Some(row)) = (
         kept.raw_get::<Option<Table>>("own")?,
@@ -266,7 +275,7 @@ fn work<T: Script>(engine: &Engine, world: &mut World, mine: &[Entity]) -> Done<
     let heard = heard.unwrap_or_default();
     let desk = Desk {
         registry: &engine.registry,
-        own: T::NAME,
+        own: T::name(),
     };
     let mut wrong = None;
     let me = RefCell::new(Me::new(world, mine[0], engine.kit.copies, [false; 2]));
@@ -385,7 +394,7 @@ pub fn run<T: Script>(world: &mut World, kit: &'static Kit) -> Result<()> {
         return Ok(());
     };
     engine.look();
-    let text = match &engine.machine.broken[T::FILE] {
+    let text = match &engine.machine.broken[T::file()] {
         Some(text) => Some(text.clone()),
         None => work::<T>(engine, world, &mine).map_err(failed)?,
     };

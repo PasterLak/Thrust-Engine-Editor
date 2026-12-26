@@ -118,7 +118,7 @@ impl App {
             spare: None,
             last: None,
             quiet: 0,
-            sdk: (!sdk::is_ready()).then(sdk::prepare_aside),
+            sdk: (!sdk::has_stage()).then(sdk::prepare_aside),
         })
     }
 
@@ -366,8 +366,10 @@ impl App {
         let Some(work) = &mut self.work else {
             let wish = self.start.show(ui, &mut self.home);
             match wish {
-                Some(Wish::Create(folder, name, template)) => {
-                    self.open(Project::create(&folder, &name, template), moment.now);
+                Some(Wish::Create(folder, name, template, light)) => {
+                    let project = Project::create(&folder, &name, template);
+                    let project = project.and_then(|mut own| own.set_light(light).map(|()| own));
+                    self.open(project, moment.now);
                 }
                 Some(Wish::Language) => {
                     self.home.language = self.home.language.other();

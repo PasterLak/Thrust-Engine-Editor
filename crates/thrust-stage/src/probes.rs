@@ -3,6 +3,7 @@ use crate::screen::Screen;
 use serde_json::{Value, json};
 use thrust_core::math::Vec3;
 use thrust_ecs::World;
+use thrust_play::lua::slots::find_part;
 use thrust_reflect::Registry;
 use thrust_wire::{number, text};
 
@@ -42,7 +43,7 @@ impl Probes {
                 return (registry.find_resource(&probe.part).ok()?.pick)(world, &path);
             }
             let entity = scene::find(world, probe.id)?;
-            (registry.find_component(&probe.part).ok()?.pick)(world, entity, &path)
+            (find_part(registry, &probe.part).ok()?.pick)(world, entity, &path)
         };
         let values: Vec<_> = self.list.iter().map(read).collect();
         self.rows.push(json!([step, values]));

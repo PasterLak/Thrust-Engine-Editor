@@ -7,6 +7,8 @@ mod history;
 #[cfg(feature = "live")]
 mod laps;
 mod loader;
+#[cfg(feature = "live")]
+mod loose;
 mod paths;
 mod people;
 mod physics;

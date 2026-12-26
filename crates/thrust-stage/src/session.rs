@@ -3,6 +3,8 @@ use crate::flat::Frame;
 use crate::history::History;
 #[cfg(feature = "live")]
 use crate::laps::Laps;
+#[cfg(feature = "live")]
+use crate::loose::Loose;
 use crate::people::People;
 use crate::physics::Physics;
 use crate::saves::Shelf;
@@ -27,6 +29,8 @@ pub const STEP: f32 = 1.0 / 60.0;
 enum Code {
     #[cfg(feature = "live")]
     Live(Box<Reloader>),
+    #[cfg(feature = "live")]
+    Loose(Box<Loose>),
     Built(Box<(Schedule, Registry)>),
 }
 
@@ -61,14 +65,18 @@ impl Session {
     #[cfg(feature = "live")]
     pub fn live(library: &Path, root: &Path) -> Result<Self> {
         let mut world = World::new(WorldLimits::default());
-        let reloader = Reloader::open(library, &mut world)?;
+        let code = if library.as_os_str().is_empty() {
+            Code::Loose(Box::new(Loose::open(&root.join("scripts"), &mut world)?))
+        } else {
+            Code::Live(Box::new(Reloader::open(library, &mut world)?))
+        };
         Ok(Self {
             world,
             #[cfg(feature = "live")]
             history: History::default(),
             #[cfg(feature = "live")]
             laps: Laps::default(),
-            code: Code::Live(Box::new(reloader)),
+            code,
             jobs: jobs()?,
             physics: Physics::default(),
             people: People::default(),
@@ -113,6 +121,8 @@ impl Session {
         let registry = match &self.code {
             #[cfg(feature = "live")]
             Code::Live(reloader) => reloader.types(),
+            #[cfg(feature = "live")]
+            Code::Loose(loose) => loose.types(),
             Code::Built(built) => &built.1,
         };
         (&mut self.world, registry)
@@ -120,10 +130,12 @@ impl Session {
 
     #[cfg(feature = "live")]
     pub fn poll(&mut self) -> Result<Option<Value>> {
-        let Code::Live(reloader) = &mut self.code else {
-            return Ok(None);
+        let found = match &mut self.code {
+            Code::Live(reloader) => reloader.poll(&mut self.world)?,
+            Code::Loose(loose) => loose.poll(&mut self.world)?,
+            Code::Built(_) => None,
         };
-        let Some(reload) = reloader.poll(&mut self.world)? else {
+        let Some(reload) = found else {
             return Ok(None);
         };
         if !reload.migrated.is_empty() || !reload.removed.is_empty() {
@@ -224,9 +236,14 @@ impl Session {
         self.laps.start();
         let number = self.world.resource::<Clock>().map_or(0, |clock| clock.step);
         #[cfg(feature = "live")]
-        if let Code::Live(reloader) = &self.code {
-            self.history
-                .keep(number, &self.world, reloader.types().codecs())?;
+        let types = match &self.code {
+            Code::Live(reloader) => Some(reloader.types()),
+            Code::Loose(loose) => Some(loose.types()),
+            Code::Built(_) => None,
+        };
+        #[cfg(feature = "live")]
+        if let Some(types) = types {
+            self.history.keep(number, &self.world, types.codecs())?;
         }
         #[cfg(feature = "live")]
         self.laps.lap("keep");
@@ -249,6 +266,8 @@ impl Session {
         match &mut self.code {
             #[cfg(feature = "live")]
             Code::Live(reloader) => reloader.run(&mut self.world, &self.jobs)?,
+            #[cfg(feature = "live")]
+            Code::Loose(loose) => loose.run(&mut self.world, &self.jobs)?,
             Code::Built(built) => built.0.run(&mut self.world, &self.jobs)?,
         }
         #[cfg(feature = "live")]
@@ -287,6 +306,7 @@ impl Session {
         let registry = match &self.code {
             #[cfg(feature = "live")]
             Code::Live(reloader) => reloader.types(),
+            Code::Loose(loose) => loose.types(),
             Code::Built(built) => &built.1,
         };
         self.history.restore(step, &mut self.world, registry.codecs())?;

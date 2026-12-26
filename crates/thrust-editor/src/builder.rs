@@ -65,12 +65,12 @@ struct Shop {
 pub fn quiet(command: &mut Command) -> &mut Command {
     use std::os::windows::process::CommandExt;
     const NO_WINDOW: u32 = 0x0800_0000;
-    command.creation_flags(NO_WINDOW)
+    crate::outfit::dress(command).creation_flags(NO_WINDOW)
 }
 
 #[cfg(not(windows))]
 pub fn quiet(command: &mut Command) -> &mut Command {
-    command
+    crate::outfit::dress(command)
 }
 
 pub fn problem(message: &Value, root: &Path) -> Option<Problem> {
@@ -282,6 +282,21 @@ impl Shop {
     fn build(&self, job: Job) -> bool {
         let (start, began) = (std::time::Instant::now(), std::time::SystemTime::now());
         let _ = self.news.send(News::Began(job));
+        if job == Job::Live && sdk::is_loose(&self.root) {
+            let mut problems = quick::loose(&self.root);
+            if problems.is_empty()
+                && !sdk::has_stage()
+                && let Err(error) = self.stage_for_loose()
+            {
+                problems.push(plain(error.message));
+            }
+            let (good, seconds) = (problems.is_empty(), start.elapsed().as_secs_f32());
+            let _ = self.news.send(News::Ended(job, good, problems, seconds));
+            if good && self.known.replace(Known::read(&self.root)).is_some() {
+                let _ = self.news.send(News::Swapped);
+            }
+            return good;
+        }
         let own = (job == Job::Live).then(|| Known::read(&self.root)).flatten();
         let swap = own.as_ref().map(|own| own.swap(self.known.borrow().as_ref()));
         let ended = match swap {
@@ -305,10 +320,14 @@ impl Shop {
             let _ = self.news.send(News::Compiled(name));
         };
         let command = match job {
-            Job::Live => {
-                sdk::claim(&sdk::target(), &self.root, &self.slug).map(|()| sdk::cargo(&self.root, &[]))
-            }
-            Job::Export(system) => self.export_command(system, &mut tell),
+            Job::Live => self
+                .outfit(&mut tell)
+                .and_then(|()| sdk::make_ready(&mut tell))
+                .and_then(|()| sdk::claim(&sdk::target(), &self.root, &self.slug))
+                .map(|()| sdk::cargo(&self.root, &[])),
+            Job::Export(system) => self
+                .outfit(&mut tell)
+                .and_then(|()| self.export_command(system, &mut tell)),
         };
         let (good, problems) = match command {
             Ok(mut command) => {

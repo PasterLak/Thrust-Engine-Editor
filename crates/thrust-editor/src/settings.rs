@@ -6,7 +6,7 @@ use thrust_ui::{Icon, Rect, Theme, Tone, Typed, Ui};
 use thrust_wire::numbers;
 
 const ROW: f32 = 36.0;
-const LIGHTS: [&str; 2] = ["plain", "traced"];
+pub const LIGHTS: [&str; 2] = ["plain", "traced"];
 const QUALITIES: [&str; 4] = ["low", "medium", "high", "ultra"];
 const SCALES: [f32; 5] = [0.85, 1.0, 1.15, 1.3, 1.5];
 

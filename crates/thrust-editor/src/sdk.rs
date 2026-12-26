@@ -1,26 +1,63 @@
 use crate::builder::{Problem, compile};
 use crate::home::{read, write};
 use crate::project::{Project, slug_of, templates};
+use crate::tongue::Tongue;
 use serde_json::json;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::mpsc::{Receiver, Sender, channel};
+use std::sync::{Mutex, OnceLock, PoisonError};
 use std::thread;
 use thrust_core::{Error, Fnv, Result};
 
 const OWN: [&str; 4] = ["thrust-play", "thrust-play-build", "thrust-stage", "thrust-wire"];
 const WARM: &str = "Warm Up";
+const MOST_LOOSE: usize = 64;
 const SKIPPED: [&str; 3] = ["target", "examples", "benches"];
+
+static TURN: Mutex<()> = Mutex::new(());
 
 pub enum Step {
     Compiled(String),
     Done(Result<f32>),
 }
 
+fn root_around(program: &Path) -> Option<PathBuf> {
+    let is_root = |folder: &PathBuf| {
+        folder.join("templates/base").is_dir() && folder.join("crates/thrust-stage/Cargo.toml").is_file()
+    };
+    let around = program.ancestors().skip(1);
+    around
+        .flat_map(|folder| [folder.to_owned(), folder.join("ThrustEditor")])
+        .find(is_root)
+}
+
+fn whole(editor: &Path) -> Result<()> {
+    let engine = editor.with_file_name("ThrustEngine");
+    let wanted = [
+        (editor.join("templates/base"), "ThrustEditor"),
+        (editor.join("crates/thrust-stage"), "ThrustEditor"),
+        (engine.join("crates"), "ThrustEngine"),
+    ];
+    match wanted.iter().find(|(path, _)| !path.is_dir()) {
+        Some((_, name)) => Err(Error::new(
+            "editor.files",
+            format!("no folder {name} near the program, extract the whole zip"),
+        )),
+        None => Ok(()),
+    }
+}
+
 pub fn editor_root() -> PathBuf {
-    let own = Path::new(env!("CARGO_MANIFEST_DIR"));
-    own.ancestors().nth(2).unwrap_or(own).to_owned()
+    static KNOWN: OnceLock<PathBuf> = OnceLock::new();
+    let find = || {
+        let program = std::env::current_exe().ok();
+        let around = program.as_deref().and_then(root_around);
+        let own = Path::new(env!("CARGO_MANIFEST_DIR"));
+        around.unwrap_or_else(|| own.ancestors().nth(2).unwrap_or(own).to_owned())
+    };
+    KNOWN.get_or_init(find).clone()
 }
 
 fn sdk() -> PathBuf {
@@ -33,6 +70,10 @@ pub fn crates() -> PathBuf {
 
 pub fn target() -> PathBuf {
     sdk().join("build")
+}
+
+pub fn outfit() -> PathBuf {
+    sdk().join("tools")
 }
 
 pub fn exports() -> PathBuf {
@@ -51,6 +92,32 @@ pub fn stages() -> PathBuf {
 pub fn stage_program() -> PathBuf {
     let name = format!("{}_stage{}", slug_of(WARM), std::env::consts::EXE_SUFFIX);
     target().join("debug").join(name)
+}
+
+pub fn ready_stage() -> PathBuf {
+    let name = format!("thrust-ready-stage{}", std::env::consts::EXE_SUFFIX);
+    editor_root().join("ready").join(name)
+}
+
+pub fn has_stage() -> bool {
+    is_ready() || ready_stage().is_file()
+}
+
+pub fn is_loose(root: &Path) -> bool {
+    let files = std::fs::read_dir(root.join("scripts"))
+        .into_iter()
+        .flatten()
+        .flatten();
+    let mut count = 0;
+    for path in files.map(|file| file.path()) {
+        if path.is_file() && Tongue::known(&path) {
+            if Tongue::of(&path) != Tongue::Lua {
+                return false;
+            }
+            count += 1;
+        }
+    }
+    count <= MOST_LOOSE
 }
 
 pub fn library(slug: &str) -> PathBuf {
@@ -237,6 +304,7 @@ pub fn ensure() -> Result<()> {
     if crates().join("thrust-stage/Cargo.toml").is_file() {
         return Ok(());
     }
+    whole(&editor_root())?;
     sync().map_err(failed)
 }
 
@@ -284,6 +352,8 @@ fn trouble(problems: &[Problem]) -> Error {
 }
 
 fn build(tell: &mut dyn FnMut(String)) -> Result<()> {
+    whole(&editor_root())?;
+    crate::outfit::prepare(tell)?;
     sync().map_err(failed)?;
     let root = sdk().join(WARM);
     if root.exists() {
@@ -300,7 +370,13 @@ fn build(tell: &mut dyn FnMut(String)) -> Result<()> {
 
 pub fn prepare(mut tell: impl FnMut(String)) -> Result<f32> {
     let start = std::time::Instant::now();
+    let _turn = TURN.lock().unwrap_or_else(PoisonError::into_inner);
     build(&mut tell).map(|()| start.elapsed().as_secs_f32())
+}
+
+pub fn make_ready(tell: &mut dyn FnMut(String)) -> Result<()> {
+    let _turn = TURN.lock().unwrap_or_else(PoisonError::into_inner);
+    if is_ready() { Ok(()) } else { build(tell) }
 }
 
 pub fn prepare_aside() -> Receiver<Step> {
@@ -346,6 +422,36 @@ mod tests {
         claim(&target, Path::new("two"), "hero").unwrap();
         assert_eq!(left(), [false, false, false, false, true, true]);
         std::fs::remove_dir_all(target).unwrap();
+    }
+
+    #[test]
+    fn the_editor_finds_its_folder_around_the_program() {
+        let root = std::env::temp_dir().join(format!("thrust-root-{}", std::process::id()));
+        std::fs::create_dir_all(root.join("templates/base")).unwrap();
+        std::fs::create_dir_all(root.join("crates/thrust-stage")).unwrap();
+        std::fs::write(root.join("crates/thrust-stage/Cargo.toml"), "").unwrap();
+        assert_eq!(root_around(&root.join("editor.exe")), Some(root.clone()));
+        assert_eq!(
+            root_around(&root.join("target/release/editor")),
+            Some(root.clone())
+        );
+        assert_eq!(root_around(&root), None);
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn a_program_beside_the_folders_finds_them_and_names_the_missing_one() {
+        let place = std::env::temp_dir().join(format!("thrust-pack-{}", std::process::id()));
+        let editor = place.join("ThrustEditor");
+        std::fs::create_dir_all(editor.join("templates/base")).unwrap();
+        std::fs::create_dir_all(editor.join("crates/thrust-stage")).unwrap();
+        std::fs::write(editor.join("crates/thrust-stage/Cargo.toml"), "").unwrap();
+        assert_eq!(root_around(&place.join("editor.exe")), Some(editor.clone()));
+        assert!(whole(&editor).unwrap_err().message.contains("ThrustEngine"));
+        std::fs::create_dir_all(place.join("ThrustEngine/crates")).unwrap();
+        assert!(whole(&editor).is_ok());
+        assert!(whole(&place).unwrap_err().message.contains("ThrustEditor"));
+        std::fs::remove_dir_all(place).unwrap();
     }
 
     #[test]

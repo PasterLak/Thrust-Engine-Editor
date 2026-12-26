@@ -205,14 +205,14 @@ const WORDS: &[(&str, &str, &str)] = &[
         "Частота кадров как у экрана",
     ),
     ("set.quality", "Picture quality", "Качество картинки"),
-    ("set.light", "Light", "Свет"),
+    ("set.light", "Renderer", "Рендер"),
     (
         "set.light.hint",
         "Needs a card with ray tracing. Exported games use the ordinary light so far.",
         "Нужна видеокарта с трассировкой лучей. В готовых играх пока обычный свет.",
     ),
-    ("light.plain", "Ordinary", "Обычный"),
-    ("light.traced", "Traced rays", "Трассировка лучей"),
+    ("light.plain", "OpenGL", "OpenGL"),
+    ("light.traced", "Vulkan, rays", "Vulkan, лучи"),
     ("set.start", "First scene", "Первая сцена"),
     (
         "set.start.hint",

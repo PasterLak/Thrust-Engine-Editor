@@ -1,6 +1,8 @@
-use super::Problem;
+use super::{News, Problem, Shop, has_sharp};
+use crate::sdk;
 use crate::tongue::Tongue;
 use std::path::{Path, PathBuf};
+use thrust_core::Result as Done;
 use thrust_play_build::lua;
 
 type Files = Vec<(PathBuf, String)>;
@@ -10,6 +12,13 @@ pub struct Known {
     others: Files,
     code: Result<String, Problem>,
     pub problems: Vec<Problem>,
+}
+
+pub fn loose(root: &Path) -> Vec<Problem> {
+    match Known::read(root).map(|known| known.code) {
+        Some(Err(problem)) => vec![problem],
+        _ => Vec::new(),
+    }
 }
 
 pub enum Swap {
@@ -23,13 +32,15 @@ fn code(files: &Files) -> Result<String, Problem> {
         .iter()
         .map(|(path, text)| (path.as_path(), text.as_str()))
         .collect();
-    lua::outline(&texts).map_err(|(index, line, text)| Problem {
-        severe: true,
-        text,
-        detail: String::new(),
-        file: files.get(index).map(|(path, _)| path.clone()),
-        line,
-    })
+    lua::loose(&texts)
+        .and_then(|_| lua::outline(&texts))
+        .map_err(|(index, line, text)| Problem {
+            severe: true,
+            text,
+            detail: String::new(),
+            file: files.get(index).map(|(path, _)| path.clone()),
+            line,
+        })
 }
 
 impl Known {
@@ -73,6 +84,24 @@ impl Known {
             }
             _ => Swap::Build,
         }
+    }
+}
+
+impl Shop {
+    pub(super) fn stage_for_loose(&self) -> Done<()> {
+        let mut tell = |name| {
+            let _ = self.news.send(News::Compiled(name));
+        };
+        crate::outfit::prepare(&mut tell)?;
+        sdk::make_ready(&mut tell)
+    }
+
+    pub(super) fn outfit(&self, tell: &mut dyn FnMut(String)) -> Done<()> {
+        crate::outfit::prepare(tell)?;
+        if has_sharp(&self.root) {
+            crate::outfit::prepare_sharp(tell)?;
+        }
+        Ok(())
     }
 }
 

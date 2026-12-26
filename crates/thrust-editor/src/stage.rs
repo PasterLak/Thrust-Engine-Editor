@@ -19,6 +19,8 @@ pub type Spare = Receiver<Result<Stage>>;
 pub struct Stage {
     child: Child,
     program: PathBuf,
+    ready: bool,
+    pub loose: bool,
     links: Receiver<Link>,
     link: Option<Link>,
     waiting: Vec<Value>,
@@ -52,7 +54,13 @@ impl Stage {
         }
         let name = format!("stage-{}-{}{end}", std::process::id(), &token()[..8]);
         let program = own.join(name);
-        std::fs::copy(sdk::stage_program(), &program).map_err(wrap("copy the stage"))?;
+        let ready = !sdk::is_ready();
+        let source = if ready {
+            sdk::ready_stage()
+        } else {
+            sdk::stage_program()
+        };
+        std::fs::copy(source, &program).map_err(wrap("copy the stage"))?;
         let (listener, address) = listen()?;
         let secret = token();
         let mut command = Command::new(&program);
@@ -91,6 +99,8 @@ impl Stage {
         Ok(Self {
             child,
             program,
+            ready,
+            loose: false,
             links,
             link: None,
             waiting: Vec::new(),
@@ -108,13 +118,17 @@ impl Stage {
     }
 
     pub fn start(spare: Option<Spare>, root: &Path, slug: &str) -> Result<Self> {
+        let loose = sdk::is_loose(root);
         let ready = spare.and_then(|spare| spare.recv().ok()?.ok());
+        let ready = ready.filter(|stage| loose || !stage.ready);
         let mut stage = match ready.map(|mut stage| (stage.ended(), stage)) {
             Some((false, stage)) => stage,
             _ => Self::warm()?,
         };
         stage.started = Instant::now();
-        stage.say(json!({ "do": "open", "root": root, "library": sdk::library(slug) }));
+        stage.loose = loose;
+        let library = if loose { PathBuf::new() } else { sdk::library(slug) };
+        stage.say(json!({ "do": "open", "root": root, "library": library }));
         Ok(stage)
     }
 
