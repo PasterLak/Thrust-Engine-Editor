@@ -194,6 +194,10 @@ impl Kit {
         self.triple.is_none()
     }
 
+    pub fn builds(&self) -> PathBuf {
+        self.place().join("build")
+    }
+
     fn place(&self) -> PathBuf {
         sdk::exports().join(self.system)
     }
@@ -336,7 +340,7 @@ impl Kit {
             arguments.extend(["--", icon]);
         }
         let mut command = sdk::run(root, if icon.is_some() { "rustc" } else { "build" }, &arguments);
-        command.env("CARGO_TARGET_DIR", self.place().join("build"));
+        command.env("CARGO_TARGET_DIR", self.builds());
         let mut flags = hidden(root);
         if self.system == "linux" && !self.is_own() {
             let tool = |tool: &str| self.tools().join("bin").join(format!("{tool}.exe"));
@@ -387,7 +391,7 @@ impl Kit {
     }
 
     pub fn program(&self, host: &str) -> PathBuf {
-        let build = self.place().join("build");
+        let build = self.builds();
         let folder = self.triple.map_or(build.clone(), |triple| build.join(triple));
         folder.join("release").join(format!("{host}{}", self.ending()))
     }

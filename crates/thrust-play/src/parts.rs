@@ -132,6 +132,15 @@ resource!(Clock {
     step: 0
 });
 
+pub struct Baked {
+    pub size: Vec3,
+    pub cell: f32,
+}
+part!(Baked {
+    size: Vec3::new(12.0, 5.0, 12.0),
+    cell: 0.0
+});
+
 pub struct Weather {
     pub hour: f32,
     pub clouds: f32,

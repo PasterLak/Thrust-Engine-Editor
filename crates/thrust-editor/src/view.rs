@@ -157,7 +157,8 @@ pub fn on_plane(normal: Vec3, center: Vec3, (from, way): (Vec3, Vec3)) -> Option
 }
 
 pub fn along_ground(from: Vec3, way: Vec3) -> Vec3 {
-    let ground = on_plane(Vec3::Y, Vec3::ZERO, (from, way)).filter(|point| point.distance(from) < 60.0);
+    let ground = on_plane(Vec3::Y, Vec3::ZERO, (from, way))
+        .filter(|point| point.distance(from) < (from.y.abs() * 4.0).max(60.0));
     ground.unwrap_or(from + way * 10.0)
 }
 

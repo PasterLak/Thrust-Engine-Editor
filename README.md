@@ -64,6 +64,8 @@ Blocks, Lua, Rust and C# · live code · a timeline that goes back · export wit
 | **Light in 2D.** Lamps, a dark world and clouds without an end | **Import settings.** Filter, size and sheets for each picture |
 | ![A lava shader beside its picture](docs/pictures/shaders.jpg) | ![Ground painted with the smart brush](docs/pictures/tiles.jpg) |
 | **Shaders.** Code, mistakes and values beside the picture | **Smart brush.** Edges and corners of the ground find themselves |
+| ![A room without baked light](docs/pictures/unbaked.jpg) | ![The same room with baked light](docs/pictures/baked.jpg) |
+| **Before.** A room with the ordinary light | **Baked light.** The same room four seconds later, no card with rays needed |
 
 ## Start
 

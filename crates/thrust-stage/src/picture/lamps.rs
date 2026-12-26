@@ -13,7 +13,7 @@ pub struct Lamps {
     shown: Vec<Light>,
 }
 
-fn light(lamp: &Lamp, place: &Affine3A) -> Light {
+pub(super) fn light(lamp: &Lamp, place: &Affine3A) -> Light {
     Light {
         position: place.translation.into(),
         radius: lamp.reach.max(0.01),

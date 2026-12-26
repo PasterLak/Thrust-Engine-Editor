@@ -1,7 +1,7 @@
 use crate::{
-    Actor, Answers, Backdrop, Bar, Body, Camera, Clock, Controls, Effect, Field, Gravity, Lamp, Land, Level,
-    Look, Menu, Mix, Name, Person, Place, Press, Radio, Saves, Sound, Space, Sparks, Speech, Sprite, Text,
-    Thing, Tiles, Touches, Track, Walker, Weather,
+    Actor, Answers, Backdrop, Baked, Bar, Body, Camera, Clock, Controls, Effect, Field, Gravity, Lamp, Land,
+    Level, Look, Menu, Mix, Name, Person, Place, Press, Radio, Saves, Sound, Space, Sparks, Speech, Sprite,
+    Text, Thing, Tiles, Touches, Track, Walker, Weather,
 };
 use thrust_core::{EventLog, Result};
 use thrust_ecs::World;
@@ -17,6 +17,7 @@ pub fn engine_types(registry: &mut Registry) {
         .component::<Look>()
         .component::<Camera>()
         .component::<Lamp>()
+        .component::<Baked>()
         .component::<Body>()
         .component::<Sound>()
         .component::<Sprite>()

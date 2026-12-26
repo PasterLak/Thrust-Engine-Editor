@@ -65,6 +65,8 @@ pub enum Act {
     Duplicate,
     Rows,
     Drop,
+    Bake,
+    Unbake,
     Focus,
     Rename,
     Game,
@@ -169,6 +171,7 @@ pub struct Work {
     pub catalogue: Value,
     pub moves: std::collections::HashMap<String, Vec<String>>,
     pub light: String,
+    pub baked: String,
     pub newest: u32,
     pub hauled: Option<(u32, [f32; 2], [f32; 2])>,
     pub added: Option<String>,
@@ -313,6 +316,7 @@ impl Work {
             catalogue: Value::Null,
             moves: std::collections::HashMap::new(),
             light: String::new(),
+            baked: String::new(),
             newest: 0,
             hauled: None,
             added: None,
@@ -469,6 +473,7 @@ impl Work {
         self.running = false;
         self.captured = false;
         self.light.clear();
+        self.baked.clear();
         self.told = None;
         self.fresh = false;
         self.status = Value::Null;
@@ -642,6 +647,7 @@ impl Work {
             "catalogue": self.catalogue, "assets": self.assets, "files": files, "palette": self.palette.is_some(), "scene": self.scene, "scenes": self.scenes, "materials": *self.document.state.materials, "material": self.material, "away": self.away, "settings": self.settings.is_some(), "game": self.project.settings, "names": self.document.state.things.iter().map(|thing| thing.name()).collect::<Vec<_>>(),
         });
         state["light"] = json!(self.light);
+        state["baked"] = json!(self.baked);
         state["motion"] = crate::motion::describe(self);
         state["bond"] = json!(self.bond_of(self.selection));
         state["tracks"] = json!(self.tracked());

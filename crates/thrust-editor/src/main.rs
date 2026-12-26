@@ -26,6 +26,7 @@ mod keys;
 mod kit;
 mod launch;
 mod library;
+mod limits;
 mod links;
 mod menu;
 mod motion;

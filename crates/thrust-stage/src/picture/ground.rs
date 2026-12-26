@@ -14,6 +14,8 @@ const PATCH: usize = 16;
 const TALL: f32 = 0.32;
 const MOST_BLADES: f32 = 24.0;
 const MOWN: f32 = 0.55;
+#[cfg(feature = "live")]
+const MEAN: [f32; 3] = [0.08, 0.12, 0.022];
 
 const MEADOW: &str = "
 vec3 meadowOf(vec2 p) {
@@ -216,6 +218,19 @@ impl Grounds {
                 .relief
                 .hit(back.transform_point3(from), back.transform_vector3(way))?;
             Some((*entity, distance))
+        })
+    }
+
+    #[cfg(feature = "live")]
+    pub fn shapes(&self) -> impl Iterator<Item = (Entity, [f32; 3], Affine3A, Mesh)> {
+        self.laid.iter().flat_map(|(entity, laid)| {
+            let across = (laid.relief.side - 1).div_ceil(PATCH);
+            let color = laid.color.map(f32::from_bits);
+            let color = [0, 1, 2].map(|side| MEAN[side] * color[side]);
+            (0..across * across).map(move |patch| {
+                let corner = [patch % across * PATCH, patch / across * PATCH];
+                (*entity, color, laid.matrix, soil(&laid.relief, corner))
+            })
         })
     }
 

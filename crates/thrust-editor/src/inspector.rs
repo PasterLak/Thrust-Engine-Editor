@@ -3,7 +3,7 @@ use crate::library::Cargo;
 use crate::menu::{Item, Menu, item};
 use crate::palette::Mode;
 use crate::work::{Act, Bond, MATERIAL, Work, blank_material};
-use crate::{carry, graphs, signs};
+use crate::{carry, graphs, limits, signs};
 use serde_json::{Value, json};
 use thrust_ui::{Icon, Rect, Theme, Tone, Ui, id};
 use thrust_wire::text;
@@ -17,6 +17,7 @@ const ACTOR_STATE: [&str; 7] = ["shown", "at", "before", "before_at", "faded", "
 #[derive(Clone, Debug, PartialEq)]
 enum Kind {
     Number(bool),
+    Count,
     Toggle,
     Text,
     Choice(Vec<String>),
@@ -41,7 +42,8 @@ fn kind_of(text: &str) -> Kind {
         "Vec3" => Kind::Numbers(3),
         "Vec4" | "Quat" => Kind::Numbers(4),
         _ if text.contains('|') => Kind::Choice(text.split('|').map(str::to_owned).collect()),
-        _ if text.starts_with(['u', 'i']) && text[1..].parse::<u32>().is_ok() => Kind::Number(true),
+        _ if text.starts_with('u') && text[1..].parse::<u32>().is_ok() => Kind::Count,
+        _ if text.starts_with('i') && text[1..].parse::<u32>().is_ok() => Kind::Number(true),
         _ => Kind::Other,
     }
 }
@@ -277,6 +279,10 @@ fn control(
     value: &Value,
 ) -> Option<(Value, bool)> {
     match kind {
+        Kind::Count => {
+            let next = ui.number(name, rect, value.as_f64().unwrap_or(0.0), 0.1, None)?;
+            Some((json!(next.round().clamp(0.0, f64::from(u32::MAX)) as u64), true))
+        }
         Kind::Number(whole) => {
             let own = value.as_f64().unwrap_or(0.0);
             let next = ui.number(name, rect, own, if *whole { 0.1 } else { speed(name.1) }, None)?;
@@ -504,6 +510,25 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect) {
         if ui.sign_button("add-part", place, Icon::Plus, text, Tone::Plain) {
             act = Some(Act::Ask(Mode::Part));
         }
+    } else if work.material.is_none() && !work.flat {
+        let foot = rest.take_bottom(32.0);
+        rest.take_bottom(8.0);
+        let mut place = Rect::new(foot.x, (rest.y + content).min(foot.y), foot.w - 6.0, foot.h);
+        if work.baked == "kept" {
+            let tip = work.t("act.unbake");
+            if ui.icon_button("unbake", place.take_right(32.0), Icon::Trash, Tone::Quiet, tip) {
+                act = Some(Act::Unbake);
+            }
+            place.take_right(GAP);
+        }
+        let key = match work.baked.as_str() {
+            "baking" => "state.baking",
+            "kept" => "light.again",
+            _ => "act.bake",
+        };
+        if ui.sign_button("bake", place, Icon::Sun, work.t(key), Tone::Plain) && work.baked != "baking" {
+            act = Some(Act::Bake);
+        }
     }
     let offset = ui.scroll(("inspector", selection), rest, content);
     ui.draw.push_clip(rest);
@@ -521,6 +546,7 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect) {
                 | "Look"
                 | "Camera"
                 | "Lamp"
+                | "Baked"
                 | "Weather"
                 | "Name"
                 | "Body"
@@ -625,7 +651,7 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect) {
                 change = Some(Change {
                     part: card.name.clone(),
                     field: field.clone(),
-                    value,
+                    value: limits::keep(&card.name, field, value),
                     merge,
                 });
             }
@@ -665,8 +691,8 @@ mod tests {
             Kind::Choice(vec!["Box".into(), "Ball".into()])
         );
         assert_eq!(
-            [kind_of("Vec3"), kind_of("u32"), kind_of("bool")],
-            [Kind::Numbers(3), Kind::Number(true), Kind::Toggle]
+            [kind_of("Vec3"), kind_of("i32"), kind_of("u32"), kind_of("bool")],
+            [Kind::Numbers(3), Kind::Number(true), Kind::Count, Kind::Toggle]
         );
         assert!(split("{}").is_empty());
         assert_eq!(split("f32"), [(String::new(), "f32".to_owned())]);

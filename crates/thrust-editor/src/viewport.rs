@@ -47,6 +47,8 @@ fn mark_of(thing: &Thing) -> Option<Icon> {
     let has = |name: &str| thing.parts.contains_key(name);
     if has("Lamp") {
         Some(Icon::Lamp)
+    } else if has("Baked") {
+        Some(Icon::Sun)
     } else if has("Camera") {
         Some(Icon::Camera)
     } else if ["Look", "Person", "Sprite", "Tiles", "Text"].into_iter().any(has)
@@ -126,7 +128,7 @@ fn notice(ui: &mut Ui, work: &Work, rect: Rect) {
     };
     let fade = ((until - work.now) * 3.0).clamp(0.0, 1.0) as f32;
     let width = (ui.draw.width(text, Theme::SIZE) + 44.0).min(rect.w - 40.0);
-    let card = Rect::new(rect.center()[0] - width * 0.5, rect.y + 14.0, width, 34.0);
+    let card = Rect::new(rect.center()[0] - width * 0.5, rect.bottom() - 48.0, width, 34.0);
     ui.draw
         .fill(card, 17.0, with_alpha(Theme::PANEL, (240.0 * fade) as u8));
     ui.draw.dot(

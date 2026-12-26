@@ -65,6 +65,7 @@ pub fn of_part(part: &str) -> Icon {
         "Look" => Icon::Paint,
         "Camera" => Icon::Camera,
         "Lamp" => Icon::Lamp,
+        "Baked" | "bakery" => Icon::Sun,
         "Weather" => Icon::Sun,
         "Name" => Icon::Tag,
         "Body" => Icon::Weight,
@@ -94,6 +95,8 @@ pub fn of_thing(thing: &Thing) -> Icon {
         Icon::Camera
     } else if has("Lamp") && !has("Sprite") {
         Icon::Lamp
+    } else if has("Baked") {
+        Icon::Sun
     } else if has("Person") {
         Icon::Person
     } else if has("Sound") && !has("Look") {
@@ -222,6 +225,8 @@ pub fn of_act(act: &Act) -> Option<Icon> {
         Act::Duplicate => Icon::Twin,
         Act::Rows => Icon::Rows,
         Act::Drop => Icon::Floor,
+        Act::Bake => Icon::Sun,
+        Act::Unbake => Icon::Trash,
         Act::Focus | Act::Select(_) => Icon::Target,
         Act::Rename => Icon::Pen,
         Act::Game | Act::Camera => Icon::Camera,

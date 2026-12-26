@@ -305,7 +305,9 @@ impl Shop {
             let _ = self.news.send(News::Compiled(name));
         };
         let command = match job {
-            Job::Live => Ok(sdk::cargo(&self.root, &[])),
+            Job::Live => {
+                sdk::claim(&sdk::target(), &self.root, &self.slug).map(|()| sdk::cargo(&self.root, &[]))
+            }
             Job::Export(system) => self.export_command(system, &mut tell),
         };
         let (good, problems) = match command {
@@ -343,6 +345,7 @@ impl Shop {
         } else {
             None
         };
+        sdk::claim(&kit.builds(), &self.root, &self.slug)?;
         Ok(kit.command(&self.root, &format!("{}_stage", self.slug), icon.as_deref()))
     }
 

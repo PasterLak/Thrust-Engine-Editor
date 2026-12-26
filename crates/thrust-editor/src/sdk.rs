@@ -79,7 +79,69 @@ pub fn note_built(root: &Path, began: std::time::SystemTime) {
     }
 }
 
+fn owner_file(target: &Path, slug: &str) -> PathBuf {
+    target.join("owners").join(slug)
+}
+
+fn address(root: &Path) -> Vec<u8> {
+    let whole = std::path::absolute(root).unwrap_or_else(|_| root.to_owned());
+    whole.to_string_lossy().replace('\\', "/").into_bytes()
+}
+
+fn is_owner(target: &Path, root: &Path, slug: &str) -> bool {
+    let known = std::fs::read(owner_file(target, slug)).ok();
+    known.is_some_and(|known| known == address(root))
+}
+
+fn forget_builds(folder: &Path, slug: &str, deep: u32) -> std::io::Result<()> {
+    let own = [slug.to_owned(), format!("{slug}_stage")];
+    for entry in std::fs::read_dir(folder)?.flatten() {
+        let (path, name) = (entry.path(), entry.file_name().to_string_lossy().into_owned());
+        if !path.is_dir() {
+            continue;
+        }
+        if name == "build" {
+            for build in own
+                .iter()
+                .filter_map(|own| std::fs::read_dir(path.join(own)).ok())
+            {
+                for build in build.flatten() {
+                    let print = build.path().join("fingerprint");
+                    if print.is_dir() {
+                        std::fs::remove_dir_all(print)?;
+                    }
+                }
+            }
+        } else if name == ".fingerprint" {
+            for print in std::fs::read_dir(&path)?.flatten() {
+                let name = print.file_name().to_string_lossy().into_owned();
+                let package = name.rsplit_once('-').map_or("", |(package, _)| package);
+                if own.iter().any(|own| own == package) {
+                    std::fs::remove_dir_all(print.path())?;
+                }
+            }
+        } else if deep > 0 {
+            forget_builds(&path, slug, deep - 1)?;
+        }
+    }
+    Ok(())
+}
+
+pub fn claim(target: &Path, root: &Path, slug: &str) -> Result<()> {
+    if is_owner(target, root, slug) {
+        return Ok(());
+    }
+    if target.is_dir() {
+        forget_builds(target, slug, 2).map_err(failed)?;
+    }
+    let _ = std::fs::remove_file(built_file(root));
+    write(&owner_file(target, slug), &address(root))
+}
+
 pub fn is_built(root: &Path, slug: &str) -> bool {
+    if !is_owner(&target(), root, slug) {
+        return false;
+    }
     let Ok(note) = read(&built_file(root)) else {
         return false;
     };
@@ -255,6 +317,36 @@ pub fn prepare_aside() -> Receiver<Step> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_copy_of_a_project_does_not_take_the_program_of_the_first_one() {
+        let target = std::env::temp_dir().join(format!("thrust-claim-{}", std::process::id()));
+        let prints = [
+            "debug/build/hero/1/fingerprint",
+            "debug/build/hero_stage/2/fingerprint",
+            "debug/.fingerprint/hero-3",
+            "linux/release/build/hero/4/fingerprint",
+            "debug/build/heroine/5/fingerprint",
+            "debug/.fingerprint/heroine-6",
+        ];
+        let make = || {
+            for print in prints {
+                std::fs::create_dir_all(target.join(print)).unwrap();
+            }
+        };
+        let left = || prints.map(|print| target.join(print).is_dir());
+        make();
+        claim(&target, Path::new("one"), "hero").unwrap();
+        assert_eq!(left(), [false, false, false, false, true, true]);
+        make();
+        claim(&target, Path::new("one"), "hero").unwrap();
+        assert_eq!(left(), [true; 6]);
+        assert!(is_owner(&target, Path::new("one"), "hero"));
+        assert!(!is_owner(&target, Path::new("two"), "hero"));
+        claim(&target, Path::new("two"), "hero").unwrap();
+        assert_eq!(left(), [false, false, false, false, true, true]);
+        std::fs::remove_dir_all(target).unwrap();
+    }
 
     #[test]
     fn a_mirror_copies_changes_and_leaves_equal_files_alone() {

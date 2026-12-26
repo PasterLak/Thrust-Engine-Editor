@@ -1,0 +1,59 @@
+use serde_json::{Value, json};
+
+const HOUR: f64 = 24.0;
+
+fn range(part: &str, field: &str) -> Option<[f64; 2]> {
+    let share = [0.0, 1.0];
+    let above = [0.0, f64::INFINITY];
+    Some(match (part, field) {
+        ("Weather", "clouds" | "rain" | "snow") => share,
+        ("Weather", "mist" | "wind") => above,
+        ("Look" | "Material", "roughness" | "metal") => share,
+        ("Look" | "Material", "glow" | "tiles") => above,
+        ("Camera", "angle") => [1.0, 170.0],
+        ("Lamp", "power" | "reach") => above,
+        ("Body", "density" | "friction" | "drag") => above,
+        ("Body", "bounce") => share,
+        ("Sound", "volume" | "pace" | "reach") => above,
+        ("Baked", "cell") => above,
+        ("Space", "light") => share,
+        ("Sprite" | "Sparks" | "Effect", "opacity" | "last_opacity") => share,
+        ("Sprite", "pace" | "border") | ("Text", "size") => above,
+        ("Sparks" | "Effect", "rate" | "life" | "size" | "last_size" | "burst_at" | "radius" | "glow") => {
+            above
+        }
+        ("Actor", "pace" | "fade" | "walk_speed" | "run_speed") => above,
+        ("Walker", "wander" | "speed" | "near" | "radius") => above,
+        ("Land", "grass") => above,
+        ("Land", "steep") => [0.0, 90.0],
+        _ => return None,
+    })
+}
+
+pub fn keep(part: &str, field: &str, value: Value) -> Value {
+    let Some(number) = value.as_f64() else {
+        return value;
+    };
+    if (part, field) == ("Weather", "hour") {
+        return json!(number.rem_euclid(HOUR));
+    }
+    match range(part, field) {
+        Some([least, most]) if number < least || number > most => json!(number.clamp(least, most)),
+        _ => value,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn numbers_of_the_engine_stay_where_they_mean_something() {
+        assert_eq!(keep("Weather", "snow", json!(-10.3)), json!(0.0));
+        assert_eq!(keep("Weather", "hour", json!(-1.0)), json!(23.0));
+        assert_eq!(keep("Weather", "clouds", json!(0.4)), json!(0.4));
+        assert_eq!(keep("Camera", "angle", json!(400.0)), json!(170.0));
+        assert_eq!(keep("Sprite", "layer", json!(-3)), json!(-3));
+        assert_eq!(keep("My Part", "snow", json!(-3.0)), json!(-3.0));
+    }
+}

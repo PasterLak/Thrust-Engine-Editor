@@ -1,5 +1,5 @@
 use crate::eye::{Eye, matrix_of, places};
-use crate::picture::Show;
+use crate::picture::{Outline, Show, oven};
 use crate::probes::{Probes, drops};
 use crate::screen::{Screen, is_flat};
 use crate::session::{STEP, Session};
@@ -208,6 +208,20 @@ impl Server {
                 self.show.shaders_changed();
                 self.dirty = true;
             }
+            "bake" => {
+                let known = places(&mut self.session.world)?;
+                let (world, registry) = self.session.parts();
+                let still = scene::still(world, registry, &known);
+                if let Err(error) = self.show.bake(world, &known, &still) {
+                    self.link.say(json!({ "say": "baked", "state": "failed" }));
+                    self.problem(error.code, &error.message);
+                }
+                self.dirty = true;
+            }
+            "unbake" => {
+                self.show.unbake(&self.session.world);
+                self.dirty = true;
+            }
             "quit" => return Ok(false),
             other => self.problem("stage.message", &format!("unknown message {other}")),
         }
@@ -361,7 +375,11 @@ impl Server {
         };
         let known = places(&mut self.session.world)?;
         let matrix = matrix_of(&self.session.world, &known, entity);
-        let outline = self.show.outline(entity);
+        let area = || {
+            let [low, high] = oven::area(&self.session.world, entity)?;
+            Some(Outline { matrix, low, high })
+        };
+        let outline = self.show.outline(entity).or_else(area);
         let [low, high] = outline
             .as_ref()
             .map_or([Vec3::ZERO; 2], |outline| [outline.low, outline.high]);
@@ -432,6 +450,10 @@ impl Server {
             }
             if let Some(state) = self.show.light_news() {
                 self.link.say(json!({ "say": "light", "state": state }));
+            }
+            for mut news in self.show.baked_news() {
+                news["say"] = "baked".into();
+                self.link.say(news);
             }
             if self.playing {
                 let eye = self.eye()?;

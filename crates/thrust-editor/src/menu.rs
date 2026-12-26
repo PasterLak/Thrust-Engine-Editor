@@ -239,6 +239,7 @@ pub fn top(work: &Work, index: usize, at: [f32; 2]) -> Menu {
             vec![
                 own("act.save", "Ctrl+S", Act::Save),
                 own("act.build", "F7", Act::Build),
+                own("act.bake", "", Act::Bake),
                 own("act.export", "", Act::Export(std::env::consts::OS)),
             ],
             vec![
@@ -266,7 +267,11 @@ pub fn top(work: &Work, index: usize, at: [f32; 2]) -> Menu {
                     .map(add)
                     .collect()
             },
-            ["person", "lamp", "camera", "sound", "empty"].map(add).into(),
+            ["person", "lamp", "camera", "sound", "empty"]
+                .into_iter()
+                .chain((!work.flat).then_some("bakery"))
+                .map(add)
+                .collect(),
             vec![
                 own("make.script", "", Act::Ask(Mode::Script)),
                 own("make.material", "", Act::Ask(Mode::Material)),

@@ -23,7 +23,7 @@ pub use flat::{
 };
 pub use land::{Land, Relief};
 pub use parts::{
-    Body, Camera, Clock, Gravity, Lamp, Level, Look, Motion, Name, Place, Shape, Sound, Thing, Touch,
+    Baked, Body, Camera, Clock, Gravity, Lamp, Level, Look, Motion, Name, Place, Shape, Sound, Thing, Touch,
     Touches, Weather,
 };
 pub use person::Person;
@@ -39,9 +39,9 @@ pub use walker::Walker;
 
 pub mod prelude {
     pub use crate::{
-        Actor, Align, Backdrop, Bar, Body, Button, Camera, Clock, Controls, Effect, Field, Figure, Frame,
-        Grain, Gravity, Lamp, Land, Landing, Level, Look, Menu, Mix, Motion, Name, Person, Place, Press,
-        Radio, Repeat, Saves, Shape, Sound, Space, Sparks, Speech, Sprite, Text, Thing, Tiles, Touch,
+        Actor, Align, Backdrop, Baked, Bar, Body, Button, Camera, Clock, Controls, Effect, Field, Figure,
+        Frame, Grain, Gravity, Lamp, Land, Landing, Level, Look, Menu, Mix, Motion, Name, Person, Place,
+        Press, Radio, Repeat, Saves, Shape, Sound, Space, Sparks, Speech, Sprite, Text, Thing, Tiles, Touch,
         Touches, Track, Tunes, Walker, Weather, part, resource,
     };
     pub use thrust_core::math::{EulerRot, Quat, Vec2, Vec3, Vec4};

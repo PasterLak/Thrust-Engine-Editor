@@ -60,6 +60,8 @@ fn named(name: &str) -> Option<Act> {
         "history" => Act::Open(crate::drawer::Tab::History),
         "here" => Act::PlayHere,
         "drop" => Act::Drop,
+        "bake" => Act::Bake,
+        "unbake" => Act::Unbake,
         "rows" => Act::Rows,
         "key" => Act::Key,
         "unkey" => Act::Unkey,

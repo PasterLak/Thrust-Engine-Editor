@@ -2,7 +2,7 @@ use super::swap::{Swap, moved};
 use super::*;
 use crate::edits::merged;
 use crate::library::needs;
-use crate::project::{SCENE_END, file_name, slug_of, valid_name};
+use crate::project::{SCENE_END, file_name, scene_name, slug_of, valid_name};
 use std::path::Path;
 use std::time::{SystemTime, UNIX_EPOCH};
 use thrust_core::Error;
@@ -215,6 +215,10 @@ impl Work {
         self.calm()?;
         let (from, to) = (self.project.scene_path(old), self.project.scene_path(new));
         rename(&from, &to)?;
+        let light = self.project.light_path(old);
+        if light.is_file() {
+            rename(&light, &self.project.light_path(new))?;
+        }
         if self.scene == old {
             new.clone_into(&mut self.scene);
             let materials = self.document.state.materials.clone();
@@ -410,6 +414,12 @@ impl Work {
             .join(time.as_millis().to_string());
         let kept = bin.join(path.file_name().unwrap_or_default());
         rename(&path, &kept)?;
+        if let Spot::Scene(name) = &spot {
+            let light = self.project.light_path(name);
+            if light.is_file() {
+                rename(&light, &bin.join(format!("{name}.light")))?;
+            }
+        }
         if let Spot::Asset(path) = &spot {
             self.assets.retain(|known| moved(known, path, "").is_none());
             self.folders.retain(|known| moved(known, path, "").is_none());
@@ -426,7 +436,16 @@ impl Work {
         };
         if let Err(error) = rename(&kept, &path) {
             self.binned.push((path, kept));
-            self.tell(error.message, Mood::Bad);
+            return self.tell(error.message, Mood::Bad);
+        }
+        if path.to_string_lossy().ends_with(SCENE_END) {
+            let name = scene_name(&path);
+            let light = kept.with_file_name(format!("{name}.light"));
+            if light.is_file()
+                && let Err(error) = rename(&light, &self.project.light_path(&name))
+            {
+                self.tell(error.message, Mood::Bad);
+            }
         }
     }
 

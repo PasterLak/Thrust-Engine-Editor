@@ -1,11 +1,15 @@
 use serde_json::{Map, Value, json};
 #[cfg(feature = "live")]
+use std::collections::{HashMap, HashSet};
+#[cfg(feature = "live")]
 use thrust_core::Error;
 use thrust_core::Result;
 use thrust_ecs::{Entity, World};
 #[cfg(feature = "live")]
 use thrust_play::Name;
 use thrust_play::Thing;
+#[cfg(feature = "live")]
+use thrust_play::{Body, Motion};
 use thrust_reflect::{ComponentType, Registry};
 
 fn id_of(value: &Value) -> u32 {
@@ -142,6 +146,37 @@ pub fn resources(world: &World, registry: &Registry) -> Value {
         .filter_map(|kind| Some((kind.name.to_owned(), (kind.pick)(world, &[])?)))
         .collect();
     Value::Object(all)
+}
+
+#[cfg(feature = "live")]
+pub fn still(world: &World, registry: &Registry, places: &HashMap<u32, Entity>) -> HashSet<Entity> {
+    const QUIET: [&str; 8] = ["Thing", "Name", "Place", "Look", "Lamp", "Land", "Sound", "Baked"];
+    let parts = registry.components();
+    let loud: Vec<_> = parts.iter().filter(|kind| !QUIET.contains(&kind.name)).collect();
+    let alone = |entity: Entity| {
+        let mut own = loud
+            .iter()
+            .filter(|kind| (kind.pick)(world, entity, &[]).is_some());
+        own.all(|kind| {
+            let body = world.get::<Body>(entity).filter(|_| kind.name == "Body");
+            body.is_some_and(|body| body.motion == Motion::Fixed)
+        })
+    };
+    let quiet: HashSet<_> = places.values().copied().filter(|entity| alone(*entity)).collect();
+    let held = |entity: &Entity| {
+        let mut above = world.get::<Thing>(*entity).map_or(0, |thing| thing.parent);
+        for _ in 0..64 {
+            let Some(parent) = places.get(&above).filter(|_| above != 0) else {
+                return true;
+            };
+            if !quiet.contains(parent) {
+                return false;
+            }
+            above = world.get::<Thing>(*parent).map_or(0, |thing| thing.parent);
+        }
+        false
+    };
+    quiet.iter().copied().filter(held).collect()
 }
 
 #[cfg(feature = "live")]

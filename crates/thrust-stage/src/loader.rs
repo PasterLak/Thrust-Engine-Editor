@@ -181,6 +181,13 @@ impl Loader {
     }
 
     #[cfg(feature = "live")]
+    pub fn has_failed(&self, model: &str) -> bool {
+        self.failed
+            .iter()
+            .any(|wanted| matches!(wanted, Wanted::Model(path) if path == model))
+    }
+
+    #[cfg(feature = "live")]
     pub fn has(&self, used: &Surfaces) -> bool {
         let mut maps = [&used.albedo, &used.normal, &used.arm].into_iter().flatten();
         maps.all(|map| self.folder.join(map).is_file())

@@ -50,7 +50,7 @@ fn words(root: &Path) -> Result<String> {
     for folder in ["scenes", "materials", "prefabs", "scripts", "shaders"] {
         let mut own = Vec::new();
         files(&root.join(folder), "", &mut own)?;
-        for name in own {
+        for name in own.into_iter().filter(|name| !name.ends_with(".light")) {
             let bytes = std::fs::read(root.join(folder).join(name))?;
             all.push_str(&String::from_utf8_lossy(&bytes));
             all.push('\n');

@@ -123,7 +123,20 @@ The start template `Meadow` shows all of it.
 - The view starts with the ordinary light and changes by itself when the rays are ready. The very first time takes about a minute, later about a second. The line at the bottom shows it.
 - **Picture quality** sets how many pixels are traced, from half to all of them.
 - Traced light needs the shader compiler of the engine: run `tools/setup-sdk.sh` in `ThrustEngine` once. When it or a fitting card is missing, the ordinary light stays and a message says why.
-- Exported games always use the ordinary light so far.
+- Exported games always use the ordinary light so far. Bake it, and light bounces in them too.
+
+### Baked light
+
+![A room with baked light](pictures/baked.jpg)
+
+Choose **World** and press **Bake light** (also in **Project** and with `Ctrl+K`). The sun, the sky and the lamps then light rooms by what comes through the window and what the walls throw back. It runs on every computer and costs the game little: a room takes a few seconds to bake and about a megabyte.
+
+- Baked are things that stand still: without scripts, tracks and moving bodies, and not inside of a thing that has them. Moving things are lit by the baked light, but throw none back.
+- The sun is baked for the whole day, so `Hour` can change in the game. Weather needs no new baking either.
+- After moving walls or lamps press **Bake light again**. The bin beside it removes the baked light.
+- The area is found by itself: around all still things, without grounds wider than 60 m. To choose it, add **Create > Baked light area** and set `Size`. `Cell` is the distance between the points of light: smaller is finer, takes longer and needs more memory; 0 chooses it.
+- Glowing materials and shaders give no light, place a lamp for them.
+- The light is kept beside its scene in `scenes/<name>.light` and goes into exported games. Traced light does not use it.
 - A lamp shines at night. **Shines by day** in its properties lets it shine always.
 
 ## Shaders
@@ -481,6 +494,7 @@ Vectors add, subtract, multiply and divide, and have `length()`, `distance(other
 | `scripts/*.rs`, `scripts/*.cs` | parts and systems; new ones start from `templates/scripts` |
 | `shaders/*.glsl` | shaders for materials |
 | `assets`, `prefabs` | models, textures, sounds, saved groups of things |
+| `scenes/*.light` | baked light of the scene with the same name |
 | `thrust.json` | name, window, picture quality, light, first scene |
 
 The windows Files, Scenes, Materials and Scripts each have a card that creates a new one.

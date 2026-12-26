@@ -14,6 +14,7 @@ impl Work {
                 }
             }
             "light" => text(&message, "state").clone_into(&mut self.light),
+            "baked" => self.hear_baked(&message),
             "moves" => {
                 let names = message.get("names").and_then(Value::as_array);
                 let names = names.into_iter().flatten().filter_map(Value::as_str);

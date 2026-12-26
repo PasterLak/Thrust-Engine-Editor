@@ -145,6 +145,7 @@ pub fn status(ui: &mut Ui, work: &mut Work, rect: Rect) {
         }
         None if !work.has_stage() => (Theme::WARN, work.t("state.starting").to_owned()),
         None if work.light == "preparing" => (Theme::WARN, work.t("state.light").to_owned()),
+        None if work.baked == "baking" => (Theme::WARN, work.t("state.baking").to_owned()),
         None => (Theme::LIVE, work.t("state.ready").to_owned()),
     };
     let wide = (ui.draw.width(&text, Theme::SMALL) + 22.0).min(rest.w * 0.6);

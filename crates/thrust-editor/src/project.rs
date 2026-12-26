@@ -255,7 +255,16 @@ impl Project {
             None => EMPTY_SCENE.as_bytes().to_vec(),
         };
         write(&path, &text)?;
+        let light = self.light_path(&name);
+        match from.map(|from| self.light_path(&scene_name(from))) {
+            Some(old) if old.is_file() => drop(std::fs::copy(old, light)),
+            _ => drop(std::fs::remove_file(light)),
+        }
         Ok(name)
+    }
+
+    pub fn light_path(&self, scene: &str) -> PathBuf {
+        self.root.join("scenes").join(format!("{scene}.light"))
     }
 
     pub fn is_here(root: &Path) -> bool {
@@ -313,5 +322,20 @@ mod tests {
         assert_ne!(slug_of("Мост"), slug_of("Лес"));
         assert!(slug_of("2048").starts_with("game_"));
         assert!(!valid_name("../up") && !valid_name("") && valid_name("Мост"));
+    }
+
+    #[test]
+    fn a_copied_scene_takes_its_light_and_a_new_one_has_none() {
+        let root = std::env::temp_dir().join(format!("thrust-lights-{}", std::process::id()));
+        std::fs::create_dir_all(&root).unwrap();
+        let project = Project::create(&root, "Lights", "empty").unwrap();
+        project.add_scene("a", None).unwrap();
+        std::fs::write(project.light_path("a"), "light").unwrap();
+        std::fs::write(project.light_path("c"), "old").unwrap();
+        project.add_scene("b", Some(&project.scene_path("a"))).unwrap();
+        project.add_scene("c", None).unwrap();
+        let has = ["a", "b", "c"].map(|name| project.light_path(name).is_file());
+        std::fs::remove_dir_all(&root).unwrap();
+        assert_eq!(has, [true, true, false]);
     }
 }

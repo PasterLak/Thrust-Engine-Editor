@@ -180,9 +180,18 @@ mod live {
     use super::Screen;
     use crate::picture::Outline;
     use serde_json::Value;
-    use thrust_core::Result;
+    use std::collections::{HashMap, HashSet};
     use thrust_core::math::Vec3;
-    use thrust_ecs::Entity;
+    use thrust_core::{Error, Result};
+    use thrust_ecs::{Entity, World};
+    use thrust_play::Level;
+
+    fn scene_of(world: &World) -> String {
+        world
+            .resource::<Level>()
+            .map(|level| level.name.clone())
+            .unwrap_or_default()
+    }
 
     impl Screen {
         pub fn assets_changed(&mut self, touched: &[&str]) {
@@ -222,6 +231,33 @@ mod live {
 
         pub fn light_news(&mut self) -> Option<&'static str> {
             self.solid.as_mut()?.light.news.take()
+        }
+
+        pub fn bake(
+            &mut self,
+            world: &mut World,
+            places: &HashMap<u32, Entity>,
+            still: &HashSet<Entity>,
+        ) -> Result<()> {
+            let name = scene_of(world);
+            match &mut self.solid {
+                Some(solid) if !self.is_flat => solid.bake(world, places, still, &name),
+                _ => Err(Error::new("light.flat", "only scenes in 3D can be baked")),
+            }
+        }
+
+        pub fn unbake(&mut self, world: &World) {
+            if let Some(solid) = &mut self.solid {
+                solid.unbake(&scene_of(world));
+            }
+        }
+
+        pub fn baked_news(&mut self) -> Vec<Value> {
+            let news = self
+                .solid
+                .as_mut()
+                .map(|solid| std::mem::take(&mut solid.oven.news));
+            news.unwrap_or_default()
         }
 
         pub fn unsettle(&mut self) {

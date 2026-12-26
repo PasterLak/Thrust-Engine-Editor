@@ -109,7 +109,7 @@ fn additions(work: &Work, out: &mut Vec<Entry>) {
         SHAPES
             .into_iter()
             .chain(["text", "person", "lamp"])
-            .chain(["land"])
+            .chain(["land", "bakery"])
             .chain(crate::effects::KINDS)
             .collect()
     };
@@ -216,6 +216,8 @@ fn commands(work: &Work, out: &mut Vec<Entry>) {
         (work.t("act.outside"), "", Act::OpenOutside),
         (work.t("act.assets"), "", Act::OpenAssets),
         (work.t("act.build"), "F7", Act::Build),
+        (work.t("act.bake"), "", Act::Bake),
+        (work.t("act.unbake"), "", Act::Unbake),
         (work.t("act.log"), "F8", Act::Log),
         (work.t("drawer.files"), "F9", Act::Open(Tab::Files)),
         (work.t("drawer.library"), "", Act::Open(Tab::Library)),

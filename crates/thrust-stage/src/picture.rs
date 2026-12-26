@@ -33,10 +33,13 @@ mod key;
 mod lamps;
 #[cfg(feature = "live")]
 mod light;
+#[cfg(feature = "live")]
+pub(crate) mod oven;
 pub(crate) mod painter;
 #[cfg(feature = "rays")]
 mod rays;
 mod troupe;
+mod warmth;
 
 use cast::{Body, Cast};
 use dresses::Dresses;
@@ -44,6 +47,7 @@ use effects::Effects;
 use key::Key;
 use painter::Painter;
 use troupe::Troupe;
+use warmth::Warmth;
 
 const ROOM: SceneRoom = SceneRoom {
     instances: 16_384,
@@ -85,6 +89,10 @@ pub struct Outline {
 }
 
 pub struct Show {
+    root: std::path::PathBuf,
+    warmth: Warmth,
+    #[cfg(feature = "live")]
+    pub oven: oven::Oven,
     renderer: Painter,
     loader: Loader,
     models: HashMap<String, Arc<Model>>,
@@ -150,6 +158,10 @@ impl Show {
 
     pub fn with(renderer: Renderer, root: &Path, cache: &Path) -> Result<Self> {
         let mut show = Self {
+            root: root.to_owned(),
+            warmth: Warmth::default(),
+            #[cfg(feature = "live")]
+            oven: oven::Oven::default(),
             renderer: Painter::Plain(Box::new(renderer)),
             loader: Loader::new(&root.join("assets"), cache)?,
             models: HashMap::new(),
@@ -203,6 +215,7 @@ impl Show {
         let mut desc = SceneDesc {
             materials: vec![Material::default()],
             room: ROOM,
+            baked: self.warmth.light(),
             ..SceneDesc::default()
         };
         desc.materials.extend(self.known.iter().map(Surfaces::material));
@@ -224,7 +237,7 @@ impl Show {
 
     pub fn collect(&mut self) -> bool {
         #[cfg(feature = "live")]
-        let mut changed = self.switch_light();
+        let mut changed = self.switch_light() | self.take_out();
         #[cfg(not(feature = "live"))]
         let mut changed = false;
         while let Ok((wanted, outcome)) = self.loader.done.try_recv() {
@@ -422,6 +435,7 @@ impl Show {
 
     pub fn sync(&mut self, world: &mut World, people: &People, delta: f32) -> Result<()> {
         self.collect();
+        self.recall_light(world);
         let places = places(world)?;
         self.update_lamps(world, &places)?;
         self.gather_actors(world, &places)?;

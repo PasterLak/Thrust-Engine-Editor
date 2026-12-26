@@ -135,6 +135,8 @@ impl Work {
             }
             Act::OpenFile(path, line) => self.open_code(&path, line),
             Act::PlayHere => self.play_here(),
+            Act::Bake => self.bake(true),
+            Act::Unbake => self.bake(false),
             Act::Drop if chosen => self.ask_drop(),
             Act::Rows if chosen => self.ask_rows(),
             Act::KeepView => self.keep_view(),
