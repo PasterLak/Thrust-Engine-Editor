@@ -3,6 +3,7 @@ use super::rays::Rays;
 use super::{Show, ground};
 use std::sync::mpsc::{Receiver, TryRecvError, channel};
 use thrust_core::{Error, Result};
+use thrust_gl::MaterialFlags;
 
 const CALM: f32 = 60.0;
 
@@ -22,7 +23,7 @@ impl Show {
         looks.extend(self.dresses.sources());
         let store = self.loader.store.clone();
         std::thread::spawn(move || {
-            let _ = deliver.send(Rays::new(size, scale, &store, looks));
+            let _ = deliver.send(Rays::new(size, scale, &store, looks, MaterialFlags::ALL));
         });
         self.light = Light {
             coming: Some(coming),
@@ -64,7 +65,7 @@ impl Show {
         wanted.then_some(light.scale)
     }
 
-    fn refresh(&mut self) {
+    pub(super) fn refresh(&mut self) {
         self.cast.forget();
         for (edition, finish) in self.finishes.values_mut() {
             if !finish.shader.is_empty() {

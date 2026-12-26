@@ -220,12 +220,12 @@ impl Flat {
         });
     }
 
-    fn tiles(&mut self, matrix: &Affine3A, tiles: &Tiles) {
+    fn tiles(&mut self, matrix: &Affine3A, tiles: &Tiles, time: f32) {
         let [red, green, blue] = tiles.color.to_array();
         let color = [red, green, blue, 1.0];
         let grid = [tiles.columns.max(1), tiles.rows.max(1)];
         for (middle, cell) in Tiles::cells(&tiles.map) {
-            let cell = cell % (grid[0] * grid[1]);
+            let cell = Tiles::shown(&tiles.moving, cell, time, tiles.speed) % (grid[0] * grid[1]);
             let place = [cell % grid[0], cell / grid[0]];
             let (kind, source, page) = match self.cell(&tiles.picture, place, grid) {
                 Some(shown) => (PICTURE, shown.source, shown.page),
@@ -394,7 +394,7 @@ impl Flat {
                 0.0
             };
             if let Some(tiles) = world.get::<Tiles>(entity).filter(|_| !frame.only_screen) {
-                self.tiles(&matrix, tiles);
+                self.tiles(&matrix, tiles, time);
                 let corners = Tiles::blocks(&tiles.map);
                 let low = corners.iter().fold(Vec2::ZERO, |low, corner| low.min(corner[0]));
                 let high = corners

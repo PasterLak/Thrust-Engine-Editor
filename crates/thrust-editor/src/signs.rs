@@ -226,6 +226,8 @@ pub fn of_act(act: &Act) -> Option<Icon> {
         Act::Rows => Icon::Rows,
         Act::Drop => Icon::Floor,
         Act::Bake => Icon::Sun,
+        Act::Render | Act::Settings(Page::Render) => Icon::Camera,
+        Act::RenderEnough => Icon::Check,
         Act::Unbake => Icon::Trash,
         Act::Focus | Act::Select(_) => Icon::Target,
         Act::Rename => Icon::Pen,

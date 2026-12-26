@@ -218,6 +218,8 @@ fn commands(work: &Work, out: &mut Vec<Entry>) {
         (work.t("act.build"), "F7", Act::Build),
         (work.t("act.bake"), "", Act::Bake),
         (work.t("act.unbake"), "", Act::Unbake),
+        (work.t("set.render"), "", Act::Settings(Page::Render)),
+        (work.t("act.render"), "", Act::Render),
         (work.t("act.log"), "F8", Act::Log),
         (work.t("drawer.files"), "F9", Act::Open(Tab::Files)),
         (work.t("drawer.library"), "", Act::Open(Tab::Library)),

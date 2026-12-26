@@ -137,6 +137,8 @@ impl Work {
             Act::PlayHere => self.play_here(),
             Act::Bake => self.bake(true),
             Act::Unbake => self.bake(false),
+            Act::Render => self.render(),
+            Act::RenderEnough => self.say(json!({ "do": "enough" })),
             Act::Drop if chosen => self.ask_drop(),
             Act::Rows if chosen => self.ask_rows(),
             Act::KeepView => self.keep_view(),

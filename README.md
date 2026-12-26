@@ -19,6 +19,7 @@ Blocks, Lua, Rust and C# · live code · a timeline that goes back · export wit
 - **Four ways to script.** Blocks as in Scratch, Lua, Rust, and C#. They work together in one project.
 - **Lua without a build.** Save the file, and a quarter of a second later the running game does something else.
 - **Keys you know from Blender.** `G X 2`, `R Z 45`, `Shift+D`, middle button to look around. F1 shows them all.
+- **Rendered pictures.** One button makes a picture of the scene by tracing its light, as in Blender, up to 8K.
 - **3D and 2D.** Physics, materials, lights, weather and an animated person on one side; sprites, tile maps, lamps, endless backgrounds and text on the other.
 - **Shaders at hand.** Written in the editor, seen in less than a second, with a slider in the material for each value.
 - **Pictures as you need them.** Filter, size and mipmaps for each picture; small ones join in one sheet by themselves, so a whole 2D level is drawn in one step.
@@ -66,6 +67,8 @@ Blocks, Lua, Rust and C# · live code · a timeline that goes back · export wit
 | **Shaders.** Code, mistakes and values beside the picture | **Smart brush.** Edges and corners of the ground find themselves |
 | ![A room without baked light](docs/pictures/unbaked.jpg) | ![The same room with baked light](docs/pictures/baked.jpg) |
 | **Before.** A room with the ordinary light | **Baked light.** The same room four seconds later, no card with rays needed |
+| ![The page for rendering a picture](docs/pictures/render-page.jpg) | ![The playground as a rendered picture](docs/pictures/render.jpg) |
+| **Render.** Size, quality and camera of a picture | **The result.** Every ray traced, for covers, posters and wallpapers |
 
 ## Start
 

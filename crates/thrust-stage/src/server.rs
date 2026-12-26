@@ -1,4 +1,5 @@
 use crate::eye::{Eye, matrix_of, places};
+use crate::picture::studio::{self, Order};
 use crate::picture::{Outline, Show, oven};
 use crate::probes::{Probes, drops};
 use crate::screen::{Screen, is_flat};
@@ -222,10 +223,34 @@ impl Server {
                 self.show.unbake(&self.session.world);
                 self.dirty = true;
             }
+            "still" => {
+                if let Err(error) = self.order_still(message) {
+                    let mut news = studio::failure(&error);
+                    news["say"] = "still".into();
+                    self.link.say(news);
+                }
+            }
+            "enough" => self.show.finish_still(),
             "quit" => return Ok(false),
             other => self.problem("stage.message", &format!("unknown message {other}")),
         }
         Ok(true)
+    }
+
+    fn order_still(&mut self, message: &Value) -> Result<()> {
+        let order = Order::read(message)
+            .ok_or_else(|| Error::new("stage.message", "the order for a picture is not complete"))?;
+        let game = message.get("game").and_then(Value::as_bool) == Some(true);
+        let camera = if game {
+            self.show.camera(&mut self.session.world)?
+        } else {
+            Some(self.eye)
+        };
+        let eye = camera.ok_or_else(|| Error::new("still.camera", "the scene has no camera"))?;
+        let time = self.session.at() as f32 * STEP;
+        let who = (&mut self.session.world, &self.session.people);
+        self.dirty = true;
+        self.show.shoot(order, who, eye, [time, STEP])
     }
 
     fn advance(&mut self) -> Result<()> {
@@ -453,6 +478,10 @@ impl Server {
             }
             for mut news in self.show.baked_news() {
                 news["say"] = "baked".into();
+                self.link.say(news);
+            }
+            for mut news in self.show.still_news() {
+                news["say"] = "still".into();
                 self.link.say(news);
             }
             if self.playing {

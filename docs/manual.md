@@ -139,6 +139,23 @@ Choose **World** and press **Bake light** (also in **Project** and with `Ctrl+K`
 - The light is kept beside its scene in `scenes/<name>.light` and goes into exported games. Traced light does not use it.
 - A lamp shines at night. **Shines by day** in its properties lets it shine always.
 
+### Rendered pictures
+
+![A rendered picture](pictures/render.jpg)
+
+**Project**, `Render a picture` makes a picture of the scene where every ray of light is followed. Work goes on meanwhile: the picture shows the scene as it was when the button was pressed, also in the middle of a running game.
+
+| Setting | What it does |
+| --- | --- |
+| Look from | the camera of the game, or the view as you see it now |
+| Size | up to 7680 on each side |
+| Quality | `Draft` takes seconds, `Good` ends when little noise is left, `Best` follows up to 4096 rays a pixel |
+| Linear light too | writes a `.hdr` beside the `.png` for work in other programs |
+
+- Pictures are put into `renders` of the project and never overwrite an older one. `Enough` ends early and keeps what is there.
+- The graphics driver prepares a new kind of scene once: about half a minute, and several minutes when the scene has shaders of its own. After that a picture starts in seconds.
+- It needs a card with ray tracing and the shader compiler, as traced light does. Particles and 2D things are not in the picture.
+
 ## Shaders
 
 A shader draws the surface of a material by a formula: lava, a shield, marble. `Create`, `New shader` makes one from five examples in `shaders/<name>.glsl` and opens it in the Code window. With a material open, the shader is put on it at once; else choose it in the material under **Shader**.
@@ -367,6 +384,9 @@ World properties, `2D`: `2D scene` turns the scene flat, with a background color
 - A picture dropped into the scene becomes a sprite of the right proportions.
 - With a tile map chosen, pick a tile above the scene and paint. The map grows to all sides.
 - The smart brush (the grid button beside the tiles) sets edges and corners by itself. The picture needs a block of 3 by 3 tiles: corners, edges and the middle. Choose the middle one, switch the brush on and paint; clearing mends the edges as well.
+- More tools beside it: a rectangle (or hold `Shift`), and filling an area of the same tiles. `Alt` and a click take a tile from the scene. The smart brush works with both.
+- Moving tiles such as water: put their pictures in a row in the sheet, click the first one with the right button and choose how many follow. `Speed` of the tile map is in pictures a second.
+- A sheet can have up to 4096 tiles, the brushes scroll with the wheel.
 - `Create`, `Button` makes a button, in 2D and over a 3D game. Its part goes to a scene or tells all block scripts a message, without code; scripts read `Press.clicked`, blocks use `when I am clicked`. In a 3D scene with a button the mouse stays free.
 - `Create`, `Sparks` throws particles in 2D; the block `burst into % sparks` makes a flash of them.
 - Right button moves the view, the wheel zooms. `Camera`, `Height in 2D` is how much the game shows.

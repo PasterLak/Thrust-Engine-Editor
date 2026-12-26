@@ -240,6 +240,7 @@ pub fn top(work: &Work, index: usize, at: [f32; 2]) -> Menu {
                 own("act.save", "Ctrl+S", Act::Save),
                 own("act.build", "F7", Act::Build),
                 own("act.bake", "", Act::Bake),
+                own("set.render", "", Act::Settings(Page::Render)),
                 own("act.export", "", Act::Export(std::env::consts::OS)),
             ],
             vec![

@@ -38,12 +38,13 @@ impl Bricks {
         (-1..=1).any(|down| (-1..=1).any(|across| self.letter([across, down]) == letter))
     }
 
-    pub fn tidy(self, map: &str, [column, row]: [i32; 2]) -> String {
+    pub fn tidy(self, map: &str, [one, other]: [[i32; 2]; 2]) -> String {
+        let near = |axis: usize| one[axis].min(other[axis]) - 1..=one[axis].max(other[axis]) + 1;
         let mut lines: Vec<Vec<char>> = map.split('\n').map(|line| line.chars().collect()).collect();
         let old = lines.clone();
         let own = |place: [i32; 2]| cell(&old, place).is_some_and(|letter| self.holds(letter));
-        for y in row - 1..=row + 1 {
-            for x in column - 1..=column + 1 {
+        for y in near(1) {
+            for x in near(0) {
                 if !own([x, y]) {
                     continue;
                 }
@@ -60,11 +61,12 @@ impl Bricks {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::plane::paint;
+    use crate::tiling::cover;
 
     fn painted(bricks: Bricks, map: &str, cell: [i32; 2], letter: char) -> String {
-        let (map, [left, up]) = paint(map, cell, letter);
-        bricks.tidy(&map, [cell[0] + left, cell[1] + up])
+        let (map, [left, up]) = cover(map, cell, cell, letter);
+        let cell = [cell[0] + left, cell[1] + up];
+        bricks.tidy(&map, [cell, cell])
     }
 
     #[test]

@@ -1,3 +1,4 @@
+use super::draft::Draft;
 use std::sync::Arc;
 use thrust_asset::AssetStore;
 use thrust_core::math::Affine3A;
@@ -8,7 +9,7 @@ use thrust_gl::{
 };
 use thrust_gpu::{BufferId, BufferKind, Gpu, GpuConfig};
 use thrust_platform::Window;
-use thrust_render::{Renderer, RendererConfig};
+use thrust_render::{Renderer, RendererConfig, Still, StillDesc, StillProgress};
 
 const SETTLED: u32 = 48;
 const PLACE: usize = u32::MAX as usize;
@@ -32,6 +33,7 @@ impl Rays {
         scale: f32,
         store: &Arc<AssetStore>,
         looks: Vec<SurfaceShader>,
+        flags: MaterialFlags,
     ) -> Result<Self> {
         let mut gpu = Gpu::new(GpuConfig { validation: false }, None::<&Window>)?;
         if !gpu.caps().rays {
@@ -42,7 +44,7 @@ impl Rays {
             target_milliseconds: 100.0,
             fixed_scale: Some(scale),
         };
-        let renderer = Renderer::with_surfaces(&mut gpu, &config, store, MaterialFlags::ALL, &looks)?;
+        let renderer = Renderer::with_surfaces(&mut gpu, &config, store, flags, &looks)?;
         gpu.finish_pipelines()?;
         Ok(Self {
             back: gpu.create_buffer(bytes(size), BufferKind::Readback)?,
@@ -121,6 +123,33 @@ impl Rays {
         let mut commands = self.renderer.render(&mut self.gpu, view, environment)?;
         commands.copy_to_buffer(self.renderer.screen(), self.back)?;
         commands.submit()
+    }
+
+    pub fn pose(&mut self, draft: &Draft, store: &Arc<AssetStore>) -> Result<()> {
+        self.load_scene(&draft.desc, store)?;
+        for dress in draft.dresses() {
+            self.renderer
+                .dress(dress.material, Some(dress.shader), dress.values)?;
+        }
+        for (instance, place) in draft.places() {
+            self.renderer.guide(instance, Some(place));
+            if let Some(actor) = self.actor(instance) {
+                draft.pose_into(instance, actor);
+            }
+        }
+        Ok(())
+    }
+
+    pub fn still(
+        &mut self,
+        view: &View,
+        environment: &Environment,
+        desc: &StillDesc,
+        watch: impl FnMut(&StillProgress) -> bool,
+    ) -> Result<Still> {
+        self.gpu.wait_idle()?;
+        self.renderer
+            .render_still(&mut self.gpu, view, environment, desc, watch)
     }
 
     pub fn resize(&mut self, size: [u32; 2]) -> Result<()> {

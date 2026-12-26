@@ -22,6 +22,7 @@ use crate::menu::{Menu, for_selection};
 use crate::palette::{Mode, Palette};
 use crate::project::Project;
 use crate::reel::Reel;
+use crate::rendering::Rendering;
 use crate::rows::Rows;
 use crate::saver::Saver;
 use crate::settings::Page;
@@ -67,6 +68,8 @@ pub enum Act {
     Drop,
     Bake,
     Unbake,
+    Render,
+    RenderEnough,
     Focus,
     Rename,
     Game,
@@ -165,13 +168,14 @@ pub struct Work {
     pub language: Language,
     saver: Saver,
     builder: Builder,
-    stage: Option<Stage>,
+    pub(crate) stage: Option<Stage>,
     spare: Option<Spare>,
     changes: Receiver<Changes>,
     pub catalogue: Value,
     pub moves: std::collections::HashMap<String, Vec<String>>,
     pub light: String,
     pub baked: String,
+    pub rendering: Rendering,
     pub newest: u32,
     pub hauled: Option<(u32, [f32; 2], [f32; 2])>,
     pub added: Option<String>,
@@ -263,6 +267,7 @@ pub struct Work {
     pub flat: bool,
     pub brush: Option<char>,
     pub bricks: Option<crate::bricks::Bricks>,
+    pub tiling: crate::tiling::Tiling,
     pub stroke: Option<u64>,
     pub ground: crate::ground::Brush,
 }
@@ -317,6 +322,7 @@ impl Work {
             moves: std::collections::HashMap::new(),
             light: String::new(),
             baked: String::new(),
+            rendering: Rendering::default(),
             newest: 0,
             hauled: None,
             added: None,
@@ -412,6 +418,7 @@ impl Work {
             bench: crate::blocks::Bench::default(),
             brush: None,
             bricks: None,
+            tiling: crate::tiling::Tiling::default(),
             ground: crate::ground::Brush::default(),
             stroke: None,
         };
@@ -474,6 +481,7 @@ impl Work {
         self.captured = false;
         self.light.clear();
         self.baked.clear();
+        self.rendering.state.clear();
         self.told = None;
         self.fresh = false;
         self.status = Value::Null;
@@ -648,6 +656,7 @@ impl Work {
         });
         state["light"] = json!(self.light);
         state["baked"] = json!(self.baked);
+        state["rendering"] = json!({ "state": self.rendering.state, "share": self.rendering.share, "file": self.rendering.file });
         state["motion"] = crate::motion::describe(self);
         state["bond"] = json!(self.bond_of(self.selection));
         state["tracks"] = json!(self.tracked());

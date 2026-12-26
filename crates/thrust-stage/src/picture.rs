@@ -25,6 +25,8 @@ use thrust_play::{Look, Place, Shape, Weather};
 #[cfg(feature = "live")]
 mod aim;
 pub(crate) mod cast;
+#[cfg(feature = "live")]
+mod draft;
 mod dresses;
 mod effects;
 mod gather;
@@ -38,6 +40,8 @@ pub(crate) mod oven;
 pub(crate) mod painter;
 #[cfg(feature = "rays")]
 mod rays;
+#[cfg(feature = "live")]
+pub(crate) mod studio;
 mod troupe;
 mod warmth;
 
@@ -93,6 +97,8 @@ pub struct Show {
     warmth: Warmth,
     #[cfg(feature = "live")]
     pub oven: oven::Oven,
+    #[cfg(feature = "live")]
+    pub studio: studio::Studio,
     renderer: Painter,
     loader: Loader,
     models: HashMap<String, Arc<Model>>,
@@ -162,6 +168,8 @@ impl Show {
             warmth: Warmth::default(),
             #[cfg(feature = "live")]
             oven: oven::Oven::default(),
+            #[cfg(feature = "live")]
+            studio: studio::Studio::default(),
             renderer: Painter::Plain(Box::new(renderer)),
             loader: Loader::new(&root.join("assets"), cache)?,
             models: HashMap::new(),
@@ -436,6 +444,10 @@ impl Show {
     pub fn sync(&mut self, world: &mut World, people: &People, delta: f32) -> Result<()> {
         self.collect();
         self.recall_light(world);
+        self.populate(world, people, delta)
+    }
+
+    fn populate(&mut self, world: &mut World, people: &People, delta: f32) -> Result<()> {
         let places = places(world)?;
         self.update_lamps(world, &places)?;
         self.gather_actors(world, &places)?;
@@ -518,6 +530,10 @@ impl Show {
             reset,
             debug: 0,
         };
+        #[cfg(feature = "live")]
+        {
+            self.studio.shot = Some((view, environment));
+        }
         self.renderer.render(&view, &environment)
     }
 

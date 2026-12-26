@@ -167,7 +167,7 @@ fn cards(work: &Work) -> Vec<Card> {
                     && !(name == "Track"
                         && matches!(field.as_str(), "frames" | "lines" | "cues" | "home" | "at"))
                     && !(name == "Land" && matches!(field.as_str(), "heights" | "paint" | "cells"))
-                    && !(name == "Tiles" && matches!(field.as_str(), "map" | "kinds"))
+                    && !(name == "Tiles" && matches!(field.as_str(), "map" | "kinds" | "moving"))
                     && !(name == "Body" && !work.flat && matches!(field.as_str(), "one_way" | "through"))
                     && !(finished && own.contains(&field.as_str()))
             });

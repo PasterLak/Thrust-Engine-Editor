@@ -178,7 +178,10 @@ impl Screen {
 #[cfg(feature = "live")]
 mod live {
     use super::Screen;
+    use crate::eye::Eye;
+    use crate::people::People;
     use crate::picture::Outline;
+    use crate::picture::studio::Order;
     use serde_json::Value;
     use std::collections::{HashMap, HashSet};
     use thrust_core::math::Vec3;
@@ -212,7 +215,8 @@ mod live {
         }
 
         pub(super) fn renew(&mut self) -> Option<f32> {
-            let solid = self.solid.as_ref().filter(|solid| solid.worn_out)?;
+            let old = |solid: &&crate::picture::Show| solid.worn_out && !solid.studio.is_busy();
+            let solid = self.solid.as_ref().filter(old)?;
             let light = solid.tracing();
             self.solid = None;
             light
@@ -257,6 +261,30 @@ mod live {
                 .solid
                 .as_mut()
                 .map(|solid| std::mem::take(&mut solid.oven.news));
+            news.unwrap_or_default()
+        }
+
+        pub fn shoot(
+            &mut self,
+            order: Order,
+            who: (&mut World, &People),
+            eye: Eye,
+            times: [f32; 2],
+        ) -> Result<()> {
+            match &mut self.solid {
+                Some(solid) if !self.is_flat => solid.shoot(order, who, eye, times),
+                _ => Err(Error::new("still.flat", "only scenes in 3D can be rendered")),
+            }
+        }
+
+        pub fn finish_still(&self) {
+            if let Some(solid) = &self.solid {
+                solid.studio.finish();
+            }
+        }
+
+        pub fn still_news(&mut self) -> Vec<Value> {
+            let news = self.solid.as_mut().map(|solid| solid.studio.news());
             news.unwrap_or_default()
         }
 

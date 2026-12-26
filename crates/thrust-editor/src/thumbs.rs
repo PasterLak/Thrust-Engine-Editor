@@ -7,6 +7,8 @@ use thrust_core::{Error, Result};
 use thrust_ui::{CELL, CELLS};
 
 const THREADS: usize = 3;
+const PART: &str = "tiles-";
+const TILES: u32 = 4;
 
 enum State {
     Asked,
@@ -19,11 +21,44 @@ pub struct Thumbs {
     orders: Sender<PathBuf>,
     done: Receiver<(PathBuf, Option<Vec<u8>>)>,
     used: u32,
+    free: Vec<u32>,
     round: u64,
     pub fresh: Vec<(u32, Vec<u8>)>,
 }
 
+fn block(path: &Path) -> Option<(&Path, [u32; 4])> {
+    let name = path.file_name()?.to_str()?.strip_prefix(PART)?;
+    let numbers: Vec<u32> = name.split('-').filter_map(|word| word.parse().ok()).collect();
+    Some((path.parent()?, numbers.try_into().ok()?))
+}
+
+fn draw_block(path: &Path, [columns, rows, across, down]: [u32; 4]) -> Option<Vec<u8>> {
+    let picture = image::open(path).ok()?.into_rgba8();
+    let tile = [picture.width() / columns.max(1), picture.height() / rows.max(1)];
+    let mut cell = image::RgbaImage::new(CELL, CELL);
+    let side = CELL / TILES;
+    for place in 0..TILES * TILES {
+        let [x, y] = [place % TILES, place / TILES];
+        let at = [across * TILES + x, down * TILES + y];
+        if at[0] >= columns || at[1] >= rows || tile.contains(&0) {
+            continue;
+        }
+        let own = image::imageops::crop_imm(&picture, at[0] * tile[0], at[1] * tile[1], tile[0], tile[1]);
+        let filter = if tile[0] > side {
+            image::imageops::FilterType::Triangle
+        } else {
+            image::imageops::FilterType::Nearest
+        };
+        let own = image::imageops::resize(&own.to_image(), side, side, filter);
+        image::imageops::replace(&mut cell, &own, (x * side).into(), (y * side).into());
+    }
+    Some(cell.into_raw())
+}
+
 fn draw(path: &Path) -> Option<Vec<u8>> {
+    if let Some((path, part)) = block(path) {
+        return draw_block(path, part);
+    }
     let picture = image::open(path).ok()?.thumbnail(CELL, CELL).into_rgba8();
     let mut cell = image::RgbaImage::new(CELL, CELL);
     let (x, y) = ((CELL - picture.width()) / 2, (CELL - picture.height()) / 2);
@@ -58,12 +93,16 @@ impl Thumbs {
             orders,
             done,
             used: 0,
+            free: Vec::new(),
             round: 0,
             fresh: Vec::new(),
         })
     }
 
     fn cell(&mut self) -> Option<u32> {
+        if let Some(cell) = self.free.pop() {
+            return Some(cell);
+        }
         if self.used < CELLS {
             self.used += 1;
             return Some(self.used - 1);
@@ -109,6 +148,25 @@ impl Thumbs {
         None
     }
 
+    pub fn part(&mut self, path: &Path, sheet: [usize; 2], block: [usize; 2]) -> Option<u32> {
+        let [columns, rows] = sheet;
+        let [across, down] = block;
+        self.get(&path.join(format!("{PART}{columns}-{rows}-{across}-{down}")))
+    }
+
+    pub fn renew(&mut self, file: &Path) {
+        let free = &mut self.free;
+        self.known.retain(|path, (state, _)| {
+            if !path.starts_with(file) {
+                return true;
+            }
+            if let State::Ready(cell) = state {
+                free.push(*cell);
+            }
+            false
+        });
+    }
+
     pub fn forget(&mut self, folder: &Path) {
         self.known
             .retain(|path, (state, _)| matches!(state, State::Ready(_)) || !path.starts_with(folder));
@@ -118,6 +176,25 @@ impl Thumbs {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_block_of_a_sheet_keeps_its_tiles_apart() {
+        let folder = std::env::temp_dir().join(format!("thrust-sheet-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        let file = folder.join("sheet.png");
+        let sheet = image::RgbaImage::from_fn(12, 2, |x, y| image::Rgba([x as u8 / 2, y as u8, 0, 255]));
+        sheet.save(&file).unwrap();
+        let cell = draw(&file.join("tiles-6-1-1-0")).unwrap();
+        let red = |x: usize, y: usize| {
+            (
+                cell[(y * CELL as usize + x) * 4],
+                cell[(y * CELL as usize + x) * 4 + 3],
+            )
+        };
+        assert_eq!([red(5, 5), red(40, 5)], [(4, 255), (5, 255)]);
+        assert_eq!(red(70, 5).1, 0);
+        std::fs::remove_dir_all(&folder).unwrap();
+    }
 
     #[test]
     fn pictures_are_fitted_into_a_cell() {

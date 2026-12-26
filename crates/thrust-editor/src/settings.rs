@@ -15,6 +15,7 @@ pub enum Page {
     Project,
     Export,
     Import,
+    Render,
     Editor,
 }
 
@@ -199,6 +200,7 @@ pub fn show(ui: &mut Ui, work: &mut Work) {
         (Page::Project, "set.project"),
         (Page::Export, "set.export"),
         (Page::Import, "set.import"),
+        (Page::Render, "set.render"),
         (Page::Editor, "set.editor"),
     ];
     let pages = pages
@@ -211,6 +213,7 @@ pub fn show(ui: &mut Ui, work: &mut Work) {
             Page::Project => Icon::Sliders,
             Page::Export => Icon::Export,
             Page::Import => Icon::Picture,
+            Page::Render => Icon::Camera,
             Page::Editor => Icon::Gear,
         };
         let tone = if kind == page { Tone::Main } else { Tone::Quiet };
@@ -226,6 +229,7 @@ pub fn show(ui: &mut Ui, work: &mut Work) {
         Page::Project => project(&mut form, work),
         Page::Export => crate::parcel::export(&mut form, work),
         Page::Import => crate::parcel::import(&mut form, work),
+        Page::Render => crate::rendering::page(&mut form, work),
         Page::Editor => editor(&mut form, work),
     }
     if shut || away || (!ui.is_typing() && ui.take(Typed::Escape)) {

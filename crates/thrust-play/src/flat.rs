@@ -4,6 +4,8 @@ use thrust_reflect::reflect;
 
 pub const EMPTY_CELL: char = '.';
 const CELLS: &str = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
+const FAR: u32 = 0x4E00;
+pub const MOST_TILES: u32 = 4096;
 
 pub struct Space {
     pub flat: bool,
@@ -131,6 +133,8 @@ pub struct Tiles {
     pub color: Vec3,
     pub map: String,
     pub kinds: String,
+    pub moving: String,
+    pub speed: f32,
     pub layer: i32,
 }
 
@@ -180,19 +184,51 @@ part!(Tiles {
     color: Vec3::new(1.0, 1.0, 1.0),
     map: String::new(),
     kinds: String::new(),
+    moving: String::new(),
+    speed: 6.0,
     layer: -1,
 });
 
 impl Tiles {
     pub fn letter(cell: u32) -> char {
-        CELLS.chars().nth(cell as usize).unwrap_or('0')
+        let short = CELLS.chars().nth(cell as usize);
+        let long = || char::from_u32(FAR + cell.min(MOST_TILES - 1) - CELLS.len() as u32);
+        short.or_else(long).unwrap_or('0')
     }
 
     pub fn cell(letter: char) -> Option<u32> {
-        CELLS
-            .chars()
-            .position(|known| known == letter)
-            .map(|cell| cell as u32)
+        let code = letter as u32;
+        match letter {
+            '0'..='9' => Some(code - '0' as u32),
+            'a'..='z' => Some(code - 'a' as u32 + 10),
+            'A'..='Z' => Some(code - 'A' as u32 + 36),
+            _ => {
+                let cell = code.checked_sub(FAR)? + CELLS.len() as u32;
+                (cell < MOST_TILES).then_some(cell)
+            }
+        }
+    }
+
+    pub fn frames(moving: &str, cell: u32) -> u32 {
+        let letter = moving.chars().nth(cell as usize);
+        letter.and_then(|letter| letter.to_digit(36)).unwrap_or(1).max(1)
+    }
+
+    pub fn animate(moving: &str, cell: u32, frames: u32) -> String {
+        let mut letters: Vec<char> = moving.chars().collect();
+        let place = cell as usize;
+        letters.resize(letters.len().max(place + 1), '1');
+        letters[place] = char::from_digit(frames.clamp(1, 35), 36).unwrap_or('1');
+        let all: String = letters.into_iter().collect();
+        all.trim_end_matches('1').to_owned()
+    }
+
+    pub fn shown(moving: &str, cell: u32, time: f32, speed: f32) -> u32 {
+        let frames = Self::frames(moving, cell);
+        if frames == 1 {
+            return cell;
+        }
+        cell + (time * speed.max(0.0)) as u32 % frames
     }
 
     pub fn cells(map: &str) -> impl Iterator<Item = (Vec2, u32)> + '_ {
@@ -498,6 +534,25 @@ mod tests {
         assert_eq!(TileKind::of(&kinds, 2), TileKind::Rising);
         assert_eq!(TileKind::of(&kinds, 9), TileKind::Solid);
         assert_eq!(TileKind::Solid.write(&kinds, 2), "");
+    }
+
+    #[test]
+    fn large_sheets_have_a_letter_for_every_tile() {
+        for cell in [0, 9, 10, 35, 36, 61, 62, 63, 500, MOST_TILES - 1] {
+            assert_eq!(Tiles::cell(Tiles::letter(cell)), Some(cell));
+        }
+        assert_eq!(Tiles::cell('.'), None);
+        assert_eq!(Tiles::cell('\u{9fff}'), None);
+    }
+
+    #[test]
+    fn a_moving_tile_runs_through_its_pictures() {
+        let moving = Tiles::animate("", 3, 4);
+        assert_eq!(moving, "1114");
+        let at = |time| Tiles::shown(&moving, 3, time, 2.0);
+        assert_eq!([at(0.0), at(0.6), at(1.6), at(2.1)], [3, 4, 6, 3]);
+        assert_eq!(Tiles::shown(&moving, 2, 9.0, 2.0), 2);
+        assert_eq!(Tiles::animate(&moving, 3, 1), "");
     }
 
     #[test]

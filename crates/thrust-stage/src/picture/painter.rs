@@ -9,6 +9,8 @@ use thrust_gl::{
     SurfaceShader, View,
 };
 
+#[cfg(feature = "live")]
+use super::draft::Draft;
 #[cfg(feature = "rays")]
 use super::rays::Rays;
 
@@ -16,25 +18,32 @@ pub enum Painter {
     Plain(Box<Renderer>),
     #[cfg(feature = "rays")]
     Rays(Box<Rays>),
+    #[cfg(feature = "live")]
+    Draft(Box<Draft>),
 }
 
 macro_rules! both {
     ($own:expr, $painter:ident => $call:expr) => {
+        both!($own, $painter => $call, _draft => Ok(()))
+    };
+    ($own:expr, $painter:ident => $call:expr, $draft:ident => $other:expr) => {
         match $own {
             Painter::Plain($painter) => $call,
             #[cfg(feature = "rays")]
             Painter::Rays($painter) => $call,
+            #[cfg(feature = "live")]
+            Painter::Draft($draft) => $other,
         }
     };
 }
 
 impl Painter {
     pub fn load_scene(&mut self, desc: &SceneDesc, store: &Arc<AssetStore>) -> Result<()> {
-        both!(self, painter => painter.load_scene(desc, store).map(|_| ()))
+        both!(self, painter => painter.load_scene(desc, store).map(|_| ()), draft => { draft.load_scene(desc); Ok(()) })
     }
 
     pub fn add_surface_shader(&mut self, shader: &SurfaceShader) -> Result<usize> {
-        both!(self, painter => painter.add_surface_shader(shader))
+        both!(self, painter => painter.add_surface_shader(shader), draft => Ok(draft.add_surface_shader(shader)))
     }
 
     #[cfg(feature = "live")]
@@ -43,11 +52,11 @@ impl Painter {
     }
 
     pub fn dress(&mut self, material: usize, shader: Option<usize>, values: [f32; 8]) -> Result<()> {
-        both!(self, painter => painter.dress(material, shader, values))
+        both!(self, painter => painter.dress(material, shader, values), draft => { draft.dress(material, shader, values); Ok(()) })
     }
 
     pub fn add_material(&mut self, material: &Material) -> Result<usize> {
-        both!(self, painter => painter.add_material(material))
+        both!(self, painter => painter.add_material(material), draft => Ok(draft.add_material(material)))
     }
 
     pub fn remove_material(&mut self, material: usize) -> Result<()> {
@@ -55,7 +64,7 @@ impl Painter {
     }
 
     pub fn add_mesh(&mut self, mesh: &SceneMesh) -> Result<usize> {
-        both!(self, painter => painter.add_mesh(mesh))
+        both!(self, painter => painter.add_mesh(mesh), draft => Ok(draft.add_mesh(mesh)))
     }
 
     pub fn remove_mesh(&mut self, mesh: usize) -> Result<()> {
@@ -63,15 +72,15 @@ impl Painter {
     }
 
     pub fn add_instance(&mut self, instance: &Instance) -> Result<usize> {
-        both!(self, painter => painter.add_instance(instance))
+        both!(self, painter => painter.add_instance(instance), draft => Ok(draft.add_instance(instance)))
     }
 
     pub fn remove_instance(&mut self, instance: usize) -> Result<()> {
-        both!(self, painter => painter.remove_instance(instance))
+        both!(self, painter => painter.remove_instance(instance), draft => { draft.remove_instance(instance); Ok(()) })
     }
 
     pub fn guide(&mut self, instance: usize, place: Option<Affine3A>) {
-        both!(self, painter => painter.guide(instance, place));
+        both!(self, painter => painter.guide(instance, place), draft => draft.guide(instance, place));
     }
 
     pub fn actor(&mut self, instance: usize) -> Option<Actor<'_>> {
@@ -79,11 +88,13 @@ impl Painter {
             Self::Plain(painter) => painter.actor(instance),
             #[cfg(feature = "rays")]
             Self::Rays(painter) => painter.actor(instance),
+            #[cfg(feature = "live")]
+            Self::Draft(draft) => draft.actor(instance),
         }
     }
 
     pub fn set_lamp(&mut self, lamp: usize, look: &Lamp) -> Result<()> {
-        both!(self, painter => painter.set_lamp(lamp, look))
+        both!(self, painter => painter.set_lamp(lamp, look), draft => draft.set_lamp(lamp, look))
     }
 
     pub fn set_particle_kind(&mut self, slot: usize, kind: &ParticleKind) -> Result<()> {
@@ -110,11 +121,11 @@ impl Painter {
 #[cfg(feature = "live")]
 impl Painter {
     pub fn read_picture(&self) -> Result<Vec<u8>> {
-        both!(self, painter => painter.read_picture())
+        both!(self, painter => painter.read_picture(), _draft => Ok(Vec::new()))
     }
 
     pub fn stats(&self) -> FrameStats {
-        both!(self, painter => painter.stats())
+        both!(self, painter => painter.stats(), _draft => FrameStats::default())
     }
 
     pub fn unsettle(&mut self) {
@@ -129,6 +140,7 @@ impl Painter {
             Self::Plain(_) => false,
             #[cfg(feature = "rays")]
             Self::Rays(painter) => painter.is_settling(),
+            Self::Draft(_) => false,
         }
     }
 }

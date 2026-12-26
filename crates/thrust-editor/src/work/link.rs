@@ -15,6 +15,7 @@ impl Work {
             }
             "light" => text(&message, "state").clone_into(&mut self.light),
             "baked" => self.hear_baked(&message),
+            "still" => self.hear_still(&message),
             "moves" => {
                 let names = message.get("names").and_then(Value::as_array);
                 let names = names.into_iter().flatten().filter_map(Value::as_str);
@@ -209,6 +210,10 @@ impl Work {
                 self.folders = changes.folders;
                 self.enter(&self.folder.clone());
                 self.thumbs.forget(&self.project.root);
+                let assets = self.project.root.join("assets");
+                for file in &changes.touched {
+                    self.thumbs.renew(&assets.join(file));
+                }
                 self.say(json!({ "do": "assets", "touched": changes.touched }));
             }
         }

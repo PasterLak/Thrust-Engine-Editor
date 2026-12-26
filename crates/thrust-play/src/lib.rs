@@ -19,8 +19,8 @@ pub use actor::Actor;
 pub use controls::{Button, Controls};
 pub use effect::{Effect, Grain, Landing};
 pub use flat::{
-    Align, Backdrop, EMPTY_CELL, Figure, Radio, SCREEN, Space, Sparks, Speech, Sprite, Text, TileKind, Tiles,
-    anchored,
+    Align, Backdrop, EMPTY_CELL, Figure, MOST_TILES, Radio, SCREEN, Space, Sparks, Speech, Sprite, Text,
+    TileKind, Tiles, anchored,
 };
 pub use land::{Land, Relief};
 pub use parts::{
