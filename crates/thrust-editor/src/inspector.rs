@@ -3,7 +3,7 @@ use crate::library::Cargo;
 use crate::menu::{Item, Menu, item};
 use crate::palette::Mode;
 use crate::work::{Act, Bond, MATERIAL, Work, blank_material};
-use crate::{carry, graphs, limits, signs};
+use crate::{carry, graphs, joints, limits, signs};
 use serde_json::{Value, json};
 use thrust_ui::{Icon, Rect, Theme, Tone, Ui, id};
 use thrust_wire::text;
@@ -164,6 +164,7 @@ fn cards(work: &Work) -> Vec<Card> {
                     && !(name == "Walker" && WALKER_STATE.contains(&field.as_str()))
                     && !(name == "Actor" && ACTOR_STATE.contains(&field.as_str()))
                     && !(name == "Field" && field == "done")
+                    && !(name == "Joint" && !joints::shows(&value, field))
                     && !(name == "Tracked" && field != "follows")
                     && !(name == "Track"
                         && matches!(field.as_str(), "frames" | "lines" | "cues" | "home" | "at"))
@@ -181,6 +182,12 @@ fn cards(work: &Work) -> Vec<Card> {
                 let fields = card.fields.iter_mut();
                 for (_, kind, _) in fields.filter(|(field, ..)| clips.contains(&field.as_str())) {
                     *kind = Kind::Choice(moves.clone());
+                }
+            }
+            if name == "Joint" {
+                let others = joints::others(work);
+                for (_, kind, _) in card.fields.iter_mut().filter(|(field, ..)| field == "to") {
+                    *kind = Kind::Choice(others.clone());
                 }
             }
             if name == "Press" {
@@ -343,7 +350,11 @@ fn control(
         }
         Kind::Choice(choices) => {
             let own = value.as_str().unwrap_or_default();
-            let shown = work.word("add", own);
+            let shown = if own.is_empty() && name.0 == "Joint" {
+                work.t("joint.world").to_owned()
+            } else {
+                work.word("add", own)
+            };
             let held = ui.touch(id(name), rect);
             ui.draw.fill(
                 rect,
@@ -553,6 +564,7 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect) {
                 | "Weather"
                 | "Name"
                 | "Body"
+                | "Joint"
                 | "Sound"
                 | "Gravity"
                 | "Material"

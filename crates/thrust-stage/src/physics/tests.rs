@@ -1,5 +1,6 @@
 use super::*;
 use thrust_ecs::WorldLimits;
+use thrust_play::{Bond, Joint};
 
 const DELTA: f32 = 1.0 / 60.0;
 
@@ -182,4 +183,110 @@ fn a_hero_runs_up_a_slope_of_tiles_without_getting_stuck() {
         let place = world.get::<Place>(hero).unwrap().position;
         assert!(place.x > 6.0 && place.y > -0.6, "{figure:?} {place}");
     }
+}
+
+fn joined(world: &mut World, place: Vec3, joint: Joint) -> Entity {
+    let small = Place {
+        scale: Vec3::splat(0.5),
+        ..Place::at(place)
+    };
+    world
+        .spawn((small, Body::default(), Look::default(), joint))
+        .unwrap()
+}
+
+#[test]
+fn a_rope_holds_a_weight_at_its_length_and_feels_it() {
+    let mut world = world();
+    let joint = Joint {
+        kind: Bond::Rope,
+        there: Vec3::Y * 2.0,
+        length: 2.5,
+        ..Joint::default()
+    };
+    let weight = joined(&mut world, Vec3::Y * 4.0, joint);
+    let mut physics = Physics::default();
+    run(&mut physics, &mut world, 400);
+    let height = world.get::<Place>(weight).unwrap().position.y;
+    assert!((height - 3.5).abs() < 0.05, "{height}");
+    let joint = world.get::<Joint>(weight).unwrap();
+    let pull = 9.81 * 0.125;
+    assert!((joint.load - pull).abs() < pull * 0.1, "{} {pull}", joint.load);
+    assert!((joint.turned - 2.5).abs() < 0.05);
+    world.get_mut::<Joint>(weight).unwrap().strength = 1.0;
+    run(&mut physics, &mut world, 1);
+    world.get_mut::<Body>(weight).unwrap().velocity = Vec3::NEG_Y;
+    run(&mut physics, &mut world, 200);
+    assert!(world.get::<Joint>(weight).unwrap().broken);
+    assert!(world.get::<Place>(weight).unwrap().position.y < 0.3);
+}
+
+#[test]
+fn a_hinge_turns_with_its_motor_and_stops_at_its_end() {
+    let mut world = world();
+    let joint = Joint {
+        here: Vec3::X * -0.5,
+        motor: true,
+        speed: 90.0,
+        limited: true,
+        low: 0.0,
+        high: 60.0,
+        ..Joint::default()
+    };
+    let door = joined(&mut world, Vec3::Y * 2.0, joint);
+    world.insert(door, Thing { id: 3, parent: 0 }).unwrap();
+    let mut physics = Physics::default();
+    run(&mut physics, &mut world, 30);
+    let turned = world.get::<Joint>(door).unwrap().turned;
+    assert!((turned - 45.0).abs() < 4.0, "{turned}");
+    physics.clear();
+    run(&mut physics, &mut world, 90);
+    let turned = world.get::<Joint>(door).unwrap().turned;
+    let place = world.get::<Place>(door).unwrap();
+    assert!((place.position.y - 2.0).abs() < 0.05);
+    assert!(
+        (place.rotation.y - turned).abs() < 0.5,
+        "{turned} {}",
+        place.rotation
+    );
+    world.get_mut::<Joint>(door).unwrap().speed = -90.0;
+    run(&mut physics, &mut world, 120);
+    assert!(world.get::<Joint>(door).unwrap().turned.abs() < 2.0);
+}
+
+#[test]
+fn a_cleared_physics_ties_named_things_as_before() {
+    let mut world = world();
+    let post = Body {
+        motion: Motion::Fixed,
+        ..Body::default()
+    };
+    let named = |id: u32| (Thing { id, parent: 0 }, thrust_play::Name { text: "Post".into() });
+    let far = Place::at(Vec3::new(0.0, 5.0, 0.0));
+    let (thing, name) = named(7);
+    world.spawn((far, post, Look::default(), thing, name)).unwrap();
+    let joint = Joint {
+        kind: Bond::Hinge,
+        to: "Post".into(),
+        here: Vec3::X * -2.0,
+        axis: Vec3::Z,
+        limited: true,
+        low: -30.0,
+        high: 30.0,
+        ..Joint::default()
+    };
+    let arm = joined(&mut world, Vec3::new(1.0, 5.0, 0.0), joint);
+    let mut thing = Some(Thing { id: 9, parent: 0 });
+    world.insert(arm, thing.take().unwrap()).unwrap();
+    let mut physics = Physics::default();
+    for _ in 0..4 {
+        run(&mut physics, &mut world, 60);
+        physics.clear();
+    }
+    run(&mut physics, &mut world, 60);
+    let joint = world.get::<Joint>(arm).unwrap();
+    assert_eq!((joint.partner, joint.owner), (7, 9));
+    assert!((joint.turned + 30.0).abs() < 2.0, "{}", joint.turned);
+    let place = world.get::<Place>(arm).unwrap().position;
+    assert!((place.distance(Vec3::Y * 5.0) - 1.0).abs() < 0.05, "{place}");
 }

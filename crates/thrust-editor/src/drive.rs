@@ -70,6 +70,7 @@ fn named(name: &str) -> Option<Act> {
         "enough" => Act::RenderEnough,
         "rendering" => Act::Settings(crate::settings::Page::Render),
         "rows" => Act::Rows,
+        "join" => Act::Join,
         "key" => Act::Key,
         "unkey" => Act::Unkey,
         "motion" => Act::Open(crate::drawer::Tab::Motion),

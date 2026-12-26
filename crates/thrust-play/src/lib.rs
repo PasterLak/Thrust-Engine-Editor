@@ -3,6 +3,7 @@ pub mod blocks;
 mod controls;
 mod effect;
 mod flat;
+mod joint;
 mod land;
 pub mod lua;
 mod part;
@@ -23,6 +24,7 @@ pub use flat::{
     Align, Backdrop, EMPTY_CELL, Figure, MOST_TILES, Radio, SCREEN, Space, Sparks, Speech, Sprite, Text,
     TileKind, Tiles, anchored,
 };
+pub use joint::{Bond, Joint};
 pub use land::{Land, Relief};
 pub use parts::{
     Baked, Body, Camera, Clock, Gravity, Lamp, Level, Look, Motion, Name, Place, Shape, Sound, Thing, Touch,
@@ -42,10 +44,10 @@ pub use walker::Walker;
 
 pub mod prelude {
     pub use crate::{
-        Actor, Align, Backdrop, Baked, Bar, Body, Button, Camera, Clock, Controls, Effect, Field, Figure,
-        Follows, Frame, Grain, Gravity, Lamp, Land, Landing, Level, Look, Menu, Mix, Motion, Name, Person,
-        Place, Press, Radio, Repeat, Saves, Shape, Sound, Space, Sparks, Speech, Sprite, Text, Thing, Tiles,
-        Touch, Touches, Track, Tracked, Tunes, Walker, Weather, part, resource,
+        Actor, Align, Backdrop, Baked, Bar, Body, Bond, Button, Camera, Clock, Controls, Effect, Field,
+        Figure, Follows, Frame, Grain, Gravity, Joint, Lamp, Land, Landing, Level, Look, Menu, Mix, Motion,
+        Name, Person, Place, Press, Radio, Repeat, Saves, Shape, Sound, Space, Sparks, Speech, Sprite, Text,
+        Thing, Tiles, Touch, Touches, Track, Tracked, Tunes, Walker, Weather, part, resource,
     };
     pub use thrust_core::math::{EulerRot, Quat, Vec2, Vec3, Vec4};
     pub use thrust_core::{EventLog, Result};

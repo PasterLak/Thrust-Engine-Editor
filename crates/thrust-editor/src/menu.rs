@@ -159,6 +159,7 @@ pub fn for_selection(work: &Work, at: [f32; 2]) -> Menu {
             own("act.duplicate", "Ctrl+D", Act::Duplicate),
             own("act.arrange", "", Act::Arranging),
             own("act.rows", "", Act::Rows),
+            own("act.join", "", Act::Join),
             own("act.drop", "End", Act::Drop),
             own("act.copy", "Ctrl+C", Act::Copy),
         ]);
@@ -269,6 +270,7 @@ pub fn top(work: &Work, index: usize, at: [f32; 2]) -> Menu {
                     .map(add)
                     .collect()
             },
+            crate::joints::KINDS.map(add).into(),
             ["person", "lamp", "camera", "sound", "empty"]
                 .into_iter()
                 .chain(["bakery", "hands"].into_iter().filter(|_| !work.flat))
@@ -294,6 +296,7 @@ pub fn top(work: &Work, index: usize, at: [f32; 2]) -> Menu {
                 own("act.duplicate", "Ctrl+D", Act::Duplicate),
                 own("act.arrange", "", Act::Arranging),
                 own("act.rows", "", Act::Rows),
+                own("act.join", "", Act::Join),
                 own("act.drop", "End", Act::Drop),
                 own("act.delete", "Delete", Act::Delete),
             ],

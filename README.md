@@ -70,6 +70,8 @@ Blocks, Lua, Rust and C# · live code · a timeline that goes back · export wit
 | **Before.** A room with the ordinary light | **Baked light.** The same room four seconds later, no card with rays needed |
 | ![The page for rendering a picture](docs/pictures/render-page.jpg) | ![The playground as a rendered picture](docs/pictures/render.jpg) |
 | **Render.** Size, quality and camera of a picture | **The result.** Every ray traced, for covers, posters and wallpapers |
+| ![Things on ropes, springs and hinges](docs/pictures/joints.jpg) | ![Your projects as cards](docs/pictures/projects.jpg) |
+| **Joints.** Hinges, rails, springs, ropes and chains, with motors and limits | **Projects.** How each one looked last, its kind and languages |
 | ![The page for headsets](docs/pictures/headset.jpg) | ![What both eyes see](docs/pictures/headset-eyes.jpg) |
 | **Headset.** Start the game in it, or measure it for six models | **Both eyes.** The VR room as a Quest 3 would show it |
 

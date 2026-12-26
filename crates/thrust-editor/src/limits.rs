@@ -14,6 +14,7 @@ fn range(part: &str, field: &str) -> Option<[f64; 2]> {
         ("Lamp", "power" | "reach") => above,
         ("Body", "density" | "friction" | "drag") => above,
         ("Body", "bounce") => share,
+        ("Joint", "force" | "length" | "stiffness" | "damping" | "width" | "strength") => above,
         ("Sound", "volume" | "pace" | "reach") => above,
         ("Baked", "cell") => above,
         ("Space", "light") => share,

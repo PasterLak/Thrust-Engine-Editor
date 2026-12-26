@@ -23,6 +23,7 @@ mod ground;
 mod gui;
 mod home;
 mod inspector;
+mod joints;
 mod keys;
 mod kit;
 mod launch;

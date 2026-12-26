@@ -5,6 +5,7 @@ mod pictures;
 mod scenery;
 mod sheets;
 mod sparks;
+mod strands;
 
 use crate::eye::{Eye, camera_height, matrix_of};
 use gpu::{Gpu, Mood, Quad};
@@ -377,6 +378,9 @@ impl Flat {
             path
         });
         closed.retain(|menu| !seen.contains(menu));
+        if !frame.only_screen {
+            self.strands(world, places)?;
+        }
         for entity in entities {
             if !closed.is_empty() {
                 let path = crate::widgets::above(world, places, entity);

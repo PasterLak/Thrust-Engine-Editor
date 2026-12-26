@@ -27,6 +27,7 @@ mod settings;
 mod shapes;
 mod shipped;
 mod sound;
+mod strands;
 mod widgets;
 
 #[cfg(feature = "live")]

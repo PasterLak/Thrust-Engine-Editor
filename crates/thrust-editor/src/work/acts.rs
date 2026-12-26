@@ -144,6 +144,7 @@ impl Work {
             Act::RenderEnough => self.say(json!({ "do": "enough" })),
             Act::Drop if chosen => self.ask_drop(),
             Act::Rows if chosen => self.ask_rows(),
+            Act::Join => self.join(),
             Act::KeepView => self.keep_view(),
             Act::GoView(index) => self.go_view(index),
             Act::ForgetViews => {

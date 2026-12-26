@@ -1,3 +1,4 @@
+mod joints;
 mod near;
 mod oneway;
 
@@ -83,6 +84,7 @@ pub struct Physics {
     owners: HashMap<ColliderHandle, Entity>,
     pairs: HashSet<(Entity, Entity)>,
     solids: HashMap<String, Arc<Solid>>,
+    ties: joints::Ties,
     edition: u32,
     round: u32,
 }
@@ -514,6 +516,7 @@ impl Physics {
         for (_, kept) in gone {
             self.remove(kept.handle);
         }
+        self.tie(world)?;
         let pull = world
             .resource::<Gravity>()
             .map_or(Vec3::ZERO, |gravity| gravity.pull);
@@ -579,6 +582,7 @@ impl Physics {
                 (own.velocity, own.spin, own.grounded) = (velocity, spin, on_ground);
             }
         }
+        self.feel(world, delta);
         if let Some(mut touches) = world.resource_mut::<Touches>() {
             touches.list = list;
         }

@@ -67,6 +67,7 @@ pub enum Act {
     Delete,
     Duplicate,
     Rows,
+    Join,
     Drop,
     Bake,
     Unbake,

@@ -116,6 +116,7 @@ fn additions(work: &Work, out: &mut Vec<Entry>) {
     for kind in shapes
         .into_iter()
         .chain(crate::gui::KINDS)
+        .chain(crate::joints::KINDS)
         .chain(["camera", "sound", "empty"])
     {
         out.push(Entry {
@@ -180,6 +181,7 @@ fn commands(work: &Work, out: &mut Vec<Entry>) {
         (work.t("act.redo"), "Ctrl+Shift+Z", Act::Redo),
         (work.t("act.duplicate"), "Ctrl+D", Act::Duplicate),
         (work.t("act.rows"), "", Act::Rows),
+        (work.t("act.join"), "", Act::Join),
         (work.t("act.drop"), "End", Act::Drop),
         (work.t("view.keep"), "", Act::KeepView),
         (work.t("act.copy"), "Ctrl+C", Act::Copy),

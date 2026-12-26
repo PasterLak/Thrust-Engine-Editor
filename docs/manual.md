@@ -221,6 +221,29 @@ The window `Speed` shows where the time of the game goes while it runs.
 - Point at a column to read its numbers. Click it, and the game goes back to that step: look at what was going on there.
 - A step has 16.7 ms, the picture is made beside it. Rows marked `editor only` do not exist in an exported game.
 
+## Joints
+
+![A door, a ball on a rope, a weight on a spring and a chain](pictures/joints.jpg)
+
+The part `Joint` ties a body to another body or to the world. It works in 3D, 2D, exported games, and when time is turned back.
+
+| Kind | What it does |
+| --- | --- |
+| Hinge | turns around an axis: doors, wheels, levers. In 2D the axis always points at you |
+| Rail | slides along an axis: lifts, drawers |
+| Ball joint | turns every way around one point: chains, lamps |
+| Weld | holds two things together, until it breaks |
+| Spring | pulls back to its length. The same stiffness swings light and heavy things alike |
+| Rope | lets go no further than its length, hangs loose when there is some left |
+
+- **Create** has a ready door, a ball on a rope, a weight on a spring and a chain.
+- **Edit > Join the chosen** joins several things. Choose the one that holds last.
+- `Joined to` is the name of a thing with a `Body`; if several have this name, the nearest one counts. Empty means the world.
+- `Point on this` is measured in the size of the thing: `-0.5 0 0` is its left side. `Point on the other` works the same way, or in metres from the thing's first place when it is joined to the world.
+- `Has limits` keeps a hinge between two angles, a rail between two distances. `Motor` turns or moves it with a speed; with the speed 0 it is a brake. `Strength of motor` 0 means as much as needed.
+- `Breaks at` tears the joint when `Load` gets higher, 0 means never. `Broken` can be read and set by scripts, as can every other value: `set("Joint.speed", 90)` in Lua, `joint.motor = true` in Rust.
+- Hinges, rails, ball joints and welds switch off contacts between the two things they join.
+
 ## Finding the way
 
 The part `Finds its way` (`Walker` in scripts) walks around walls, other walkers and loose things.

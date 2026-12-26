@@ -40,6 +40,7 @@ pub(crate) mod oven;
 pub(crate) mod painter;
 #[cfg(feature = "rays")]
 mod rays;
+mod strands;
 #[cfg(feature = "live")]
 pub(crate) mod studio;
 mod troupe;
@@ -110,6 +111,7 @@ pub struct Show {
     solids: HashMap<(Shape, String), Arc<Solid>>,
     drawn: HashMap<Key, Drawn>,
     actors: HashMap<Entity, Actor>,
+    strands: HashMap<Entity, Vec<Actor>>,
     troupe: Troupe,
     cast: Cast,
     effects: Effects,
@@ -181,6 +183,7 @@ impl Show {
             solids: HashMap::new(),
             drawn: HashMap::new(),
             actors: HashMap::new(),
+            strands: HashMap::new(),
             troupe: Troupe::default(),
             cast: Cast::default(),
             effects: Effects::default(),
@@ -215,6 +218,7 @@ impl Show {
     fn rebuild(&mut self) -> Result<()> {
         self.drawn.clear();
         self.actors.clear();
+        self.strands.clear();
         self.grounds.forget();
         #[cfg(not(feature = "live"))]
         self.solids.clear();
@@ -464,6 +468,7 @@ impl Show {
         self.preview_shaders(world);
         self.round = self.round.wrapping_add(1);
         self.lay_grounds(world, &places)?;
+        self.stretch(world, &places)?;
         let mut query = world.query::<(Entity, &Place, &Look), ()>()?;
         let entities: Vec<_> = query.on(world)?.iter().map(|(entity, ..)| entity).collect();
         let acting = |entity: &Entity| self.cast.playing.iter().any(|playing| playing.entity == *entity);
