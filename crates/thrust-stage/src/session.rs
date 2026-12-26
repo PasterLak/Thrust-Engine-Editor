@@ -263,6 +263,7 @@ impl Session {
         #[cfg(feature = "live")]
         self.laps.lap("physics");
         self.people.after(&mut self.world, &self.physics);
+        crate::chase::step(&mut self.world, STEP)?;
         #[cfg(feature = "live")]
         self.laps.lap("people");
         self.act()?;

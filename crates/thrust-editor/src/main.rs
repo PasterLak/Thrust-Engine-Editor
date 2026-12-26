@@ -6,6 +6,7 @@ mod blocks;
 mod bricks;
 mod builder;
 mod carry;
+mod cars;
 mod code;
 mod code_view;
 mod colors;

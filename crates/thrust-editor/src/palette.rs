@@ -117,7 +117,7 @@ fn additions(work: &Work, out: &mut Vec<Entry>) {
         .into_iter()
         .chain(crate::gui::KINDS)
         .chain(crate::joints::KINDS)
-        .chain(["camera", "sound", "empty"])
+        .chain(["car", "camera", "sound", "empty"])
     {
         out.push(Entry {
             title: format!("{add}: {}", work.word("add", kind)),

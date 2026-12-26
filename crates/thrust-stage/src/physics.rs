@@ -1,6 +1,7 @@
 mod joints;
 mod near;
 mod oneway;
+mod wheels;
 
 use crate::eye::{matrix_of, places};
 use rapier3d::prelude::{
@@ -14,8 +15,8 @@ use thrust_core::Result;
 use thrust_core::math::{Affine3A, Quat, Vec3};
 use thrust_ecs::{Entity, World};
 use thrust_play::{
-    Body, Figure, Gravity, Land, Look, Motion, Person, Place, Relief, Shape, Sprite, Text, Thing, TileKind,
-    Tiles, Touch, Touches,
+    Body, Car, Figure, Gravity, Land, Look, Motion, Person, Place, Relief, Shape, Space, Sprite, Text, Thing,
+    TileKind, Tiles, Touch, Touches,
 };
 
 const THICK: f32 = 0.05;
@@ -38,6 +39,7 @@ enum Form {
     Tiles,
     Person,
     Land(f32, u32),
+    Chassis(Vec3, bool),
 }
 
 #[derive(Clone, PartialEq)]
@@ -91,7 +93,7 @@ pub struct Physics {
 
 impl Form {
     fn is_flat(self) -> bool {
-        matches!(self, Self::Flat(_) | Self::Tiles)
+        matches!(self, Self::Flat(_) | Self::Tiles | Self::Chassis(_, true))
     }
 }
 
@@ -185,6 +187,11 @@ fn shape(key: &Key, solid: Option<&Solid>) -> Option<ColliderBuilder> {
         Form::Flat(figure) => return flat(figure, half),
         Form::Tiles => return tiles(key, TileKind::Solid),
         Form::Land(wide, cells) => return land(key, wide, cells),
+        Form::Chassis(own, flat) => {
+            let half = (own * key.size).abs().max(Vec3::splat(SMALLEST)) * 0.5;
+            let deep = if flat { FLAT } else { half.z };
+            return Some(ColliderBuilder::cuboid(half.x, half.y, deep));
+        }
         Form::Person => {
             let [low, high] = [LIFTED + WIDE, TALL - WIDE].map(|y| vector(Vec3::Y * y));
             return Some(ColliderBuilder::new(SharedShape::capsule(low, high, WIDE)));
@@ -311,10 +318,20 @@ impl Physics {
                 (found.key.size, found.state.place) = split(&matrix_of(world, &known, found.entity));
             }
         }
+        let flat = world.resource::<Space>().is_some_and(|space| space.flat);
+        let mut query = world.query::<(Entity, &Car, Option<&Look>, Option<&Sprite>), ()>()?;
+        let cars = query.on(world)?;
+        let bare = cars
+            .iter()
+            .filter(|(_, _, look, sprite)| look.is_none() && sprite.is_none());
+        let cars: HashMap<_, _> = bare.map(|(entity, car, ..)| (entity, car.size)).collect();
         let mut query = world.query::<(Entity, &Land), ()>()?;
         let lands = query.on(world)?;
         let lands: HashMap<_, _> = lands.iter().collect();
         for found in &mut found {
+            if let Some(size) = cars.get(&found.entity) {
+                found.key.form = Form::Chassis(*size, flat);
+            }
             if let Some(land) = lands.get(&found.entity) {
                 found.key.form = Form::Land(land.size, land.cells);
                 found.key.model.clone_from(&land.heights);
@@ -522,6 +539,8 @@ impl Physics {
             .map_or(Vec3::ZERO, |gravity| gravity.pull);
         self.world.gravity = vector(pull);
         self.world.integration_parameters.dt = delta;
+        let axles = wheels::axles(world)?;
+        self.drive(world, &axles, delta);
         self.world.step_with_events(&oneway::Hooks, &());
         let mut grounded = HashSet::new();
         let list = self.contacts(&mut grounded);
@@ -582,6 +601,7 @@ impl Physics {
                 (own.velocity, own.spin, own.grounded) = (velocity, spin, on_ground);
             }
         }
+        self.roll(world, &axles);
         self.feel(world, delta);
         if let Some(mut touches) = world.resource_mut::<Touches>() {
             touches.list = list;

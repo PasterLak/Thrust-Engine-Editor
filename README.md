@@ -70,6 +70,8 @@ Blocks, Lua, Rust and C# · live code · a timeline that goes back · export wit
 | **Before.** A room with the ordinary light | **Baked light.** The same room four seconds later, no card with rays needed |
 | ![The page for rendering a picture](docs/pictures/render-page.jpg) | ![The playground as a rendered picture](docs/pictures/render.jpg) |
 | **Render.** Size, quality and camera of a picture | **The result.** Every ray traced, for covers, posters and wallpapers |
+| ![A car jumps from a ramp](docs/pictures/car.jpg) | ![A map with layers](docs/pictures/layers.jpg) |
+| **Cars.** Springs, grip, steering and a camera that follows, in 3D and 2D | **Tile maps.** Layers, smart edges, maps from Tiled |
 | ![Things on ropes, springs and hinges](docs/pictures/joints.jpg) | ![Your projects as cards](docs/pictures/projects.jpg) |
 | **Joints.** Hinges, rails, springs, ropes and chains, with motors and limits | **Projects.** How each one looked last, its kind and languages |
 | ![The page for headsets](docs/pictures/headset.jpg) | ![What both eyes see](docs/pictures/headset-eyes.jpg) |

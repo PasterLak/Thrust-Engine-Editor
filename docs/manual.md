@@ -247,6 +247,24 @@ The part `Joint` ties a body to another body or to the world. It works in 3D, 2D
 - `Breaks at` tears the joint when `Load` gets higher, 0 means never. `Broken` can be read and set by scripts, as can every other value: `set("Joint.speed", 90)` in Lua, `joint.motor = true` in Rust.
 - Hinges, rails, ball joints and welds switch off contacts between the two things they join.
 
+## Cars
+
+`Create`, `Car` puts a car into a 3D or 2D scene that can be driven at once, and a camera that follows it. The camera of the scene takes this over unless it already has a task of its own.
+
+![A car jumps from a ramp](pictures/car.jpg)
+
+- Keys: W and S drive and brake, A and D steer, Space is the hand brake. In 2D, A and D drive. A gamepad works as well. With `Moved by keys` off, scripts and blocks set `Gas`, `Wheel to the right` and `Hand brake`.
+- `Car` belongs to the thing with the `Body`: `Power` is how fast it gains speed, `Size` the box it bumps with, unless the thing itself has a shape or model. `speed` can be read, in metres a second.
+- `Wheel` belongs to a thing right inside the body. Draw it where it stands at rest. `Drives` and `Steers` make front, rear or four-wheel drive. The spring has firmness, a shock absorber and a way; less `Grip` lets it slide.
+- Wheels work under any body, also without `Car`: that is a trailer. Hang it on with a joint.
+- Keep the scale of the body at 1 and put the shell inside it as a thing of its own, or the wheels look squeezed while they turn.
+- `slip` of a wheel tells scripts when it slides, for sounds and smoke.
+- Turning the time back works for cars too.
+
+### A camera that follows
+
+`Follows a thing` works for any thing, mostly cameras. It keeps the distance it has at the start. `Turns where it goes` stays behind the thing, `Looks at it` aims at it, `Delay` makes it smooth. `Stays within` keeps it between two corners, so a 2D camera does not show what lies beyond the level.
+
 ## Finding the way
 
 The part `Finds its way` (`Walker` in scripts) walks around walls, other walkers and loose things.

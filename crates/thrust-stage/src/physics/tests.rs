@@ -1,6 +1,6 @@
 use super::*;
 use thrust_ecs::WorldLimits;
-use thrust_play::{Bond, Joint};
+use thrust_play::{Bond, Joint, Wheel};
 
 const DELTA: f32 = 1.0 / 60.0;
 
@@ -289,4 +289,148 @@ fn a_cleared_physics_ties_named_things_as_before() {
     assert!((joint.turned + 30.0).abs() < 2.0, "{}", joint.turned);
     let place = world.get::<Place>(arm).unwrap().position;
     assert!((place.distance(Vec3::Y * 5.0) - 1.0).abs() < 0.05, "{place}");
+}
+
+fn car(world: &mut World, at: Vec3, flat: bool) -> (Entity, Vec<Entity>) {
+    world.insert_resource(thrust_play::Space {
+        flat,
+        ..Default::default()
+    });
+    let named = |id, parent| Thing { id, parent };
+    let own = Car {
+        keys: false,
+        size: if flat {
+            Vec3::new(4.0, 0.6, 1.0)
+        } else {
+            Vec3::new(1.8, 0.6, 4.0)
+        },
+        ..Car::default()
+    };
+    let car = world
+        .spawn((Place::at(at), Body::default(), own, named(1, 0)))
+        .unwrap();
+    let mut wheels = Vec::new();
+    let places: &[(f32, f32)] = if flat {
+        &[(1.4, 0.0), (-1.4, 0.0)]
+    } else {
+        &[(-0.8, -1.3), (0.8, -1.3), (-0.8, 1.3), (0.8, 1.3)]
+    };
+    for (index, (x, z)) in places.iter().enumerate() {
+        let wheel = Wheel {
+            steers: !flat && *z < 0.0,
+            ..Wheel::default()
+        };
+        let place = Place::at(Vec3::new(*x, -0.3, *z));
+        wheels.push(world.spawn((place, wheel, named(index as u32 + 2, 1))).unwrap());
+    }
+    (car, wheels)
+}
+
+fn ground_of(world: &mut World) -> Entity {
+    let mut query = world.query::<(Entity, &Look), ()>().unwrap();
+    query.on(world).unwrap().iter().next().unwrap().0
+}
+
+fn wide_world() -> World {
+    let mut world = world();
+    let ground = ground_of(&mut world);
+    world.get_mut::<Place>(ground).unwrap().scale = Vec3::new(400.0, 1.0, 400.0);
+    world
+}
+
+#[test]
+fn a_car_rests_on_its_springs_where_it_was_drawn() {
+    for flat in [false, true] {
+        let mut world = wide_world();
+        let (car, wheels) = car(&mut world, Vec3::Y * 0.65, flat);
+        let mut physics = Physics::default();
+        run(&mut physics, &mut world, 240);
+        let place = world.get::<Place>(car).unwrap();
+        assert!(
+            (place.position - Vec3::Y * 0.65).length() < 0.02,
+            "{flat} {}",
+            place.position
+        );
+        assert!(place.rotation.length() < 0.5, "{}", place.rotation);
+        for wheel in wheels {
+            let wheel = world.get::<Wheel>(wheel).unwrap();
+            assert!(wheel.on_ground && wheel.lift.abs() < 0.02, "{}", wheel.lift);
+        }
+    }
+}
+
+#[test]
+fn a_car_drives_steers_and_brakes() {
+    let mut world = wide_world();
+    let (car, wheels) = car(&mut world, Vec3::Y * 0.65, false);
+    let mut physics = Physics::default();
+    run(&mut physics, &mut world, 30);
+    world.get_mut::<Car>(car).unwrap().drive = 1.0;
+    run(&mut physics, &mut world, 180);
+    let speed = world.get::<Car>(car).unwrap().speed;
+    assert!((10.0..21.0).contains(&speed), "{speed}");
+    let place = world.get::<Place>(car).unwrap();
+    assert!(
+        place.position.z < -15.0 && place.position.x.abs() < 0.2,
+        "{}",
+        place.position
+    );
+    assert!(world.get::<Wheel>(wheels[0]).unwrap().angle != 0.0);
+    world.get_mut::<Car>(car).unwrap().turn = 1.0;
+    run(&mut physics, &mut world, 60);
+    let place = world.get::<Place>(car).unwrap();
+    assert!(
+        place.rotation.y < -15.0 && place.rotation.z.abs() < 15.0,
+        "{}",
+        place.rotation
+    );
+    let from = {
+        let mut own = world.get_mut::<Car>(car).unwrap();
+        (own.drive, own.turn, own.stop) = (0.0, 0.0, true);
+        own.speed
+    };
+    run(&mut physics, &mut world, 300);
+    let speed = world.get::<Car>(car).unwrap().speed;
+    assert!(speed.abs() < 0.05 && from > 5.0, "{from} {speed}");
+}
+
+#[test]
+fn a_parked_car_stays_on_a_slope() {
+    let mut world = wide_world();
+    let ground = ground_of(&mut world);
+    world.get_mut::<Place>(ground).unwrap().rotation = Vec3::new(12.0, 0.0, 8.0);
+    let (car, _) = car(&mut world, Vec3::Y * 0.9, false);
+    let mut physics = Physics::default();
+    run(&mut physics, &mut world, 120);
+    let from = world.get::<Place>(car).unwrap().position;
+    run(&mut physics, &mut world, 300);
+    let to = world.get::<Place>(car).unwrap().position;
+    assert!(from.distance(to) < 0.05, "{from} {to}");
+}
+
+#[test]
+fn a_flat_car_climbs_over_a_step() {
+    let mut world = wide_world();
+    let (car, _) = car(&mut world, Vec3::Y * 0.65, true);
+    let step = Body {
+        motion: Motion::Fixed,
+        ..Body::default()
+    };
+    let place = Place {
+        position: Vec3::new(8.0, 0.0, 0.0),
+        scale: Vec3::new(4.0, 0.3, 1.0),
+        ..Place::default()
+    };
+    world.spawn((place, step, Sprite::default())).unwrap();
+    world.get_mut::<Car>(car).unwrap().drive = 0.6;
+    let mut physics = Physics::default();
+    run(&mut physics, &mut world, 240);
+    let place = world.get::<Place>(car).unwrap();
+    assert!(
+        place.position.x > 14.0 && place.rotation.z.abs() < 10.0,
+        "{} {}",
+        place.position,
+        place.rotation
+    );
+    assert_eq!(place.position.z, 0.0);
 }

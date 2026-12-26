@@ -271,7 +271,7 @@ pub fn top(work: &Work, index: usize, at: [f32; 2]) -> Menu {
                     .collect()
             },
             crate::joints::KINDS.map(add).into(),
-            ["person", "lamp", "camera", "sound", "empty"]
+            ["person", "car", "lamp", "camera", "sound", "empty"]
                 .into_iter()
                 .chain(["bakery", "hands"].into_iter().filter(|_| !work.flat))
                 .map(add)

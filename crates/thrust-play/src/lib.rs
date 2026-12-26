@@ -1,5 +1,6 @@
 mod actor;
 pub mod blocks;
+mod car;
 mod controls;
 mod effect;
 mod flat;
@@ -18,6 +19,7 @@ mod ui;
 mod walker;
 
 pub use actor::Actor;
+pub use car::{Car, Chase, Wheel};
 pub use controls::{Button, Controls};
 pub use effect::{Effect, Grain, Landing};
 pub use flat::{
@@ -44,10 +46,11 @@ pub use walker::Walker;
 
 pub mod prelude {
     pub use crate::{
-        Actor, Align, Backdrop, Baked, Bar, Body, Bond, Button, Camera, Clock, Controls, Effect, Field,
-        Figure, Follows, Frame, Grain, Gravity, Joint, Lamp, Land, Landing, Level, Look, Menu, Mix, Motion,
-        Name, Person, Place, Press, Radio, Repeat, Saves, Shape, Sound, Space, Sparks, Speech, Sprite, Text,
-        Thing, Tiles, Touch, Touches, Track, Tracked, Tunes, Walker, Weather, part, resource,
+        Actor, Align, Backdrop, Baked, Bar, Body, Bond, Button, Camera, Car, Chase, Clock, Controls, Effect,
+        Field, Figure, Follows, Frame, Grain, Gravity, Joint, Lamp, Land, Landing, Level, Look, Menu, Mix,
+        Motion, Name, Person, Place, Press, Radio, Repeat, Saves, Shape, Sound, Space, Sparks, Speech,
+        Sprite, Text, Thing, Tiles, Touch, Touches, Track, Tracked, Tunes, Walker, Weather, Wheel, part,
+        resource,
     };
     pub use thrust_core::math::{EulerRot, Quat, Vec2, Vec3, Vec4};
     pub use thrust_core::{EventLog, Result};

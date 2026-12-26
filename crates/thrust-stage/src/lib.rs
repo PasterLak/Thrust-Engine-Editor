@@ -1,4 +1,5 @@
 mod actors;
+mod chase;
 mod eye;
 mod finish;
 mod flat;

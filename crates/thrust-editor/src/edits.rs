@@ -10,6 +10,8 @@ use thrust_wire::{number, numbers};
 
 const DEEPEST: usize = 32;
 
+const MOST_SEEN: usize = 500;
+
 pub fn one(name: &str, value: Value) -> Map<String, Value> {
     Map::from_iter([(name.to_owned(), value)])
 }
@@ -178,6 +180,7 @@ impl Work {
             "lamp" => self.add(&title, one("Lamp", self.blank("Lamp")), None, 2.5),
             "bakery" => self.add(&title, one("Baked", self.blank("Baked")), None, 2.0),
             "hands" => self.add_hands(),
+            "car" => self.add_car(),
             "door" | "swing" | "spring" | "chain" => self.add_joined(kind),
             "camera" => self.add(&title, one("Camera", self.blank("Camera")), None, 1.7),
             "sound" => self.add(&title, one("Sound", self.blank("Sound")), None, 1.0),
@@ -470,6 +473,10 @@ impl Work {
         let mut boxes = vec![(self.global(self.selection), self.bounds())];
         let others = self.live.get("others").and_then(Value::as_array);
         boxes.extend(others.into_iter().flatten().filter_map(box_of));
+        let family = self.document.state.family(self.selection).into_iter().skip(1);
+        let seen = family.filter(|id| self.has_part(*id, "Look") || self.has_part(*id, "Sprite"));
+        let unit = [Vec3::splat(-0.5), Vec3::splat(0.5)];
+        boxes.extend(seen.take(MOST_SEEN).map(|id| (self.global(id), unit)));
         let mut span = [Vec3::INFINITY, Vec3::NEG_INFINITY];
         for (matrix, [low, high]) in boxes {
             for corner in 0..8 {
