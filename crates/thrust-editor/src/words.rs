@@ -318,6 +318,13 @@ const WORDS: &[(&str, &str, &str)] = &[
     ("field.map", "Map", "Карта"),
     ("field.height", "Height in 2D", "Высота в 2D"),
     ("field.hidden", "Hidden", "Скрыт"),
+    ("field.one_way", "Open from below", "Снизу проходима"),
+    ("field.through", "Falls through", "Падает сквозь"),
+    ("tile.solid", "Solid", "Сплошная"),
+    ("tile.rising", "Slope up to the right", "Склон вверх вправо"),
+    ("tile.falling", "Slope down to the right", "Склон вниз вправо"),
+    ("tile.one_way", "Open from below", "Проходима снизу"),
+    ("tile.air", "Only a picture", "Только картинка"),
     ("field.trigger", "Trigger only", "Только касания"),
     ("hint.captured", "Esc gives the mouse back", "Esc вернёт мышь"),
     (

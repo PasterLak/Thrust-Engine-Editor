@@ -1,4 +1,5 @@
 mod near;
+mod oneway;
 
 use crate::eye::{matrix_of, places};
 use rapier3d::prelude::{
@@ -12,8 +13,8 @@ use thrust_core::Result;
 use thrust_core::math::{Affine3A, Quat, Vec3};
 use thrust_ecs::{Entity, World};
 use thrust_play::{
-    Body, Figure, Gravity, Land, Look, Motion, Person, Place, Relief, Shape, Sprite, Text, Thing, Tiles,
-    Touch, Touches,
+    Body, Figure, Gravity, Land, Look, Motion, Person, Place, Relief, Shape, Sprite, Text, Thing, TileKind,
+    Tiles, Touch, Touches,
 };
 
 const THICK: f32 = 0.05;
@@ -42,11 +43,13 @@ enum Form {
 struct Key {
     form: Form,
     model: String,
+    kinds: String,
     size: Vec3,
     motion: Motion,
     numbers: [f32; 4],
     upright: bool,
     trigger: bool,
+    one_way: bool,
     edition: u32,
 }
 
@@ -70,6 +73,7 @@ struct Found {
     key: Key,
     state: State,
     shown: (Vec3, Vec3),
+    through: bool,
 }
 
 #[derive(Default)]
@@ -131,9 +135,26 @@ fn flat(figure: Figure, half: Vec3) -> Option<ColliderBuilder> {
     })
 }
 
-fn tiles(key: &Key) -> Option<ColliderBuilder> {
+fn slope(corners: [thrust_core::math::Vec2; 4], scale: Vec3) -> Option<SharedShape> {
+    let points: Vec<_> = corners
+        .iter()
+        .flat_map(|corner| [-FLAT, FLAT].map(|z| vector((*corner * scale.truncate()).extend(z))))
+        .collect();
+    SharedShape::convex_hull(&points)
+}
+
+fn tiles(key: &Key, wanted: TileKind) -> Option<ColliderBuilder> {
     let scale = key.size.abs().max(Vec3::splat(SMALLEST));
-    let blocks = Tiles::blocks(&key.model);
+    let blocks = Tiles::blocks_of(&key.model, |cell| TileKind::of(&key.kinds, cell) == wanted);
+    let slopes = if wanted == TileKind::Solid {
+        Tiles::slopes(&key.model, &key.kinds)
+    } else {
+        Vec::new()
+    };
+    let slopes = slopes.into_iter().filter_map(|corners| {
+        let place = pose((Vec3::ZERO, Quat::IDENTITY));
+        Some((place, slope(corners, scale)?))
+    });
     let shapes: Vec<_> = blocks
         .into_iter()
         .map(|[low, high]| {
@@ -142,6 +163,7 @@ fn tiles(key: &Key) -> Option<ColliderBuilder> {
             let place = pose((middle.extend(0.0), Quat::IDENTITY));
             (place, SharedShape::cuboid(half.x, half.y, FLAT))
         })
+        .chain(slopes)
         .collect();
     (!shapes.is_empty()).then(|| ColliderBuilder::compound(shapes))
 }
@@ -159,7 +181,7 @@ fn shape(key: &Key, solid: Option<&Solid>) -> Option<ColliderBuilder> {
     let shape = match key.form {
         Form::Solid(shape) => shape,
         Form::Flat(figure) => return flat(figure, half),
-        Form::Tiles => return tiles(key),
+        Form::Tiles => return tiles(key, TileKind::Solid),
         Form::Land(wide, cells) => return land(key, wide, cells),
         Form::Person => {
             let [low, high] = [LIFTED + WIDE, TALL - WIDE].map(|y| vector(Vec3::Y * y));
@@ -246,9 +268,8 @@ impl Physics {
                     (None, None, None) if text.is_some() => Form::Flat(Figure::Square),
                     _ => Form::Solid(shape),
                 };
-                let map = tiles
-                    .filter(|_| form == Form::Tiles)
-                    .map(|tiles| tiles.map.clone());
+                let tiles = tiles.filter(|_| form == Form::Tiles);
+                let map = tiles.map(|tiles| tiles.map.clone());
                 Found {
                     entity,
                     key: Key {
@@ -256,6 +277,7 @@ impl Physics {
                         model: map
                             .or_else(|| model.map(|look| look.model.clone()))
                             .unwrap_or_default(),
+                        kinds: tiles.map(|tiles| tiles.kinds.clone()).unwrap_or_default(),
                         size: place.scale,
                         motion: if person.is_some() {
                             Motion::Free
@@ -265,6 +287,7 @@ impl Physics {
                         numbers: [body.density, body.friction, body.bounce, body.drag],
                         upright: body.upright || person.is_some(),
                         trigger: body.trigger || person.is_some_and(|down| *down),
+                        one_way: body.one_way,
                         edition: if model.is_some() { self.edition } else { 0 },
                     },
                     state: State {
@@ -273,6 +296,7 @@ impl Physics {
                         spin: body.spin,
                     },
                     shown: (place.position, place.rotation),
+                    through: body.through,
                 }
             })
             .collect();
@@ -303,7 +327,18 @@ impl Physics {
 
     fn insert(&mut self, found: &Found) -> Option<RigidBodyHandle> {
         let key = &found.key;
-        let collider = shape(key, self.solids.get(&key.model).map(Arc::as_ref))?;
+        let whole = shape(key, self.solids.get(&key.model).map(Arc::as_ref));
+        let own = whole.map(|collider| (collider, key.one_way));
+        let open = (key.form == Form::Tiles)
+            .then(|| tiles(key, TileKind::OneWay))
+            .flatten();
+        let colliders: Vec<_> = own
+            .into_iter()
+            .chain(open.map(|collider| (collider, true)))
+            .collect();
+        if colliders.is_empty() {
+            return None;
+        }
         let [density, friction, bounce, drag] = key.numbers.map(|value| value.max(0.0));
         let builder = match key.motion {
             Motion::Fixed => RigidBodyBuilder::fixed(),
@@ -330,16 +365,19 @@ impl Physics {
                     .enabled_rotations(false, false, !key.upright);
         }
         let handle = self.world.bodies.insert(builder);
-        let collider = collider
-            .density(density.max(SMALLEST))
-            .friction(friction)
-            .restitution(bounce)
-            .sensor(key.trigger);
-        let world = &mut self.world;
-        let collider = world
-            .colliders
-            .insert_with_parent(collider, handle, &mut world.bodies);
-        self.owners.insert(collider, found.entity);
+        for (collider, open) in colliders {
+            let collider = collider
+                .density(density.max(SMALLEST))
+                .friction(friction)
+                .restitution(bounce)
+                .sensor(key.trigger);
+            let collider = oneway::mark(collider, open);
+            let world = &mut self.world;
+            let collider = world
+                .colliders
+                .insert_with_parent(collider, handle, &mut world.bodies);
+            self.owners.insert(collider, found.entity);
+        }
         Some(handle)
     }
 
@@ -367,6 +405,7 @@ impl Physics {
                     key,
                     state,
                     shown,
+                    ..
                 } = found;
                 let round = self.round;
                 self.kept.insert(
@@ -386,6 +425,7 @@ impl Physics {
         let Some(body) = self.world.bodies.get_mut(kept.handle) else {
             return;
         };
+        oneway::let_through(body, found.through);
         let nested = found.state.place.0.truncate() != found.shown.0.truncate();
         let moved = if nested {
             found.state.place.0.distance(kept.state.place.0) > 1e-4
@@ -415,7 +455,7 @@ impl Physics {
         let mut touches = Vec::new();
         let mut pairs = HashSet::with_capacity(self.pairs.len());
         for pair in self.world.narrow_phase.contact_pairs() {
-            if !pair.has_any_active_contact() {
+            if !pair.has_any_active_contact() || oneway::is_passed(&self.world.colliders, pair) {
                 continue;
             }
             let owner = |collider| self.owners.get(&collider).copied();
@@ -479,7 +519,7 @@ impl Physics {
             .map_or(Vec3::ZERO, |gravity| gravity.pull);
         self.world.gravity = vector(pull);
         self.world.integration_parameters.dt = delta;
-        self.world.step();
+        self.world.step_with_events(&oneway::Hooks, &());
         let mut grounded = HashSet::new();
         let list = self.contacts(&mut grounded);
         for (entity, kept) in &mut self.kept {

@@ -1,9 +1,12 @@
 use crate::bricks::Bricks;
+use crate::menu::Menu;
 use crate::view::{Lens, on_plane};
-use crate::work::{Mood, Work};
+use crate::work::{Act, Mood, Work};
 use serde_json::Value;
 use thrust_core::math::{Vec2, Vec3};
+use thrust_play::TileKind;
 use thrust_ui::{Icon, Rect, Theme, Tone, Ui, with_alpha};
+use thrust_wire::text;
 
 pub const KINDS: [&str; 6] = ["Square", "Circle", "Triangle", "text", "tiles", "sparks"];
 pub const EMPTY: char = '.';
@@ -163,6 +166,42 @@ fn tile_part([columns, rows]: [usize; 2], index: usize) -> [f32; 4] {
     [from[0], from[1], from[0] + step, from[1] + step]
 }
 
+fn kind_menu(work: &Work, place: Rect, kinds: &str, cell: u32) -> Menu {
+    let own = TileKind::of(kinds, cell);
+    let rows = TileKind::ALL.into_iter().map(|(kind, _)| {
+        let key = match kind {
+            TileKind::Solid => "tile.solid",
+            TileKind::Rising => "tile.rising",
+            TileKind::Falling => "tile.falling",
+            TileKind::OneWay => "tile.one_way",
+            TileKind::Air => "tile.air",
+        };
+        let act = Act::SetField("Tiles".into(), "kinds".into(), kind.write(kinds, cell).into());
+        (work.t(key).to_owned(), act, kind == own)
+    });
+    let mut menu = Menu::choices(place, rows.collect());
+    menu.width = 240.0;
+    menu
+}
+
+fn kind_mark(ui: &mut Ui, place: Rect, kind: TileKind) {
+    let inner = place.inset(3.0, 3.0);
+    let (left, right) = (inner.x, inner.right());
+    let (top, bottom) = (inner.y, inner.bottom());
+    let line = match kind {
+        TileKind::Solid => return,
+        TileKind::Rising => [[left, bottom], [right, top]],
+        TileKind::Falling => [[left, top], [right, bottom]],
+        TileKind::OneWay => [[left, top], [right, top]],
+        TileKind::Air => {
+            ui.draw.fill(inner, 0.0, with_alpha(Theme::PANEL, 150));
+            return;
+        }
+    };
+    ui.draw.line(line[0], line[1], 4.0, Theme::PANEL);
+    ui.draw.line(line[0], line[1], 2.0, Theme::ACCENT);
+}
+
 pub fn brushes(ui: &mut Ui, work: &mut Work, rect: Rect) -> bool {
     let tiles = work.part(work.selection, "Tiles").filter(|_| !work.through_game);
     let Some(tiles) = tiles else {
@@ -221,6 +260,8 @@ pub fn brushes(ui: &mut Ui, work: &mut Work, rect: Rect) -> bool {
     let file = tiles.get("picture").and_then(Value::as_str).unwrap_or_default();
     let file = (!file.is_empty()).then(|| work.project.root.join("assets").join(file));
     let picture = file.and_then(|file| work.thumbs.get(&file));
+    let kinds = text(&tiles, "kinds").to_owned();
+    let mut asked = None;
     for (index, letter) in CELLS.chars().take(count).enumerate() {
         let own = work.brush == Some(letter);
         let ring = work.bricks.is_some_and(|bricks| bricks.holds(letter));
@@ -242,6 +283,13 @@ pub fn brushes(ui: &mut Ui, work: &mut Work, rect: Rect) -> bool {
             ui.draw
                 .thumb_part(place.inset(3.0, 3.0), picture, tile_part(sheet, index));
         }
+        kind_mark(ui, place, TileKind::of(&kinds, index as u32));
+        if ui.over(place) && ui.right_clicked() {
+            asked = Some((place, index as u32));
+        }
+    }
+    if let Some((place, cell)) = asked {
+        work.menu = Some(kind_menu(work, place, &kinds, cell));
     }
     if let Some(wanted) = wanted {
         work.brush = wanted;

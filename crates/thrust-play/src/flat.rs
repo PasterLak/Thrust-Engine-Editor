@@ -130,14 +130,56 @@ pub struct Tiles {
     pub rows: u32,
     pub color: Vec3,
     pub map: String,
+    pub kinds: String,
     pub layer: i32,
 }
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum TileKind {
+    Solid,
+    Rising,
+    Falling,
+    OneWay,
+    Air,
+}
+
+impl TileKind {
+    pub const ALL: [(Self, char); 5] = [
+        (Self::Solid, '#'),
+        (Self::Rising, '/'),
+        (Self::Falling, '\\'),
+        (Self::OneWay, '-'),
+        (Self::Air, '.'),
+    ];
+
+    pub fn of(kinds: &str, cell: u32) -> Self {
+        let letter = kinds.chars().nth(cell as usize);
+        let found = Self::ALL.iter().find(|(_, own)| Some(*own) == letter);
+        found.map_or(Self::Solid, |(kind, _)| *kind)
+    }
+
+    pub fn letter(self) -> char {
+        let found = Self::ALL.iter().find(|(kind, _)| *kind == self);
+        found.map_or('#', |(_, letter)| *letter)
+    }
+
+    pub fn write(self, kinds: &str, cell: u32) -> String {
+        let mut letters: Vec<char> = kinds.chars().collect();
+        let place = cell as usize;
+        letters.resize(letters.len().max(place + 1), '#');
+        letters[place] = self.letter();
+        let all: String = letters.into_iter().collect();
+        all.trim_end_matches('#').to_owned()
+    }
+}
+
 part!(Tiles {
     picture: String::new(),
     columns: 1,
     rows: 1,
     color: Vec3::new(1.0, 1.0, 1.0),
     map: String::new(),
+    kinds: String::new(),
     layer: -1,
 });
 
@@ -164,12 +206,56 @@ impl Tiles {
     }
 
     pub fn blocks(map: &str) -> Vec<[Vec2; 2]> {
+        Self::blocks_of(map, |_| true)
+    }
+
+    pub fn slopes(map: &str, kinds: &str) -> Vec<[Vec2; 4]> {
+        let rows: Vec<Vec<char>> = map.split('\n').map(|line| line.chars().collect()).collect();
+        let kind = |column: Option<usize>, row: Option<usize>| {
+            let letter = rows.get(row?)?.get(column?)?;
+            let kind = TileKind::of(kinds, Self::cell(*letter)?);
+            matches!(kind, TileKind::Rising | TileKind::Falling).then_some(kind)
+        };
+        let mut found = Vec::new();
+        for (row, line) in rows.iter().enumerate() {
+            for column in 0..line.len() {
+                let Some(own) = kind(Some(column), Some(row)) else {
+                    continue;
+                };
+                let rises = own == TileKind::Rising;
+                let next = |step: usize| {
+                    let row = if rises {
+                        row.checked_sub(step)
+                    } else {
+                        Some(row + step)
+                    };
+                    kind(Some(column + step), row) == Some(own)
+                };
+                let before = if rises { Some(row + 1) } else { row.checked_sub(1) };
+                if kind(column.checked_sub(1), before) == Some(own) {
+                    continue;
+                }
+                let long = (1..).take_while(|step| next(*step)).count() as f32 + 1.0;
+                let (left, top) = (column as f32, -(row as f32));
+                let from = Vec2::new(left, if rises { top - 1.0 } else { top });
+                let to = from + Vec2::new(long, if rises { long } else { -long });
+                found.push(if rises {
+                    [from, to, to - Vec2::Y, from + Vec2::X]
+                } else {
+                    [from, to, to - Vec2::X, from - Vec2::Y]
+                });
+            }
+        }
+        found
+    }
+
+    pub fn blocks_of(map: &str, holds: impl Fn(u32) -> bool) -> Vec<[Vec2; 2]> {
         let mut done: Vec<[usize; 4]> = Vec::new();
         for (row, line) in map.split('\n').enumerate() {
             let mut start = None;
             let ends = line
                 .chars()
-                .map(|letter| Self::cell(letter).is_some())
+                .map(|letter| Self::cell(letter).is_some_and(&holds))
                 .chain([false]);
             for (column, solid) in ends.enumerate() {
                 match (start, solid) {
@@ -403,5 +489,25 @@ mod tests {
             ..Sparks::default()
         };
         assert_eq!(still.alive(2.0).count(), 0);
+    }
+
+    #[test]
+    fn kinds_of_tiles_are_kept_in_a_short_word() {
+        let kinds = TileKind::Rising.write("", 2);
+        assert_eq!(kinds, "##/");
+        assert_eq!(TileKind::of(&kinds, 2), TileKind::Rising);
+        assert_eq!(TileKind::of(&kinds, 9), TileKind::Solid);
+        assert_eq!(TileKind::Solid.write(&kinds, 2), "");
+    }
+
+    #[test]
+    fn a_diagonal_row_of_tiles_is_one_slope() {
+        let up = Tiles::slopes("..1\n.10\n100", "#/");
+        assert_eq!(up.len(), 1);
+        assert_eq!(up[0][..2], [Vec2::new(0.0, -3.0), Vec2::new(3.0, 0.0)]);
+        let down = Tiles::slopes("1..\n01.", "#\\");
+        assert_eq!(down.len(), 1);
+        assert_eq!(down[0][..2], [Vec2::ZERO, Vec2::new(2.0, -2.0)]);
+        assert_eq!(Tiles::slopes("1.1", "#/").len(), 2);
     }
 }

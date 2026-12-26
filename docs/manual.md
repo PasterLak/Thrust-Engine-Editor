@@ -355,6 +355,11 @@ World properties, `2D`: `2D scene` turns the scene flat, with a background color
 
 - Parts: `Sprite` (figure or picture, sheets with frames), `Text`, `Tile map`. Layers decide what covers what; `Fixed on screen` keeps a thing on the camera. `Sprite` and `Text` fixed on screen also show over a 3D game.
 - `Body` works for them in the plane. A tile map becomes one solid shape.
+- What a tile does is chosen with a right click on it beside the brushes: solid, a slope up or down, open from below, or only a picture. Tiles in a diagonal row become one smooth slope.
+- Platforms: `Open from below` of a `Body` lets a jump in from below and carries it from above, for tiles and for things. While `Falls through` of the jumping body is on, it drops through such platforms: set it from a script while a key is held.
+
+  ![The menu of a tile](pictures/tile-kinds.jpg)
+
 - Light: with `Daylight` below 1 in the world properties the scene gets dark and each `Lamp` lights its surroundings, up to 32 of the nearest. Things fixed on screen stay bright.
 - `Endless background` on a sprite repeats it without an end across, up and down or both. It can follow the camera, which makes it look far away, and drift by itself like clouds.
 - `Frame` of a sprite, in pixels of its picture, keeps the edges whole when it is stretched: for panels and buttons.

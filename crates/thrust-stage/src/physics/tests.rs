@@ -115,3 +115,71 @@ fn flat_things_stay_flat_and_stand_on_tiles() {
     );
     assert!(world.get::<Body>(ball).unwrap().grounded);
 }
+
+fn flat_world(tiles: Tiles) -> World {
+    let mut world = World::new(WorldLimits::default());
+    world.insert_resource(Gravity::default());
+    world.insert_resource(Touches::default());
+    let still = Body {
+        motion: Motion::Fixed,
+        ..Body::default()
+    };
+    world.spawn((Place::default(), still, tiles)).unwrap();
+    world
+}
+
+fn hero(world: &mut World, at: Vec3, speed: Vec3, figure: Figure) -> Entity {
+    let body = Body {
+        velocity: speed,
+        upright: true,
+        friction: 0.0,
+        bounce: 0.0,
+        ..Body::default()
+    };
+    let sprite = Sprite {
+        figure,
+        ..Sprite::default()
+    };
+    world.spawn((Place::at(at), body, sprite)).unwrap()
+}
+
+#[test]
+fn a_platform_open_from_below_lets_a_jump_in_and_carries_it() {
+    for figure in [Figure::Square, Figure::Circle] {
+        let mut world = flat_world(Tiles {
+            map: "....\n1111\n....\n....\n....\n0000".into(),
+            kinds: "#-".into(),
+            ..Tiles::default()
+        });
+        let hero = hero(&mut world, Vec3::new(2.0, -4.4, 0.0), Vec3::Y * 12.0, figure);
+        let mut physics = Physics::default();
+        run(&mut physics, &mut world, 180);
+        let height = |world: &World| world.get::<Place>(hero).unwrap().position.y;
+        assert!((height(&world) + 0.5).abs() < 0.05, "{}", height(&world));
+        assert!(world.get::<Body>(hero).unwrap().grounded);
+        world.get_mut::<Body>(hero).unwrap().through = true;
+        run(&mut physics, &mut world, 20);
+        world.get_mut::<Body>(hero).unwrap().through = false;
+        run(&mut physics, &mut world, 160);
+        assert!((height(&world) + 4.5).abs() < 0.05, "{}", height(&world));
+    }
+}
+
+#[test]
+fn a_hero_runs_up_a_slope_of_tiles_without_getting_stuck() {
+    for figure in [Figure::Square, Figure::Circle] {
+        let mut world = flat_world(Tiles {
+            map: "......1000\n.....10000\n....100000\n0000000000".into(),
+            kinds: "#/".into(),
+            ..Tiles::default()
+        });
+        let hero = hero(&mut world, Vec3::new(1.0, -2.45, 0.0), Vec3::ZERO, figure);
+        let mut physics = Physics::default();
+        for _ in 0..150 {
+            world.get_mut::<Body>(hero).unwrap().velocity.x = 4.0;
+            physics.step(&mut world, DELTA).unwrap();
+        }
+        let place = world.get::<Place>(hero).unwrap().position;
+        assert!(place.x > 6.0 && place.y > -0.6, "{figure:?} {place}");
+    }
+}

@@ -1,6 +1,7 @@
 use super::Me;
 use crate::{
-    Body, Button, Controls, Figure, Name, Place, Press, Radio, SCREEN, Sprite, Text, Thing, Tiles, anchored,
+    Body, Button, Controls, Figure, Name, Place, Press, Radio, SCREEN, Sprite, Text, Thing, TileKind, Tiles,
+    anchored,
 };
 use thrust_core::math::{Affine3A, Mat3, Vec2, Vec3};
 use thrust_ecs::Entity;
@@ -113,7 +114,8 @@ impl Me<'_> {
             let back = matrix.inverse();
             let corners = [low, high].map(|corner| back.transform_point3(corner).truncate());
             let (low, high) = (corners[0].min(corners[1]), corners[0].max(corners[1]));
-            return Tiles::blocks(&tiles.map).iter().any(|[from, to]| {
+            let held = |cell| TileKind::of(&tiles.kinds, cell) != TileKind::Air;
+            return Tiles::blocks_of(&tiles.map, held).iter().any(|[from, to]| {
                 low.x < to.x + NEAR && high.x > from.x - NEAR && low.y < to.y + NEAR && high.y > from.y - NEAR
             });
         }
