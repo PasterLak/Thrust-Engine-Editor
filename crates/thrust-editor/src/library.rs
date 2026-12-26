@@ -20,6 +20,7 @@ pub enum Cargo {
     Library(usize),
     Scene(String),
     Thing(u32),
+    Wire(u32, usize),
     Color([f32; 3]),
     Files(Vec<PathBuf>),
     Chart(String, std::sync::Arc<Chart>),

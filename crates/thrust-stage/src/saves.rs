@@ -1,3 +1,4 @@
+use crate::keys::{read_binds, write_binds};
 use crate::scene;
 use crate::session::Session;
 use crate::settings::read;
@@ -5,7 +6,7 @@ use crate::widgets::all;
 use serde_json::{Map, Value, json};
 use std::path::{Path, PathBuf};
 use thrust_core::{Error, Result};
-use thrust_play::{Level, Menu, Mix, Saves, slot};
+use thrust_play::{Bind, Binds, Level, Menu, Mix, Saves, slot};
 
 const VERSION: u64 = 1;
 const START: &str = "save-";
@@ -18,6 +19,7 @@ pub struct Shelf {
     folder: PathBuf,
     memory: Option<Saves>,
     mix: Option<Mix>,
+    keys: Vec<Bind>,
     keeps_mix: bool,
 }
 
@@ -53,6 +55,7 @@ impl Shelf {
             folder,
             memory: None,
             mix: None,
+            keys: Vec::new(),
             keeps_mix,
         }
     }
@@ -78,6 +81,7 @@ impl Shelf {
         let known = known.into_iter().flatten();
         let words = known.filter_map(|(name, words)| Some((name.clone(), words.as_str()?.to_owned())));
         let (names, words) = words.unzip();
+        self.keys = read_binds(value.get("keys"));
         let level = |name: &str| Some(value.get("mix")?.get(name)?.as_f64()? as f32);
         if let (Some(volume), Some(music), Some(effects)) =
             (level("volume"), level("music"), level("effects"))
@@ -100,7 +104,10 @@ impl Shelf {
         let known = saves.names.iter().zip(&saves.words);
         let known: Map<_, _> = known.map(|(name, words)| (name.clone(), json!(words))).collect();
         let mix = mix.map(|mix| json!({ "volume": mix.volume, "music": mix.music, "effects": mix.effects }));
-        write(&self.folder.join(MEMORY), &json!({ "known": known, "mix": mix }))
+        write(
+            &self.folder.join(MEMORY),
+            &json!({ "known": known, "mix": mix, "keys": write_binds(&self.keys) }),
+        )
     }
 }
 
@@ -114,6 +121,11 @@ impl Session {
                     && let Some(mix) = self.shelf.mix
                 {
                     self.world.insert_resource(mix);
+                }
+                if self.shelf.keeps_mix
+                    && let Some(mut binds) = self.world.resource_mut::<Binds>()
+                {
+                    binds.recall(&self.shelf.keys);
                 }
                 saves
             }
@@ -161,11 +173,16 @@ impl Session {
         let fresh = std::mem::take(&mut saves.fresh);
         let known = fresh.then(|| saves.clone());
         let turned = self.shelf.keeps_mix && mix != self.shelf.mix.or(Some(Mix::default()));
+        let rebound = self.world.resource_mut::<Binds>().and_then(|mut binds| {
+            let fresh = std::mem::take(&mut binds.fresh) && self.shelf.keeps_mix;
+            fresh.then(|| binds.changed())
+        });
+        let bound = rebound.map(|keys| self.shelf.keys = keys).is_some();
         let held = self
             .world
             .resource::<thrust_play::Controls>()
-            .is_some_and(|controls| controls.held(thrust_play::Button::Fire));
-        if fresh || (turned && !held) {
+            .is_some_and(|controls| controls.held(thrust_play::Button::Click));
+        if fresh || bound || (turned && !held) {
             let known = known.or_else(|| self.world.resource::<Saves>().cloned());
             let kept = if self.shelf.keeps_mix { mix } else { None };
             self.shelf.write_memory(&known.unwrap_or_default(), kept)?;

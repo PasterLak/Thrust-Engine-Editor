@@ -3,7 +3,7 @@ use crate::document::Thing;
 use crate::menu::Menu;
 use crate::view::Lens;
 use crate::work::{Act, Mood, Work};
-use crate::{carry, gizmo, graphs, grasp, ground, joints, menu, pieces, plane, rows, sight, tiling};
+use crate::{carry, gizmo, graphs, grasp, ground, joints, menu, pieces, plane, rows, sight, signals, tiling};
 use serde_json::{Value, json};
 use thrust_core::math::Vec3;
 use thrust_ui::{Icon, Rect, Theme, Ui, id, mix, with_alpha};
@@ -16,9 +16,9 @@ pub struct Flying {
 
 fn waiting(ui: &mut Ui, work: &Work, rect: Rect) {
     let card = rect.middle(460.0f32.min(rect.w - 20.0), 132.0);
-    ui.draw.fill(rect, 0.0, Theme::GROUND);
-    ui.draw.fill(card, 12.0, Theme::PANEL);
-    ui.draw.frame(card, 12.0, 1.0, Theme::EDGE);
+    ui.draw.fill(rect, 0.0, Theme::ground());
+    ui.draw.fill(card, 12.0, Theme::panel());
+    ui.draw.frame(card, 12.0, 1.0, Theme::edge());
     let mut rest = card.inset(22.0, 18.0);
     let failed = work.building.job.is_none() && work.building.failed;
     let title = match work.building.job {
@@ -27,18 +27,19 @@ fn waiting(ui: &mut Ui, work: &Work, rect: Rect) {
         None if failed => work.t("state.failed").to_owned(),
         None => work.t("state.starting").to_owned(),
     };
-    ui.draw.label(rest.take_top(26.0), &title, 17.0, Theme::TEXT, 0.0);
+    ui.draw
+        .label(rest.take_top(26.0), &title, 17.0, Theme::text(), 0.0);
     let hint = if failed { "" } else { work.t("state.first") };
     ui.draw
-        .label(rest.take_top(26.0), hint, Theme::SMALL, Theme::SOFT, 0.0);
+        .label(rest.take_top(26.0), hint, Theme::SMALL, Theme::soft(), 0.0);
     rest.take_top(16.0);
     let track = rest.take_top(4.0);
-    ui.draw.fill(track, 2.0, Theme::RAISED);
+    ui.draw.fill(track, 2.0, Theme::raised());
     if !failed {
         let place = (work.now * 0.6).fract() as f32;
         ui.draw.push_clip(track);
         let bar = Rect::new(track.x + (track.w + 120.0) * place - 120.0, track.y, 120.0, 4.0);
-        ui.draw.fill(bar, 2.0, Theme::ACCENT);
+        ui.draw.fill(bar, 2.0, Theme::accent());
         ui.draw.pop_clip();
     }
 }
@@ -77,12 +78,12 @@ fn marks(ui: &mut Ui, work: &mut Work, lens: &Lens, usable: bool) -> Option<u32>
     for (own, icon, place) in found {
         let over = usable && (ui.pointer.at[0] - place[0]).hypot(ui.pointer.at[1] - place[1]) < 13.0;
         let active = over || work.selection == own;
-        ui.draw.dot(place, 12.0, with_alpha(Theme::PANEL, 200));
+        ui.draw.dot(place, 12.0, with_alpha(Theme::panel(), 200));
         ui.icon(
             icon,
             place,
             13.0,
-            if active { Theme::ACCENT } else { Theme::TEXT },
+            if active { Theme::accent() } else { Theme::text() },
         );
         if over {
             chosen = Some(own);
@@ -123,14 +124,14 @@ fn notice(ui: &mut Ui, work: &Work, rect: Rect) {
         return;
     };
     let ink = match mood {
-        Mood::Good => Theme::LIVE,
-        Mood::Bad => Theme::BAD,
+        Mood::Good => Theme::live(),
+        Mood::Bad => Theme::bad(),
     };
     let fade = ((until - work.now) * 3.0).clamp(0.0, 1.0) as f32;
     let width = (ui.draw.width(text, Theme::SIZE) + 44.0).min(rect.w - 40.0);
     let card = Rect::new(rect.center()[0] - width * 0.5, rect.bottom() - 48.0, width, 34.0);
     ui.draw
-        .fill(card, 17.0, with_alpha(Theme::PANEL, (240.0 * fade) as u8));
+        .fill(card, 17.0, with_alpha(Theme::panel(), (240.0 * fade) as u8));
     ui.draw.dot(
         [card.x + 18.0, card.center()[1]],
         4.0,
@@ -142,7 +143,7 @@ fn notice(ui: &mut Ui, work: &Work, rect: Rect) {
         inner,
         text,
         Theme::SIZE,
-        with_alpha(Theme::TEXT, (255.0 * fade) as u8),
+        with_alpha(Theme::text(), (255.0 * fade) as u8),
         0.0,
     );
 }
@@ -151,7 +152,7 @@ fn timeline(ui: &mut Ui, work: &mut Work, rect: Rect) {
     let kept = numbers::<2>(work.status.get("kept")).unwrap_or_default();
     let step = number(&work.status, "step") as f32;
     let track = Rect::new(rect.x, rect.center()[1] - 2.0, rect.w, 4.0);
-    ui.draw.fill(track, 2.0, Theme::RAISED);
+    ui.draw.fill(track, 2.0, Theme::raised());
     let last = kept[1].max(step);
     if !work.running || last <= kept[0] {
         return;
@@ -159,12 +160,19 @@ fn timeline(ui: &mut Ui, work: &mut Work, rect: Rect) {
     let held = ui.touch(id("timeline"), rect);
     let part = ((step - kept[0]) / (last - kept[0])).clamp(0.0, 1.0);
     let done = Rect::new(track.x, track.y, track.w * part, 4.0);
-    ui.draw
-        .fill(done, 2.0, if work.playing { Theme::LIVE } else { Theme::ACCENT });
+    ui.draw.fill(
+        done,
+        2.0,
+        if work.playing {
+            Theme::live()
+        } else {
+            Theme::accent()
+        },
+    );
     ui.draw.dot(
         [done.right(), track.center()[1]],
         if held.over || held.down { 7.0 } else { 5.0 },
-        Theme::TEXT,
+        Theme::text(),
     );
     if held.down && (held.started || held.moved[0] != 0.0) {
         let wanted = ((ui.pointer.at[0] - rect.x) / rect.w.max(1.0)).clamp(0.0, 1.0);
@@ -174,7 +182,7 @@ fn timeline(ui: &mut Ui, work: &mut Work, rect: Rect) {
 }
 
 fn transport(ui: &mut Ui, work: &mut Work, rect: Rect) {
-    ui.draw.fill(rect, 0.0, Theme::PANEL);
+    ui.draw.fill(rect, 0.0, Theme::panel());
     let mut rest = rect.inset(10.0, 7.0);
     let play = rest.take_left(44.0);
     let (icon, tip) = if work.playing {
@@ -238,7 +246,7 @@ fn transport(ui: &mut Ui, work: &mut Work, rect: Rect) {
     let text = format!("{:02}:{:05.2}", (time / 60.0) as u32, time % 60.0);
     rest.take_right(8.0);
     ui.draw
-        .label(rest.take_right(72.0), &text, Theme::SIZE, Theme::SOFT, 1.0);
+        .label(rest.take_right(72.0), &text, Theme::SIZE, Theme::soft(), 1.0);
     timeline(ui, work, rest.inset(14.0, 0.0));
 }
 
@@ -251,9 +259,9 @@ fn speeds(ui: &mut Ui, work: &mut Work, rect: Rect) {
     let title = |speed: f32| format!("{speed}×");
     let held = ui.touch(id("speed"), rect);
     let ink = if held.over || work.speed != 1.0 {
-        Theme::TEXT
+        Theme::text()
     } else {
-        Theme::SOFT
+        Theme::soft()
     };
     ui.draw.label(rect, &title(work.speed), Theme::SIZE, ink, 0.5);
     ui.tooltip(held, rect, work.t("act.speed"));
@@ -287,7 +295,7 @@ fn grid(ui: &mut Ui, work: &Work, lens: &Lens) {
             let bold = (own / cell).rem_euclid(10.0) < 0.5;
             let alpha = if bold { 70.0 } else { 30.0 } * fade;
             if let Some([a, b]) = lens.segment(from, to) {
-                ui.draw.line(a, b, 1.0, with_alpha(Theme::TEXT, alpha as u8));
+                ui.draw.line(a, b, 1.0, with_alpha(Theme::text(), alpha as u8));
             }
         }
     }
@@ -297,7 +305,7 @@ fn tools(ui: &mut Ui, work: &mut Work, rect: Rect) -> bool {
     let chosen = work.selected().is_some();
     let wide = if chosen { 196.0 } else { 100.0 };
     let place = Rect::new(rect.x + 10.0, rect.y + 10.0, wide, 34.0);
-    ui.draw.fill(place, 8.0, with_alpha(Theme::PANEL, 220));
+    ui.draw.fill(place, 8.0, with_alpha(Theme::panel(), 220));
     let mut inner = place.inset(4.0, 4.0);
     for (icon, key, on, act) in [
         (Icon::Magnet, "set.snap", work.prefs.snap, Act::Snap),
@@ -384,6 +392,7 @@ pub fn show(ui: &mut Ui, work: &mut Work, mut rect: Rect, flying: &Flying, delta
         marks(ui, work, &lens, usable && work.grab.is_none())
     };
     rows::preview(ui, work, &lens);
+    signals::draw(ui, work, &lens);
     let tugged = joints::show(ui, work, &lens, usable && work.grab.is_none());
     let usable = usable && !tugged;
     let busy = pieces::show(ui, work, rect, usable)
@@ -426,9 +435,9 @@ pub fn show(ui: &mut Ui, work: &mut Work, mut rect: Rect, flying: &Flying, delta
     }
     if work.running {
         let ink = if work.playing {
-            Theme::LIVE
+            Theme::live()
         } else {
-            mix(Theme::LIVE, Theme::GROUND, 0.5)
+            mix(Theme::live(), Theme::ground(), 0.5)
         };
         ui.draw.frame(rect, 0.0, 2.0, ink);
     }

@@ -85,8 +85,8 @@ pub fn show(ui: &mut Ui, work: &mut Work) {
         return;
     }
     ui.draw.shadow(place, 10.0, 18.0);
-    ui.draw.fill(place, 10.0, Theme::PANEL);
-    ui.draw.frame(place, 10.0, 1.0, Theme::EDGE);
+    ui.draw.fill(place, 10.0, Theme::panel());
+    ui.draw.frame(place, 10.0, 1.0, Theme::edge());
     let mut moved = place;
     ui.carry(
         "color-move",
@@ -121,7 +121,7 @@ pub fn show(ui: &mut Ui, work: &mut Work) {
         field.x + field.w * picker.depth,
         field.y + field.h * (1.0 - picker.light),
     ];
-    ui.draw.dot(spot, 7.0, Theme::TEXT);
+    ui.draw.dot(spot, 7.0, Theme::text());
     ui.draw
         .dot(spot, 5.0, ink(to_rgb(picker.hue, picker.depth, picker.light)));
     rest.take_top(10.0);
@@ -142,7 +142,7 @@ pub fn show(ui: &mut Ui, work: &mut Work) {
         5.0,
         strip.h + 4.0,
     );
-    ui.draw.fill(mark, 2.0, Theme::TEXT);
+    ui.draw.fill(mark, 2.0, Theme::text());
     rest.take_top(10.0);
     let mut line = rest.take_top(20.0);
     for (index, ready) in READY.into_iter().enumerate() {

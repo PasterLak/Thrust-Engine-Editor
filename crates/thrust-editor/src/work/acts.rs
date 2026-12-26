@@ -145,6 +145,12 @@ impl Work {
             Act::Drop if chosen => self.ask_drop(),
             Act::Rows if chosen => self.ask_rows(),
             Act::Join => self.join(),
+            Act::Wire => self.wire_chosen(),
+            Act::Unwire(index) => self.change_signal(&format!("{index}."), Value::Null, ""),
+            Act::MoreWire => {
+                let blank = self.blank_signal();
+                self.change_signal(crate::signals::MORE, blank, "");
+            }
             Act::KeepView => self.keep_view(),
             Act::GoView(index) => self.go_view(index),
             Act::ForgetViews => {
@@ -164,7 +170,7 @@ impl Work {
                 self.builder.order(Job::Live);
             }
             Act::Close => self.closing = true,
-            Act::Language => self.switch_language = true,
+            Act::Language => self.speak = Some(self.language.other()),
             Act::Pane(Pane::Code) if !self.desk.visible => self.open_scripts(),
             Act::Pane(pane) => self.reveals.push((pane, true)),
             Act::UsualLayout => self.usual_layout = true,

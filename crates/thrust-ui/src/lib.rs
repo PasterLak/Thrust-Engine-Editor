@@ -16,7 +16,7 @@ pub use draw::{CELL, CELLS, Draw};
 pub use gpu::Gpu;
 pub use icons::Icon;
 pub use rect::Rect;
-pub use theme::{Color, Theme, mix, with_alpha};
+pub use theme::{ACCENTS, Color, Theme, mix, with_alpha};
 pub use thrust_platform::{Modifiers, Stroke, Typed};
 pub use ui::{Held, Pointer, Ui, id};
 pub use widgets::Tone;

@@ -34,6 +34,7 @@ F1 shows all keys inside the editor.
 | Ctrl+C, Ctrl+V, Ctrl+A | copy, paste, select all |
 | Right click | actions for the thing; on a field name, its usual value or a graph |
 | Ctrl+S, Ctrl+G, Ctrl+, | save, snapping, editor settings |
+| Ctrl+=, Ctrl+-, Ctrl+0 | a bigger or smaller interface, the usual size |
 | Ctrl+Z, Ctrl+Y | undo, redo |
 
 Ctrl while dragging snaps, or the other way round when snapping is on. The steps are in the editor settings. The ball of axes in the corner of the view looks along the axis you click.
@@ -70,6 +71,14 @@ Ctrl+P with one thing or nothing selected still opens the commands. A turned thi
 ### Arrange
 
 The last button over the scene, or *Arrange…* in the right click menu: group and ungroup, the same X, Y or Z as the last selected, even spacing along an axis, random turn and size, select alike, select what is inside. Everything is one step to undo.
+
+## Language, themes and size
+
+![The light theme](pictures/themes.jpg)
+
+The editor speaks English, German and Russian. The language is chosen in `Editor settings` (Ctrl+,) or with the globe on the first screen.
+
+The same page has eight themes: dark, graphite, midnight, ocean, coffee, light, paper and one with high contrast. Each goes with any of eight accent colors. The size of the interface goes from 75% to 250%, also with Ctrl+= and Ctrl+-. The button with the brush on the first screen takes the next theme. The choice counts for all projects and changes nothing in your games.
 
 ## Animation
 
@@ -222,6 +231,40 @@ The window `Speed` shows where the time of the game goes while it runs.
 - One column is one step, its colors are the parts of the work: scripts, physics, people, finding ways and so on. The number in the corner is the height of the whole graph. Rare peaks are cut off at the top so that the rest stays readable; the list names the worst time.
 - Point at a column to read its numbers. Click it, and the game goes back to that step: look at what was going on there.
 - A step has 16.7 ms, the picture is made beside it. Rows marked `editor only` do not exist in an exported game.
+
+## When… then…
+
+![Things tied together without code](pictures/signals.jpg)
+
+The part `When… then…` ties things together without code: the button is pressed, the door opens.
+
+- Drag the round sign beside `With` onto a thing in the scene or in the list. Or choose two things and take **Edit > Connect: when… then…**; the one chosen last is acted upon. Arrows in the scene show the connections of the chosen thing.
+- **When:** it is clicked, it is touched, the touch ends, the game begins, a message is sent, a key is pressed, again and again.
+- **Then:** show, hide, remove, copy, play or stop its animation, play a sound, send a message, change a value, push, go to a scene, open a menu, quit the game.
+- `Change a value` takes a line such as `Look.glow = 2`, `Look.glow + 0.5` or `coins + 1` for a variable of the game.
+- `After, seconds` waits first, `Only once` never does it again. `Who` limits a touch to one name; `Whoever touches` acts on the thing that came.
+- A 3D thing needs a `Body` to be clicked. While the mouse turns the view, the middle of the screen clicks.
+- The names count: rename a thing and its connections need the new name. A connection that finds nothing says so under `Problems and events`.
+
+## Who bumps into whom
+
+`Group` in a `Body` is any word: `player`, `enemy`, `bullet`. `Passes through` lists the groups that this body does not touch; it is enough when one of the two says so. The arrows beside the fields show the groups that exist already.
+
+## Controls
+
+![The page with the keys of the game](pictures/controls.jpg)
+
+**Project > Controls** lists what the player can do and with which keys, mouse buttons and gamepad buttons. Press + and then the key. Add actions of your own, such as `Dash`:
+
+| Language | |
+| --- | --- |
+| Rust | `controls.did("Dash")` when pressed, `controls.does("Dash")` while held |
+| C# | `Controls.Pressed("Dash")`, `Controls.Held("Dash")` |
+| Lua | `pressed("Dash")`, `holds("Dash")` |
+| Blocks | the action stands in the list of keys |
+| When… then… | `A key is pressed` |
+
+To let the player change a key, give a button `Changes the key of` with the action. After a click the next key counts; when another action had it, the two swap. `{Keys.Jump}` in a text shows the present key. The choice is kept with the saved games.
 
 ## Joints
 

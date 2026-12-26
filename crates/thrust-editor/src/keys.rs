@@ -180,14 +180,14 @@ fn column(ui: &mut Ui, work: &Work, mut rest: Rect, lists: &[(&'static str, &[(&
             rest.take_top(28.0),
             work.t(title),
             Theme::SIZE,
-            Theme::ACCENT,
+            Theme::accent(),
             0.0,
         );
         for (keys, key) in *list {
             let mut row = rest.take_top(ROW);
             let mark = row.take_left(142.0);
-            ui.draw.label(mark, keys, Theme::SMALL, Theme::TEXT, 0.0);
-            ui.draw.label(row, work.t(key), Theme::SMALL, Theme::SOFT, 0.0);
+            ui.draw.label(mark, keys, Theme::SMALL, Theme::text(), 0.0);
+            ui.draw.label(row, work.t(key), Theme::SMALL, Theme::soft(), 0.0);
         }
         rest.take_top(10.0);
     }
@@ -205,13 +205,13 @@ pub fn show(ui: &mut Ui, work: &mut Work) {
     ui.open_modal(place);
     ui.draw.fill(ui.screen, 0.0, [0, 0, 0, 110]);
     ui.draw.shadow(place, 12.0, 24.0);
-    ui.draw.fill(place, 12.0, Theme::PANEL);
-    ui.draw.frame(place, 12.0, 1.0, Theme::EDGE);
+    ui.draw.fill(place, 12.0, Theme::panel());
+    ui.draw.frame(place, 12.0, 1.0, Theme::edge());
     let mut rest = place.inset(24.0, 16.0);
     let mut head = rest.take_top(34.0);
     let cross = head.take_right(30.0);
     shut |= ui.icon_button("keys-close", cross, Icon::Cross, Tone::Quiet, "");
-    ui.draw.label(head, work.t("keys"), 17.0, Theme::TEXT, 0.0);
+    ui.draw.label(head, work.t("keys"), 17.0, Theme::text(), 0.0);
     let left = rest.take_left(rest.w * 0.5);
     let (general, view): (&[_], &[_]) = (&GENERAL, &VIEW);
     column(ui, work, left, &[("keys.general", general), ("keys.view", view)]);
@@ -220,7 +220,7 @@ pub fn show(ui: &mut Ui, work: &mut Work) {
     } else {
         let hint = rest.take_top(28.0);
         ui.draw
-            .label(hint, work.t("keys.off"), Theme::SMALL, Theme::FAINT, 0.0);
+            .label(hint, work.t("keys.off"), Theme::SMALL, Theme::faint(), 0.0);
     }
     ui.close_modal();
     work.helping = !shut;

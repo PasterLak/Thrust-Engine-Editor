@@ -7,6 +7,7 @@ mod flat;
 mod headset;
 #[cfg(feature = "live")]
 mod history;
+mod keys;
 #[cfg(feature = "live")]
 mod laps;
 mod loader;

@@ -182,14 +182,14 @@ pub(crate) fn page(form: &mut Form, work: &mut Work) {
     let high = form.rest.h.min(150.0);
     let mut row = form.rest.take_top(high);
     let place = row.take_left(high);
-    form.ui.draw.fill(place, 6.0, with_alpha(Theme::GROUND, 255));
+    form.ui.draw.fill(place, 6.0, with_alpha(Theme::ground(), 255));
     if let Some(cell) = work.thumbs.get(&file) {
         form.ui.draw.thumb(place.inset(4.0, 4.0), cell);
     }
     row.take_left(12.0);
     let name = file.file_name().unwrap_or_default().to_string_lossy();
     let label = row.take_top(24.0);
-    form.ui.draw.label(label, &name, Theme::SIZE, Theme::TEXT, 0.0);
+    form.ui.draw.label(label, &name, Theme::SIZE, Theme::text(), 0.0);
     row.take_top(6.0);
     let title = work.t("render.open");
     let place = Rect::new(row.x, row.y, form.ui.sign_width(title), 30.0);
@@ -212,10 +212,10 @@ fn progress(form: &mut Form, work: &mut Work, mut row: Rect) {
     }
     row.take_right(10.0);
     let bar = row.inset(0.0, 5.0);
-    form.ui.draw.fill(bar, 5.0, Theme::GROUND);
+    form.ui.draw.fill(bar, 5.0, Theme::ground());
     let share = work.rendering.share.clamp(0.0, 1.0);
     let done = Rect::new(bar.x, bar.y, bar.w * share, bar.h);
-    form.ui.draw.fill(done, 5.0, with_alpha(Theme::ACCENT, 150));
+    form.ui.draw.fill(done, 5.0, with_alpha(Theme::accent(), 150));
     let words = if work.rendering.state == "preparing" {
         let seconds = work.rendering.since.map_or(0, |since| since.elapsed().as_secs());
         format!("{} · {seconds} s", work.t("render.preparing"))
@@ -224,7 +224,7 @@ fn progress(form: &mut Form, work: &mut Work, mut row: Rect) {
     };
     form.ui
         .draw
-        .label(bar.inset(10.0, 0.0), &words, Theme::SMALL, Theme::TEXT, 0.0);
+        .label(bar.inset(10.0, 0.0), &words, Theme::SMALL, Theme::text(), 0.0);
 }
 
 #[cfg(test)]

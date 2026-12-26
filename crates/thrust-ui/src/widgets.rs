@@ -41,22 +41,22 @@ impl Ui {
         };
         let left = (rect.center()[0] - width * 0.5).clamp(4.0, (self.screen.w - width - 4.0).max(4.0));
         let place = Rect::new(left, top, width, 24.0);
-        self.draw.fill(place, 5.0, [8, 9, 11, 245]);
-        self.draw.frame(place, 5.0, 1.0, Theme::EDGE);
-        self.draw.label(place, &text, Theme::SMALL, Theme::TEXT, 0.5);
+        self.draw.fill(place, 5.0, with_alpha(Theme::field(), 250));
+        self.draw.frame(place, 5.0, 1.0, Theme::edge());
+        self.draw.label(place, &text, Theme::SMALL, Theme::text(), 0.5);
         self.draw.pop_clip();
         self.draw.lift(was);
     }
 
     fn face(&mut self, held: Held, rect: Rect, tone: Tone) -> Color {
         let (ground, ink) = match tone {
-            Tone::Quiet => (with_alpha(Theme::HOVER, 0), Theme::SOFT),
-            Tone::Plain => (Theme::RAISED, Theme::TEXT),
-            Tone::Main => (Theme::ACCENT, [24, 14, 8, 255]),
-            Tone::Live => (Theme::LIVE, [8, 26, 18, 255]),
+            Tone::Quiet => (with_alpha(Theme::hover(), 0), Theme::soft()),
+            Tone::Plain => (Theme::raised(), Theme::text()),
+            Tone::Main => (Theme::accent(), Theme::on(Theme::accent())),
+            Tone::Live => (Theme::live(), Theme::on(Theme::live())),
         };
         let lit = match tone {
-            Tone::Quiet | Tone::Plain => Theme::HOVER,
+            Tone::Quiet | Tone::Plain => Theme::hover(),
             _ => mix(ground, [255; 4], 0.18),
         };
         let ground = if held.down {
@@ -68,7 +68,7 @@ impl Ui {
         };
         self.draw.fill(rect, Theme::RADIUS, ground);
         if held.over && tone == Tone::Quiet {
-            Theme::TEXT
+            Theme::text()
         } else {
             ink
         }
@@ -109,16 +109,21 @@ impl Ui {
         let held = self.touch(id(name), rect);
         let track = Rect::new(rect.x, rect.y + rect.h * 0.5 - 9.0, 32.0, 18.0);
         self.draw
-            .fill(track, 9.0, if on { Theme::ACCENT } else { Theme::HOVER });
+            .fill(track, 9.0, if on { Theme::accent() } else { Theme::hover() });
         let x = if on { track.right() - 9.0 } else { track.x + 9.0 };
-        self.draw.dot([x, track.y + 9.0], 6.5, Theme::TEXT);
+        let knob = if on {
+            Theme::on(Theme::accent())
+        } else {
+            Theme::soft()
+        };
+        self.draw.dot([x, track.y + 9.0], 6.5, knob);
         held.clicked
     }
 
     pub fn splitter(&mut self, name: impl Hash, rect: Rect) -> [f32; 2] {
         let held = self.touch(id(name), rect);
         if held.over || held.down {
-            self.draw.fill(rect, 0.0, with_alpha(Theme::ACCENT, 150));
+            self.draw.fill(rect, 0.0, with_alpha(Theme::accent(), 150));
         }
         if held.down { held.moved } else { [0.0; 2] }
     }
@@ -217,8 +222,8 @@ impl Ui {
     }
 
     fn draw_field(&mut self, rect: Rect, hint: &str) {
-        self.draw.fill(rect, Theme::RADIUS, Theme::FIELD);
-        self.draw.frame(rect, Theme::RADIUS, 1.0, Theme::ACCENT);
+        self.draw.fill(rect, Theme::RADIUS, Theme::field());
+        self.draw.frame(rect, Theme::RADIUS, 1.0, Theme::accent());
         let Some(typing) = &self.typing else { return };
         let (text, caret, all) = (typing.text.clone(), typing.caret, typing.all);
         let inner = rect.inset(8.0, 2.0);
@@ -228,18 +233,20 @@ impl Ui {
         let wide = self.draw.width(&text, Theme::SIZE);
         if all {
             let mark = Rect::new(left, inner.y + 3.0, wide, inner.h - 6.0);
-            self.draw.fill(mark, 2.0, with_alpha(Theme::ACCENT, 90));
+            self.draw.fill(mark, 2.0, with_alpha(Theme::accent(), 90));
         }
         let baseline = rect.center()[1] + Theme::SIZE * 0.36;
         if text.is_empty() {
-            self.draw.text(hint, [left, baseline], Theme::SIZE, Theme::FAINT);
+            self.draw
+                .text(hint, [left, baseline], Theme::SIZE, Theme::faint());
         }
-        self.draw.text(&text, [left, baseline], Theme::SIZE, Theme::TEXT);
+        self.draw
+            .text(&text, [left, baseline], Theme::SIZE, Theme::text());
         if !all {
             self.draw.fill(
                 Rect::new(left + before, inner.y + 4.0, 1.5, inner.h - 8.0),
                 0.0,
-                Theme::ACCENT,
+                Theme::accent(),
             );
         }
         self.draw.pop_clip();
@@ -283,21 +290,21 @@ impl Ui {
                 return None;
             }
             if let Some(done) = done {
-                self.draw.fill(rect, Theme::RADIUS, Theme::FIELD);
+                self.draw.fill(rect, Theme::RADIUS, Theme::field());
                 self.draw
-                    .label(rect.inset(8.0, 0.0), &done, Theme::SIZE, Theme::TEXT, 0.0);
+                    .label(rect.inset(8.0, 0.0), &done, Theme::SIZE, Theme::text(), 0.0);
                 return (done != text).then_some(done);
             }
         }
         let held = self.touch(own, rect);
-        self.draw.fill(rect, Theme::RADIUS, Theme::FIELD);
+        self.draw.fill(rect, Theme::RADIUS, Theme::field());
         if held.over {
-            self.draw.frame(rect, Theme::RADIUS, 1.0, Theme::HOVER);
+            self.draw.frame(rect, Theme::RADIUS, 1.0, Theme::hover());
         }
         let (shown, ink) = if text.is_empty() {
-            (hint, Theme::FAINT)
+            (hint, Theme::faint())
         } else {
-            (text, Theme::TEXT)
+            (text, Theme::text())
         };
         self.draw
             .label(rect.inset(8.0, 0.0), shown, Theme::SIZE, ink, 0.0);
@@ -332,9 +339,9 @@ impl Ui {
             rect,
             Theme::RADIUS,
             if held.over || held.down {
-                Theme::RAISED
+                Theme::raised()
             } else {
-                Theme::FIELD
+                Theme::field()
             },
         );
         let mut inner = rect.inset(7.0, 0.0);
@@ -343,7 +350,7 @@ impl Ui {
             self.draw.fill(bar, 1.5, color);
             inner.take_left(2.0);
         }
-        self.draw.label(inner, &text, Theme::SIZE, Theme::TEXT, 0.0);
+        self.draw.label(inner, &text, Theme::SIZE, Theme::text(), 0.0);
         if held.clicked && !self.travelled() {
             self.focus(name, &text);
             return None;

@@ -1,13 +1,14 @@
+use crate::eye::Eye;
 use crate::screen::Screen;
 use crate::session::Session;
 use serde_json::Value;
 use std::collections::HashMap;
 use thrust_core::Result;
-use thrust_core::math::Vec2;
+use thrust_core::math::{Vec2, Vec3};
 use thrust_ecs::{Entity, World};
 use thrust_play::{
-    Answers, Bar, Button, Controls, Field, Level, Menu, Mix, Name, Press, Radio, Saves, Text, Thing, Widgets,
-    asked,
+    Answers, Bar, Binds, Button, Controls, Field, Level, Menu, Mix, Name, Press, Radio, Saves, Text, Thing,
+    Widgets, asked,
 };
 use thrust_reflect::Registry;
 
@@ -60,6 +61,9 @@ pub fn look_up(world: &World, registry: &Registry, name: &str) -> Option<Value> 
     let mut path = name.split('.').map(str::trim);
     let first = path.next()?;
     let rest: Vec<_> = path.collect();
+    if first == "Keys" {
+        return world.resource::<Binds>()?.shown(rest.first()?).map(Value::from);
+    }
     if rest.is_empty() {
         let kind = registry.find_resource(EVERYONE).ok()?;
         return (kind.pick)(world, &[variable(first).as_str()]);
@@ -111,6 +115,7 @@ struct Clicked {
     quits: bool,
     saves: String,
     loads: String,
+    rebinds: String,
 }
 
 impl Session {
@@ -162,7 +167,7 @@ impl Session {
             }
         }
         let held = if self.is_typing()? {
-            held & (1 << Button::Fire as u32)
+            held & (1 << Button::Click as u32)
         } else {
             held
         };
@@ -170,6 +175,29 @@ impl Session {
         self.widgets = widgets;
         self.feed(held, look, cursor, frame);
         Ok(any)
+    }
+
+    pub fn aim(&mut self, eye: &Eye, [x, y]: [f32; 2], [wide, high]: [u32; 2]) {
+        let clicks = self.world.resource::<Controls>();
+        if clicks.is_none_or(|controls| !controls.pressed(Button::Click)) {
+            return;
+        }
+        let covered = self.widgets.chosen.is_some() && !self.widgets.by_keys;
+        let aimed = if covered {
+            None
+        } else {
+            let tall = (eye.angle * 0.5).tan();
+            let side = tall * wide as f32 / high.max(1) as f32;
+            let right = eye.forward.cross(Vec3::Y).normalize_or(Vec3::X);
+            let up = right.cross(eye.forward).normalize_or(Vec3::Y);
+            let way = eye.forward.normalize_or(Vec3::NEG_Z)
+                + right * (x * 2.0 - 1.0) * side
+                + up * (1.0 - y * 2.0) * tall;
+            self.physics.aimed(eye.from, way)
+        };
+        if let Some(mut controls) = self.world.resource_mut::<Controls>() {
+            controls.aimed = aimed;
+        }
     }
 
     pub fn is_typing(&mut self) -> Result<bool> {
@@ -206,7 +234,7 @@ impl Session {
         let mut widgets = std::mem::take(&mut self.widgets);
         self.walk(&mut widgets, &controls);
         let keys = widgets.by_keys;
-        let button = if keys { Button::Accept } else { Button::Fire };
+        let button = if keys { Button::Accept } else { Button::Click };
         let (pressed, held) = (controls.pressed(button), controls.held(button));
         self.type_in(&mut widgets, pressed)?;
         self.pull(&widgets, pressed, held)?;
@@ -349,6 +377,7 @@ impl Session {
                     quits: press.quits,
                     saves: press.saves.clone(),
                     loads: press.loads.clone(),
+                    rebinds: press.rebinds.clone(),
                 });
             }
         }
@@ -366,6 +395,11 @@ impl Session {
                 if !click.loads.is_empty() {
                     saves.load(&click.loads);
                 }
+            }
+            if !click.rebinds.is_empty()
+                && let Some(mut binds) = self.world.resource_mut::<Binds>()
+            {
+                binds.wait_for(&click.rebinds);
             }
             if !click.message.is_empty() {
                 self.hear(vec![click.message]);

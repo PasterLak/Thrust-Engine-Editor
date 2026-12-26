@@ -1,6 +1,6 @@
 use super::tree::{Ref, Spot};
 use thrust_play_build::blocks::{Block, Fill, Form, Group, Slot, Type, color};
-use thrust_ui::{Color, Icon, Rect, Ui, mix, with_alpha};
+use thrust_ui::{Color, Icon, Rect, Theme, Ui, mix, with_alpha};
 
 pub const LETTERS: f32 = 13.0;
 const WHITE: Color = [255, 255, 255, 255];
@@ -136,7 +136,7 @@ impl<'a> Canvas<'a> {
         if self.chosen.as_ref() == Some(at) {
             self.ui
                 .draw
-                .frame(rect.inset(-1.5, -1.5), radius + 1.5, 2.0, WHITE);
+                .frame(rect.inset(-1.5, -1.5), radius + 1.5, 2.0, Theme::text());
         }
     }
 

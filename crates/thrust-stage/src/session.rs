@@ -62,6 +62,7 @@ impl Session {
     pub fn live(library: &Path, root: &Path) -> Result<Self> {
         let mut world = World::new(WorldLimits::default());
         let reloader = Reloader::open(library, &mut world)?;
+        world.insert_resource(crate::keys::of_project(root));
         Ok(Self {
             world,
             #[cfg(feature = "live")]
@@ -84,6 +85,7 @@ impl Session {
     pub fn built(project: &Project, root: &Path) -> Result<Self> {
         let mut world = World::new(WorldLimits::default());
         let schedule = project.begin(&mut world)?;
+        world.insert_resource(crate::keys::of_project(root));
         let mut registry = Registry::default();
         (project.types)(&mut registry);
         Ok(Self {
@@ -135,9 +137,16 @@ impl Session {
     }
 
     pub fn feed(&mut self, held: u32, look: [f32; 2], cursor: [f32; 2], frame: &Frame) {
+        let names = self
+            .world
+            .resource::<thrust_play::Binds>()
+            .map(|binds| binds.names());
         if let Some(mut controls) = self.world.resource_mut::<Controls>() {
             controls.point = frame.point(cursor);
             (controls.middle, controls.half) = (frame.middle, frame.half);
+            if let Some(names) = names {
+                controls.name(names);
+            }
             controls.feed(held, Vec2::from(look));
         }
     }
@@ -210,9 +219,15 @@ impl Session {
         Ok(Some((next, problems)))
     }
 
+    fn signal(&mut self, clicks: bool) -> Result<()> {
+        let (world, registry) = self.parts();
+        thrust_play::play_signals(world, registry, STEP, clicks)
+    }
+
     pub fn step(&mut self) -> Result<()> {
         if self.is_paused()? {
             self.use_widgets()?;
+            self.signal(true)?;
             self.sounds.step(&mut self.world, STEP)?;
             self.answer()?;
             if let Some(mut controls) = self.world.resource_mut::<Controls>() {
@@ -264,6 +279,7 @@ impl Session {
         self.laps.lap("physics");
         self.people.after(&mut self.world, &self.physics);
         crate::chase::step(&mut self.world, STEP)?;
+        self.signal(false)?;
         #[cfg(feature = "live")]
         self.laps.lap("people");
         self.act()?;

@@ -1,4 +1,5 @@
 use crate::eye::Eye;
+use crate::keys;
 use crate::saves::home;
 use crate::screen::{Screen, is_flat};
 use crate::session::{STEP, Session};
@@ -10,42 +11,10 @@ use thrust_core::{Error, Result};
 use thrust_platform::{
     Button as Pad, Flow, GlConfig, GlContext, GlFlavor, Host, Input, Key, Layout, Typed, Window, WindowConfig,
 };
-use thrust_play::{BACK, Button};
+use thrust_play::BACK;
 use thrust_reload::Project;
 
-const BUTTONS: [(Key, Button); 13] = [
-    (Key::Forward, Button::Forward),
-    (Key::Back, Button::Back),
-    (Key::Left, Button::Left),
-    (Key::Right, Button::Right),
-    (Key::Up, Button::Jump),
-    (Key::Down, Button::Down),
-    (Key::Crouch, Button::Down),
-    (Key::Sprint, Button::Run),
-    (Key::Interact, Button::Use),
-    (Key::Click, Button::Fire),
-    (Key::SecondClick, Button::Aim),
-    (Key::Accept, Button::Accept),
-    (Key::Escape, Button::Cancel),
-];
-const PAD: &Layout = &[
-    (Pad::South, Key::Up),
-    (Pad::South, Key::Accept),
-    (Pad::East, Key::Crouch),
-    (Pad::West, Key::Interact),
-    (Pad::LeftStick, Key::Sprint),
-    (Pad::RightTrigger, Key::Click),
-    (Pad::LeftTrigger, Key::SecondClick),
-    (Pad::Start, Key::Escape),
-    (Pad::PadUp, Key::Forward),
-    (Pad::PadDown, Key::Back),
-    (Pad::PadLeft, Key::Left),
-    (Pad::PadRight, Key::Right),
-    (Pad::TiltUp, Key::Forward),
-    (Pad::TiltDown, Key::Back),
-    (Pad::TiltLeft, Key::Left),
-    (Pad::TiltRight, Key::Right),
-];
+const PAD: &Layout = &[(Pad::Guide, Key::Pause)];
 const MOST_STEPS: u32 = 5;
 
 struct Game {
@@ -99,12 +68,9 @@ impl Host for Game {
     fn frame(&mut self, window: &Window, input: &Input) -> Result<Flow> {
         let delta = self.last.elapsed().as_secs_f32();
         self.last = std::time::Instant::now();
-        let bits = |down: &dyn Fn(Key) -> bool| {
-            let down = BUTTONS.iter().filter(|(key, _)| down(*key));
-            down.fold(0, |held, (_, button)| held | 1 << *button as u32)
-        };
-        self.struck |= bits(&|key| input.pressed(key));
-        let held = bits(&|key| input.held(key)) | self.struck;
+        let pressed = self.session.keys(&keys::down(input));
+        self.struck |= pressed;
+        let held = pressed | self.struck;
         let Some(show) = &mut self.show else {
             return Ok(Flow::Exit);
         };
@@ -120,8 +86,10 @@ impl Host for Game {
         };
         let eye = seen(show, &mut self.session.world)?;
         let frame = show.look(&self.session.world, &eye, true);
-        let fed = (held, input.look, input.cursor);
+        let cursor = if self.free { input.cursor } else { [0.5; 2] };
+        let fed = (held, input.look, cursor);
         let buttons = self.session.hover(show, &frame, fed, &typed(input))?;
+        self.session.aim(&eye, cursor, window.size());
         self.free = buttons || is_flat(&self.session.world);
         if self.free && input.pressed(Key::Escape) && !self.session.has_menu()? {
             return Ok(Flow::Exit);

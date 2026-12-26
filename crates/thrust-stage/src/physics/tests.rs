@@ -434,3 +434,67 @@ fn a_flat_car_climbs_over_a_step() {
     );
     assert_eq!(place.position.z, 0.0);
 }
+
+#[test]
+fn bodies_pass_through_the_groups_they_name() {
+    let mut world = world();
+    let boxed = |y: f32, group: &str, passes: &[&str]| {
+        let body = Body {
+            group: group.into(),
+            passes: passes.iter().map(|name| (*name).to_owned()).collect(),
+            ..Body::default()
+        };
+        (Place::at(Vec3::Y * y), body, Look::default())
+    };
+    let ghost = world.spawn(boxed(4.0, "Ghosts", &["Walls"])).unwrap();
+    let mut wall = boxed(2.0, "walls ", &[]);
+    wall.1.motion = Motion::Fixed;
+    world.spawn(wall).unwrap();
+    let mut physics = Physics::default();
+    run(&mut physics, &mut world, 240);
+    let height = |world: &World| world.get::<Place>(ghost).unwrap().position.y;
+    assert!((height(&world) - 0.5).abs() < 0.02, "{}", height(&world));
+    world.get_mut::<Body>(ghost).unwrap().passes.clear();
+    world.get_mut::<Place>(ghost).unwrap().position.y = 4.0;
+    run(&mut physics, &mut world, 240);
+    assert!((height(&world) - 3.0).abs() < 0.02, "{}", height(&world));
+    world.get_mut::<Place>(ghost).unwrap().position.y = 9.0;
+    run(&mut physics, &mut world, 2);
+    assert_eq!(world.resource::<Touches>().unwrap().ended.len(), 0);
+}
+
+#[test]
+fn the_end_of_a_touch_is_told_once() {
+    let mut world = world();
+    let falling = world
+        .spawn((Place::at(Vec3::Y * 0.5), Body::default(), Look::default()))
+        .unwrap();
+    let mut physics = Physics::default();
+    run(&mut physics, &mut world, 30);
+    world.get_mut::<Place>(falling).unwrap().position.y = 9.0;
+    let mut ended = 0;
+    for _ in 0..10 {
+        run(&mut physics, &mut world, 1);
+        ended += world.resource::<Touches>().unwrap().ended.len();
+    }
+    assert_eq!(ended, 1);
+}
+
+#[test]
+fn a_click_finds_the_body_it_points_at() {
+    let mut world = world();
+    let far = world
+        .spawn((
+            Place::at(Vec3::new(0.0, 1.5, -6.0)),
+            Body::default(),
+            Look::default(),
+        ))
+        .unwrap();
+    let around = Place::at(Vec3::new(0.0, 1.5, 0.0));
+    world.spawn((around, Body::default(), Look::default())).unwrap();
+    let mut physics = Physics::default();
+    run(&mut physics, &mut world, 1);
+    let eye = Vec3::new(0.0, 1.5, 0.0);
+    assert_eq!(physics.aimed(eye, Vec3::NEG_Z), Some(far));
+    assert_eq!(physics.aimed(eye, Vec3::Y), None);
+}

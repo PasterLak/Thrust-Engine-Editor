@@ -19,7 +19,7 @@ fn button(name: &str) -> Option<Button> {
         "shift" => Button::Run,
         "E" => Button::Use,
         "enter" => Button::Accept,
-        "mouse" => Button::Fire,
+        "mouse" => Button::Click,
         "right mouse" => Button::Aim,
         _ => return None,
     })
@@ -34,6 +34,10 @@ pub fn is_called(own: &str, name: &str) -> bool {
 }
 
 impl Me<'_> {
+    pub(crate) fn spot(&self) -> Option<Vec3> {
+        self.matrix(self.own).map(|matrix| matrix.translation.into())
+    }
+
     fn matrix(&self, entity: Entity) -> Option<Affine3A> {
         let mut matrix = self.world.get::<Place>(entity)?.matrix();
         let mut above = self.world.get::<Thing>(entity).map_or(0, |thing| thing.parent);
@@ -214,18 +218,31 @@ impl Me<'_> {
     pub fn clicked(&self) -> bool {
         match self.world.get::<Press>(self.own) {
             Some(press) => press.clicked,
-            None => self.pressed("mouse") && self.under_mouse(),
+            None if self.flat => self.pressed("mouse") && self.under_mouse(),
+            None => {
+                let aimed = self
+                    .world
+                    .resource::<Controls>()
+                    .and_then(|controls| controls.aimed);
+                self.pressed("mouse") && (aimed == Some(self.own) || self.under_mouse())
+            }
         }
     }
 
     pub fn holds(&self, key: &str) -> bool {
         let controls = self.world.resource::<Controls>();
-        controls.is_some_and(|controls| button(key).is_some_and(|button| controls.held(button)))
+        controls.is_some_and(|controls| match button(key) {
+            Some(button) => controls.held(button),
+            None => controls.does(key),
+        })
     }
 
     pub fn pressed(&self, key: &str) -> bool {
         let controls = self.world.resource::<Controls>();
-        controls.is_some_and(|controls| button(key).is_some_and(|button| controls.pressed(button)))
+        controls.is_some_and(|controls| match button(key) {
+            Some(button) => controls.pressed(button),
+            None => controls.did(key),
+        })
     }
 
     pub fn heard(&self, message: &str) -> bool {

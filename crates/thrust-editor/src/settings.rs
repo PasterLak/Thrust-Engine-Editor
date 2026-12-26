@@ -1,14 +1,14 @@
 use crate::home::Prefs;
 use crate::words::Language;
-use crate::work::{Act, Work};
+use crate::work::Work;
 use serde_json::{Value, json};
-use thrust_ui::{Icon, Rect, Theme, Tone, Typed, Ui};
+use thrust_ui::{ACCENTS, Icon, Rect, Theme, Tone, Typed, Ui};
 use thrust_wire::numbers;
 
 const ROW: f32 = 36.0;
 const LIGHTS: [&str; 2] = ["plain", "traced"];
 const QUALITIES: [&str; 4] = ["low", "medium", "high", "ultra"];
-const SCALES: [f32; 5] = [0.85, 1.0, 1.15, 1.3, 1.5];
+pub const SCALES: [f32; 9] = [0.75, 0.85, 1.0, 1.15, 1.3, 1.5, 1.75, 2.0, 2.5];
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Page {
@@ -17,7 +17,70 @@ pub enum Page {
     Import,
     Render,
     Headset,
+    Keys,
     Editor,
+}
+
+pub fn next_scale(own: f32, up: bool) -> f32 {
+    let found = if up {
+        SCALES.iter().find(|scale| **scale > own + 0.01)
+    } else {
+        SCALES.iter().rfind(|scale| **scale < own - 0.01)
+    };
+    found.copied().unwrap_or(own)
+}
+
+fn themes(form: &mut Form, work: &Work, prefs: &mut Prefs) {
+    let whole = form.rest.take_top(66.0);
+    let names: Vec<_> = Theme::names().collect();
+    let wide = whole.w / names.len() as f32;
+    for (index, name) in names.into_iter().enumerate() {
+        let place = Rect::new(whole.x + index as f32 * wide, whole.y + 2.0, wide - 6.0, 58.0);
+        let held = form.ui.touch(thrust_ui::id(("theme", name)), place);
+        let [panel, raised, text] = Theme::sample(name);
+        form.ui.draw.fill(place, Theme::RADIUS, panel);
+        let line = |row: f32, share: f32| {
+            Rect::new(
+                place.x + 10.0,
+                place.y + 10.0 + row * 9.0,
+                (place.w - 20.0) * share,
+                4.0,
+            )
+        };
+        form.ui.draw.fill(line(0.0, 0.4), 2.0, Theme::accent());
+        form.ui.draw.fill(line(1.0, 1.0), 2.0, raised);
+        let label = Rect::new(place.x, place.y + 30.0, place.w, 24.0);
+        let title = work.word("theme", name);
+        form.ui.draw.label(label, &title, 11.0, text, 0.5);
+        let (thick, ink) = if prefs.theme == name {
+            (2.0, Theme::accent())
+        } else if held.over {
+            (1.0, Theme::soft())
+        } else {
+            (1.0, Theme::edge())
+        };
+        form.ui.draw.frame(place, Theme::RADIUS, thick, ink);
+        if held.clicked {
+            name.clone_into(&mut prefs.theme);
+        }
+    }
+}
+
+fn accents(form: &mut Form, work: &Work, prefs: &mut Prefs) {
+    let mut row = form.row(work.t("set.accent"));
+    for (name, color) in ACCENTS {
+        let place = row.take_left(34.0);
+        let held = form.ui.touch(thrust_ui::id(("accent", name)), place);
+        let center = place.center();
+        if prefs.accent == name {
+            form.ui.draw.dot(center, 12.0, Theme::text());
+            form.ui.draw.dot(center, 10.0, Theme::panel());
+        }
+        form.ui.draw.dot(center, if held.over { 9.0 } else { 8.0 }, color);
+        if held.clicked {
+            name.clone_into(&mut prefs.accent);
+        }
+    }
 }
 
 pub(crate) struct Form<'a> {
@@ -29,16 +92,16 @@ impl Form<'_> {
     pub fn row(&mut self, title: &str) -> Rect {
         let mut row = self.rest.take_top(ROW).inset(0.0, 3.0);
         let label = row.take_left(row.w * 0.46);
-        self.ui.draw.label(label, title, Theme::SIZE, Theme::SOFT, 0.0);
+        self.ui.draw.label(label, title, Theme::SIZE, Theme::soft(), 0.0);
         row
     }
 
     pub fn head(&mut self, icon: Icon, title: &str) {
         let mut row = self.rest.take_top(32.0);
         let mark = row.take_left(14.0);
-        self.ui.icon(icon, mark.center(), 13.0, Theme::ACCENT);
+        self.ui.icon(icon, mark.center(), 13.0, Theme::accent());
         row.take_left(8.0);
-        self.ui.draw.label(row, title, Theme::SMALL, Theme::ACCENT, 0.0);
+        self.ui.draw.label(row, title, Theme::SMALL, Theme::accent(), 0.0);
     }
 
     pub fn number(&mut self, title: &str, value: f32, step: f64, [low, high]: [f32; 2]) -> Option<f32> {
@@ -96,7 +159,7 @@ impl Form<'_> {
 
     pub fn note(&mut self, text: &str) {
         let place = self.rest.take_top(ROW);
-        self.ui.draw.label(place, text, Theme::SMALL, Theme::FAINT, 0.0);
+        self.ui.draw.label(place, text, Theme::SMALL, Theme::faint(), 0.0);
     }
 }
 
@@ -136,7 +199,7 @@ fn project(form: &mut Form, work: &mut Work) {
         form.note(work.t("set.light.hint"));
     }
     let row = form.row(work.t("set.start"));
-    form.ui.draw.label(row, &start, Theme::SIZE, Theme::TEXT, 0.0);
+    form.ui.draw.label(row, &start, Theme::SIZE, Theme::text(), 0.0);
     form.note(work.t("set.start.hint"));
     if let Some((name, value)) = change {
         work.set_project(name, value);
@@ -146,16 +209,19 @@ fn project(form: &mut Form, work: &mut Work) {
 fn editor(form: &mut Form, work: &mut Work) {
     let mut prefs: Prefs = work.prefs.clone();
     form.head(Icon::Paint, work.t("set.look"));
-    let languages = ["English".to_owned(), "Русский".to_owned()];
-    let own = usize::from(work.language == Language::Russian);
+    let languages = Language::ALL.map(|(.., name)| name.to_owned());
+    let own = Language::ALL.iter().position(|(own, ..)| *own == work.language);
+    let own = own.unwrap_or(0);
     if let Some(index) = form.choice(work.t("set.language"), &languages, own)
         && index != own
     {
-        work.act(Act::Language);
+        work.speak = Some(Language::ALL[index].0);
     }
+    themes(form, work, &mut prefs);
+    accents(form, work, &mut prefs);
     let names = SCALES.map(|scale| format!("{:.0}%", scale * 100.0));
     let near = SCALES.iter().position(|scale| (scale - prefs.scale).abs() < 0.01);
-    if let Some(index) = form.choice(work.t("set.scale"), &names, near.unwrap_or(9)) {
+    if let Some(index) = form.pick(work.t("set.scale"), &names, near.unwrap_or(99)) {
         prefs.scale = SCALES[index];
     }
     form.head(Icon::Film, work.t("set.scene"));
@@ -200,14 +266,14 @@ pub fn show(ui: &mut Ui, work: &mut Work) {
     let Some(page) = work.settings else { return };
     let usual = ui
         .screen
-        .middle(770f32.min(ui.screen.w - 30.0), 664f32.min(ui.screen.h - 30.0));
+        .middle(880f32.min(ui.screen.w - 30.0), 664f32.min(ui.screen.h - 30.0));
     let place = ui.sheet_now("settings", usual);
     let away = ui.pressed() && !place.contains(ui.pointer.at) && work.menu.is_none();
     ui.open_modal(place);
     ui.draw.fill(ui.screen, 0.0, [0, 0, 0, 110]);
     ui.draw.shadow(place, 12.0, 24.0);
-    ui.draw.fill(place, 12.0, Theme::PANEL);
-    ui.draw.frame(place, 12.0, 1.0, Theme::EDGE);
+    ui.draw.fill(place, 12.0, Theme::panel());
+    ui.draw.frame(place, 12.0, 1.0, Theme::edge());
     let mut rest = place.inset(24.0, 18.0);
     let mut head = rest.take_top(32.0);
     let shut = ui.icon_button(
@@ -218,12 +284,13 @@ pub fn show(ui: &mut Ui, work: &mut Work) {
         "",
     );
     let pages = [
-        (Page::Project, "set.project"),
-        (Page::Export, "set.export"),
-        (Page::Import, "set.import"),
-        (Page::Render, "set.render"),
-        (Page::Headset, "set.headset"),
-        (Page::Editor, "set.editor"),
+        (Page::Project, "tab.project"),
+        (Page::Export, "tab.export"),
+        (Page::Import, "tab.import"),
+        (Page::Render, "tab.render"),
+        (Page::Keys, "tab.keys"),
+        (Page::Headset, "tab.headset"),
+        (Page::Editor, "tab.editor"),
     ];
     let pages = pages
         .into_iter()
@@ -237,6 +304,7 @@ pub fn show(ui: &mut Ui, work: &mut Work) {
             Page::Import => Icon::Picture,
             Page::Render => Icon::Camera,
             Page::Headset => Icon::Goggles,
+            Page::Keys => Icon::Button,
             Page::Editor => Icon::Gear,
         };
         let tone = if kind == page { Tone::Main } else { Tone::Quiet };
@@ -254,7 +322,19 @@ pub fn show(ui: &mut Ui, work: &mut Work) {
         Page::Import => crate::parcel::import(&mut form, work),
         Page::Render => crate::rendering::page(&mut form, work),
         Page::Headset => crate::goggles::page(&mut form, work),
-        Page::Editor => editor(&mut form, work),
+        Page::Keys => crate::binding::page(&mut form, work),
+        Page::Editor => {
+            let view = form.rest;
+            let tall = form.ui.scrolled("settings-tall").max(view.h);
+            let offset = form.ui.scroll("settings-editor", view, tall);
+            form.ui.draw.push_clip(view);
+            form.rest = Rect::new(view.x, view.y - offset, view.w - 12.0, 4000.0);
+            let top = form.rest.y;
+            editor(&mut form, work);
+            let used = form.rest.y - top;
+            form.ui.draw.pop_clip();
+            form.ui.scroll_to("settings-tall", used);
+        }
     }
     if shut || away || (!ui.is_typing() && ui.take(Typed::Escape)) {
         ui.stop_typing();

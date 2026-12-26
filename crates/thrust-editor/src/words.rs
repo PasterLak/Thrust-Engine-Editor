@@ -1,15 +1,37 @@
+mod german;
+
+use std::collections::HashMap;
+use std::sync::LazyLock;
+
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Language {
     English,
     Russian,
+    German,
 }
 
 impl Language {
+    pub const ALL: [(Self, &str, &str); 3] = [
+        (Self::English, "en", "English"),
+        (Self::German, "de", "Deutsch"),
+        (Self::Russian, "ru", "Русский"),
+    ];
+
+    fn place(self) -> usize {
+        Self::ALL.iter().position(|(own, ..)| *own == self).unwrap_or(0)
+    }
+
     pub fn other(self) -> Self {
-        match self {
-            Self::English => Self::Russian,
-            Self::Russian => Self::English,
-        }
+        Self::ALL[(self.place() + 1) % Self::ALL.len()].0
+    }
+
+    pub fn tag(self) -> &'static str {
+        Self::ALL[self.place()].1
+    }
+
+    pub fn by_tag(tag: &str) -> Self {
+        let found = Self::ALL.iter().find(|(_, own, _)| *own == tag);
+        found.map_or(Self::English, |(own, ..)| *own)
     }
 }
 
@@ -113,6 +135,13 @@ const WORDS: &[(&str, &str, &str)] = &[
     ("side.front", "From the front", "Спереди"),
     ("side.right", "From the right", "Справа"),
     ("act.save", "Save now", "Сохранить сейчас"),
+    ("tab.project", "Project", "Проект"),
+    ("tab.export", "Export", "Экспорт"),
+    ("tab.import", "Import", "Импорт"),
+    ("tab.render", "Picture", "Картинка"),
+    ("tab.keys", "Controls", "Управление"),
+    ("tab.headset", "Headset", "Шлем"),
+    ("tab.editor", "Editor", "Редактор"),
     ("set.project", "Project settings", "Настройки проекта"),
     ("set.editor", "Editor settings", "Настройки редактора"),
     ("set.export", "Export settings", "Настройки экспорта"),
@@ -508,7 +537,7 @@ const WORDS: &[(&str, &str, &str)] = &[
     ("act.code", "Open the code", "Открыть код"),
     ("act.build", "Build again", "Собрать заново"),
     ("act.close", "Close the project", "Закрыть проект"),
-    ("act.language", "Switch to Russian", "Переключить на английский"),
+    ("act.language", "Another language", "Другой язык"),
     ("act.log", "Problems and events", "Проблемы и события"),
     (
         "act.parent",
@@ -783,6 +812,142 @@ const WORDS: &[(&str, &str, &str)] = &[
         "Open in another program",
         "Открыть в другой программе",
     ),
+    ("act.wire", "Connect: when… then…", "Связать: когда… то…"),
+    ("part.Signals", "When… then…", "Когда… то…"),
+    ("signal.when", "When", "Когда"),
+    ("signal.does", "Then", "То"),
+    ("signal.to", "With", "С чем"),
+    ("signal.wait", "After, seconds", "Через, секунд"),
+    ("signal.once", "Only once", "Только раз"),
+    ("signal.of.Touch", "Who", "Кто"),
+    ("signal.of.Leave", "Who", "Кто"),
+    ("signal.of.Press", "Action", "Действие"),
+    ("signal.of.Hear", "Message", "Сообщение"),
+    ("signal.of.Every", "Seconds", "Секунд"),
+    ("signal.what.Tell", "Message", "Сообщение"),
+    (
+        "signal.what.Set",
+        "For example Lamp.power = 3",
+        "Например Lamp.power = 3",
+    ),
+    ("signal.what.Push", "X Y Z", "X Y Z"),
+    ("signal.what.Sound", "Sound", "Звук"),
+    ("signal.what.Animate", "Move", "Движение"),
+    ("signal.what.Scene", "Scene", "Сцена"),
+    ("signal.Click", "It is clicked", "По нему щёлкнули"),
+    ("signal.Touch", "It is touched", "Его коснулись"),
+    ("signal.Leave", "The touch ends", "Касание закончилось"),
+    ("signal.Start", "The game begins", "Игра началась"),
+    ("signal.Hear", "A message is sent", "Пришло сообщение"),
+    ("signal.Press", "A key is pressed", "Нажата клавиша"),
+    ("signal.Every", "Again and again", "Раз в несколько секунд"),
+    ("signal.Switch", "Show or hide", "Показать или спрятать"),
+    ("signal.Show", "Show", "Показать"),
+    ("signal.Hide", "Hide", "Спрятать"),
+    ("signal.Remove", "Remove", "Убрать"),
+    ("signal.Copy", "Make a copy here", "Создать копию здесь"),
+    ("signal.Animate", "Play its animation", "Запустить анимацию"),
+    (
+        "signal.Halt",
+        "Stop animation and sound",
+        "Остановить анимацию и звук",
+    ),
+    ("signal.Sound", "Play a sound", "Проиграть звук"),
+    ("signal.Tell", "Send a message", "Отправить сообщение"),
+    ("signal.Set", "Change a value", "Изменить значение"),
+    ("signal.Push", "Push", "Толкнуть"),
+    ("signal.Scene", "Go to a scene", "Перейти в сцену"),
+    ("signal.Open", "Open or close a menu", "Открыть или закрыть меню"),
+    ("signal.Quit", "Quit the game", "Выйти из игры"),
+    ("signal.any", "Anything", "Что угодно"),
+    ("signal.own", "Itself", "С собой"),
+    ("signal.other", "Whoever touches", "С тем, кто коснулся"),
+    ("signal.again", "This scene again", "Эта сцена заново"),
+    ("signal.add", "Add a connection", "Добавить связь"),
+    ("signal.drop", "Remove the connection", "Убрать связь"),
+    (
+        "signal.plug",
+        "Drag onto a thing in the scene or the list",
+        "Перетащи на объект в сцене или в списке",
+    ),
+    ("signal.plug.name", "Connect with…", "Связать с…"),
+    ("signal.done", "Connected with", "Связано с"),
+    (
+        "signal.two",
+        "Choose two things: first the cause, then with Ctrl what it changes",
+        "Выбери два объекта: сначала причину, потом с Ctrl то, что меняется",
+    ),
+    (
+        "signal.nameless",
+        "Give the thing a name first",
+        "Сначала дай объекту имя",
+    ),
+    ("group.known", "Groups of this scene", "Группы этой сцены"),
+    (
+        "group.none",
+        "No groups yet. Write a name into the field",
+        "Групп пока нет. Впиши имя в поле",
+    ),
+    ("field.group", "Group", "Группа"),
+    ("field.passes", "Passes through", "Проходит сквозь"),
+    ("field.rebinds", "Changes the key of", "Меняет клавишу"),
+    ("set.keys", "Controls", "Управление"),
+    (
+        "set.keys.title",
+        "What the player can do",
+        "Что может делать игрок",
+    ),
+    (
+        "set.keys.hint",
+        "Scripts and blocks ask for actions, not keys. A gamepad works as well",
+        "Скрипты и блоки спрашивают действия, а не клавиши. Геймпад тоже подходит",
+    ),
+    (
+        "set.keys.press",
+        "Press a key or a button…",
+        "Нажми клавишу или кнопку…",
+    ),
+    ("set.keys.more", "One more key", "Ещё клавиша"),
+    ("set.keys.drop", "Remove the key", "Убрать клавишу"),
+    ("set.keys.add", "Add an action", "Добавить действие"),
+    ("set.keys.new", "Action", "Действие"),
+    ("set.keys.delete", "Delete the action", "Удалить действие"),
+    ("set.keys.usual", "As it was", "Как было"),
+    ("action.*", "All back to usual", "Вернуть все обычные"),
+    ("action.Forward", "Forward", "Вперёд"),
+    ("action.Back", "Back", "Назад"),
+    ("action.Left", "Left", "Влево"),
+    ("action.Right", "Right", "Вправо"),
+    ("action.Jump", "Jump", "Прыжок"),
+    ("action.Down", "Down", "Вниз"),
+    ("action.Run", "Run", "Бег"),
+    ("action.Use", "Use", "Использовать"),
+    ("action.Fire", "Fire", "Огонь"),
+    ("action.Aim", "Aim", "Прицел"),
+    ("action.Accept", "Accept", "Подтвердить"),
+    ("action.Cancel", "Menu, cancel", "Меню, отмена"),
+    ("key.South", "Pad A", "Геймпад A"),
+    ("key.East", "Pad B", "Геймпад B"),
+    ("key.West", "Pad X", "Геймпад X"),
+    ("key.North", "Pad Y", "Геймпад Y"),
+    ("key.Up", "Arrow up", "Стрелка вверх"),
+    ("key.Down", "Arrow down", "Стрелка вниз"),
+    ("key.Left", "Arrow left", "Стрелка влево"),
+    ("key.Right", "Arrow right", "Стрелка вправо"),
+    ("key.Left Mouse", "Left mouse", "Левая кнопка мыши"),
+    ("key.Right Mouse", "Right mouse", "Правая кнопка мыши"),
+    ("key.Middle Mouse", "Middle mouse", "Средняя кнопка мыши"),
+    ("key.Space", "Space", "Пробел"),
+    ("start.theme", "Another theme", "Другая тема"),
+    ("set.accent", "Accent color", "Цвет акцента"),
+    ("theme.dark", "Dark", "Тёмная"),
+    ("theme.graphite", "Graphite", "Графит"),
+    ("theme.midnight", "Midnight", "Полночь"),
+    ("theme.ocean", "Ocean", "Океан"),
+    ("theme.coffee", "Coffee", "Кофе"),
+    ("theme.light", "Light", "Светлая"),
+    ("theme.paper", "Paper", "Бумага"),
+    ("theme.contrast", "Contrast", "Контраст"),
     ("add.car", "Car", "Машина"),
     ("add.wheel", "Wheel", "Колесо"),
     ("add.shell", "Shell", "Кузов"),
@@ -1501,11 +1666,15 @@ const WORDS: &[(&str, &str, &str)] = &[
 ];
 
 pub fn find(language: Language, key: &str) -> Option<&'static str> {
-    let (_, english, russian) = WORDS.iter().find(|(name, ..)| *name == key)?;
-    Some(match language {
-        Language::English => english,
-        Language::Russian => russian,
-    })
+    static KNOWN: LazyLock<HashMap<&str, [&'static str; 3]>> = LazyLock::new(|| {
+        let german: HashMap<_, _> = german::WORDS.iter().copied().collect();
+        let row = |(key, english, russian): &(&'static str, &'static str, &'static str)| {
+            let german = german.get(key).copied().unwrap_or(english);
+            (*key, [*english, *russian, german])
+        };
+        WORDS.iter().map(row).collect()
+    });
+    KNOWN.get(key).map(|row| row[language as usize])
 }
 
 #[cfg(test)]
@@ -1517,6 +1686,15 @@ mod tests {
     fn every_key_is_known_once_and_every_used_key_exists() {
         let keys: HashSet<_> = WORDS.iter().map(|(key, ..)| *key).collect();
         assert_eq!(keys.len(), WORDS.len());
+        let german: HashSet<_> = german::WORDS.iter().map(|(key, _)| *key).collect();
+        assert_eq!(german.len(), german::WORDS.len());
+        let missing: Vec<_> = keys.symmetric_difference(&german).collect();
+        assert!(missing.is_empty(), "{missing:?}");
+        for (key, english, russian) in WORDS {
+            let holes = |words: &str| words.matches('#').count();
+            let own = find(Language::German, key).unwrap();
+            assert!(!own.is_empty() && holes(own) == holes(english) && holes(russian) == holes(english));
+        }
         let sources = [
             include_str!("start.rs"),
             include_str!("start/fresh.rs"),

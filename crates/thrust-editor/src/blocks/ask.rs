@@ -81,7 +81,15 @@ pub fn choices(slot: Slot, program: &Program, known: &Known) -> Vec<String> {
         found
     };
     match slot {
-        Slot::Pick(choices) => choices.iter().map(|choice| (*choice).to_owned()).collect(),
+        Slot::Pick(choices) => {
+            let keys = choices.first() == Some(&"space");
+            let more = known.actions.iter().filter(|_| keys).cloned();
+            choices
+                .iter()
+                .map(|choice| (*choice).to_owned())
+                .chain(more)
+                .collect()
+        }
         Slot::Flag => vec!["yes".into(), "no".into()],
         Slot::Thing(_) => {
             let fixed = ["mouse", "edge"].map(str::to_owned);
@@ -195,8 +203,8 @@ impl Bench {
             return None;
         }
         ui.draw.shadow(place, 8.0, 14.0);
-        ui.draw.fill(place, 8.0, Theme::PANEL);
-        ui.draw.frame(place, 8.0, 1.0, Theme::EDGE);
+        ui.draw.fill(place, 8.0, Theme::panel());
+        ui.draw.frame(place, 8.0, 1.0, Theme::edge());
         let mut rest = place.inset(5.0, 5.0);
         let count = found.len().max(1);
         for (typed, step) in [(Typed::Down, 1), (Typed::Up, count - 1)] {
@@ -224,7 +232,7 @@ impl Bench {
                 ask.chosen = Some(line);
             }
             if ask.chosen == Some(line) {
-                ui.draw.fill(row, 5.0, with_alpha(Theme::ACCENT, 60));
+                ui.draw.fill(row, 5.0, with_alpha(Theme::accent(), 60));
             }
             if held.clicked {
                 picked = Some(*index);
@@ -236,7 +244,7 @@ impl Bench {
                 ui.draw.fill(mark.middle(12.0, 12.0), 3.0, ink);
                 inner.take_left(8.0);
             }
-            ui.draw.label(inner, &own.title, Theme::SIZE, Theme::TEXT, 0.0);
+            ui.draw.label(inner, &own.title, Theme::SIZE, Theme::text(), 0.0);
         }
         ui.draw.pop_clip();
         ui.close_modal();

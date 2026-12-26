@@ -122,7 +122,7 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect) -> bool {
         );
         let card = ui.sheet(name, usual, [160.0, 70.0]);
         over |= ui.over(card);
-        ui.draw.fill(card, 8.0, with_alpha(Theme::PANEL, 228));
+        ui.draw.fill(card, 8.0, with_alpha(Theme::panel(), 228));
         let mut inner = card.inset(10.0, 6.0);
         let mut head = inner.take_top(20.0);
         if ui.icon_button(
@@ -154,11 +154,11 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect) -> bool {
             .join("  ");
         let wide = ui.draw.width(&value, 11.0) + 4.0;
         ui.draw
-            .label(head.take_right(wide), &value, 11.0, Theme::TEXT, 1.0);
-        ui.draw.label(head, &title, 11.0, Theme::SOFT, 0.0);
+            .label(head.take_right(wide), &value, 11.0, Theme::text(), 1.0);
+        ui.draw.label(head, &title, 11.0, Theme::soft(), 0.0);
         if graph.samples.is_empty() {
             ui.draw
-                .label(inner, work.t("graph.wait"), 11.0, Theme::FAINT, 0.5);
+                .label(inner, work.t("graph.wait"), 11.0, Theme::faint(), 0.5);
             continue;
         }
         let [low, high] = graph.range();
@@ -167,12 +167,12 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect) -> bool {
         let x = |step: u32| inner.right() - end.saturating_sub(step) as f32 / KEPT as f32 * inner.w;
         if low < 0.0 && high > 0.0 {
             let zero = Rect::new(inner.x, y(0.0), inner.w, 1.0);
-            ui.draw.fill(zero, 0.0, Theme::EDGE);
+            ui.draw.fill(zero, 0.0, Theme::edge());
         }
         let count = last.len();
         for side in 0..count {
             let ink = if count == 1 {
-                Theme::ACCENT
+                Theme::accent()
             } else {
                 Theme::AXES[side.min(2)]
             };
@@ -184,7 +184,7 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect) -> bool {
             ui.draw.path(&points, 1.5, ink);
         }
         let line = Rect::new(x(now), inner.y, 1.0, inner.h);
-        ui.draw.fill(line, 0.0, with_alpha(Theme::TEXT, 90));
+        ui.draw.fill(line, 0.0, with_alpha(Theme::text(), 90));
     }
     if let Some(index) = shut {
         work.graphs.remove(index);

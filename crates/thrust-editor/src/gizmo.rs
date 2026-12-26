@@ -98,7 +98,7 @@ fn outline(ui: &mut Ui, lens: &Lens, matrix: &Affine3A, [low, high]: [Vec3; 2]) 
             if to != from
                 && let Some([a, b]) = lens.segment(corner(from), corner(to))
             {
-                ui.draw.line(a, b, 1.5, with_alpha(Theme::ACCENT, 210));
+                ui.draw.line(a, b, 1.5, with_alpha(Theme::accent(), 210));
             }
         }
     }
@@ -326,13 +326,13 @@ pub fn show(ui: &mut Ui, work: &mut Work, lens: &Lens, usable: bool) -> bool {
         if let Some(place) = lens.show(*point) {
             let lit = found == Some(Handle::Stretch(*axis, *side));
             ui.draw.dot(place, if lit { 6.5 } else { 4.5 }, [18, 19, 23, 255]);
-            ui.draw.dot(place, if lit { 5.0 } else { 3.0 }, Theme::ACCENT);
+            ui.draw.dot(place, if lit { 5.0 } else { 3.0 }, Theme::accent());
         }
     }
     if let Some(place) = lens.show(center) {
         let lit = found == Some(Handle::Slide);
         ui.draw.dot(place, if lit { 8.0 } else { 6.0 }, [18, 19, 23, 220]);
-        ui.draw.dot(place, if lit { 6.0 } else { 4.0 }, Theme::TEXT);
+        ui.draw.dot(place, if lit { 6.0 } else { 4.0 }, Theme::text());
     }
     if work.grab.is_none()
         && ui.pressed()

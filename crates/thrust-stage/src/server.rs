@@ -178,7 +178,9 @@ impl Server {
                 self.reported = Instant::now() - REPORT;
             }
             "controls" => {
-                let held = number(message, "held") as u32;
+                let down = message.get("keys").and_then(Value::as_array);
+                let down: Vec<_> = down.into_iter().flatten().filter_map(Value::as_str).collect();
+                let held = self.session.keys(&down);
                 self.struck |= held & !self.held;
                 self.held = held;
                 let [x, y] = numbers::<2>(message.get("look")).unwrap_or_default();
@@ -188,6 +190,12 @@ impl Server {
                 if let Some(at) = numbers::<2>(message.get("at")) {
                     self.cursor = at;
                 }
+            }
+            "keys" => {
+                let binds = crate::keys::read_binds(message.get("value"));
+                self.session
+                    .world
+                    .insert_resource(thrust_play::Binds::new(&binds));
             }
             "graphs" => self.probes.learn(message),
             "drop" => self.link.say(drops(&self.show, &self.session.world, message)),
@@ -261,6 +269,7 @@ impl Server {
         self.buttons = self
             .session
             .hover(&self.show, &frame, fed, &std::mem::take(&mut self.typed))?;
+        self.session.aim(&eye, self.cursor, self.show.size());
         let start = Instant::now();
         let outcome = self.session.step();
         self.step_time = start.elapsed();

@@ -14,8 +14,8 @@ pub fn accept(ui: &mut Ui, work: &mut Work, rect: Rect, fits: impl Fn(&Cargo) ->
     if !wanted || !ui.over(rect) {
         return None;
     }
-    ui.draw.fill(rect, Theme::RADIUS, with_alpha(Theme::ACCENT, 34));
-    ui.draw.frame(rect, Theme::RADIUS, 1.5, Theme::ACCENT);
+    ui.draw.fill(rect, Theme::RADIUS, with_alpha(Theme::accent(), 34));
+    ui.draw.frame(rect, Theme::RADIUS, 1.5, Theme::accent());
     work.aimed = true;
     if ui.pointer.down {
         return None;
@@ -33,12 +33,12 @@ pub fn finish(ui: &mut Ui, work: &mut Work) {
     let [x, y] = ui.pointer.at;
     let wide = ui.draw.width(name, Theme::SMALL) + 20.0;
     let place = Rect::new(x + 12.0, y + 8.0, wide, 24.0);
-    let ink = if aimed { Theme::ACCENT } else { Theme::HOVER };
+    let ink = if aimed { Theme::accent() } else { Theme::hover() };
     let was = ui.draw.lift(true);
     ui.draw.push_clip(ui.screen);
-    ui.draw.fill(place, 12.0, with_alpha(Theme::PANEL, 235));
+    ui.draw.fill(place, 12.0, with_alpha(Theme::panel(), 235));
     ui.draw.frame(place, 12.0, 1.0, ink);
-    ui.draw.label(place, name, Theme::SMALL, Theme::TEXT, 0.5);
+    ui.draw.label(place, name, Theme::SMALL, Theme::text(), 0.5);
     ui.draw.pop_clip();
     ui.draw.lift(was);
 }
@@ -53,6 +53,9 @@ pub fn fits_field(part: &str, field: &str, cargo: &Cargo) -> bool {
             matches!(cargo, Cargo::Texture(_))
         }
         ("Sound", "file") => matches!(cargo, Cargo::Sound(_)),
+        ("Signals", field) if field.ends_with(".to") => matches!(cargo, Cargo::Thing(_)),
+        ("Signals", field) if field.ends_with(".what") => matches!(cargo, Cargo::Sound(_) | Cargo::Scene(_)),
+        ("Signals", _) => false,
         _ if field.contains("color") => matches!(cargo, Cargo::Color(_)),
         _ => false,
     }
@@ -73,7 +76,7 @@ impl Work {
         match cargo {
             Cargo::Library(_) | Cargo::Files(_) | Cargo::Model(_) | Cargo::Prefab(_) => true,
             Cargo::Texture(_) | Cargo::Set(_) | Cargo::Material(_) => true,
-            Cargo::Sound(_) | Cargo::Part(_) | Cargo::Color(_) => true,
+            Cargo::Sound(_) | Cargo::Part(_) | Cargo::Color(_) | Cargo::Wire(..) => true,
             Cargo::Scene(_) | Cargo::Thing(_) | Cargo::Folder(_) | Cargo::Chart(..) => false,
         }
     }
@@ -91,6 +94,7 @@ impl Work {
                 self.act(Act::AddPart("Sound".into()));
                 self.set_field(id, "Sound", "file", path.into(), "");
             }
+            Cargo::Wire(from, index) => self.wire(from, Some(index), id),
             Cargo::Color(color) => {
                 self.set_field(id, "Look", "color", json!(color), "");
             }
@@ -147,8 +151,14 @@ impl Work {
             Cargo::Set(name) if part == "Material" => format!("textures/{name}/albedo.jpg").into(),
             Cargo::Set(_) => return self.put_cargo(cargo, None),
             Cargo::Model(path) | Cargo::Texture(path) | Cargo::Sound(path) => path.into(),
-            Cargo::Material(name) => name.into(),
+            Cargo::Material(name) | Cargo::Scene(name) => name.into(),
             Cargo::Color(color) => json!(color),
+            Cargo::Thing(id) => self
+                .document
+                .state
+                .find(id)
+                .map_or("", |thing| thing.name())
+                .into(),
             _ => return,
         };
         self.change(part, field, value, false);

@@ -25,7 +25,7 @@ impl Ui {
             let held = self.touch(id((name, "stretch", index)), zone);
             if held.over || held.down {
                 let shown = zone.overlap(&own);
-                self.draw.fill(shown, 3.0, with_alpha(Theme::ACCENT, 130));
+                self.draw.fill(shown, 3.0, with_alpha(Theme::accent(), 130));
             }
             if !held.down {
                 continue;

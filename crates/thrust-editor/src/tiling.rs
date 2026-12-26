@@ -179,12 +179,12 @@ fn kind_mark(ui: &mut Ui, place: Rect, kind: TileKind) {
         TileKind::Falling => [[left, top], [right, bottom]],
         TileKind::OneWay => [[left, top], [right, top]],
         TileKind::Air => {
-            ui.draw.fill(inner, 0.0, with_alpha(Theme::PANEL, 150));
+            ui.draw.fill(inner, 0.0, with_alpha(Theme::panel(), 150));
             return;
         }
     };
-    ui.draw.line(line[0], line[1], 4.0, Theme::PANEL);
-    ui.draw.line(line[0], line[1], 2.0, Theme::ACCENT);
+    ui.draw.line(line[0], line[1], 4.0, Theme::panel());
+    ui.draw.line(line[0], line[1], 2.0, Theme::accent());
 }
 
 fn tile_picture(
@@ -275,7 +275,7 @@ pub fn brushes(ui: &mut Ui, work: &mut Work, rect: Rect) -> bool {
     let left = BUTTONS as f32 * STEP + 4.0;
     let view = [columns as f32 * STEP, rows.min(LINES) as f32 * STEP];
     let place = Rect::new(rect.x + 10.0, rect.y + 52.0, left + view[0] + 14.0, view[1] + 8.0);
-    ui.draw.fill(place, 8.0, with_alpha(Theme::PANEL, 225));
+    ui.draw.fill(place, 8.0, with_alpha(Theme::panel(), 225));
     let inner = place.inset(4.0, 4.0);
     tools(ui, work, inner, sheet);
     let view = Rect::new(inner.x + left, inner.y, view[0] + 6.0, view[1]);
@@ -320,7 +320,7 @@ pub fn brushes(ui: &mut Ui, work: &mut Work, rect: Rect) -> bool {
         kind_mark(ui, place, TileKind::of(&kinds, index as u32));
         if Tiles::frames(&moving, index as u32) > 1 {
             let mark = Rect::new(place.right() - 9.0, place.bottom() - 9.0, 6.0, 6.0);
-            ui.draw.fill(mark, 3.0, Theme::ACCENT);
+            ui.draw.fill(mark, 3.0, Theme::accent());
         }
         if over && ui.right_clicked() {
             asked = Some((place, index as u32));
@@ -345,7 +345,7 @@ fn frame(ui: &mut Ui, lens: &Lens, matrix: &thrust_core::math::Affine3A, one: Ce
         .iter()
         .filter_map(|corner| lens.show(matrix.transform_point3(corner.extend(0.0))));
     let line: Vec<_> = line.collect();
-    ui.draw.path(&line, 2.0, Theme::ACCENT);
+    ui.draw.path(&line, 2.0, Theme::accent());
 }
 
 pub fn stroke(ui: &mut Ui, work: &mut Work, lens: &Lens, usable: bool) -> bool {

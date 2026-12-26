@@ -182,6 +182,8 @@ pub struct Body {
     pub trigger: bool,
     pub one_way: bool,
     pub through: bool,
+    pub group: String,
+    pub passes: Vec<String>,
     pub velocity: Vec3,
     pub spin: Vec3,
     pub grounded: bool,
@@ -196,6 +198,8 @@ part!(Body {
     trigger: false,
     one_way: false,
     through: false,
+    group: String::new(),
+    passes: Vec::new(),
     velocity: Vec3::ZERO,
     spin: Vec3::ZERO,
     grounded: false,
@@ -256,8 +260,12 @@ impl Touch {
 
 pub struct Touches {
     pub list: Vec<Touch>,
+    pub ended: Vec<Touch>,
 }
-resource!(Touches { list: Vec::new() });
+resource!(Touches {
+    list: Vec::new(),
+    ended: Vec::new()
+});
 
 pub struct Level {
     pub name: String,

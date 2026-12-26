@@ -1,5 +1,5 @@
 use super::{Physics, plain, vector};
-use rapier3d::prelude::{ColliderHandle, QueryFilter, Ray, RigidBodyHandle};
+use rapier3d::prelude::{ColliderHandle, Ray, RigidBodyHandle};
 use std::collections::HashMap;
 use std::f32::consts::TAU;
 use thrust_core::Result;
@@ -112,7 +112,7 @@ impl Physics {
         down: Vec3,
         deep: f32,
     ) -> Option<(f32, Vec3, ColliderHandle)> {
-        let filter = QueryFilter::default().exclude_sensors().exclude_rigid_body(own);
+        let filter = self.met_by(Some(own)).exclude_rigid_body(own);
         let ray = Ray::new(vector(from), vector(down));
         let (collider, hit) = self.world.cast_ray_and_get_normal(&ray, deep, true, filter)?;
         let normal = plain(hit.normal);

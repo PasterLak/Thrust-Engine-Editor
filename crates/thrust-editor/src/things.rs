@@ -15,11 +15,11 @@ const ARROW: f32 = 14.0;
 const MARK: f32 = 18.0;
 
 pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect, filter: &mut String) {
-    ui.draw.fill(rect, 0.0, Theme::PANEL);
+    ui.draw.fill(rect, 0.0, Theme::panel());
     ui.draw.fill(
         Rect::new(rect.right() - 1.0, rect.y, 1.0, rect.h),
         0.0,
-        Theme::EDGE,
+        Theme::edge(),
     );
     let mut rest = rect.inset(10.0, 10.0);
     let mut head = rest.take_top(28.0);
@@ -42,19 +42,20 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect, filter: &mut String) {
     let world = rest.take_top(Theme::ROW);
     let held = ui.touch(id("world"), world);
     if work.selection == 0 {
-        ui.draw.fill(world, Theme::RADIUS, with_alpha(Theme::ACCENT, 46));
+        ui.draw
+            .fill(world, Theme::RADIUS, with_alpha(Theme::accent(), 46));
     } else if held.over {
-        ui.draw.fill(world, Theme::RADIUS, Theme::RAISED);
+        ui.draw.fill(world, Theme::RADIUS, Theme::raised());
     }
     let mut line = world.inset(8.0, 0.0);
     let total = work.document.state.things.len().to_string();
     ui.draw
-        .label(line.take_right(40.0), &total, Theme::SMALL, Theme::FAINT, 1.0);
+        .label(line.take_right(40.0), &total, Theme::SMALL, Theme::faint(), 1.0);
     let mark = line.take_left(18.0);
-    ui.icon(Icon::Globe, mark.center(), 13.0, Theme::ACCENT);
+    ui.icon(Icon::Globe, mark.center(), 13.0, Theme::accent());
     line.take_left(6.0);
     ui.draw
-        .label(line, work.t("world"), Theme::SIZE, Theme::TEXT, 0.0);
+        .label(line, work.t("world"), Theme::SIZE, Theme::text(), 0.0);
     if held.clicked {
         work.select(0);
     }
@@ -84,7 +85,7 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect, filter: &mut String) {
     if list.is_empty() && !wanted.is_empty() {
         let line = place(0).inset(8.0, 0.0);
         ui.draw
-            .label(line, work.t("things.none"), Theme::SIZE, Theme::FAINT, 0.0);
+            .label(line, work.t("things.none"), Theme::SIZE, Theme::faint(), 0.0);
     }
     for (index, row) in list.iter().enumerate().skip(first).take(seen) {
         let rect = place(index);
@@ -121,8 +122,8 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect, filter: &mut String) {
                 work.hide(&ids, !hidden);
             }
             ui.tooltip(over, eye, work.t("things.eye"));
-            let ink = if over.over { Theme::TEXT } else { Theme::FAINT };
-            eyes.push((eye, if hidden { Theme::ACCENT } else { ink }));
+            let ink = if over.over { Theme::text() } else { Theme::faint() };
+            eyes.push((eye, if hidden { Theme::accent() } else { ink }));
         }
         let arrow = line.take_left(ARROW);
         if row.folded.is_some() && ui.touch(id(("fold", row.id, row.crowd.is_some())), arrow).clicked {
@@ -131,11 +132,11 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect, filter: &mut String) {
         let held = ui.touch(own, rect);
         let chosen = row.ids.iter().filter(|id| work.is_chosen(**id)).count();
         if chosen == row.ids.len() {
-            ui.draw.fill(rect, Theme::RADIUS, with_alpha(Theme::ACCENT, 46));
+            ui.draw.fill(rect, Theme::RADIUS, with_alpha(Theme::accent(), 46));
         } else if held.over {
-            ui.draw.fill(rect, Theme::RADIUS, Theme::RAISED);
+            ui.draw.fill(rect, Theme::RADIUS, Theme::raised());
         } else if chosen > 0 {
-            ui.draw.fill(rect, Theme::RADIUS, with_alpha(Theme::ACCENT, 20));
+            ui.draw.fill(rect, Theme::RADIUS, with_alpha(Theme::accent(), 20));
         }
         guides(ui, rect, row.depth, index, active.as_ref());
         name(ui, work, row, line, arrow, chosen);
@@ -192,7 +193,7 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect, filter: &mut String) {
             place(list.len()).inset(8.0, 0.0),
             &title,
             Theme::SMALL,
-            Theme::LIVE,
+            Theme::live(),
             0.0,
         );
         let rows = spawned.get("rows").and_then(Value::as_array);
@@ -207,14 +208,14 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect, filter: &mut String) {
                 place(list.len() + 1 + index).inset(14.0, 0.0),
                 name,
                 Theme::SIZE,
-                Theme::SOFT,
+                Theme::soft(),
                 0.0,
             );
         }
     }
     ui.draw.pop_clip();
     if dropped.is_none() {
-        let any = |cargo: &Cargo| !matches!(cargo, Cargo::Color(_) | Cargo::Part(_));
+        let any = |cargo: &Cargo| !matches!(cargo, Cargo::Color(_) | Cargo::Part(_) | Cargo::Wire(..));
         dropped = carry::accept(ui, work, rest, any).map(|cargo| (cargo, 0, Zone::Under));
     }
     if let Some((cargo, id, zone)) = dropped {
@@ -249,9 +250,9 @@ fn guides(ui: &mut Ui, rect: Rect, depth: usize, index: usize, active: Option<&(
         let x = rect.x + 8.0 + level as f32 * STEP + 5.0;
         let own = active.is_some_and(|(own, rows)| *own == level && rows.contains(&index));
         let ink = if own {
-            with_alpha(Theme::ACCENT, 170)
+            with_alpha(Theme::accent(), 170)
         } else {
-            with_alpha(Theme::TEXT, 30)
+            with_alpha(Theme::text(), 30)
         };
         ui.draw.fill(Rect::new(x, rect.y, 1.0, rect.h), 0.0, ink);
     }
@@ -260,12 +261,12 @@ fn guides(ui: &mut Ui, rect: Rect, depth: usize, index: usize, active: Option<&(
 fn name(ui: &mut Ui, work: &Work, row: &Row, mut line: Rect, arrow: Rect, chosen: usize) {
     if let Some(folded) = row.folded {
         let icon = if folded { Icon::Right } else { Icon::Down };
-        ui.icon(icon, [arrow.x + 5.0, arrow.center()[1]], 9.0, Theme::SOFT);
+        ui.icon(icon, [arrow.x + 5.0, arrow.center()[1]], 9.0, Theme::soft());
     }
     let hidden = row.look == Some(true);
     let ink = match (hidden, chosen > 0) {
-        (_, true) => Theme::ACCENT,
-        (true, false) => Theme::FAINT,
+        (_, true) => Theme::accent(),
+        (true, false) => Theme::faint(),
         (false, false) => signs::ink_of(row.icon),
     };
     ui.icon(row.icon, line.take_left(MARK).center(), 13.0, ink);
@@ -274,14 +275,14 @@ fn name(ui: &mut Ui, work: &Work, row: &Row, mut line: Rect, arrow: Rect, chosen
         .into_iter()
         .filter(|(_, shown)| *shown)
     {
-        ui.icon(icon, line.take_right(18.0).center(), 11.0, Theme::FAINT);
+        ui.icon(icon, line.take_right(18.0).center(), 11.0, Theme::faint());
     }
     let (text, ink) = if row.name.is_empty() {
-        (work.t("things.unnamed"), Theme::FAINT)
+        (work.t("things.unnamed"), Theme::faint())
     } else if hidden {
-        (row.name.as_str(), Theme::FAINT)
+        (row.name.as_str(), Theme::faint())
     } else {
-        (row.name.as_str(), Theme::TEXT)
+        (row.name.as_str(), Theme::text())
     };
     let more = if row.crowd.is_some() {
         let one = row.ids.iter().position(|id| *id == work.selection);
@@ -306,7 +307,7 @@ fn name(ui: &mut Ui, work: &Work, row: &Row, mut line: Rect, arrow: Rect, chosen
     ui.draw.label(place, text, Theme::SIZE, ink, 0.0);
     line.take_left(10.0);
     if line.w > 12.0 {
-        ui.draw.label(line, &more, Theme::SMALL, Theme::FAINT, 0.0);
+        ui.draw.label(line, &more, Theme::SMALL, Theme::faint(), 0.0);
     }
 }
 
@@ -343,7 +344,7 @@ fn landing(ui: &mut Ui, work: &mut Work, rect: Rect, row: &Row) -> Option<(Cargo
     let share = (ui.pointer.at[1] - rect.y) / rect.h;
     if share < 0.3 || whole {
         let line = Rect::new(rect.x, rect.y - 1.0, rect.w, 3.0);
-        ui.draw.fill(line, 1.5, Theme::ACCENT);
+        ui.draw.fill(line, 1.5, Theme::accent());
         work.aimed = true;
         let cargo = if ui.pointer.down { None } else { work.cargo.take() };
         return cargo.map(|(cargo, _)| (cargo, row.id, Zone::Before));

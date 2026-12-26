@@ -128,7 +128,7 @@ pub fn import(form: &mut Form, work: &mut Work) {
     let row = form.rest.take_top(150.0);
     let place = Rect::new(row.x, row.y + 4.0, 140.0, 140.0);
     let file = work.project.root.join("assets").join(&path);
-    form.ui.draw.fill(place, 8.0, Theme::FIELD);
+    form.ui.draw.fill(place, 8.0, Theme::field());
     if let Some(cell) = work.thumbs.get(&file) {
         form.ui.draw.thumb(place.inset(4.0, 4.0), cell);
     }

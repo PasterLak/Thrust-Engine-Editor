@@ -1,12 +1,13 @@
 mod joints;
+mod layers;
 mod near;
 mod oneway;
 mod wheels;
 
 use crate::eye::{matrix_of, places};
 use rapier3d::prelude::{
-    ColliderBuilder, ColliderHandle, PhysicsWorld, Pose, RigidBodyBuilder, RigidBodyHandle, Rotation,
-    SharedShape, TriMeshFlags, Vector,
+    ColliderBuilder, ColliderHandle, InteractionGroups, PhysicsWorld, Pose, RigidBodyBuilder,
+    RigidBodyHandle, Rotation, SharedShape, TriMeshFlags, Vector,
 };
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
@@ -53,6 +54,7 @@ struct Key {
     upright: bool,
     trigger: bool,
     one_way: bool,
+    layers: InteractionGroups,
     edition: u32,
 }
 
@@ -87,6 +89,7 @@ pub struct Physics {
     pairs: HashSet<(Entity, Entity)>,
     solids: HashMap<String, Arc<Solid>>,
     ties: joints::Ties,
+    layers: layers::Layers,
     edition: u32,
     round: u32,
 }
@@ -244,7 +247,7 @@ impl Physics {
         };
     }
 
-    fn gather(&self, world: &mut World) -> Result<(Vec<Found>, HashMap<u32, Entity>)> {
+    fn gather(&mut self, world: &mut World) -> Result<(Vec<Found>, HashMap<u32, Entity>)> {
         let mut query = world.query::<(Entity, &Person), ()>()?;
         let people = query.on(world)?;
         let people: HashMap<_, _> = people
@@ -262,6 +265,7 @@ impl Physics {
             Option<&Text>,
         ), ()>()?;
         let mut nested = false;
+        let mut layers = std::mem::take(&mut self.layers);
         let mut found: Vec<_> = query
             .on(world)?
             .iter()
@@ -297,6 +301,7 @@ impl Physics {
                         upright: body.upright || person.is_some(),
                         trigger: body.trigger || person.is_some_and(|down| *down),
                         one_way: body.one_way,
+                        layers: layers.of(body),
                         edition: if model.is_some() { self.edition } else { 0 },
                     },
                     state: State {
@@ -309,6 +314,7 @@ impl Physics {
                 }
             })
             .collect();
+        self.layers = layers;
         let known = if nested { places(world)? } else { HashMap::new() };
         for found in found.iter_mut().filter(|_| nested) {
             if world
@@ -389,6 +395,7 @@ impl Physics {
                 .density(density.max(SMALLEST))
                 .friction(friction)
                 .restitution(bounce)
+                .collision_groups(key.layers)
                 .sensor(key.trigger);
             let collider = oneway::mark(collider, open);
             let world = &mut self.world;
@@ -470,7 +477,7 @@ impl Physics {
         }
     }
 
-    fn contacts(&mut self, grounded: &mut HashSet<Entity>) -> Vec<Touch> {
+    fn contacts(&mut self, grounded: &mut HashSet<Entity>) -> [Vec<Touch>; 2] {
         let mut touches = Vec::new();
         let mut pairs = HashSet::with_capacity(self.pairs.len());
         for pair in self.world.narrow_phase.contact_pairs() {
@@ -517,8 +524,15 @@ impl Physics {
                 pairs.insert((first, second));
             }
         }
+        let over = self.pairs.difference(&pairs);
+        let ended = over.map(|(first, second)| Touch {
+            first: *first,
+            second: *second,
+            speed: 0.0,
+        });
+        let ended = ended.collect();
         self.pairs = pairs;
-        touches
+        [touches, ended]
     }
 
     pub fn step(&mut self, world: &mut World, delta: f32) -> Result<()> {
@@ -543,7 +557,7 @@ impl Physics {
         self.drive(world, &axles, delta);
         self.world.step_with_events(&oneway::Hooks, &());
         let mut grounded = HashSet::new();
-        let list = self.contacts(&mut grounded);
+        let [list, ended] = self.contacts(&mut grounded);
         for (entity, kept) in &mut self.kept {
             let Some(body) = self.world.bodies.get(kept.handle) else {
                 continue;
@@ -604,7 +618,7 @@ impl Physics {
         self.roll(world, &axles);
         self.feel(world, delta);
         if let Some(mut touches) = world.resource_mut::<Touches>() {
-            touches.list = list;
+            (touches.list, touches.ended) = (list, ended);
         }
         Ok(())
     }

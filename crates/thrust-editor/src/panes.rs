@@ -31,7 +31,7 @@ pub fn title(work: &Work, pane: Pane) -> &'static str {
 }
 
 fn strip(ui: &mut Ui, work: &Work, bar: Rect, tabs: &Tabs, dock: &Dock, wishes: &mut Vec<Wish>) -> Vec<Rect> {
-    ui.draw.fill(bar, 0.0, Theme::GROUND);
+    ui.draw.fill(bar, 0.0, Theme::ground());
     let mut rest = bar;
     if let Some(pane) = tabs.pane() {
         let wide = dock.wide.is_some();
@@ -86,25 +86,25 @@ fn strip(ui: &mut Ui, work: &Work, bar: Rect, tabs: &Tabs, dock: &Dock, wishes: 
             let mut plate = place;
             plate.h += 4.0;
             ui.draw.push_clip(place);
-            ui.draw.fill(plate, 6.0, Theme::PANEL);
+            ui.draw.fill(plate, 6.0, Theme::panel());
             ui.draw
-                .fill(Rect::new(place.x, place.y, place.w, 2.0), 0.0, Theme::ACCENT);
+                .fill(Rect::new(place.x, place.y, place.w, 2.0), 0.0, Theme::accent());
             ui.draw.pop_clip();
         } else if over {
-            ui.draw.fill(place.inset(1.0, 3.0), 5.0, Theme::RAISED);
+            ui.draw.fill(place.inset(1.0, 3.0), 5.0, Theme::raised());
         }
         let mark = inner.take_left(13.0);
-        let ink = if own { Theme::ACCENT } else { Theme::SOFT };
+        let ink = if own { Theme::accent() } else { Theme::soft() };
         ui.icon(signs::of_pane(*pane), mark.center(), 12.0, ink);
         if brief && index != tabs.shown {
             ui.tooltip(held, place, title(work, *pane));
             continue;
         }
         inner.take_left(7.0);
-        let ink = if own { Theme::TEXT } else { Theme::SOFT };
+        let ink = if own { Theme::text() } else { Theme::soft() };
         ui.draw.label(inner, title(work, *pane), 13.0, ink, 0.0);
         if over && shut {
-            ui.icon(Icon::Cross, cross.center(), 8.0, Theme::SOFT);
+            ui.icon(Icon::Cross, cross.center(), 8.0, Theme::soft());
         }
     }
     places
@@ -140,9 +140,9 @@ struct Spot {
 
 fn guide(ui: &mut Ui, place: Rect) -> bool {
     let over = place.contains(ui.pointer.at);
-    let ground = if over { Theme::ACCENT } else { Theme::RAISED };
+    let ground = if over { Theme::accent() } else { Theme::raised() };
     ui.draw.fill(place, 6.0, ground);
-    ui.draw.frame(place, 6.0, 1.0, Theme::EDGE);
+    ui.draw.frame(place, 6.0, 1.0, Theme::edge());
     over
 }
 
@@ -208,23 +208,23 @@ impl Shell {
         let was = ui.draw.lift(true);
         ui.draw.push_clip(ui.screen);
         let (target, mark) = aim(ui, area, spots);
-        ui.draw.fill(mark, 6.0, with_alpha(Theme::ACCENT, 60));
-        ui.draw.frame(mark, 6.0, 1.5, Theme::ACCENT);
+        ui.draw.fill(mark, 6.0, with_alpha(Theme::accent(), 60));
+        ui.draw.frame(mark, 6.0, 1.5, Theme::accent());
         let [x, y] = ui.pointer.at;
         let text = title(work, pane);
         let chip = Rect::new(x + 12.0, y + 10.0, ui.draw.width(text, 13.0) + 40.0, 26.0);
-        ui.draw.fill(chip, 6.0, Theme::PANEL);
+        ui.draw.fill(chip, 6.0, Theme::panel());
         ui.icon(
             signs::of_pane(pane),
             [chip.x + 15.0, chip.center()[1]],
             12.0,
-            Theme::ACCENT,
+            Theme::accent(),
         );
         ui.draw.label(
             Rect::new(chip.x + 28.0, chip.y, chip.w, chip.h),
             text,
             13.0,
-            Theme::TEXT,
+            Theme::text(),
             0.0,
         );
         ui.draw.pop_clip();
@@ -297,7 +297,7 @@ impl Shell {
             }
             let mut rect = float.rect;
             ui.draw.shadow(rect, 8.0, 18.0);
-            ui.draw.fill(rect, 8.0, Theme::PANEL);
+            ui.draw.fill(rect, 8.0, Theme::panel());
             let name = ("float", float.tabs.panes.first().map(|pane| pane_id(*pane)));
             if !float.tabs.folded {
                 ui.stretch(name, &mut rect, LEAST);
@@ -311,7 +311,7 @@ impl Shell {
                 draw(ui, work, pane, rest);
                 ui.draw.pop_clip();
             }
-            ui.draw.frame(float.rect, 8.0, 1.0, Theme::EDGE);
+            ui.draw.frame(float.rect, 8.0, 1.0, Theme::edge());
             if rect != float.rect {
                 let own = &mut dock.floats[index].rect;
                 let high = if float.tabs.folded { own.h } else { rect.h };

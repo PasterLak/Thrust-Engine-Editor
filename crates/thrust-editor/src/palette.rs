@@ -182,6 +182,7 @@ fn commands(work: &Work, out: &mut Vec<Entry>) {
         (work.t("act.duplicate"), "Ctrl+D", Act::Duplicate),
         (work.t("act.rows"), "", Act::Rows),
         (work.t("act.join"), "", Act::Join),
+        (work.t("act.wire"), "", Act::Wire),
         (work.t("act.drop"), "End", Act::Drop),
         (work.t("view.keep"), "", Act::KeepView),
         (work.t("act.copy"), "Ctrl+C", Act::Copy),
@@ -222,6 +223,7 @@ fn commands(work: &Work, out: &mut Vec<Entry>) {
         (work.t("act.unbake"), "", Act::Unbake),
         (work.t("set.render"), "", Act::Settings(Page::Render)),
         (work.t("act.render"), "", Act::Render),
+        (work.t("set.keys"), "", Act::Settings(Page::Keys)),
         (work.t("set.headset"), "", Act::Settings(Page::Headset)),
         (work.t("act.wear"), "", Act::Wear),
         (work.t("act.log"), "F8", Act::Log),
@@ -424,8 +426,8 @@ pub fn show(ui: &mut Ui, work: &mut Work) {
     ui.open_modal(place);
     ui.draw.fill(ui.screen, 0.0, [0, 0, 0, 90]);
     ui.draw.shadow(place, 12.0, 24.0);
-    ui.draw.fill(place, 12.0, Theme::PANEL);
-    ui.draw.frame(place, 12.0, 1.0, Theme::EDGE);
+    ui.draw.fill(place, 12.0, Theme::panel());
+    ui.draw.frame(place, 12.0, 1.0, Theme::edge());
     let mut rest = place.inset(10.0, 10.0);
     let hint = match palette.mode {
         Mode::Script => work.t("palette.script"),
@@ -469,7 +471,7 @@ pub fn show(ui: &mut Ui, work: &mut Work) {
             rest.take_top(ROW),
             work.t("palette.empty"),
             Theme::SIZE,
-            Theme::FAINT,
+            Theme::faint(),
             0.5,
         );
     }
@@ -480,7 +482,7 @@ pub fn show(ui: &mut Ui, work: &mut Work) {
             palette.chosen = index;
         }
         if index == palette.chosen {
-            ui.draw.fill(row, Theme::RADIUS, with_alpha(Theme::ACCENT, 46));
+            ui.draw.fill(row, Theme::RADIUS, with_alpha(Theme::accent(), 46));
         }
         if held.clicked {
             picked = Some(index);
@@ -489,9 +491,9 @@ pub fn show(ui: &mut Ui, work: &mut Work) {
         let mark = line.take_left(18.0);
         if let Some(icon) = signs::of_act(&entry.act) {
             let ink = if index == palette.chosen {
-                Theme::ACCENT
+                Theme::accent()
             } else {
-                Theme::SOFT
+                Theme::soft()
             };
             ui.icon(icon, mark.center(), 14.0, ink);
         }
@@ -499,8 +501,8 @@ pub fn show(ui: &mut Ui, work: &mut Work) {
         let wide = ui.draw.width(&entry.detail, Theme::SMALL).min(line.w * 0.5);
         let detail = line.take_right(wide + 1.0);
         ui.draw
-            .label(detail, &entry.detail, Theme::SMALL, Theme::FAINT, 1.0);
-        ui.draw.label(line, &entry.title, Theme::SIZE, Theme::TEXT, 0.0);
+            .label(detail, &entry.detail, Theme::SMALL, Theme::faint(), 1.0);
+        ui.draw.label(line, &entry.title, Theme::SIZE, Theme::text(), 0.0);
     }
     ui.close_modal();
     match picked.and_then(|index| entries.into_iter().nth(index)) {

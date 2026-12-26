@@ -1,5 +1,6 @@
+use crate::binds::hashed;
 use thrust_core::math::{Vec2, Vec3};
-use thrust_ecs::Resource;
+use thrust_ecs::{Entity, Resource};
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[repr(u32)]
@@ -16,6 +17,7 @@ pub enum Button {
     Aim,
     Accept,
     Cancel,
+    Click = 31,
 }
 
 #[derive(Clone, Copy, Default, Debug, PartialEq)]
@@ -26,9 +28,11 @@ pub struct Controls {
     pub point: Vec2,
     pub middle: Vec2,
     pub half: Vec2,
+    pub aimed: Option<Entity>,
+    names: [u32; 32],
 }
 impl Resource for Controls {}
-thrust_reflect::reflect!(struct Controls { held, pressed, look, point, middle, half });
+thrust_reflect::reflect!(struct Controls { held, pressed, look, point, middle, half, aimed, names });
 
 impl Controls {
     pub fn feed(&mut self, held: u32, look: Vec2) {
@@ -48,6 +52,28 @@ impl Controls {
 
     pub fn pressed(&self, button: Button) -> bool {
         self.pressed & (1 << button as u32) != 0
+    }
+
+    pub fn names(&self) -> [u32; 32] {
+        self.names
+    }
+
+    pub fn name(&mut self, names: [u32; 32]) {
+        self.names = names;
+    }
+
+    fn bit(&self, action: &str) -> u32 {
+        let wanted = hashed(action);
+        let place = self.names.iter().position(|name| *name == wanted);
+        place.map_or(0, |place| 1 << place)
+    }
+
+    pub fn does(&self, action: &str) -> bool {
+        self.held & self.bit(action) != 0
+    }
+
+    pub fn did(&self, action: &str) -> bool {
+        self.pressed & self.bit(action) != 0
     }
 
     pub fn walk(&self) -> Vec3 {

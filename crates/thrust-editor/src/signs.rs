@@ -73,6 +73,7 @@ pub fn of_part(part: &str) -> Icon {
         "Body" => Icon::Weight,
         "Car" | "Wheel" | "car" => Icon::Wheel,
         "Chase" => Icon::Camera,
+        "Signals" => Icon::Spark,
         "Joint" | "door" | "swing" | "spring" | "chain" => Icon::Link,
         "Sound" => Icon::Sound,
         "Gravity" => Icon::Floor,
@@ -84,13 +85,13 @@ pub fn of_part(part: &str) -> Icon {
 
 pub fn ink_of(icon: Icon) -> Color {
     match icon {
-        Icon::Folder => [201, 170, 122, 255],
-        Icon::Camera => [112, 164, 245, 255],
-        Icon::Lamp => Theme::WARN,
-        Icon::Person => Theme::LIVE,
-        Icon::Sound => [184, 146, 244, 255],
-        Icon::Grid | Icon::Picture | Icon::Pen => [92, 194, 200, 255],
-        _ => Theme::SOFT,
+        Icon::Folder => Theme::tint([201, 170, 122, 255]),
+        Icon::Camera => Theme::tint([112, 164, 245, 255]),
+        Icon::Lamp => Theme::warn(),
+        Icon::Person => Theme::live(),
+        Icon::Sound => Theme::tint([184, 146, 244, 255]),
+        Icon::Grid | Icon::Picture | Icon::Pen => Theme::tint([92, 194, 200, 255]),
+        _ => Theme::soft(),
     }
 }
 
@@ -213,6 +214,7 @@ fn of_cargo(cargo: &Cargo) -> Icon {
         Cargo::Part(_) => Icon::Code,
         Cargo::Scene(_) => Icon::Film,
         Cargo::Thing(_) => Icon::Box,
+        Cargo::Wire(..) => Icon::Spark,
         Cargo::Color(_) => Icon::Paint,
         Cargo::Files(_) | Cargo::Folder(_) => Icon::Folder,
     }
@@ -235,6 +237,7 @@ pub fn of_act(act: &Act) -> Option<Icon> {
         Act::Bake => Icon::Sun,
         Act::Render | Act::Settings(Page::Render) => Icon::Camera,
         Act::Wear | Act::Peek(_) | Act::Settings(Page::Headset) => Icon::Goggles,
+        Act::Settings(Page::Keys) => Icon::Button,
         Act::TakeOff => Icon::Stop,
         Act::RenderEnough => Icon::Check,
         Act::Unbake => Icon::Trash,
@@ -270,6 +273,8 @@ pub fn of_act(act: &Act) -> Option<Icon> {
         Act::FoldAll(false) => Icon::Down,
         Act::FoldAll(true) => Icon::Right,
         Act::Join => Icon::Link,
+        Act::Wire | Act::MoreWire => Icon::Spark,
+        Act::Unwire(_) => Icon::Trash,
         Act::Arranging | Act::Arrange(Order::Group | Order::Ungroup) => Icon::Stack,
         Act::Arrange(Order::Line(_) | Order::Even(_)) => Icon::Sliders,
         Act::Arrange(Order::Mixed) => Icon::Redo,

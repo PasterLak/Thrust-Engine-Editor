@@ -91,9 +91,9 @@ fn line(ui: &mut Ui, area: &mut Rect, color: Option<Color>, name: &str, values: 
     }
     for value in [values[1], values[0]] {
         ui.draw
-            .label(row.take_right(70.0), value, Theme::SIZE, Theme::TEXT, 1.0);
+            .label(row.take_right(70.0), value, Theme::SIZE, Theme::text(), 1.0);
     }
-    ui.draw.label(row, name, Theme::SIZE, Theme::SOFT, 0.0);
+    ui.draw.label(row, name, Theme::SIZE, Theme::soft(), 0.0);
 }
 
 pub fn show(ui: &mut Ui, work: &mut Work, mut rect: Rect) {
@@ -102,7 +102,7 @@ pub fn show(ui: &mut Ui, work: &mut Work, mut rect: Rect) {
             rect.take_top(28.0),
             work.t("speed.none"),
             Theme::SIZE,
-            Theme::SOFT,
+            Theme::soft(),
             0.0,
         );
         return;
@@ -122,7 +122,7 @@ pub fn show(ui: &mut Ui, work: &mut Work, mut rect: Rect) {
     let mut sums: Vec<_> = rows.iter().map(sum).collect();
     sums.sort_by(f32::total_cmp);
     let top = ceiling(sums[sums.len().saturating_sub(1) * 49 / 50]);
-    ui.draw.fill(rect, 6.0, Theme::FIELD);
+    ui.draw.fill(rect, 6.0, Theme::field());
     ui.draw.push_clip(rect);
     let high = (rect.h - 6.0).max(1.0);
     let place = |number: usize| rect.right() - (number as f32 + 1.0) * 3.0;
@@ -130,7 +130,7 @@ pub fn show(ui: &mut Ui, work: &mut Work, mut rect: Rect) {
     for (number, row) in rows.iter().enumerate() {
         let column = Rect::new(place(number), rect.y, 3.0, rect.h);
         if ui.over(column) {
-            ui.draw.fill(column, 0.0, with_alpha(Theme::TEXT, 40));
+            ui.draw.fill(column, 0.0, with_alpha(Theme::text(), 40));
             pointed = Some(number);
         }
         let mut y = rect.bottom();
@@ -144,13 +144,13 @@ pub fn show(ui: &mut Ui, work: &mut Work, mut rect: Rect) {
     ui.draw.pop_clip();
     let whole = format!("{top:.1} ms");
     let corner = Rect::new(rect.x + 8.0, rect.y + 4.0, 120.0, 18.0);
-    ui.draw.label(corner, &whole, Theme::SIZE, Theme::SOFT, 0.0);
+    ui.draw.label(corner, &whole, Theme::SIZE, Theme::soft(), 0.0);
     let row = pointed.and_then(|number| rows.get(number));
     let words = match row {
         Some(row) => format!("{} {}: {:.2} ms", work.t("speed.step"), row.0, sum(row)),
         None => work.t("speed.hint").to_owned(),
     };
-    ui.draw.label(foot, &words, Theme::SIZE, Theme::SOFT, 0.0);
+    ui.draw.label(foot, &words, Theme::SIZE, Theme::soft(), 0.0);
     if let Some(row) = row
         && ui.pressed()
         && work.running

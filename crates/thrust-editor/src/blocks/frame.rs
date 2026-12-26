@@ -28,7 +28,7 @@ pub fn fitted(ui: &mut Ui, program: &Program, nodes: bool, rect: Rect) -> ([f32;
 }
 
 pub fn tools(ui: &mut Ui, bench: &mut Bench, work: &Work, mut bar: Rect) -> (Option<bool>, bool) {
-    ui.draw.fill(bar, 0.0, Theme::PANEL);
+    ui.draw.fill(bar, 0.0, Theme::panel());
     let mut rest = bar.inset(6.0, 4.0);
     let mut travel = None;
     let tone = if bench.hidden { Tone::Quiet } else { Tone::Main };
@@ -75,7 +75,7 @@ pub fn tools(ui: &mut Ui, bench: &mut Bench, work: &Work, mut bar: Rect) -> (Opt
             travel = Some(back);
         }
     }
-    ui.draw.fill(bar.take_bottom(1.0), 0.0, Theme::EDGE);
+    ui.draw.fill(bar.take_bottom(1.0), 0.0, Theme::edge());
     (travel, home)
 }
 
@@ -89,9 +89,9 @@ pub fn listing(ui: &mut Ui, program: &Program, rect: Rect) {
         let y = rect.y + 22.0 + index as f32 * row - offset;
         let place = [rect.x + 18.0, y];
         let ink = if line.starts_with("when") || line == "}" {
-            Theme::ACCENT
+            Theme::accent()
         } else {
-            Theme::TEXT
+            Theme::text()
         };
         ui.draw.code(line, place, size, ink);
     }
@@ -106,7 +106,7 @@ pub fn dots(ui: &mut Ui, rect: Rect, [pan, zoom]: [[f32; 2]; 2]) {
         let mut x = left;
         while x < rect.right() {
             ui.draw
-                .fill(Rect::new(x, y, 2.0, 2.0), 1.0, with_alpha(Theme::TEXT, 26));
+                .fill(Rect::new(x, y, 2.0, 2.0), 1.0, with_alpha(Theme::text(), 26));
             x += step;
         }
         y += step;

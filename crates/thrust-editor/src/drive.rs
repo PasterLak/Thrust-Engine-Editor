@@ -25,6 +25,7 @@ struct Driver {
     begun: Instant,
     pointer: Pointer,
     held: u32,
+    down: Vec<&'static str>,
     look: [f32; 2],
     times: Vec<f32>,
 }
@@ -71,6 +72,8 @@ fn named(name: &str) -> Option<Act> {
         "rendering" => Act::Settings(crate::settings::Page::Render),
         "rows" => Act::Rows,
         "join" => Act::Join,
+        "wire" => Act::Wire,
+        "controls" => Act::Settings(crate::settings::Page::Keys),
         "key" => Act::Key,
         "unkey" => Act::Unkey,
         "motion" => Act::Open(crate::drawer::Tab::Motion),
@@ -116,6 +119,7 @@ impl Driver {
         let moment = Moment {
             pointer: self.pointer.clone(),
             held: self.held,
+            down: self.down.clone(),
             look: std::mem::take(&mut self.look),
             size: self.size,
             scale: self.app.zoom(),
@@ -399,7 +403,15 @@ impl Driver {
                 let files = value.as_array().into_iter().flatten().filter_map(Value::as_str);
                 self.app.drop_files(files.map(Into::into).collect());
             }
-            "hold" => self.held = value.as_u64().unwrap_or(0) as u32,
+            "hold" => {
+                self.held = value.as_u64().unwrap_or(0) as u32;
+                self.down = crate::binding::keys_of(self.held);
+                let named = value.as_array().into_iter().flatten().filter_map(Value::as_str);
+                for name in named {
+                    let known = thrust_play::KEYS.iter().chain(&thrust_play::PADS);
+                    self.down.extend(known.filter(|known| **known == name));
+                }
+            }
             "type" => {
                 for letter in word.chars() {
                     self.pointer.typed.push(Stroke {
@@ -492,6 +504,7 @@ pub fn run(script: &Path, size: [u32; 2], (font, mono): (&[u8], Option<&[u8]>)) 
         begun: Instant::now(),
         pointer: Pointer::default(),
         held: 0,
+        down: Vec::new(),
         look: [0.0; 2],
         times: Vec::new(),
     };

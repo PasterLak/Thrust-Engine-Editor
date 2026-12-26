@@ -42,15 +42,16 @@ pub struct Start {
 pub enum Wish {
     Create(PathBuf, String, &'static str, Value),
     Language,
+    Theme,
     Open(PathBuf),
 }
 
 pub fn ink_of(kind: Kind) -> thrust_ui::Color {
     match kind {
         Kind::Space => Theme::AXES[2],
-        Kind::Flat => Theme::LIVE,
-        Kind::Headset => Theme::ACCENT,
-        Kind::Code => Theme::SOFT,
+        Kind::Flat => Theme::live(),
+        Kind::Headset => Theme::accent(),
+        Kind::Code => Theme::soft(),
     }
 }
 
@@ -80,7 +81,7 @@ pub(crate) fn columns(wide: f32) -> (usize, f32) {
 }
 
 pub(crate) fn cover(ui: &mut Ui, thumbs: Option<&mut Thumbs>, file: Option<&Path>, place: Rect, icon: Icon) {
-    ui.draw.fill(place, Theme::RADIUS, Theme::FIELD);
+    ui.draw.fill(place, Theme::RADIUS, Theme::field());
     let shown = file.zip(thumbs).is_some_and(|(file, thumbs)| {
         let cells = thumbs.cover(file);
         let ready = cells.iter().all(Option::is_some);
@@ -94,14 +95,14 @@ pub(crate) fn cover(ui: &mut Ui, thumbs: Option<&mut Thumbs>, file: Option<&Path
         ready
     });
     if !shown {
-        ui.icon(icon, place.center(), 34.0, with_alpha(Theme::FAINT, 150));
+        ui.icon(icon, place.center(), 34.0, with_alpha(Theme::faint(), 150));
     }
 }
 
 fn badge(ui: &mut Ui, right: f32, y: f32, text: &str, ink: thrust_ui::Color) {
     let wide = ui.draw.width(text, 11.0) + 16.0;
     let place = Rect::new(right - wide, y, wide, 20.0);
-    ui.draw.fill(place, 10.0, with_alpha(Theme::GROUND, 225));
+    ui.draw.fill(place, 10.0, with_alpha(Theme::ground(), 225));
     ui.draw.label(place, text, 11.0, ink, 0.5);
 }
 
@@ -132,7 +133,7 @@ impl Start {
     pub fn show(&mut self, ui: &mut Ui, home: &mut Home) -> Option<Wish> {
         let language = home.language;
         let t = |key: &'static str| find(language, key).unwrap_or(key);
-        ui.draw.fill(ui.screen, 0.0, Theme::GROUND);
+        ui.draw.fill(ui.screen, 0.0, Theme::ground());
         let none = self.found.as_ref().is_some_and(Vec::is_empty);
         let making = self.making.unwrap_or(none);
         let mut wish = None;
@@ -146,13 +147,17 @@ impl Start {
             [head.x + 14.0, y - 14.0],
             [head.x + 28.0, y + 13.0],
         ];
-        ui.draw.triangle(mark, Theme::ACCENT);
+        ui.draw.triangle(mark, Theme::accent());
         ui.draw
-            .text(t("start.title"), [head.x + 42.0, y + 9.0], 26.0, Theme::TEXT);
+            .text(t("start.title"), [head.x + 42.0, y + 9.0], 26.0, Theme::text());
         let speech = t("start.language");
         let place = head.take_right(ui.sign_width(speech)).inset(0.0, 13.0);
         if ui.sign_button("speech", place, Icon::Globe, speech, Tone::Quiet) {
             wish = Some(Wish::Language);
+        }
+        let place = head.take_right(38.0).inset(3.0, 13.0);
+        if ui.icon_button("theme", place, Icon::Paint, Tone::Quiet, t("start.theme")) {
+            wish = Some(Wish::Theme);
         }
         page.take_top(10.0);
         let line = page.take_bottom(24.0);
@@ -198,14 +203,14 @@ impl Start {
     fn status(&mut self, ui: &mut Ui, line: Rect, language: Language) {
         let t = |key: &'static str| find(language, key).unwrap_or(key);
         let (ink, text) = match &self.sdk {
-            Preparing::Ready => (Theme::LIVE, t("sdk.ready").to_owned()),
-            Preparing::Busy(name, count) => (Theme::WARN, format!("{}  {count}  {name}", t("sdk.busy"))),
-            Preparing::Failed(text) => (Theme::BAD, format!("{}: {text}", t("sdk.failed"))),
+            Preparing::Ready => (Theme::live(), t("sdk.ready").to_owned()),
+            Preparing::Busy(name, count) => (Theme::warn(), format!("{}  {count}  {name}", t("sdk.busy"))),
+            Preparing::Failed(text) => (Theme::bad(), format!("{}: {text}", t("sdk.failed"))),
         };
         ui.draw.dot([line.x + 5.0, line.center()[1]], 4.0, ink);
         let mut words = line;
         words.take_left(16.0);
-        ui.draw.label(words, &text, Theme::SMALL, Theme::SOFT, 0.0);
+        ui.draw.label(words, &text, Theme::SMALL, Theme::soft(), 0.0);
     }
 
     fn projects(&mut self, ui: &mut Ui, home: &mut Home, mut page: Rect) -> Option<Wish> {
@@ -220,7 +225,7 @@ impl Start {
         page.take_bottom(12.0);
         if let Some(trouble) = &self.trouble {
             ui.draw
-                .label(page.take_bottom(24.0), trouble, Theme::SMALL, Theme::BAD, 0.0);
+                .label(page.take_bottom(24.0), trouble, Theme::SMALL, Theme::bad(), 0.0);
         }
         let Some(found) = &self.found else { return wish };
         let sought = self.sought.trim().to_lowercase();
@@ -233,7 +238,7 @@ impl Start {
                 "start.unknown"
             };
             ui.draw
-                .label(page.take_top(60.0), t(key), Theme::SIZE, Theme::FAINT, 0.5);
+                .label(page.take_top(60.0), t(key), Theme::SIZE, Theme::faint(), 0.5);
             return wish;
         }
         let (count, wide) = columns(page.w - 12.0);
@@ -253,7 +258,7 @@ impl Start {
             }
             let held = ui.touch(id(("project", &one.path)), card);
             let over = ui.over(card) && page.contains(ui.pointer.at);
-            let ground = if over { Theme::RAISED } else { Theme::PANEL };
+            let ground = if over { Theme::raised() } else { Theme::panel() };
             ui.draw.fill(card, 9.0, ground);
             let mut inner = card.inset(6.0, 6.0);
             let top = inner.take_top(wide * 9.0 / 16.0 - 8.0);
@@ -272,7 +277,7 @@ impl Start {
                 ink_of(one.kind),
             );
             if over {
-                ui.draw.frame(card, 9.0, 1.5, Theme::ACCENT);
+                ui.draw.frame(card, 9.0, 1.5, Theme::accent());
             }
             let mut words = inner.inset(6.0, 5.0);
             let mut line = words.take_top(22.0);
@@ -294,12 +299,12 @@ impl Start {
                     used = true;
                 }
             }
-            ui.draw.label(line, &one.name, 15.0, Theme::TEXT, 0.0);
+            ui.draw.label(line, &one.name, 15.0, Theme::text(), 0.0);
             let when = age(language, one.days);
             let place = words.take_right(ui.draw.width(&when, 11.0) + 4.0);
-            ui.draw.label(place, &when, 11.0, Theme::FAINT, 1.0);
+            ui.draw.label(place, &when, 11.0, Theme::faint(), 1.0);
             ui.draw
-                .label(words, &one.tongues.join(" · "), 11.0, Theme::SOFT, 0.0);
+                .label(words, &one.tongues.join(" · "), 11.0, Theme::soft(), 0.0);
             ui.tooltip(held, card, &one.path.to_string_lossy());
             if held.clicked && !used {
                 wish = Some(Wish::Open(one.path.clone()));

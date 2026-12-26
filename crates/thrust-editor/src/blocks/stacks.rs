@@ -1,7 +1,7 @@
 use super::canvas::{Canvas, What, ink_of};
 use super::tree::{Ref, Spot, Step};
 use thrust_play_build::blocks::{Block, Fill, Form, Program, Type};
-use thrust_ui::{Rect, mix};
+use thrust_ui::{Rect, Theme, mix};
 
 const GAP: f32 = 6.0;
 const PAD: f32 = 10.0;
@@ -133,7 +133,9 @@ impl Canvas<'_> {
         self.hits.push((spine, What::Block(at.clone())));
         self.glow(parts[0], 6.0 * self.zoom, block);
         if self.chosen.as_ref() == Some(at) {
-            self.ui.draw.frame(parts[0].inset(-1.5, -1.5), 7.0, 2.0, WHITE);
+            self.ui
+                .draw
+                .frame(parts[0].inset(-1.5, -1.5), 7.0, 2.0, Theme::text());
         }
         if let Form::Wrap(names) = block.is.form {
             for (name, part) in names.iter().skip(1).zip(parts.iter().skip(1)) {

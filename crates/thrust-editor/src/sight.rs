@@ -59,7 +59,7 @@ pub fn ball(ui: &mut Ui, work: &mut Work, lens: &Lens, rect: Rect) -> bool {
     );
     let over = ui.over(place);
     if over {
-        ui.draw.dot(middle, BALL + 8.0, with_alpha(Theme::PANEL, 150));
+        ui.draw.dot(middle, BALL + 8.0, with_alpha(Theme::panel(), 150));
     }
     let [right, up, forward] = lens.sides();
     let views = [
@@ -90,7 +90,7 @@ pub fn ball(ui: &mut Ui, work: &mut Work, lens: &Lens, rect: Rect) -> bool {
         ui.draw.dot(at, 8.0, with_alpha(ink, strength));
         if near {
             let name = ["X", "Y", "Z"][index];
-            ui.draw.label(own, name, 10.0, Theme::GROUND, 0.5);
+            ui.draw.label(own, name, 10.0, Theme::ground(), 0.5);
         }
         if held.clicked {
             let (yaw, pitch) = views[index];
@@ -117,8 +117,8 @@ pub fn frame(ui: &mut Ui, work: &mut Work, lens: &Lens, held: bool, rect: Rect) 
     );
     let area = Rect::new(low[0], low[1], high[0] - low[0], high[1] - low[1]);
     if held {
-        ui.draw.fill(area, 0.0, with_alpha(Theme::ACCENT, 30));
-        ui.draw.frame(area, 0.0, 1.0, Theme::ACCENT);
+        ui.draw.fill(area, 0.0, with_alpha(Theme::accent(), 30));
+        ui.draw.frame(area, 0.0, 1.0, Theme::accent());
         return true;
     }
     work.boxing = None;

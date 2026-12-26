@@ -13,6 +13,8 @@ pub struct Prefs {
     pub steps: [f32; 3],
     pub grid: bool,
     pub scale: f32,
+    pub theme: String,
+    pub accent: String,
     pub autosave: bool,
     pub code: String,
     pub letters: f32,
@@ -28,12 +30,18 @@ impl Prefs {
             found.map_or(usual, |value| value as f32)
         };
         let on = |name: &str, usual: bool| saved.get(name).and_then(Value::as_bool).unwrap_or(usual);
+        let word = |name: &str, usual: &str| {
+            let found = saved.get(name).and_then(Value::as_str);
+            found.unwrap_or(usual).to_owned()
+        };
         Self {
             fly: number("fly", 7.0),
             snap: on("snap", false),
             steps: thrust_wire::numbers::<3>(saved.get("steps")).unwrap_or([0.5, 15.0, 0.25]),
             grid: on("grid", true),
             scale: number("scale", 1.0).clamp(0.5, 3.0),
+            theme: word("theme", "dark"),
+            accent: word("accent", "orange"),
             autosave: on("autosave", true),
             code: thrust_wire::text(saved, "code").to_owned(),
             runtime: thrust_wire::text(saved, "runtime").to_owned(),
@@ -46,7 +54,7 @@ impl Prefs {
     fn show(&self) -> Value {
         json!({
             "fly": self.fly, "snap": self.snap, "steps": self.steps, "grid": self.grid,
-            "scale": self.scale, "autosave": self.autosave, "code": self.code, "letters": self.letters,
+            "scale": self.scale, "theme": self.theme, "accent": self.accent, "autosave": self.autosave, "code": self.code, "letters": self.letters,
             "blender": self.blender, "hints": self.hints, "runtime": self.runtime,
         })
     }
@@ -105,10 +113,7 @@ impl Home {
                 .unwrap_or_else(|| user_folder().join("ThrustProjects")),
             recent: recent.into_iter().flatten().filter_map(path).collect(),
             hidden: hidden.into_iter().flatten().filter_map(path).collect(),
-            language: match saved.get("words").and_then(Value::as_str) {
-                Some("ru") => Language::Russian,
-                _ => Language::English,
-            },
+            language: Language::by_tag(thrust_wire::text(&saved, "words")),
             code: saved
                 .get("code")
                 .and_then(Value::as_object)
@@ -130,12 +135,7 @@ impl Home {
     }
 
     pub fn save(&self) -> Result<()> {
-        let language = if self.language == Language::English {
-            "en"
-        } else {
-            "ru"
-        };
-        let value = json!({ "projects": self.projects, "recent": self.recent, "hidden": self.hidden, "words": language, "code": self.code, "views": self.views, "library": self.library, "dock": self.dock.save(), "prefs": self.prefs.show() });
+        let value = json!({ "projects": self.projects, "recent": self.recent, "hidden": self.hidden, "words": self.language.tag(), "code": self.code, "views": self.views, "library": self.library, "dock": self.dock.save(), "prefs": self.prefs.show() });
         write(&self.file, format!("{value:#}\n").as_bytes())
     }
 

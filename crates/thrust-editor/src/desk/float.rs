@@ -10,8 +10,8 @@ const LETTERS: usize = 92;
 fn sheet(ui: &mut Ui, place: Rect) {
     ui.draw.push_clip(ui.screen);
     ui.draw.shadow(place, 6.0, 12.0);
-    ui.draw.fill(place, 6.0, Theme::RAISED);
-    ui.draw.frame(place, 6.0, 1.0, Theme::EDGE);
+    ui.draw.fill(place, 6.0, Theme::raised());
+    ui.draw.frame(place, 6.0, 1.0, Theme::edge());
 }
 
 fn sign(kind: u64, text: &str) -> (Icon, Ink) {
@@ -90,16 +90,17 @@ pub fn offers(ui: &mut Ui, desk: &mut Desk, paper: &Paper) {
     for (index, word) in offer.words.iter().enumerate().skip(offer.first).take(count) {
         let row = rest.take_top(paper.row);
         if index == offer.chosen {
-            ui.draw.fill(row, 4.0, with_alpha(Theme::ACCENT, 70));
+            ui.draw.fill(row, 4.0, with_alpha(Theme::accent(), 70));
         }
         let (icon, ink) = sign(word.kind, &word.text);
         ui.icon(icon, [row.x + 12.0, row.center()[1]], 11.0, color(ink));
         let baseline = row.center()[1] + paper.size * 0.34;
         ui.draw
-            .code(&word.text, [row.x + 26.0, baseline], paper.size, Theme::TEXT);
+            .code(&word.text, [row.x + 26.0, baseline], paper.size, Theme::text());
         let detail = cut(&word.detail, 48);
         let left = row.right() - 8.0 - detail.chars().count() as f32 * paper.cell;
-        ui.draw.code(&detail, [left, baseline], paper.size, Theme::FAINT);
+        ui.draw
+            .code(&detail, [left, baseline], paper.size, Theme::faint());
     }
     if offer.words.len() > count {
         let share = place.h - 8.0;
@@ -110,7 +111,7 @@ pub fn offers(ui: &mut Ui, desk: &mut Desk, paper: &Paper) {
             2.0,
             share * count as f32 / all,
         );
-        ui.draw.fill(bar, 1.0, Theme::SOFT);
+        ui.draw.fill(bar, 1.0, Theme::soft());
     }
     ui.draw.pop_clip();
     ui.draw.lift(was);
@@ -135,12 +136,12 @@ pub fn call(ui: &mut Ui, desk: &Desk, paper: &Paper) {
     let was = ui.draw.lift(true);
     sheet(ui, place);
     let at = [place.x + 10.0, place.center()[1] + paper.size * 0.34];
-    ui.draw.code(&label, at, paper.size, Theme::SOFT);
+    ui.draw.code(&label, at, paper.size, Theme::soft());
     if let Some([from, to]) = call.part
         && let Some(part) = label.get(from..to)
     {
         let x = at[0] + label[..from].chars().count() as f32 * paper.cell;
-        ui.draw.code(part, [x, at[1]], paper.size, Theme::ACCENT);
+        ui.draw.code(part, [x, at[1]], paper.size, Theme::accent());
     }
     ui.draw.pop_clip();
     ui.draw.lift(was);
@@ -170,7 +171,7 @@ pub fn about(ui: &mut Ui, desk: &Desk, paper: &Paper) {
     let was = ui.draw.lift(true);
     sheet(ui, place);
     for (index, line) in lines.iter().enumerate() {
-        let ink = if index == 0 { Theme::SOFT } else { Theme::TEXT };
+        let ink = if index == 0 { Theme::soft() } else { Theme::text() };
         let y = place.y + 7.0 + (index as f32 + 0.5) * row + size * 0.34;
         ui.draw.code(line, [place.x + 12.0, y], size, ink);
     }

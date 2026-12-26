@@ -89,7 +89,13 @@ namespace Thrust
         public Entity Entity(int index) => (uint)index < (uint)Count ? own[index] : throw new IndexOutOfRangeException();
     }
 
-    public enum Button { Forward, Back, Left, Right, Jump, Down, Run, Use, Fire, Aim, Accept, Cancel }
+    public enum Button { Forward, Back, Left, Right, Jump, Down, Run, Use, Fire, Aim, Accept, Cancel, Click = 31 }
+
+    [System.Runtime.CompilerServices.InlineArray(32)]
+    struct Names
+    {
+        uint first;
+    }
 
     [StructLayout(LayoutKind.Sequential)]
     public readonly struct Controls
@@ -97,6 +103,19 @@ namespace Thrust
         readonly uint held;
         readonly uint pressed;
         public readonly Vector2 Look;
+        readonly Names names;
+
+        uint Bit(string action)
+        {
+            var hash = 0x811C9DC5u;
+            foreach (var one in System.Text.Encoding.UTF8.GetBytes(action.Trim().ToLowerInvariant())) hash = unchecked((hash ^ one) * 0x01000193u);
+            for (var place = 0; place < 32; place++)
+                if (names[place] == hash) return 1u << place;
+            return 0;
+        }
+
+        public bool Held(string action) => (held & Bit(action)) != 0;
+        public bool Pressed(string action) => (pressed & Bit(action)) != 0;
 
         public bool Held(Button button) => (held & (1u << (int)button)) != 0;
         public bool Pressed(Button button) => (pressed & (1u << (int)button)) != 0;

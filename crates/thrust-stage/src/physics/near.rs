@@ -14,6 +14,8 @@ const AROUND: f32 = 0.17;
 const HIGHEST_STEP: f32 = 0.45;
 const LEVEL: f32 = 0.6;
 const LENS: f32 = 0.16;
+const FAR: f32 = 1000.0;
+const AROUND_EYE: usize = 4;
 
 pub struct Near<'a> {
     physics: &'a Physics,
@@ -38,7 +40,7 @@ impl Near<'_> {
             let body = bodies.get(handle).and_then(|collider| collider.parent());
             body.is_none_or(|body| Some(body) != self.own && !self.doll.contains(&body))
         };
-        let filter = QueryFilter::default().exclude_sensors().predicate(&others);
+        let filter = self.physics.met_by(self.own).predicate(&others);
         let ray = Ray::new(vector(from), vector(Vec3::NEG_Y));
         self.physics
             .world
@@ -108,6 +110,22 @@ impl Physics {
             own: self.kept.get(&own).map(|kept| kept.handle),
             doll: doll.map_or(&[], Doll::handles),
         }
+    }
+
+    pub fn aimed(&self, from: Vec3, way: Vec3) -> Option<Entity> {
+        let ray = Ray::new(vector(from), vector(way.normalize_or_zero()));
+        let around: std::cell::RefCell<Vec<ColliderHandle>> = Vec::new().into();
+        for _ in 0..AROUND_EYE {
+            let others =
+                |handle: ColliderHandle, _: &rapier3d::prelude::Collider| !around.borrow().contains(&handle);
+            let filter = QueryFilter::default().exclude_sensors().predicate(&others);
+            let (collider, hit) = self.world.cast_ray_and_get_normal(&ray, FAR, true, filter)?;
+            if hit.time_of_impact > 0.0 {
+                return self.owners.get(&collider).copied();
+            }
+            around.borrow_mut().push(collider);
+        }
+        None
     }
 
     pub fn doll(&mut self, bones: &[Bone]) -> Doll {

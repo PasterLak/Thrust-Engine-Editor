@@ -149,12 +149,12 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect, usable: bool) -> bool {
         work.haul(id, to / unit, rect, ui.pointer.modifiers.control);
     }
     if let Some((_, place)) = found.filter(|(id, _)| *id != work.selection) {
-        ui.draw.frame(place.inset(-3.0, -3.0), 3.0, 1.0, Theme::HOVER);
+        ui.draw.frame(place.inset(-3.0, -3.0), 3.0, 1.0, Theme::hover());
     }
     if work.is_piece(work.selection)
         && let Some(place) = work.piece_box(work.selection, rect)
     {
-        ui.draw.frame(place.inset(-3.0, -3.0), 3.0, 1.5, Theme::ACCENT);
+        ui.draw.frame(place.inset(-3.0, -3.0), 3.0, 1.5, Theme::accent());
     }
     found.is_some() || work.hauled.is_some()
 }

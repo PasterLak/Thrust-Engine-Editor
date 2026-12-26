@@ -39,7 +39,7 @@ pub fn preview(ui: &mut Ui, work: &Work, lens: &Lens) {
     let center = Vec3::from(work.global(work.selection).translation);
     for shift in rows.shifts() {
         if let Some(place) = lens.show(center + shift) {
-            ui.draw.dot(place, 5.0, with_alpha(Theme::ACCENT, 200));
+            ui.draw.dot(place, 5.0, with_alpha(Theme::accent(), 200));
         }
     }
 }
@@ -49,21 +49,26 @@ pub fn show(ui: &mut Ui, work: &mut Work, view: Rect) -> bool {
     let usual = Rect::new(view.x + 10.0, view.y + 54.0, 290f32.min(view.w - 20.0), 200.0);
     let card = ui.sheet("rows", usual, [220.0, 200.0]);
     ui.draw.shadow(card, 10.0, 16.0);
-    ui.draw.fill(card, 10.0, Theme::PANEL);
-    ui.draw.frame(card, 10.0, 1.0, Theme::EDGE);
+    ui.draw.fill(card, 10.0, Theme::panel());
+    ui.draw.frame(card, 10.0, 1.0, Theme::edge());
     let mut rest = card.inset(14.0, 10.0);
     let mut head = rest.take_top(28.0);
     let shut = ui.icon_button("rows-close", head.take_right(26.0), Icon::Cross, Tone::Quiet, "");
-    ui.icon(Icon::Rows, [head.x + 8.0, head.center()[1]], 14.0, Theme::ACCENT);
+    ui.icon(
+        Icon::Rows,
+        [head.x + 8.0, head.center()[1]],
+        14.0,
+        Theme::accent(),
+    );
     head.take_left(24.0);
     ui.draw
-        .label(head, work.t("act.rows"), Theme::SIZE, Theme::TEXT, 0.0);
+        .label(head, work.t("act.rows"), Theme::SIZE, Theme::text(), 0.0);
     for (key, values, speed) in [
         ("rows.count", &mut rows.count, 0.05),
         ("rows.step", &mut rows.step, 0.02),
     ] {
         ui.draw
-            .label(rest.take_top(22.0), work.t(key), Theme::SMALL, Theme::SOFT, 0.0);
+            .label(rest.take_top(22.0), work.t(key), Theme::SMALL, Theme::soft(), 0.0);
         let mut line = rest.take_top(28.0);
         let wide = (line.w - 8.0) / 3.0;
         for (axis, value) in values.iter_mut().enumerate() {

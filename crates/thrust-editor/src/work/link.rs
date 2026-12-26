@@ -102,6 +102,12 @@ impl Work {
             Cargo::Library(index) => self.library.items.get(*index).is_some_and(|item| item.texture),
             _ => false,
         };
+        if let Cargo::Wire(from, index) = cargo {
+            if id != 0 {
+                self.wire(from, Some(index), id);
+            }
+            return;
+        }
         if let Cargo::Files(_) = cargo {
             return self.fetch(cargo, Aim::Drop(id, point));
         }

@@ -276,7 +276,7 @@ pub fn brushes(ui: &mut Ui, work: &mut Work, rect: Rect) -> bool {
         0.0
     };
     let place = Rect::new(rect.x + 10.0, rect.y + 52.0, 436.0, 76.0 + rows);
-    ui.draw.fill(place, 8.0, with_alpha(Theme::PANEL, 230));
+    ui.draw.fill(place, 8.0, with_alpha(Theme::panel(), 230));
     let mut inner = place.inset(6.0, 6.0);
     let mut line = inner.take_top(30.0);
     let mut wanted = None;
@@ -330,7 +330,7 @@ pub fn brushes(ui: &mut Ui, work: &mut Work, rect: Rect) -> bool {
         let label = work.t(key);
         let wide = ui.draw.width(label, Theme::SIZE) + 8.0;
         ui.draw
-            .label(line.take_left(wide), label, Theme::SIZE, Theme::SOFT, 0.0);
+            .label(line.take_left(wide), label, Theme::SIZE, Theme::soft(), 0.0);
         let field = line.take_left(58.0);
         line.take_left(12.0);
         let (value, speed, most) = match key {
@@ -366,7 +366,7 @@ pub fn brushes(ui: &mut Ui, work: &mut Work, rect: Rect) -> bool {
                 inner.take_top(26.0),
                 work.t("land.none"),
                 Theme::SIZE,
-                Theme::SOFT,
+                Theme::soft(),
                 0.0,
             );
         }
@@ -395,7 +395,7 @@ fn ring(ui: &mut Ui, lens: &Lens, relief: &Relief, matrix: Affine3A, at: Vec3, r
         .collect();
     for pair in points.windows(2) {
         if let Some([a, b]) = lens.segment(pair[0], pair[1]) {
-            ui.draw.line(a, b, 2.0, Theme::ACCENT);
+            ui.draw.line(a, b, 2.0, Theme::accent());
         }
     }
 }

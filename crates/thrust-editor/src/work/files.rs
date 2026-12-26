@@ -46,6 +46,10 @@ impl Work {
             let value = self.project.settings.get("imports").cloned();
             self.say(json!({ "do": "imports", "value": value }));
         }
+        if name == "keys" {
+            let value = self.project.settings.get("keys").cloned();
+            self.say(json!({ "do": "keys", "value": value }));
+        }
         if matches!(name, "quality" | "light") && self.stage.is_some() {
             self.start_stage();
         }

@@ -125,6 +125,11 @@ impl Screen {
         changed
     }
 
+    #[cfg(feature = "live")]
+    pub fn size(&self) -> [u32; 2] {
+        self.size
+    }
+
     pub fn resize(&mut self, size: [u32; 2]) -> Result<()> {
         self.size = size;
         match &mut self.solid {

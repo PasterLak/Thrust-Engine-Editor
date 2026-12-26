@@ -1,4 +1,5 @@
 mod actor;
+mod binds;
 pub mod blocks;
 mod car;
 mod controls;
@@ -13,12 +14,14 @@ mod person;
 mod saves;
 mod setup;
 pub mod shade;
+mod signals;
 mod track;
 mod tracked;
 mod ui;
 mod walker;
 
 pub use actor::Actor;
+pub use binds::{ALL_BACK, Bind, Binds, KEYS, PADS, USUAL};
 pub use car::{Car, Chase, Wheel};
 pub use controls::{Button, Controls};
 pub use effect::{Effect, Grain, Landing};
@@ -35,6 +38,7 @@ pub use parts::{
 pub use person::Person;
 pub use saves::{Saves, slot};
 pub use setup::{begin, engine_types};
+pub use signals::{Deed, OTHER, Signal, Signals, When, play_signals};
 pub use thrust_core as core;
 pub use thrust_ecs as ecs;
 pub use thrust_reflect as reflect;
@@ -48,9 +52,9 @@ pub mod prelude {
     pub use crate::{
         Actor, Align, Backdrop, Baked, Bar, Body, Bond, Button, Camera, Car, Chase, Clock, Controls, Effect,
         Field, Figure, Follows, Frame, Grain, Gravity, Joint, Lamp, Land, Landing, Level, Look, Menu, Mix,
-        Motion, Name, Person, Place, Press, Radio, Repeat, Saves, Shape, Sound, Space, Sparks, Speech,
-        Sprite, Text, Thing, Tiles, Touch, Touches, Track, Tracked, Tunes, Walker, Weather, Wheel, part,
-        resource,
+        Motion, Name, Person, Place, Press, Radio, Repeat, Saves, Shape, Signals, Sound, Space, Sparks,
+        Speech, Sprite, Text, Thing, Tiles, Touch, Touches, Track, Tracked, Tunes, Walker, Weather, Wheel,
+        part, resource,
     };
     pub use thrust_core::math::{EulerRot, Quat, Vec2, Vec3, Vec4};
     pub use thrust_core::{EventLog, Result};

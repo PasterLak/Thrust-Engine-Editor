@@ -80,11 +80,11 @@ pub fn show(ui: &mut Ui, work: &mut Work, strip: &Strip, rect: Rect, bar: Rect) 
         work.is_chosen(own)
     };
     if chosen {
-        ui.draw.fill(rect, 4.0, with_alpha(Theme::ACCENT, 34));
+        ui.draw.fill(rect, 4.0, with_alpha(Theme::accent(), 34));
     }
     let depth = if row == Row::Pose { 8.0 } else { 22.0 };
     let label = Rect::new(rect.x + depth, rect.y, NAMES - depth - 6.0, rect.h);
-    let ink = if chosen { Theme::TEXT } else { Theme::SOFT };
+    let ink = if chosen { Theme::text() } else { Theme::soft() };
     let size = if row == Row::Pose { 13.0 } else { 12.0 };
     ui.draw.label(label, &strip.name, size, ink, 0.0);
     if ui.touch(id(("motion-name", own, row)), label).clicked {
@@ -98,7 +98,7 @@ pub fn show(ui: &mut Ui, work: &mut Work, strip: &Strip, rect: Rect, bar: Rect) 
     ordered.sort_by(|a, b| a.0.total_cmp(&b.0));
     if row != Row::Cues {
         for pair in ordered.windows(2) {
-            let ink = pair[0].1.unwrap_or(Theme::ACCENT);
+            let ink = pair[0].1.unwrap_or(Theme::accent());
             let line = [[place(pair[0].0), middle], [place(pair[1].0), middle]];
             ui.draw.line(line[0], line[1], 3.0, with_alpha(ink, 90));
         }
@@ -109,7 +109,7 @@ pub fn show(ui: &mut Ui, work: &mut Work, strip: &Strip, rect: Rect, bar: Rect) 
         let held = ui.touch(id(("motion-key", own, row, index)), spot);
         let near = (at - work.reel.time).abs() < NEAR;
         let bright = near || held.over || held.down;
-        let ink = if bright { Theme::ACCENT } else { Theme::TEXT };
+        let ink = if bright { Theme::accent() } else { Theme::text() };
         let size = if held.over || held.down { 6.5 } else { 5.0 };
         if row == Row::Cues {
             ui.icon(Icon::Flag, [x + 4.0, y], size * 2.4, ink);

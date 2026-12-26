@@ -6,18 +6,18 @@ use thrust_ui::{Icon, Rect, Theme, Tone, Ui, id, with_alpha};
 use thrust_wire::number;
 
 pub fn bar(ui: &mut Ui, work: &mut Work, rect: Rect) {
-    ui.draw.fill(rect, 0.0, Theme::PANEL);
+    ui.draw.fill(rect, 0.0, Theme::panel());
     ui.draw.fill(
         Rect::new(rect.x, rect.bottom() - 1.0, rect.w, 1.0),
         0.0,
-        Theme::EDGE,
+        Theme::edge(),
     );
     let mut rest = rect.inset(12.0, 7.0);
     let mark = rest.take_left(18.0);
     let [x, y] = mark.center();
     ui.draw.triangle(
         [[x - 7.0, y + 7.0], [x, y - 8.0], [x + 7.0, y + 7.0]],
-        Theme::ACCENT,
+        Theme::accent(),
     );
     rest.take_left(8.0);
     for (index, key) in ["menu.project", "menu.make", "menu.edit", "menu.view"]
@@ -29,14 +29,14 @@ pub fn bar(ui: &mut Ui, work: &mut Work, rect: Rect) {
         let place = rest.take_left(wide);
         let held = ui.touch(id(("top-menu", index)), place);
         if held.over {
-            ui.draw.fill(place, Theme::RADIUS, Theme::RAISED);
+            ui.draw.fill(place, Theme::RADIUS, Theme::raised());
         }
         let mut inner = place.inset(9.0, 0.0);
         let icons = [Icon::Folder, Icon::Plus, Icon::Pen, Icon::Eye];
         let mark = inner.take_left(14.0);
-        ui.icon(icons[index], mark.center(), 13.0, Theme::SOFT);
+        ui.icon(icons[index], mark.center(), 13.0, Theme::soft());
         inner.take_left(7.0);
-        ui.draw.label(inner, text, Theme::SIZE, Theme::TEXT, 0.0);
+        ui.draw.label(inner, text, Theme::SIZE, Theme::text(), 0.0);
         if held.clicked {
             work.menu = Some(menu::top(work, index, [place.x, place.bottom() + 5.0]));
         }
@@ -46,15 +46,19 @@ pub fn bar(ui: &mut Ui, work: &mut Work, rect: Rect) {
     let wide = (ui.draw.width(&scene, Theme::SIZE) + 56.0).min(260.0);
     let place = rest.take_left(wide);
     let held = ui.touch(id("scene-choice"), place);
-    let ground = if held.over { Theme::HOVER } else { Theme::RAISED };
+    let ground = if held.over {
+        Theme::hover()
+    } else {
+        Theme::raised()
+    };
     ui.draw.fill(place, Theme::RADIUS, ground);
     let mut inner = place.inset(9.0, 0.0);
     let mark = inner.take_right(12.0);
-    ui.icon(Icon::Down, mark.center(), 9.0, Theme::SOFT);
+    ui.icon(Icon::Down, mark.center(), 9.0, Theme::soft());
     let mark = inner.take_left(14.0);
-    ui.icon(Icon::Film, mark.center(), 13.0, Theme::ACCENT);
+    ui.icon(Icon::Film, mark.center(), 13.0, Theme::accent());
     inner.take_left(7.0);
-    ui.draw.label(inner, &scene, Theme::SIZE, Theme::TEXT, 0.0);
+    ui.draw.label(inner, &scene, Theme::SIZE, Theme::text(), 0.0);
     if held.clicked {
         work.menu = Some(menu::scenes(work, [place.x, place.bottom() + 5.0]));
     }
@@ -85,12 +89,12 @@ pub fn bar(ui: &mut Ui, work: &mut Work, rect: Rect) {
         let place = rest.take_left(30.0);
         let held = ui.touch(id(("top-tool", icon as u8)), place);
         if held.over {
-            ui.draw.fill(place, Theme::RADIUS, Theme::RAISED);
+            ui.draw.fill(place, Theme::RADIUS, Theme::raised());
         }
         let ink = if fits {
-            Theme::TEXT
+            Theme::text()
         } else {
-            with_alpha(Theme::FAINT, 130)
+            with_alpha(Theme::faint(), 130)
         };
         ui.icon(icon, place.center(), 15.0, ink);
         ui.tooltip(held, place, &tip);
@@ -120,9 +124,9 @@ fn system_name() -> &'static str {
 }
 
 pub fn status(ui: &mut Ui, work: &mut Work, rect: Rect) {
-    ui.draw.fill(rect, 0.0, Theme::PANEL);
+    ui.draw.fill(rect, 0.0, Theme::panel());
     ui.draw
-        .fill(Rect::new(rect.x, rect.y, rect.w, 1.0), 0.0, Theme::EDGE);
+        .fill(Rect::new(rect.x, rect.y, rect.w, 1.0), 0.0, Theme::edge());
     let mut rest = rect.inset(12.0, 0.0);
     let bad = work.problems.iter().filter(|problem| problem.severe).count();
     let (ink, text) = match work.building.job {
@@ -135,18 +139,18 @@ pub fn status(ui: &mut Ui, work: &mut Work, rect: Rect) {
             let seconds = work.now - work.building.since;
             let name = &work.building.name;
             (
-                Theme::WARN,
+                Theme::warn(),
                 format!("{}  {seconds:.0} s  {name}", work.word("state", &word[6..])),
             )
         }
         None if work.building.failed => {
             let old = if work.has_stage() { work.t("state.old") } else { "" };
-            (Theme::BAD, format!("{} ({bad}). {old}", work.t("state.failed")))
+            (Theme::bad(), format!("{} ({bad}). {old}", work.t("state.failed")))
         }
-        None if !work.has_stage() => (Theme::WARN, work.t("state.starting").to_owned()),
-        None if work.light == "preparing" => (Theme::WARN, work.t("state.light").to_owned()),
-        None if work.baked == "baking" => (Theme::WARN, work.t("state.baking").to_owned()),
-        None => (Theme::LIVE, work.t("state.ready").to_owned()),
+        None if !work.has_stage() => (Theme::warn(), work.t("state.starting").to_owned()),
+        None if work.light == "preparing" => (Theme::warn(), work.t("state.light").to_owned()),
+        None if work.baked == "baking" => (Theme::warn(), work.t("state.baking").to_owned()),
+        None => (Theme::live(), work.t("state.ready").to_owned()),
     };
     let wide = (ui.draw.width(&text, Theme::SMALL) + 22.0).min(rest.w * 0.6);
     let chip = rest.take_left(wide);
@@ -154,7 +158,7 @@ pub fn status(ui: &mut Ui, work: &mut Work, rect: Rect) {
     ui.draw.dot([chip.x + 5.0, chip.center()[1]], 4.0, ink);
     let mut words = chip;
     words.take_left(16.0);
-    let color = if held.over { Theme::TEXT } else { Theme::SOFT };
+    let color = if held.over { Theme::text() } else { Theme::soft() };
     ui.draw.label(words, &text, Theme::SMALL, color, 0.0);
     if held.clicked {
         work.act(Act::Log);
@@ -171,7 +175,7 @@ pub fn status(ui: &mut Ui, work: &mut Work, rect: Rect) {
     if work.has_stage() {
         let wide = ui.draw.width(&numbers, Theme::SMALL) + 16.0;
         ui.draw
-            .label(rest.take_right(wide), &numbers, Theme::SMALL, Theme::FAINT, 1.0);
+            .label(rest.take_right(wide), &numbers, Theme::SMALL, Theme::faint(), 1.0);
     }
     let hint = if work.captured {
         work.t("hint.captured")
@@ -186,7 +190,7 @@ pub fn status(ui: &mut Ui, work: &mut Work, rect: Rect) {
     } else {
         work.t("hint.free")
     };
-    ui.draw.label(rest, hint, Theme::SMALL, Theme::FAINT, 0.5);
+    ui.draw.label(rest, hint, Theme::SMALL, Theme::faint(), 0.5);
 }
 
 pub fn history(ui: &mut Ui, work: &mut Work, inner: Rect) {
@@ -220,11 +224,15 @@ pub fn history(ui: &mut Ui, work: &mut Work, inner: Rect) {
         let row = Rect::new(inner.x, y, inner.w - 8.0, height);
         let held = ui.touch(id(("history", index)), row);
         if index == place {
-            ui.draw.fill(row, 4.0, with_alpha(Theme::ACCENT, 46));
+            ui.draw.fill(row, 4.0, with_alpha(Theme::accent(), 46));
         } else if held.over {
-            ui.draw.fill(row, 4.0, Theme::RAISED);
+            ui.draw.fill(row, 4.0, Theme::raised());
         }
-        let ink = if index > place { Theme::FAINT } else { Theme::TEXT };
+        let ink = if index > place {
+            Theme::faint()
+        } else {
+            Theme::text()
+        };
         let mut line = row.inset(8.0, 0.0);
         let mark = line.take_left(16.0);
         ui.icon(
@@ -232,9 +240,9 @@ pub fn history(ui: &mut Ui, work: &mut Work, inner: Rect) {
             mark.center(),
             12.0,
             if index == place {
-                Theme::ACCENT
+                Theme::accent()
             } else {
-                Theme::FAINT
+                Theme::faint()
             },
         );
         line.take_left(8.0);
@@ -277,7 +285,7 @@ pub fn log(ui: &mut Ui, work: &mut Work, mut inner: Rect) {
             inner.take_top(height),
             work.t("log.empty"),
             Theme::SIZE,
-            Theme::FAINT,
+            Theme::faint(),
             0.0,
         );
         return;
@@ -297,9 +305,13 @@ pub fn log(ui: &mut Ui, work: &mut Work, mut inner: Rect) {
         let place = row(index);
         let held = ui.touch(id(("problem", index)), place);
         if held.over {
-            ui.draw.fill(place, 4.0, Theme::RAISED);
+            ui.draw.fill(place, 4.0, Theme::raised());
         }
-        let ink = if problem.severe { Theme::BAD } else { Theme::WARN };
+        let ink = if problem.severe {
+            Theme::bad()
+        } else {
+            Theme::warn()
+        };
         ui.draw.dot([place.x + 7.0, place.center()[1]], 3.5, ink);
         let mut line = place;
         line.take_left(18.0);
@@ -311,7 +323,7 @@ pub fn log(ui: &mut Ui, work: &mut Work, mut inner: Rect) {
             let text = format!("{name}:{}", problem.line);
             let wide = ui.draw.width(&text, Theme::SMALL) + 12.0;
             ui.draw
-                .label(line.take_right(wide), &text, Theme::SMALL, Theme::ACCENT, 1.0);
+                .label(line.take_right(wide), &text, Theme::SMALL, Theme::accent(), 1.0);
             if held.clicked {
                 opened = Some(Act::OpenFile(file.clone(), problem.line));
             }
@@ -321,20 +333,20 @@ pub fn log(ui: &mut Ui, work: &mut Work, mut inner: Rect) {
         } else {
             format!("{}: {}", problem.text, problem.detail)
         };
-        ui.draw.label(line, &text, 13.0, Theme::TEXT, 0.0);
+        ui.draw.label(line, &text, 13.0, Theme::text(), 0.0);
     }
     for (index, event) in work.events.iter().rev().enumerate() {
         let mut place = row(index + work.problems.len());
         if let Some((path, line)) = spot(&event.text) {
             let held = ui.touch(id(("event", index)), place);
             if held.over {
-                ui.draw.fill(place, 4.0, Theme::RAISED);
+                ui.draw.fill(place, 4.0, Theme::raised());
             }
             if held.clicked {
                 opened = Some(Act::OpenFile(work.project.root.join(path), line));
             }
         }
-        let ink = if event.bad { Theme::BAD } else { Theme::FAINT };
+        let ink = if event.bad { Theme::bad() } else { Theme::faint() };
         ui.draw.dot([place.x + 7.0, place.center()[1]], 2.5, ink);
         place.take_left(18.0);
         let text = if event.count > 1 {
@@ -342,7 +354,7 @@ pub fn log(ui: &mut Ui, work: &mut Work, mut inner: Rect) {
         } else {
             event.text.clone()
         };
-        ui.draw.label(place, &text, 13.0, Theme::SOFT, 0.0);
+        ui.draw.label(place, &text, 13.0, Theme::soft(), 0.0);
     }
     ui.draw.pop_clip();
     if let Some(act) = opened {

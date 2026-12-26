@@ -7,7 +7,6 @@ const HEAD: f32 = 26.0;
 const LINE: f32 = 27.0;
 const APART: f32 = 46.0;
 const UNDER: f32 = 22.0;
-const FLOW: Color = [236, 238, 244, 255];
 
 fn title(block: &Block) -> String {
     let words = block.is.words.split('%').map(str::trim);
@@ -77,10 +76,10 @@ impl Canvas<'_> {
     fn pin(&mut self, x: f32, y: f32, ink: Color, joined: bool) -> thrust_ui::Rect {
         let at = self.point([x, y]);
         let size = self.zoom;
-        self.ui.draw.dot(at, 5.5 * size, Theme::GROUND);
+        self.ui.draw.dot(at, 5.5 * size, Theme::ground());
         self.ui.draw.dot(at, 4.2 * size, ink);
         if !joined {
-            self.ui.draw.dot(at, 2.2 * size, Theme::GROUND);
+            self.ui.draw.dot(at, 2.2 * size, Theme::ground());
         }
         self.rect(x - 9.0, y - 9.0, 18.0, 18.0)
     }
@@ -94,12 +93,12 @@ impl Canvas<'_> {
         let ink = ink_of(block.is.group);
         if seen {
             self.ui.draw.shadow(rect, 8.0 * self.zoom, 8.0 * self.zoom);
-            self.ui.draw.fill(rect, 8.0 * self.zoom, Theme::RAISED);
+            self.ui.draw.fill(rect, 8.0 * self.zoom, Theme::raised());
             let head = self.rect(left, y, wide, HEAD);
             self.ui.draw.fill(head, 8.0 * self.zoom, ink);
             self.glow(rect, 8.0 * self.zoom, block);
             let edge = if self.chosen.as_ref() == Some(at) {
-                FLOW
+                Theme::text()
             } else {
                 with_alpha(ink, 160)
             };
@@ -114,7 +113,7 @@ impl Canvas<'_> {
             let name = label(block, index);
             let after = left + 14.0 + self.width(name) + 8.0;
             if seen {
-                self.words(name, left + 14.0, middle, Theme::SOFT);
+                self.words(name, left + 14.0, middle, Theme::soft());
             }
             let spot = Spot::Slot(at.clone(), index);
             let mut place = self.rect(left, middle - LINE * 0.5, wide, LINE);
@@ -144,10 +143,10 @@ impl Canvas<'_> {
             self.pin(left + wide, middle, ink, !at.steps.is_empty());
         } else {
             if block.is.form != Form::Event {
-                self.pin(left, middle, FLOW, true);
+                self.pin(left, middle, Theme::text(), true);
             }
             if block.is.form != Form::End {
-                let pin = self.pin(left + wide, middle, FLOW, !ends);
+                let pin = self.pin(left + wide, middle, Theme::text(), !ends);
                 self.hits.push((pin, What::Pin(Spot::Before(at.moved(1)))));
             }
         }
@@ -164,7 +163,7 @@ impl Canvas<'_> {
             let [left, right, high] = self.node(program, block, [pen, y], &at, ends);
             let middle = y + HEAD * 0.5;
             if let Some(from) = before {
-                self.curve(from, [pen + left, middle], FLOW, 2.5);
+                self.curve(from, [pen + left, middle], Theme::text(), 2.5);
             }
             before = Some([pen + right, middle]);
             low = low.max(y + high);
@@ -174,10 +173,10 @@ impl Canvas<'_> {
                 let line = y + HEAD + LINE * ((block.slots.len() + arm) as f32 + 0.5) + 2.0;
                 let name = arm_name(block, arm);
                 let wide = self.width(name);
-                self.words(name, pen + right - 14.0 - wide, line, Theme::TEXT);
+                self.words(name, pen + right - 14.0 - wide, line, Theme::text());
                 let start = at.inside(Step::Arm(arm, 0));
                 let from = [pen + right, line];
-                let pin = self.pin(from[0], from[1], FLOW, !inner.is_empty());
+                let pin = self.pin(from[0], from[1], Theme::text(), !inner.is_empty());
                 self.hits.push((pin, What::Pin(Spot::Before(start.clone()))));
                 let begin = [pen + right + APART, top];
                 if inner.is_empty() {
@@ -186,7 +185,7 @@ impl Canvas<'_> {
                 }
                 let [values, _] = self.values_size(&inner[0]);
                 let shift = if values > 0.0 { values + APART } else { 0.0 };
-                self.curve(from, [begin[0] + shift, top + HEAD * 0.5], FLOW, 2.5);
+                self.curve(from, [begin[0] + shift, top + HEAD * 0.5], Theme::text(), 2.5);
                 let [end, bottom] = self.flow(program, inner, begin, &start);
                 edge = edge.max(end);
                 low = low.max(bottom);

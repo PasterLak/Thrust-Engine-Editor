@@ -3,7 +3,7 @@ use crate::library::Cargo;
 use crate::menu::{Item, Menu, item};
 use crate::palette::Mode;
 use crate::work::{Act, Bond, MATERIAL, Work, blank_material};
-use crate::{carry, cars, graphs, joints, limits, signs};
+use crate::{carry, cars, graphs, joints, limits, signals, signs};
 use serde_json::{Value, json};
 use thrust_ui::{Icon, Rect, Theme, Tone, Ui, id};
 use thrust_wire::text;
@@ -191,6 +191,19 @@ fn cards(work: &Work) -> Vec<Card> {
                     *kind = Kind::Choice(others.clone());
                 }
             }
+            if name == signals::PART {
+                let rows = signals::rows(work, &value).into_iter();
+                let rows = rows.map(|(field, row, value)| {
+                    let kind = match row {
+                        signals::Row::Pick(choices) => Kind::Choice(choices),
+                        signals::Row::Words => Kind::Text,
+                        signals::Row::Number => Kind::Number(false),
+                        signals::Row::Switch => Kind::Toggle,
+                    };
+                    (field, kind, value)
+                });
+                card.fields = rows.collect();
+            }
             if name == "Chase" {
                 let others = cars::targets(work);
                 for (_, kind, _) in card.fields.iter_mut().filter(|(field, ..)| field == "to") {
@@ -206,6 +219,10 @@ fn cards(work: &Work) -> Vec<Card> {
                     match field.as_str() {
                         "scene" => *kind = Kind::Choice(scenes.clone().collect()),
                         "opens" => *kind = Kind::Choice(menus.clone().collect()),
+                        "rebinds" => {
+                            let first = [String::new(), thrust_play::ALL_BACK.to_owned()];
+                            *kind = Kind::Choice(first.into_iter().chain(work.actions()).collect());
+                        }
                         _ => {}
                     }
                 }
@@ -257,7 +274,7 @@ fn numbers(
         rest.take_left(GAP);
         let held = ui.touch(id((name, "swatch")), swatch);
         if held.over {
-            ui.draw.frame(swatch.inset(0.0, 3.0), 5.0, 1.0, Theme::TEXT);
+            ui.draw.frame(swatch.inset(0.0, 3.0), 5.0, 1.0, Theme::text());
         }
         let own = thrust_wire::numbers::<3>(Some(value)).unwrap_or_default();
         carry::start(ui, work, held, || {
@@ -357,32 +374,41 @@ fn control(
         }
         Kind::Choice(choices) => {
             let own = value.as_str().unwrap_or_default();
+            let word = |work: &Work, choice: &str| match (name.0, name.1) {
+                (signals::PART, field) => signals::shown(work, field, choice),
+                ("Press", "rebinds") => work.word("action", choice),
+                _ => work.word("add", choice),
+            };
             let shown = if own.is_empty() && name.0 == "Joint" {
                 work.t("joint.world").to_owned()
             } else {
-                work.word("add", own)
+                word(work, own)
             };
             let held = ui.touch(id(name), rect);
             ui.draw.fill(
                 rect,
                 Theme::RADIUS,
-                if held.over { Theme::HOVER } else { Theme::RAISED },
+                if held.over {
+                    Theme::hover()
+                } else {
+                    Theme::raised()
+                },
             );
             let mut inner = rect.inset(8.0, 0.0);
             let mark = inner.take_right(14.0);
-            ui.icon(Icon::Down, mark.center(), 9.0, Theme::SOFT);
+            ui.icon(Icon::Down, mark.center(), 9.0, Theme::soft());
             if name.1 == "shape" {
                 let mark = inner.take_left(16.0);
-                ui.icon(signs::of_kind(own), mark.center(), 13.0, Theme::ACCENT);
+                ui.icon(signs::of_kind(own), mark.center(), 13.0, Theme::accent());
                 inner.take_left(6.0);
             }
-            ui.draw.label(inner, &shown, Theme::SIZE, Theme::TEXT, 0.0);
+            ui.draw.label(inner, &shown, Theme::SIZE, Theme::text(), 0.0);
             if held.clicked {
                 let act =
                     |choice: &String| Act::SetField(name.0.into(), name.1.into(), choice.clone().into());
                 let rows = choices
                     .iter()
-                    .map(|choice| (work.word("add", choice), act(choice), choice == own));
+                    .map(|choice| (word(work, choice), act(choice), choice == own));
                 let menu = Menu::choices(rect, rows.collect());
                 work.menu = Some(menu);
             }
@@ -391,7 +417,7 @@ fn control(
         Kind::Numbers(count) => numbers(ui, work, name, rect, value, *count),
         Kind::Other => {
             ui.draw
-                .label(rect, &value.to_string(), Theme::SMALL, Theme::FAINT, 0.0);
+                .label(rect, &value.to_string(), Theme::SMALL, Theme::faint(), 0.0);
             None
         }
     }
@@ -403,9 +429,9 @@ fn key_button(ui: &mut Ui, work: &Work, line: &mut Rect, part: &str, field: &str
     let held = ui.touch(id(("field-key", part, field)), place);
     let known = work.mark_at(part, field);
     let ink = match known {
-        Some(_) => Theme::ACCENT,
-        None if held.over => Theme::TEXT,
-        None => Theme::FAINT,
+        Some(_) => Theme::accent(),
+        None if held.over => Theme::text(),
+        None => Theme::faint(),
     };
     let ([x, y], size) = (place.center(), 5.0);
     let points = [
@@ -425,6 +451,70 @@ fn key_button(ui: &mut Ui, work: &Work, line: &mut Rect, part: &str, field: &str
     held.clicked
 }
 
+fn wire_marks(ui: &mut Ui, work: &mut Work, line: &mut Rect, field: &str, act: &mut Option<Act>) {
+    let Some((index, field)) = field.split_once('.') else {
+        return;
+    };
+    let index = index.parse().unwrap_or(0);
+    if !matches!(field, "when" | "to") {
+        return;
+    }
+    let place = line.take_right(22.0);
+    line.take_right(GAP);
+    if field == "when" {
+        let tip = work.t("signal.drop");
+        if ui.icon_button(("unwire", index), place, Icon::Cross, Tone::Quiet, tip) {
+            *act = Some(Act::Unwire(index));
+        }
+        return;
+    }
+    let held = ui.touch(id(("wire", index)), place);
+    let ink = if held.over || held.down {
+        Theme::accent()
+    } else {
+        Theme::soft()
+    };
+    ui.icon(Icon::Target, place.center(), 14.0, ink);
+    ui.tooltip(held, place, work.t("signal.plug"));
+    let (from, name) = (work.selection, work.t("signal.plug.name").to_owned());
+    carry::start(ui, work, held, || (Cargo::Wire(from, index), name));
+}
+
+fn group_menu(ui: &mut Ui, work: &mut Work, line: &mut Rect, field: &str, value: &Value) {
+    let place = line.take_right(22.0);
+    line.take_right(GAP);
+    let tip = work.t("group.known");
+    if !ui.icon_button(("group", field), place, Icon::Down, Tone::Quiet, tip) {
+        return;
+    }
+    let own: Vec<_> = value
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .collect();
+    let rows = work.groups().into_iter().map(|name| {
+        let marked = own.contains(&name.as_str()) || value.as_str() == Some(&name);
+        let next: Value = if field == "group" {
+            if marked { "".into() } else { name.clone().into() }
+        } else {
+            let mut next: Vec<_> = own.iter().filter(|known| **known != name).copied().collect();
+            if !marked {
+                next.push(&name);
+            }
+            json!(next)
+        };
+        (name, Act::SetField("Body".into(), field.into(), next), marked)
+    });
+    let rows: Vec<_> = rows.collect();
+    if rows.is_empty() {
+        let words = work.t("group.none");
+        return work.tell(words, crate::work::Mood::Good);
+    }
+    let wide = Rect::new(line.x, line.y, line.w + 26.0, line.h);
+    work.menu = Some(Menu::choices(wide, rows));
+}
+
 fn bond(ui: &mut Ui, work: &mut Work, rest: &mut Rect) {
     let Some((name, count)) = work.bond_changes() else {
         return;
@@ -432,7 +522,7 @@ fn bond(ui: &mut Ui, work: &mut Work, rest: &mut Rect) {
     let mut row = rest.take_top(30.0);
     row.take_top(4.0);
     let mark = row.take_left(18.0);
-    ui.icon(Icon::Keep, mark.center(), 13.0, Theme::ACCENT);
+    ui.icon(Icon::Keep, mark.center(), 13.0, Theme::accent());
     let more = row.take_right(26.0);
     let quiet = Tone::Quiet;
     if ui.icon_button("bond-all", more, Icon::Target, quiet, work.t("bond.all")) {
@@ -455,11 +545,11 @@ fn bond(ui: &mut Ui, work: &mut Work, rest: &mut Rect) {
         Some(count) => format!("{}: {count}", work.t("bond.changes")),
     };
     let text = format!("{}  {state}", name.replace('_', " "));
-    ui.draw.label(row, &text, Theme::SMALL, Theme::SOFT, 0.0);
+    ui.draw.label(row, &text, Theme::SMALL, Theme::soft(), 0.0);
 }
 
 pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect) {
-    ui.draw.fill(rect, 0.0, Theme::PANEL);
+    ui.draw.fill(rect, 0.0, Theme::panel());
     let mut rest = rect.inset(12.0, 10.0);
     let selection = work.selection;
     let moving = work.is_animating();
@@ -477,7 +567,7 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect) {
             work.act(Act::DeleteMaterial(material.clone()));
         }
         ui.draw
-            .label(head, &material.replace('_', " "), 16.0, Theme::TEXT, 0.0);
+            .label(head, &material.replace('_', " "), 16.0, Theme::text(), 0.0);
     } else if let Some(thing) = work.selected() {
         let name = thing.name().to_owned();
         if let Some(text) = ui.text_field(("name", selection), head, &name, work.t("things.unnamed")) {
@@ -486,9 +576,9 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect) {
     } else {
         let mut head = head;
         let mark = head.take_left(18.0);
-        ui.icon(Icon::Globe, mark.center(), 16.0, Theme::ACCENT);
+        ui.icon(Icon::Globe, mark.center(), 16.0, Theme::accent());
         head.take_left(8.0);
-        ui.draw.label(head, work.t("world"), 16.0, Theme::TEXT, 0.0);
+        ui.draw.label(head, work.t("world"), 16.0, Theme::text(), 0.0);
     }
     if work.material.is_none() {
         bond(ui, work, &mut rest);
@@ -497,15 +587,15 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect) {
     if count > 1 {
         let text = format!("{}: {count}", work.t("inspector.many"));
         ui.draw
-            .label(rest.take_top(24.0), &text, Theme::SMALL, Theme::ACCENT, 0.0);
+            .label(rest.take_top(24.0), &text, Theme::SMALL, Theme::accent(), 0.0);
     }
     if work.running {
         let tip = rest.take_top(24.0);
-        ui.draw.dot([tip.x + 5.0, tip.center()[1]], 3.5, Theme::LIVE);
+        ui.draw.dot([tip.x + 5.0, tip.center()[1]], 3.5, Theme::live());
         let mut line = tip;
         line.take_left(16.0);
         ui.draw
-            .label(line, work.t("inspector.live"), 11.0, Theme::SOFT, 0.0);
+            .label(line, work.t("inspector.live"), 11.0, Theme::soft(), 0.0);
         let held = ui.touch(id("live-tip"), tip);
         ui.tooltip(held, tip, work.t("inspector.live"));
     }
@@ -566,7 +656,7 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect) {
         let mut head = Rect::new(rest.x, y, rest.w - 6.0, 30.0);
         y += 34.0;
         ui.draw
-            .fill(Rect::new(head.x, head.y, head.w, 1.0), 0.0, Theme::EDGE);
+            .fill(Rect::new(head.x, head.y, head.w, 1.0), 0.0, Theme::edge());
         let known = matches!(
             card.name.as_str(),
             "Place"
@@ -582,6 +672,7 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect) {
                 | "Car"
                 | "Wheel"
                 | "Chase"
+                | "Signals"
                 | "Sound"
                 | "Gravity"
                 | "Material"
@@ -628,13 +719,13 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect) {
             }
         }
         let mark = head.take_left(16.0);
-        ui.icon(signs::of_part(&card.name), mark.center(), 14.0, Theme::ACCENT);
+        ui.icon(signs::of_part(&card.name), mark.center(), 14.0, Theme::accent());
         head.take_left(8.0);
         ui.draw.label(
             head,
             &work.word("part", &card.name),
             Theme::SIZE,
-            Theme::SOFT,
+            Theme::soft(),
             0.0,
         );
         for (field, kind, value) in &card.fields {
@@ -643,14 +734,28 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect) {
             if line.bottom() < rest.y || line.y > rest.bottom() {
                 continue;
             }
+            if field == signals::MORE {
+                let text = work.t("signal.add");
+                if ui.sign_button("signal-add", line, Icon::Plus, text, Tone::Plain) {
+                    act = Some(Act::MoreWire);
+                }
+                continue;
+            }
             let label = line.take_left(LABEL.min(line.w * 0.4));
-            let title = if known {
+            let wired = card.name == signals::PART;
+            if wired {
+                wire_marks(ui, work, &mut line, field, &mut act);
+            }
+            let title = if wired {
+                let value = work.part(selection, signals::PART).unwrap_or_default();
+                signals::title(work, &value, field)
+            } else if known {
                 work.word("field", field).to_string()
             } else {
                 field.replace('_', " ")
             };
-            ui.draw.label(label, &title, 13.0, Theme::FAINT, 0.0);
-            if ui.over(label) && ui.right_clicked() && !field.is_empty() {
+            ui.draw.label(label, &title, 13.0, Theme::faint(), 0.0);
+            if ui.over(label) && ui.right_clicked() && !field.is_empty() && !wired {
                 let act = Act::Reset(card.name.clone(), field.clone());
                 let mut rows = vec![item(work.t("inspector.reset"), "", act)];
                 if let Some(act) = graphs::act_for(work, &card.name, field) {
@@ -666,10 +771,14 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect) {
                 work.menu = Some(Menu::new(ui.pointer.at, 220.0, vec![rows]));
             }
             if moving
+                && !wired
                 && work.can_move(&card.name, value)
                 && key_button(ui, work, &mut line, &card.name, field)
             {
                 act = Some(Act::KeyField(card.name.clone(), field.clone()));
+            }
+            if card.name == "Body" && matches!(field.as_str(), "group" | "passes") {
+                group_menu(ui, work, &mut line, field, value);
             }
             let name = (card.name.as_str(), field.as_str(), selection);
             let fits = |cargo: &Cargo| {

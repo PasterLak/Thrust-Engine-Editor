@@ -32,6 +32,7 @@ pub enum Look {
 pub struct Known {
     pub things: Vec<String>,
     pub pictures: Vec<String>,
+    pub actions: Vec<String>,
     pub sounds: Vec<String>,
     pub scenes: Vec<String>,
 }
@@ -69,6 +70,7 @@ fn known(work: &Work) -> Known {
     Known {
         things: names,
         pictures: files(is_picture).collect(),
+        actions: work.actions().split_off(thrust_play::USUAL.len()),
         sounds: files(is_sound).collect(),
         scenes: work.scenes.clone(),
     }
@@ -341,7 +343,7 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect) {
         }
         if program.stacks.is_empty() && bench.drag.is_none() {
             ui.draw
-                .label(rest, work.t("blocks.empty"), Theme::SIZE, Theme::FAINT, 0.5);
+                .label(rest, work.t("blocks.empty"), Theme::SIZE, Theme::faint(), 0.5);
         }
         let hit = hits
             .iter()
@@ -397,7 +399,7 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect) {
             }
         }
         if let Some((spot, from)) = bench.wire.clone() {
-            ui.draw.line(from, at, 2.5, Theme::TEXT);
+            ui.draw.line(from, at, 2.5, Theme::text());
             if !ui.pointer.down {
                 bench.wire = None;
                 changed |= join(&mut bench, &mut program, spot, hit.as_ref(), at);

@@ -1,6 +1,7 @@
 use crate::clipboard::Clipboard;
 use crate::draw::Draw;
 use crate::rect::Rect;
+use crate::theme::{Theme, with_alpha};
 use std::collections::HashMap;
 use std::hash::{DefaultHasher, Hash, Hasher};
 use thrust_core::Result;
@@ -268,7 +269,7 @@ impl Ui {
             let height = (view.h * view.h / content).max(24.0);
             let top = view.y + (view.h - height) * place / most;
             let bar = Rect::new(view.right() - 5.0, top, 3.0, height);
-            self.draw.fill(bar, 1.5, [255, 255, 255, 40]);
+            self.draw.fill(bar, 1.5, with_alpha(Theme::text(), 50));
         }
         place
     }

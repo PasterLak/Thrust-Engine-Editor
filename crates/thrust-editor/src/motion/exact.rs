@@ -23,14 +23,18 @@ pub fn draw_curve(ui: &mut Ui, place: Rect, curve: Curve, smooth: bool, ink: Col
 
 fn curve_button(ui: &mut Ui, work: &mut Work, place: Rect, curve: Curve, smooth: bool) {
     let held = ui.touch(id("motion-curve"), place);
-    let ground = if held.over { Theme::HOVER } else { Theme::RAISED };
+    let ground = if held.over {
+        Theme::hover()
+    } else {
+        Theme::raised()
+    };
     ui.draw.fill(place, Theme::RADIUS, ground);
     let mut inner = place.inset(8.0, 0.0);
     let graph = inner.take_left(24.0);
-    draw_curve(ui, graph.inset(0.0, 7.0), curve, smooth, Theme::ACCENT);
+    draw_curve(ui, graph.inset(0.0, 7.0), curve, smooth, Theme::accent());
     inner.take_left(8.0);
     let name = work.word("curve", &format!("{curve:?}"));
-    ui.draw.label(inner, &name, 12.0, Theme::TEXT, 0.0);
+    ui.draw.label(inner, &name, 12.0, Theme::text(), 0.0);
     ui.tooltip(held, place, work.t("motion.curve"));
     if held.clicked {
         let rows = Curve::ALL.map(|own| {
@@ -81,7 +85,7 @@ fn pose(ui: &mut Ui, work: &mut Work, mut row: Rect, track: &Track, index: usize
         let mut group = row.take_left(wide);
         row.take_left(10.0);
         let label = group.take_left(66f32.min(group.w * 0.3));
-        ui.draw.label(label, work.t(key), 12.0, Theme::FAINT, 0.0);
+        ui.draw.label(label, work.t(key), 12.0, Theme::faint(), 0.0);
         let mut values = slot.to_array();
         if numbers(ui, (own, index, field), group, &mut values, step, false) {
             *slot = values.into();
@@ -113,7 +117,7 @@ fn line(ui: &mut Ui, work: &mut Work, mut row: Rect, track: &Track, [line, index
     let field = lines[line].field.clone();
     let name = work.word("field", &field);
     let label = row.take_left(110f32.min(row.w * 0.3));
-    ui.draw.label(label, &name, 12.0, Theme::FAINT, 0.0);
+    ui.draw.label(label, &name, 12.0, Theme::faint(), 0.0);
     let usual = work.blank(&lines[line].part).get(&field).cloned();
     let values = &mut lines[line].marks[index].value;
     let place = row.take_left((values.len() as f32 * 90.0).min(row.w));
@@ -164,7 +168,7 @@ pub fn show(ui: &mut Ui, work: &mut Work, mut rect: Rect, track: &Track) {
             if let Some(index) = track.cues.iter().position(|cue| near(cue.at)) {
                 let label = rect.take_left(110f32.min(rect.w * 0.3));
                 ui.draw
-                    .label(label, work.t("motion.say"), 12.0, Theme::FAINT, 0.0);
+                    .label(label, work.t("motion.say"), 12.0, Theme::faint(), 0.0);
                 let field = rect.take_left(260f32.min(rect.w));
                 let name = ("motion-cue", own, index);
                 if let Some(say) = ui.text_field(name, field, &track.cues[index].say, "") {
@@ -174,11 +178,12 @@ pub fn show(ui: &mut Ui, work: &mut Work, mut rect: Rect, track: &Track) {
                 }
                 rect.take_left(12.0);
                 let hint = work.t("motion.heard");
-                ui.draw.label(rect, hint, Theme::SMALL, Theme::FAINT, 0.0);
+                ui.draw.label(rect, hint, Theme::SMALL, Theme::faint(), 0.0);
                 return;
             }
             "motion.between"
         }
     };
-    ui.draw.label(rect, work.t(hint), Theme::SMALL, Theme::FAINT, 0.0);
+    ui.draw
+        .label(rect, work.t(hint), Theme::SMALL, Theme::faint(), 0.0);
 }

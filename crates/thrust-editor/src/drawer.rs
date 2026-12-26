@@ -196,7 +196,7 @@ fn face(ui: &mut Ui, work: &mut Work, card: &Card, place: Rect) {
     match (cell, card.ink) {
         (Some(cell), _) => ui.draw.thumb(place, cell),
         (None, Some(ink)) => ui.draw.dot(place.center(), place.w * 0.4, ink),
-        (None, None) => ui.icon(card.icon, place.center(), 26.0, Theme::SOFT),
+        (None, None) => ui.icon(card.icon, place.center(), 26.0, Theme::soft()),
     }
 }
 
@@ -260,12 +260,12 @@ fn trail(ui: &mut Ui, work: &mut Work, head: &mut Rect) {
         let place = head.take_left(wide.min(head.w));
         let held = ui.touch(id(("trail", index)), place);
         if held.over {
-            ui.draw.fill(place, Theme::RADIUS, Theme::HOVER);
+            ui.draw.fill(place, Theme::RADIUS, Theme::hover());
         }
         let ink = if index + 1 == count {
-            Theme::TEXT
+            Theme::text()
         } else {
-            Theme::SOFT
+            Theme::soft()
         };
         ui.draw.label(place, &name, 13.0, ink, 0.5);
         take_in(ui, work, place, &path);
@@ -273,7 +273,7 @@ fn trail(ui: &mut Ui, work: &mut Work, head: &mut Rect) {
             work.enter(&path);
         }
         if index + 1 < count {
-            ui.icon(Icon::Right, head.take_left(12.0).center(), 8.0, Theme::FAINT);
+            ui.icon(Icon::Right, head.take_left(12.0).center(), 8.0, Theme::faint());
         }
     }
     head.take_left(14.0);
@@ -296,9 +296,9 @@ fn grid(ui: &mut Ui, work: &mut Work, tab: Tab, cards: &[Card], rect: Rect) {
         );
         let held = ui.touch(id(("card", tab as u8, index)), place);
         let ground = if held.over || held.down {
-            Theme::HOVER
+            Theme::hover()
         } else {
-            Theme::RAISED
+            Theme::raised()
         };
         ui.draw.fill(place, Theme::RADIUS, ground);
         let mut inner = place.inset(5.0, 5.0);
@@ -311,9 +311,9 @@ fn grid(ui: &mut Ui, work: &mut Work, tab: Tab, cards: &[Card], rect: Rect) {
             card,
             Rect::new(x - side * 0.5, y - side * 0.5, side, side),
         );
-        ui.draw.label(name, &card.name, 11.0, Theme::SOFT, 0.5);
+        ui.draw.label(name, &card.name, 11.0, Theme::soft(), 0.5);
         if card.marked {
-            ui.draw.frame(place, Theme::RADIUS, 1.5, Theme::ACCENT);
+            ui.draw.frame(place, Theme::RADIUS, 1.5, Theme::accent());
         }
         ui.tooltip(held, place, &card.name);
         if let Some(cargo) = &card.cargo {
@@ -353,7 +353,7 @@ fn ask_menu(ui: &Ui, work: &mut Work, tab: Tab, rect: Rect) {
 }
 
 pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect, tab: Tab, filter: &mut String) {
-    ui.draw.fill(rect, 0.0, Theme::PANEL);
+    ui.draw.fill(rect, 0.0, Theme::panel());
     let mut inner = rect.inset(12.0, 8.0);
     if tab == Tab::Problems {
         top::log(ui, work, inner);
@@ -390,7 +390,7 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect, tab: Tab, filter: &mut Str
         _ => work.t("drawer.hint"),
     };
     if ui.draw.width(hint, Theme::SMALL) <= head.w {
-        ui.draw.label(head, hint, Theme::SMALL, Theme::FAINT, 0.0);
+        ui.draw.label(head, hint, Theme::SMALL, Theme::faint(), 0.0);
     }
     let mut cards = match tab {
         Tab::Scenes => scenes(work),
@@ -412,7 +412,7 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect, tab: Tab, filter: &mut Str
             format!("{} {}", work.t("drawer.missing"), work.library.folder.display())
         };
         ui.draw
-            .label(inner.take_top(30.0), &text, Theme::SIZE, Theme::FAINT, 0.0);
+            .label(inner.take_top(30.0), &text, Theme::SIZE, Theme::faint(), 0.0);
     }
     grid(ui, work, tab, &cards, inner);
     receive(ui, work, tab, rect);

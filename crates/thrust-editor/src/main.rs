@@ -2,6 +2,7 @@
 mod app;
 mod arrange;
 mod baking;
+mod binding;
 mod blocks;
 mod bricks;
 mod builder;
@@ -51,6 +52,7 @@ mod sharp;
 mod sheets;
 mod shim;
 mod sight;
+mod signals;
 mod signs;
 mod speed;
 mod stage;
@@ -82,22 +84,7 @@ use thrust_ui::drops;
 const BUSY: Duration = Duration::from_millis(4);
 const CALM: Duration = Duration::from_millis(30);
 
-const PAD: &Layout = &[
-    (Pad::South, Key::Up),
-    (Pad::South, Key::Accept),
-    (Pad::East, Key::Crouch),
-    (Pad::West, Key::Interact),
-    (Pad::LeftStick, Key::Sprint),
-    (Pad::Start, Key::Escape),
-    (Pad::PadUp, Key::Forward),
-    (Pad::PadDown, Key::Back),
-    (Pad::PadLeft, Key::Left),
-    (Pad::PadRight, Key::Right),
-    (Pad::TiltUp, Key::Forward),
-    (Pad::TiltDown, Key::Back),
-    (Pad::TiltLeft, Key::Left),
-    (Pad::TiltRight, Key::Right),
-];
+const PAD: &Layout = &[(Pad::Guide, Key::Pause)];
 
 struct Editor {
     app: App,
@@ -105,6 +92,7 @@ struct Editor {
     begun: Instant,
     title: String,
     attached: bool,
+    watch: binding::Watch,
     first: Option<PathBuf>,
     frames: Option<u32>,
 }
@@ -140,6 +128,7 @@ impl Host for Editor {
             drops::attach();
         }
         let mut moment = Moment::read(input, size, window.scale() as f32 * self.app.zoom(), now);
+        moment.down = self.watch.down(input);
         if let Some(dropped) = drops::poll() {
             moment.pointer.at = dropped.at.map(|side| side / moment.scale);
             self.app.drop_files(dropped.files);
@@ -224,6 +213,7 @@ fn start() -> Result<()> {
         begun: Instant::now(),
         title: String::new(),
         attached: false,
+        watch: binding::Watch::default(),
         first: std::env::args_os()
             .nth(1)
             .filter(|word| !word.to_string_lossy().starts_with("--"))

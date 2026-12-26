@@ -89,8 +89,8 @@ pub fn show(ui: &mut Ui, work: &mut Work) {
     let enter = ui.take(Typed::Enter);
     ui.open_modal(place);
     ui.draw.shadow(place, 8.0, 14.0);
-    ui.draw.fill(place, 8.0, Theme::PANEL);
-    ui.draw.frame(place, 8.0, 1.0, Theme::EDGE);
+    ui.draw.fill(place, 8.0, Theme::panel());
+    ui.draw.frame(place, 8.0, 1.0, Theme::edge());
     let mut rest = place.inset(5.0, 5.0);
     let mut picked = None;
     let mut index = 0;
@@ -103,7 +103,7 @@ pub fn show(ui: &mut Ui, work: &mut Work) {
         if number > 0 {
             let line = rest.take_top(GAP);
             let middle = Rect::new(line.x + 6.0, line.center()[1], line.w - 12.0, 1.0);
-            ui.draw.fill(middle, 0.0, Theme::EDGE);
+            ui.draw.fill(middle, 0.0, Theme::edge());
         }
         for item in group {
             let row = rest.take_top(ROW);
@@ -112,7 +112,7 @@ pub fn show(ui: &mut Ui, work: &mut Work) {
                 menu.chosen = Some(index);
             }
             if menu.chosen == Some(index) {
-                ui.draw.fill(row, 5.0, with_alpha(Theme::ACCENT, 60));
+                ui.draw.fill(row, 5.0, with_alpha(Theme::accent(), 60));
             }
             if held.clicked || (enter && menu.chosen == Some(index)) {
                 picked = Some(item.act.clone());
@@ -120,19 +120,19 @@ pub fn show(ui: &mut Ui, work: &mut Work) {
             let mut line = row.inset(9.0, 0.0);
             if item.marked {
                 let mark = line.take_right(12.0);
-                ui.draw.dot(mark.center(), 3.0, Theme::ACCENT);
+                ui.draw.dot(mark.center(), 3.0, Theme::accent());
             }
             if signed {
                 let mark = line.take_left(16.0);
                 if let Some(icon) = signs::of_act(&item.act) {
-                    ui.icon(icon, mark.center(), 13.0, Theme::SOFT);
+                    ui.icon(icon, mark.center(), 13.0, Theme::soft());
                 }
                 line.take_left(9.0);
             }
             let wide = ui.draw.width(item.keys, Theme::SMALL);
             let keys = line.take_right(wide + 1.0);
-            ui.draw.label(keys, item.keys, Theme::SMALL, Theme::FAINT, 1.0);
-            ui.draw.label(line, &item.title, Theme::SIZE, Theme::TEXT, 0.0);
+            ui.draw.label(keys, item.keys, Theme::SMALL, Theme::faint(), 1.0);
+            ui.draw.label(line, &item.title, Theme::SIZE, Theme::text(), 0.0);
             index += 1;
         }
     }
@@ -160,6 +160,7 @@ pub fn for_selection(work: &Work, at: [f32; 2]) -> Menu {
             own("act.arrange", "", Act::Arranging),
             own("act.rows", "", Act::Rows),
             own("act.join", "", Act::Join),
+            own("act.wire", "", Act::Wire),
             own("act.drop", "End", Act::Drop),
             own("act.copy", "Ctrl+C", Act::Copy),
         ]);
@@ -242,6 +243,7 @@ pub fn top(work: &Work, index: usize, at: [f32; 2]) -> Menu {
                 own("act.build", "F7", Act::Build),
                 own("act.bake", "", Act::Bake),
                 own("set.render", "", Act::Settings(Page::Render)),
+                own("set.keys", "", Act::Settings(Page::Keys)),
                 own("set.headset", "", Act::Settings(Page::Headset)),
                 own("act.export", "", Act::Export(std::env::consts::OS)),
             ],
@@ -297,6 +299,7 @@ pub fn top(work: &Work, index: usize, at: [f32; 2]) -> Menu {
                 own("act.arrange", "", Act::Arranging),
                 own("act.rows", "", Act::Rows),
                 own("act.join", "", Act::Join),
+                own("act.wire", "", Act::Wire),
                 own("act.drop", "End", Act::Drop),
                 own("act.delete", "Delete", Act::Delete),
             ],

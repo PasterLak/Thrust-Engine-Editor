@@ -68,6 +68,9 @@ pub enum Act {
     Duplicate,
     Rows,
     Join,
+    Wire,
+    Unwire(usize),
+    MoreWire,
     Drop,
     Bake,
     Unbake,
@@ -241,6 +244,8 @@ pub struct Work {
     pub copies: Vec<Thing>,
     pub cargo: Option<(Cargo, String)>,
     dropping: Option<Cargo>,
+    pub catching: Option<usize>,
+    pub last_down: Vec<&'static str>,
     pub menu_at: [f32; 2],
     pub speed: f32,
     pub picture: Option<Picture>,
@@ -266,14 +271,14 @@ pub struct Work {
     pub circling: Option<Vec3>,
     pub rename: Option<u32>,
     pub closing: bool,
-    pub switch_language: bool,
+    pub speak: Option<Language>,
     pub now: f64,
     pub pictures: u64,
     pub(crate) covered: f64,
     pub(crate) bare: bool,
     pub reloads: u64,
     pub exported: Option<PathBuf>,
-    controls: (u32, bool, [f32; 2]),
+    controls: (Vec<&'static str>, bool, [f32; 2]),
     pub mouse: [f32; 2],
     pub flat: bool,
     pub brush: Option<char>,
@@ -395,6 +400,8 @@ impl Work {
             prefabs: Vec::new(),
             copies: Vec::new(),
             cargo: None,
+            catching: None,
+            last_down: Vec::new(),
             dropping: None,
             menu_at: [0.0; 2],
             speed: 1.0,
@@ -421,14 +428,14 @@ impl Work {
             circling: None,
             rename: None,
             closing: false,
-            switch_language: false,
+            speak: None,
             now,
             pictures: 0,
             covered: now + COVER_WAIT,
             bare: true,
             reloads: 0,
             exported: None,
-            controls: (0, false, [0.5; 2]),
+            controls: (Vec::new(), false, [0.5; 2]),
             mouse: [0.5; 2],
             flat: false,
             bench: crate::blocks::Bench::default(),
@@ -597,15 +604,22 @@ impl Work {
         }
     }
 
-    pub fn control(&mut self, held: u32, look: [f32; 2]) {
+    pub fn control(&mut self, down: Vec<&'static str>, look: [f32; 2]) {
         let wanted = self.playing && self.through_game;
-        let held = if wanted { held } else { 0 };
+        let held = if wanted { down } else { Vec::new() };
         let moved = wanted && self.captured && look != [0.0; 2];
-        let at = if wanted { self.mouse } else { self.controls.2 };
+        let middle = self.captured && !self.flat;
+        let at = if wanted && middle {
+            [0.5; 2]
+        } else if wanted {
+            self.mouse
+        } else {
+            self.controls.2
+        };
         let typed = std::mem::take(&mut self.typed);
         if held != self.controls.0 || moved || at != self.controls.2 || !typed.is_empty() {
             let look = if moved { look } else { [0.0; 2] };
-            self.say(json!({ "do": "controls", "held": held, "look": look, "at": at, "typed": typed }));
+            self.say(json!({ "do": "controls", "keys": held, "look": look, "at": at, "typed": typed }));
         }
         self.controls = (held, moved, at);
     }

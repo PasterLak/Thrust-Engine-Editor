@@ -264,6 +264,7 @@ impl Work {
             Cargo::Scene(name) => self.act(crate::work::Act::OpenScene(name)),
             Cargo::Folder(path) => self.enter(&path),
             Cargo::Chart(name, chart) => self.put_chart(&name, &chart, at),
+            Cargo::Wire(..) => {}
             Cargo::Thing(id) => {
                 if let Some(at) = at {
                     self.move_thing(id, at);

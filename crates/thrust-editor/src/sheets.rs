@@ -106,13 +106,13 @@ pub fn show(ui: &mut Ui, work: &mut Work, corner: [f32; 2]) -> bool {
     let sheets = work.sheets();
     let shown = sheets.len().min(SHOWN);
     let place = Rect::new(corner[0], corner[1], WIDE, (shown + 1) as f32 * LINE + 8.0);
-    ui.draw.fill(place, 8.0, with_alpha(Theme::PANEL, 225));
+    ui.draw.fill(place, 8.0, with_alpha(Theme::panel(), 225));
     let mut inner = place.inset(4.0, 4.0);
     let mut head = inner.take_top(LINE);
     let plus = head.take_right(LINE);
     let title = work.t("sheets");
     ui.draw
-        .label(head.inset(6.0, 0.0), title, Theme::SMALL, Theme::FAINT, 0.0);
+        .label(head.inset(6.0, 0.0), title, Theme::SMALL, Theme::faint(), 0.0);
     if ui.icon_button("sheet-add", plus, Icon::Plus, Tone::Quiet, work.t("sheets.add")) {
         let top = sheets.first().map_or(0, |sheet| sheet.layer);
         work.add_sheet(top);
@@ -138,12 +138,21 @@ pub fn show(ui: &mut Ui, work: &mut Work, corner: [f32; 2]) -> bool {
             work.choose_sheet(sheet.id);
         }
         if sheet.id == work.selection {
-            ui.draw.fill(whole, Theme::RADIUS, with_alpha(Theme::ACCENT, 46));
+            ui.draw
+                .fill(whole, Theme::RADIUS, with_alpha(Theme::accent(), 46));
         } else if held.over {
-            ui.draw.fill(whole, Theme::RADIUS, Theme::RAISED);
+            ui.draw.fill(whole, Theme::RADIUS, Theme::raised());
         }
-        let ink = if sheet.hidden { Theme::FAINT } else { Theme::TEXT };
-        let mark = if sheet.hidden { Theme::ACCENT } else { Theme::FAINT };
+        let ink = if sheet.hidden {
+            Theme::faint()
+        } else {
+            Theme::text()
+        };
+        let mark = if sheet.hidden {
+            Theme::accent()
+        } else {
+            Theme::faint()
+        };
         ui.icon(Icon::Eye, eye.center(), 13.0, mark);
         ui.draw
             .label(line.inset(6.0, 0.0), &sheet.name, Theme::SMALL, ink, 0.0);

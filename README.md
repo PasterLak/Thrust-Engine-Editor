@@ -22,6 +22,8 @@ Blocks, Lua, Rust and C# · live code · a timeline that goes back · export wit
 - **Rendered pictures.** One button makes a picture of the scene by tracing its light, as in Blender, up to 8K.
 - **VR.** Play the scene in a headset from the editor, or look through six simulated ones without wearing any. Hands, grabbing and throwing are in the template.
 - **3D and 2D.** Physics, materials, lights, weather and an animated person on one side; sprites, tile maps with layers, maps from Tiled, lamps, endless backgrounds and text on the other.
+- **Yours to look at.** English, German or Russian, eight themes, eight accent colors, any size from 75% to 250%.
+- **Games without code.** "When it is touched, then open the door" is a line you drag from one thing to the other.
 - **Shaders at hand.** Written in the editor, seen in less than a second, with a slider in the material for each value.
 - **Pictures as you need them.** Filter, size and mipmaps for each picture; small ones join in one sheet by themselves, so a whole 2D level is drawn in one step.
 - **A whole game to look into.** Lantern Isle has a title, two levels, a win and a loss, and scripts in all four languages that share their values.
@@ -70,6 +72,10 @@ Blocks, Lua, Rust and C# · live code · a timeline that goes back · export wit
 | **Before.** A room with the ordinary light | **Baked light.** The same room four seconds later, no card with rays needed |
 | ![The page for rendering a picture](docs/pictures/render-page.jpg) | ![The playground as a rendered picture](docs/pictures/render.jpg) |
 | **Render.** Size, quality and camera of a picture | **The result.** Every ray traced, for covers, posters and wallpapers |
+| ![Things tied together without code](docs/pictures/signals.jpg) | ![The keys of a game](docs/pictures/controls.jpg) |
+| **When… then….** Drag a line from a button to a door, without code | **Controls.** Own actions, and keys the player can change |
+| ![The editor in the light theme](docs/pictures/themes.jpg) | ![The editor settings](docs/pictures/look.jpg) |
+| **Themes.** Eight themes, from midnight to paper | **Your size.** Eight accent colors, an interface from 75% to 250% |
 | ![A car jumps from a ramp](docs/pictures/car.jpg) | ![A map with layers](docs/pictures/layers.jpg) |
 | **Cars.** Springs, grip, steering and a camera that follows, in 3D and 2D | **Tile maps.** Layers, smart edges, maps from Tiled |
 | ![Things on ropes, springs and hinges](docs/pictures/joints.jpg) | ![Your projects as cards](docs/pictures/projects.jpg) |

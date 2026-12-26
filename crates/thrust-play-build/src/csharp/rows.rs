@@ -13,6 +13,7 @@ struct SharpControls {
     held: u32,
     pressed: u32,
     look: [f32; 2],
+    names: [u32; 32],
 }
 
 #[allow(dead_code)]
@@ -21,9 +22,10 @@ impl SharpControls {
         use ::thrust_play::Button::*;
         let mut own = Self {
             look: controls.look.to_array(),
+            names: controls.names(),
             ..Self::default()
         };
-        let buttons = [Forward, Back, Left, Right, Jump, Down, Run, Use, Fire, Aim, Accept, Cancel];
+        let buttons = [Forward, Back, Left, Right, Jump, Down, Run, Use, Fire, Aim, Accept, Cancel, Click];
         for button in buttons {
             own.held |= u32::from(controls.held(button)) << button as u32;
             own.pressed |= u32::from(controls.pressed(button)) << button as u32;

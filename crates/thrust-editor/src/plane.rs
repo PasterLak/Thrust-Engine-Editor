@@ -63,8 +63,8 @@ pub fn grid(ui: &mut Ui, work: &Work, lens: &Lens) {
             let own = (from[axis] / cell).round() as i64;
             let (ink, alpha) = match own {
                 0 => (Theme::AXES[1 - axis], 150),
-                own if own % 10 == 0 => (Theme::TEXT, 60),
-                _ => (Theme::TEXT, 26),
+                own if own % 10 == 0 => (Theme::text(), 60),
+                _ => (Theme::text(), 26),
             };
             if let Some([a, b]) = lens.segment(from, to) {
                 ui.draw.line(a, b, 1.0, with_alpha(ink, alpha));
@@ -89,14 +89,14 @@ pub fn borders(ui: &mut Ui, work: &Work, lens: &Lens) {
         let camera = work.part(*id, "Camera").unwrap_or_default();
         let high = camera.get("height").and_then(Value::as_f64).unwrap_or(10.0) as f32;
         let middle = Vec3::from(work.global(*id).translation);
-        border(ui, lens, middle, high, with_alpha(Theme::TEXT, 90));
+        border(ui, lens, middle, high, with_alpha(Theme::text(), 90));
     }
     let fixed = ["Sprite", "Text"].iter().any(|part| {
         let part = work.part(work.selection, part);
         part.is_some_and(|part| part.get("on_screen").and_then(Value::as_bool) == Some(true))
     });
     if fixed {
-        border(ui, lens, Vec3::ZERO, 10.0, with_alpha(Theme::ACCENT, 170));
+        border(ui, lens, Vec3::ZERO, 10.0, with_alpha(Theme::accent(), 170));
     }
 }
 

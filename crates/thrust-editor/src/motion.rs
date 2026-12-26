@@ -93,12 +93,12 @@ fn ruler(ui: &mut Ui, work: &mut Work, bar: Rect, full: Rect) {
             [x, bar.bottom() - 5.0],
             [x, full.bottom()],
             1.0,
-            with_alpha(Theme::TEXT, 26),
+            with_alpha(Theme::text(), 26),
         );
         let text = format!("{time:.2}");
         let text = text.trim_end_matches('0').trim_end_matches('.');
         let place = Rect::new(x + 4.0, bar.y, 50.0, bar.h);
-        ui.draw.label(place, text, 11.0, Theme::FAINT, 0.0);
+        ui.draw.label(place, text, 11.0, Theme::faint(), 0.0);
     }
     let held = ui.touch(id("motion-ruler"), bar);
     if held.down {
@@ -128,7 +128,7 @@ pub fn show(ui: &mut Ui, work: &mut Work, mut inner: Rect) {
     };
     let clock = format!("{shown:.2}");
     ui.draw
-        .label(head.take_left(48.0), &clock, Theme::SIZE, Theme::ACCENT, 0.0);
+        .label(head.take_left(48.0), &clock, Theme::SIZE, Theme::accent(), 0.0);
     options(ui, work, &mut head);
     head.take_left(12.0);
     let hint = work.t(if work.running {
@@ -140,7 +140,7 @@ pub fn show(ui: &mut Ui, work: &mut Work, mut inner: Rect) {
     } else {
         "motion.off"
     });
-    ui.draw.label(head, hint, Theme::SMALL, Theme::FAINT, 0.0);
+    ui.draw.label(head, hint, Theme::SMALL, Theme::faint(), 0.0);
     inner.take_top(6.0);
     if let Some(track) = &own {
         exact::show(ui, work, inner.take_top(26.0), track);
@@ -149,7 +149,7 @@ pub fn show(ui: &mut Ui, work: &mut Work, mut inner: Rect) {
     if ids.is_empty() {
         let line = inner.take_top(30.0);
         ui.draw
-            .label(line, work.t("motion.empty"), Theme::SIZE, Theme::FAINT, 0.0);
+            .label(line, work.t("motion.empty"), Theme::SIZE, Theme::faint(), 0.0);
         return;
     }
     let bar = Rect::new(
@@ -174,8 +174,8 @@ pub fn show(ui: &mut Ui, work: &mut Work, mut inner: Rect) {
     let x = bar.x + shown / work.reel.span * bar.w;
     if x <= inner.right() {
         ui.draw
-            .line([x, bar.y + 4.0], [x, inner.bottom()], 1.5, Theme::ACCENT);
-        ui.draw.dot([x, bar.y + 5.0], 4.0, Theme::ACCENT);
+            .line([x, bar.y + 4.0], [x, inner.bottom()], 1.5, Theme::accent());
+        ui.draw.dot([x, bar.y + 5.0], 4.0, Theme::accent());
     }
 }
 

@@ -134,6 +134,7 @@ fn held([left, right]: &[Hand; 2]) -> u32 {
         (Button::Down, left.primary),
         (Button::Aim, left.trigger > PUSHED),
         (Button::Fire, right.trigger > PUSHED),
+        (Button::Click, right.trigger > PUSHED),
         (Button::Jump, right.primary),
         (Button::Accept, right.primary),
         (Button::Use, right.secondary),

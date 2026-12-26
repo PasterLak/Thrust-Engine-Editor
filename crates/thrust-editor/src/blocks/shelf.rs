@@ -200,21 +200,21 @@ impl Bench {
         (mut strip, list): (Rect, Option<Rect>),
         language: Language,
     ) -> (bool, Option<(Block, [f32; 2], bool)>) {
-        ui.draw.fill(strip, 0.0, Theme::GROUND);
+        ui.draw.fill(strip, 0.0, Theme::ground());
         let edge = Rect::new(strip.right() - 1.0, strip.y, 1.0, strip.h);
-        ui.draw.fill(edge, 0.0, Theme::EDGE);
+        ui.draw.fill(edge, 0.0, Theme::edge());
         let all = lines(program, known, &self.wanted);
         strip.take_top(4.0);
         for group in Group::ALL {
             let place = strip.take_top(46.0);
             let held = ui.touch(id(("bench-group", group.title())), place);
             if held.over {
-                ui.draw.fill(place.inset(3.0, 1.0), 6.0, Theme::RAISED);
+                ui.draw.fill(place.inset(3.0, 1.0), 6.0, Theme::raised());
             }
             let [x, y] = place.center();
             ui.draw.dot([x, y - 8.0], 8.0, ink_of(group));
             let name = Rect::new(place.x, y + 3.0, place.w, 14.0);
-            ui.draw.label(name, group.title(), 11.0, Theme::SOFT, 0.5);
+            ui.draw.label(name, group.title(), 11.0, Theme::soft(), 0.5);
             if held.clicked {
                 let before = all
                     .iter()
@@ -228,10 +228,10 @@ impl Bench {
             return (false, None);
         };
         let rect = rest;
-        ui.draw.fill(rect, 0.0, Theme::PANEL);
+        ui.draw.fill(rect, 0.0, Theme::panel());
         let mut head = rest.take_top(38.0).inset(6.0, 5.0);
         let mark = head.take_left(20.0);
-        ui.icon(Icon::Search, mark.center(), 12.0, Theme::SOFT);
+        ui.icon(Icon::Search, mark.center(), 12.0, Theme::soft());
         let hint = find(language, "blocks.find").unwrap_or_default();
         if ui.typed_in("bench-find").is_some() {
             ui.live_field("bench-find", head, hint);
@@ -257,7 +257,7 @@ impl Bench {
             match line {
                 Line::Head(group) => ui
                     .draw
-                    .label(place, group.title(), Theme::SMALL, Theme::SOFT, 0.0),
+                    .label(place, group.title(), Theme::SMALL, Theme::soft(), 0.0),
                 Line::Add => {
                     let button = Rect::new(place.x, place.y + 2.0, place.w, 30.0);
                     let title = find(language, "blocks.variable").unwrap_or_default();
@@ -290,7 +290,7 @@ impl Bench {
         ui.draw.fill(
             Rect::new(rect.right() - 1.0, rect.y, 1.0, rect.h),
             0.0,
-            Theme::EDGE,
+            Theme::edge(),
         );
         (changed, taken)
     }

@@ -287,9 +287,9 @@ pub fn show(ui: &mut Ui, work: &mut Work, lens: &Lens, usable: bool) -> bool {
         return false;
     };
     let ink = if joint.get("broken").and_then(Value::as_bool) == Some(true) {
-        Theme::WARN
+        Theme::warn()
     } else {
-        Theme::LIVE
+        Theme::live()
     };
     let ends = work.joint_ends(id, &joint);
     let kind = text(&joint, "kind");

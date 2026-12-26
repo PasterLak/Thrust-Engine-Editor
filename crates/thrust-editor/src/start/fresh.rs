@@ -108,23 +108,26 @@ impl Fresh {
             kinds.take_left(GAP);
             let own = index == self.kind;
             let held = ui.touch(id(("kind", index)), place);
-            ui.draw
-                .fill(place, 9.0, if held.over { Theme::HOVER } else { Theme::PANEL });
+            ui.draw.fill(
+                place,
+                9.0,
+                if held.over { Theme::hover() } else { Theme::panel() },
+            );
             if own {
-                ui.draw.frame(place, 9.0, 1.5, Theme::ACCENT);
+                ui.draw.frame(place, 9.0, 1.5, Theme::accent());
             }
             let mut inner = place.inset(14.0, 12.0);
             let mark = inner.take_left(30.0);
             ui.icon(super::icon_of(*kind), mark.center(), 24.0, ink_of(*kind));
             inner.take_left(12.0);
             ui.draw
-                .label(inner.take_top(26.0), t(kind.word()), 17.0, Theme::TEXT, 0.0);
+                .label(inner.take_top(26.0), t(kind.word()), 17.0, Theme::text(), 0.0);
             let hint = match kind {
                 Kind::Flat => t("kind.flat.hint"),
                 Kind::Headset => t("kind.headset.hint"),
                 _ => t("kind.space.hint"),
             };
-            ui.draw.label(inner, hint, 11.0, Theme::SOFT, 0.0);
+            ui.draw.label(inner, hint, 11.0, Theme::soft(), 0.0);
             if held.clicked {
                 (self.kind, self.chosen) = (index, 0);
             }
@@ -148,7 +151,7 @@ impl Fresh {
             ];
             let card = Rect::new(at[0], at[1], wide, high);
             let held = ui.touch(id(("template", *template)), card);
-            let ground = if held.over { Theme::HOVER } else { Theme::PANEL };
+            let ground = if held.over { Theme::hover() } else { Theme::panel() };
             ui.draw.fill(card, 9.0, ground);
             let mut inner = card.inset(6.0, 6.0);
             let top = inner.take_top(wide * 9.0 / 16.0 - 8.0);
@@ -157,9 +160,9 @@ impl Fresh {
             cover(ui, thumbs.as_deref_mut(), Some(&file), top, icon);
             let title = find(home.language, &format!("template.{template}")).unwrap_or(template);
             ui.draw
-                .label(inner.inset(6.0, 0.0), title, Theme::SIZE, Theme::TEXT, 0.0);
+                .label(inner.inset(6.0, 0.0), title, Theme::SIZE, Theme::text(), 0.0);
             if index == self.chosen {
-                ui.draw.frame(card, 9.0, 1.5, Theme::ACCENT);
+                ui.draw.frame(card, 9.0, 1.5, Theme::accent());
             }
             if held.clicked {
                 self.chosen = index;
@@ -171,15 +174,16 @@ impl Fresh {
     fn settings(&mut self, ui: &mut Ui, home: &mut Home, side: Rect, trouble: Option<&str>) -> Option<Wish> {
         let language = home.language;
         let t = |key: &'static str| find(language, key).unwrap_or(key);
-        ui.draw.fill(side, 12.0, Theme::PANEL);
+        ui.draw.fill(side, 12.0, Theme::panel());
         let mut rest = side.inset(18.0, 14.0);
         let template = self.template();
         let title = find(language, &format!("template.{template}")).unwrap_or(template);
-        ui.draw.label(rest.take_top(28.0), title, 17.0, Theme::TEXT, 0.0);
+        ui.draw
+            .label(rest.take_top(28.0), title, 17.0, Theme::text(), 0.0);
         let hint = find(language, &format!("template.{template}.hint")).unwrap_or_default();
         for line in wrap(ui, hint, rest.w, Theme::SMALL) {
             ui.draw
-                .label(rest.take_top(17.0), &line, Theme::SMALL, Theme::SOFT, 0.0);
+                .label(rest.take_top(17.0), &line, Theme::SMALL, Theme::soft(), 0.0);
         }
         rest.take_top(8.0);
         let create = rest.take_bottom(40.0);
@@ -188,12 +192,12 @@ impl Fresh {
             let lines = wrap(ui, trouble, rest.w, Theme::SMALL);
             for line in lines.iter().rev().take(3) {
                 ui.draw
-                    .label(rest.take_bottom(17.0), line, Theme::SMALL, Theme::BAD, 0.0);
+                    .label(rest.take_bottom(17.0), line, Theme::SMALL, Theme::bad(), 0.0);
             }
         }
         let caption = |ui: &mut Ui, rest: &mut Rect, text: &str| {
             ui.draw
-                .label(rest.take_top(20.0), text, Theme::SMALL, Theme::SOFT, 0.0);
+                .label(rest.take_top(20.0), text, Theme::SMALL, Theme::soft(), 0.0);
         };
         caption(ui, &mut rest, t("start.name"));
         let usual = free_name(&home.projects, t("start.usual"));

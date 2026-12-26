@@ -360,18 +360,19 @@ pub fn show(ui: &mut Ui, work: &mut Work, lens: &Lens, rect: Rect) -> bool {
     }
     grasp.lines(ui, lens);
     if grasp.kind != Kind::Move {
-        ui.draw.line(middle, grasp.at, 1.0, with_alpha(Theme::TEXT, 120));
+        ui.draw
+            .line(middle, grasp.at, 1.0, with_alpha(Theme::text(), 120));
     }
     let text = grasp.words(work, &goal);
     let hint = work.t("grasp.hint");
     let wide = ui.draw.width(&text, Theme::SIZE) + ui.draw.width(hint, Theme::SMALL) + 60.0;
     let wide = wide.min(rect.w - 20.0);
     let card = Rect::new(rect.center()[0] - wide * 0.5, rect.bottom() - 48.0, wide, 34.0);
-    ui.draw.fill(card, 17.0, with_alpha(Theme::PANEL, 235));
+    ui.draw.fill(card, 17.0, with_alpha(Theme::panel(), 235));
     let mut inner = card.inset(18.0, 0.0);
     let own = inner.take_left(ui.draw.width(&text, Theme::SIZE) + 24.0);
-    ui.draw.label(own, &text, Theme::SIZE, Theme::ACCENT, 0.0);
-    ui.draw.label(inner, hint, Theme::SMALL, Theme::SOFT, 0.0);
+    ui.draw.label(own, &text, Theme::SIZE, Theme::accent(), 0.0);
+    ui.draw.label(inner, hint, Theme::SMALL, Theme::soft(), 0.0);
     if !done {
         work.grasp = Some(grasp);
     }

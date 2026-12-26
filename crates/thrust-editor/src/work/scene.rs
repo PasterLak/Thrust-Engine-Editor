@@ -49,6 +49,9 @@ impl Work {
         if part == "Shader" {
             return self.turn_dial(field, value, &key);
         }
+        if part == crate::signals::PART && field != "list" {
+            return self.change_signal(field, value, &key);
+        }
         if part == "Material" {
             return self.change_material(field, value, &key);
         }

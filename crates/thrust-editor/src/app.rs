@@ -1,7 +1,7 @@
 use crate::code::{Code, is_code};
 use crate::dock::{Dock, Pane};
 use crate::drawer::Tab;
-use crate::home::Home;
+use crate::home::{Home, Prefs};
 use crate::library::Cargo;
 use crate::palette::{self, Mode};
 use crate::panes::Shell;
@@ -42,6 +42,7 @@ const BUTTONS: [(Key, u32); 13] = [
 pub struct Moment {
     pub pointer: Pointer,
     pub held: u32,
+    pub down: Vec<&'static str>,
     pub look: [f32; 2],
     pub size: [u32; 2],
     pub scale: f32,
@@ -78,6 +79,7 @@ impl Moment {
                 typed: input.typed.clone(),
             },
             held: held.fold(0, |held, (_, bit)| held | 1 << bit),
+            down: Vec::new(),
             look: input.look,
             size,
             scale,
@@ -92,6 +94,7 @@ impl Moment {
             && a.right == b.right
             && a.middle == b.middle
             && self.held == other.held
+            && self.down == other.down
             && self.size == other.size
             && self.scale == other.scale
             && self.pointer.scroll == 0.0
@@ -120,6 +123,41 @@ impl App {
             quiet: 0,
             sdk: (!sdk::is_ready()).then(sdk::prepare_aside),
         })
+    }
+
+    fn prefs(&mut self) -> &mut Prefs {
+        match &mut self.work {
+            Some(work) => &mut work.prefs,
+            None => &mut self.home.prefs,
+        }
+    }
+
+    fn dress(&mut self, moment: &Moment) {
+        let last = self.last.as_ref().map_or(&[][..], |last| &last.down[..]);
+        let fresh = |names: [&str; 2]| {
+            let mut down = moment.down.iter().filter(|key| !last.contains(key));
+            down.any(|key| names.contains(key))
+        };
+        let way = [fresh(["=", "Num +"]), fresh(["-", "Num -"]), fresh(["0", "0"])];
+        let alone = self.home.prefs.clone();
+        let started = self.work.is_none();
+        let captured = self.is_in_game();
+        let prefs = self.prefs();
+        if moment.pointer.modifiers.control && !captured {
+            prefs.scale = match way {
+                [true, ..] => settings::next_scale(prefs.scale, true),
+                [_, true, _] => settings::next_scale(prefs.scale, false),
+                [_, _, true] => 1.0,
+                _ => prefs.scale,
+            };
+        }
+        Theme::choose(&prefs.theme, &prefs.accent);
+        if started
+            && self.home.prefs != alone
+            && let Err(error) = self.home.save()
+        {
+            eprintln!("{error}");
+        }
     }
 
     pub fn zoom(&self) -> f32 {
@@ -374,6 +412,14 @@ impl App {
                         moment.now,
                     );
                 }
+                Some(Wish::Theme) => {
+                    let names: Vec<_> = Theme::names().collect();
+                    let own = names.iter().position(|name| *name == self.home.prefs.theme);
+                    names[(own.unwrap_or(0) + 1) % names.len()].clone_into(&mut self.home.prefs.theme);
+                    if let Err(error) = self.home.save() {
+                        eprintln!("{error}");
+                    }
+                }
                 Some(Wish::Language) => {
                     self.home.language = self.home.language.other();
                 }
@@ -414,6 +460,7 @@ impl App {
                 dock.reveal(pane);
             }
         }
+        work.catch_key(&moment.down);
         let (filter, sought) = (&mut self.filter, &mut self.sought);
         self.shell
             .show(ui, work, dock, rest, |ui, work, pane, rect| match pane {
@@ -434,7 +481,8 @@ impl App {
         work.settle_reel(delta);
         ui.draw_tip();
         let typing = ui.is_typing() || work.grasp.is_some() || work.palette.is_some() || work.desk.focused;
-        work.control(if typing { 0 } else { moment.held }, moment.look);
+        let down = if typing { Vec::new() } else { moment.down.clone() };
+        work.control(down, moment.look);
     }
 
     pub fn drop_files(&mut self, files: Vec<PathBuf>) {
@@ -458,6 +506,7 @@ impl App {
             .last
             .as_ref()
             .map_or(0.016, |last| (moment.now - last.now) as f32);
+        self.dress(&moment);
         self.last = Some(moment.clone());
         if self.quiet > 2 {
             return false;
@@ -487,8 +536,7 @@ impl App {
             self.close_code();
         }
         let Some(work) = &mut self.work else { return };
-        if std::mem::take(&mut work.switch_language) {
-            let next = work.language.other();
+        if let Some(next) = work.speak.take() {
             work.language = next;
             self.home.language = next;
             if let Err(error) = self.home.save() {
@@ -536,7 +584,7 @@ impl App {
                 gpu.put_thumb(cell, &picture);
             }
         }
-        gpu.paint(&mut self.ui.draw, size, Theme::GROUND)
+        gpu.paint(&mut self.ui.draw, size, Theme::ground())
     }
 
     pub fn finish(&mut self) {

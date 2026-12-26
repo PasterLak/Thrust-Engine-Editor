@@ -5,13 +5,13 @@ use super::{Desk, Page};
 use crate::builder::Problem;
 use crate::words::{Language, find};
 use thrust_core::Result;
-use thrust_ui::{Color, Icon, Rect, Theme, Tone, Typed, Ui, id, with_alpha};
+use thrust_ui::{Color, Icon, Rect, Theme, Tone, Typed, Ui, id, mix, with_alpha};
 
 const GUTTER: f32 = 52.0;
 
 pub(super) fn color(ink: Ink) -> Color {
-    match ink {
-        Ink::Plain => [208, 212, 222, 255],
+    Theme::tint(match ink {
+        Ink::Plain => return mix(Theme::text(), Theme::soft(), 0.15),
         Ink::Key => [255, 138, 76, 255],
         Ink::Kind => [104, 200, 214, 255],
         Ink::Call => [236, 206, 120, 255],
@@ -19,7 +19,7 @@ pub(super) fn color(ink: Ink) -> Color {
         Ink::Words => [140, 206, 122, 255],
         Ink::Note => [106, 114, 130, 255],
         Ink::Mark => [240, 120, 160, 255],
-    }
+    })
 }
 
 fn tabs(ui: &mut Ui, desk: &mut Desk, mut head: Rect, language: Language) -> Result<()> {
@@ -77,22 +77,22 @@ fn tabs(ui: &mut Ui, desk: &mut Desk, mut head: Rect, language: Language) -> Res
             (desk.shown, desk.offer) = (index, None);
         }
         let ground = if index == desk.shown {
-            Theme::GROUND
+            Theme::ground()
         } else if over {
-            Theme::RAISED
+            Theme::raised()
         } else {
-            Theme::PANEL
+            Theme::panel()
         };
         ui.draw.fill(place, Theme::RADIUS, ground);
         let mark = inner.take_left(14.0);
         let icon = crate::signs::of_script(&desk.pages[index].path);
-        ui.icon(icon, mark.center(), 12.0, Theme::ACCENT);
+        ui.icon(icon, mark.center(), 12.0, Theme::accent());
         inner.take_left(6.0);
-        ui.draw.label(inner, &name, 13.0, Theme::TEXT, 0.0);
+        ui.draw.label(inner, &name, 13.0, Theme::text(), 0.0);
         if changed && !held.over {
-            ui.draw.dot(cross.center(), 3.5, Theme::WARN);
+            ui.draw.dot(cross.center(), 3.5, Theme::warn());
         } else if over {
-            ui.icon(Icon::Cross, cross.center(), 9.0, Theme::SOFT);
+            ui.icon(Icon::Cross, cross.center(), 9.0, Theme::soft());
         }
     }
     if let (Some(from), Some(to)) = (dragged, aimed)
@@ -107,7 +107,7 @@ fn tabs(ui: &mut Ui, desk: &mut Desk, mut head: Rect, language: Language) -> Res
 
 fn seek(ui: &mut Ui, desk: &mut Desk, bar: Rect, language: Language) {
     let hint = find(language, "desk.find").unwrap_or_default();
-    ui.draw.fill(bar, 0.0, Theme::PANEL);
+    ui.draw.fill(bar, 0.0, Theme::panel());
     let mut rest = bar.inset(8.0, 4.0);
     let mut turn = None;
     for (icon, back) in [(Icon::Down, false), (Icon::Up, true)] {
@@ -152,7 +152,7 @@ fn seek(ui: &mut Ui, desk: &mut Desk, bar: Rect, language: Language) {
     }
     rest.take_left(10.0);
     ui.draw
-        .label(rest, &count.to_string(), Theme::SMALL, Theme::FAINT, 0.0);
+        .label(rest, &count.to_string(), Theme::SMALL, Theme::faint(), 0.0);
 }
 
 pub(super) struct Paper {
@@ -214,7 +214,7 @@ fn rows(ui: &mut Ui, page: &mut Page, paper: &Paper, problems: &[Problem], wante
         let columns = |bytes: usize| words[..bytes].chars().count();
         if line == own && from == to {
             let bar = Rect::new(paper.rect.x + GUTTER - 8.0, y, paper.rect.w, paper.row);
-            ui.draw.fill(bar, 0.0, [255, 255, 255, 9]);
+            ui.draw.fill(bar, 0.0, with_alpha(Theme::text(), 10));
         }
         if from < to && from <= start + words.len() && to > start {
             let left = columns(from.saturating_sub(start));
@@ -222,20 +222,23 @@ fn rows(ui: &mut Ui, page: &mut Page, paper: &Paper, problems: &[Problem], wante
             let past = if to > start + words.len() { 0.6 } else { 0.0 };
             let wide = ((right - left) as f32 + past) * paper.cell;
             let bar = Rect::new(paper.x(left), y, wide, paper.row);
-            ui.draw.fill(bar, 2.0, with_alpha(Theme::ACCENT, 76));
+            ui.draw.fill(bar, 2.0, with_alpha(Theme::accent(), 76));
         }
         if !wanted.is_empty() {
             for (index, _) in words.match_indices(wanted) {
                 let wide = wanted.chars().count() as f32 * paper.cell;
                 let bar = Rect::new(paper.x(columns(index)), y + 1.0, wide, paper.row - 2.0);
-                ui.draw.frame(bar, 3.0, 1.0, Theme::WARN);
+                ui.draw.frame(bar, 3.0, 1.0, Theme::warn());
             }
         }
         let mut depth = 4;
         while words.len() > depth && words.as_bytes()[..=depth].iter().all(|letter| *letter == b' ') {
             let x = paper.x(depth);
-            ui.draw
-                .fill(Rect::new(x, y, 1.0, paper.row), 0.0, [255, 255, 255, 12]);
+            ui.draw.fill(
+                Rect::new(x, y, 1.0, paper.row),
+                0.0,
+                with_alpha(Theme::text(), 14),
+            );
             depth += 4;
         }
         for (from, to, ink) in page.painted.1.get(line).into_iter().flatten() {
@@ -246,7 +249,11 @@ fn rows(ui: &mut Ui, page: &mut Page, paper: &Paper, problems: &[Problem], wante
             .iter()
             .find(|problem| page.owns(problem) && problem.line as usize == line + 1);
         if let Some(problem) = problem {
-            let ink = if problem.severe { Theme::BAD } else { Theme::WARN };
+            let ink = if problem.severe {
+                Theme::bad()
+            } else {
+                Theme::warn()
+            };
             let left = paper.x(words.chars().count() + 2);
             let bar = Rect::new(paper.rect.x + GUTTER - 8.0, y, paper.rect.w, paper.row);
             ui.draw.fill(bar, 0.0, with_alpha(ink, 26));
@@ -268,23 +275,23 @@ fn rows(ui: &mut Ui, page: &mut Page, paper: &Paper, problems: &[Problem], wante
             ui.draw.fill(
                 Rect::new(x - 1.0, y + 1.0, 2.0, paper.row - 2.0),
                 0.0,
-                Theme::ACCENT,
+                Theme::accent(),
             );
         }
     }
     let edge = Rect::new(paper.rect.x, paper.rect.y, GUTTER - 8.0, paper.rect.h);
-    ui.draw.fill(edge, 0.0, Theme::GROUND);
+    ui.draw.fill(edge, 0.0, Theme::ground());
     for line in first..last {
         let number = (line + 1).to_string();
         let bad = problems
             .iter()
             .any(|problem| page.owns(problem) && problem.line as usize == line + 1);
         let ink = if bad {
-            Theme::BAD
+            Theme::bad()
         } else if line == own {
-            Theme::SOFT
+            Theme::soft()
         } else {
-            with_alpha(Theme::FAINT, 150)
+            with_alpha(Theme::faint(), 150)
         };
         let y = paper.y(line, scroll);
         let x = edge.right() - 8.0 - number.len() as f32 * paper.cell;
@@ -310,9 +317,9 @@ fn helper(ui: &mut Ui, desk: &mut Desk, foot: &mut Rect, language: Language) {
     let place = foot.take_left(wide.min(foot.w));
     let held = ui.touch(id("desk-hints"), place);
     let ink = match (asks, held.over) {
-        (true, true) => Theme::TEXT,
-        (true, false) => Theme::ACCENT,
-        _ => Theme::WARN,
+        (true, true) => Theme::text(),
+        (true, false) => Theme::accent(),
+        _ => Theme::warn(),
     };
     ui.draw.label(place, text, 11.0, ink, 0.0);
     if asks && held.clicked {
@@ -327,12 +334,12 @@ pub fn show(
     problems: &[Problem],
     language: Language,
 ) -> Result<Option<Rect>> {
-    ui.draw.fill(rect, 0.0, Theme::GROUND);
+    ui.draw.fill(rect, 0.0, Theme::ground());
     let mut rest = rect;
     let head = rest.take_top(38.0);
-    ui.draw.fill(head, 0.0, Theme::PANEL);
+    ui.draw.fill(head, 0.0, Theme::panel());
     ui.draw
-        .fill(Rect::new(rect.x, rect.y, 1.0, rect.h), 0.0, Theme::EDGE);
+        .fill(Rect::new(rect.x, rect.y, 1.0, rect.h), 0.0, Theme::edge());
     tabs(ui, desk, head.inset(6.0, 5.0), language)?;
     if let Some(mistake) = desk.page().and_then(Page::mistake) {
         let Some(mistake) = mistake.map(str::to_owned) else {
@@ -340,7 +347,7 @@ pub fn show(
         };
         let bar = rest.take_top(30.0);
         ui.draw
-            .label(bar.inset(12.0, 0.0), &mistake, Theme::SMALL, Theme::BAD, 0.0);
+            .label(bar.inset(12.0, 0.0), &mistake, Theme::SMALL, Theme::bad(), 0.0);
     }
     if desk.seeking {
         seek(ui, desk, rest.take_top(36.0), language);
@@ -429,13 +436,18 @@ pub fn show(
         column + 1,
         find(language, state).unwrap_or(state)
     );
-    ui.draw.fill(foot, 0.0, Theme::PANEL);
+    ui.draw.fill(foot, 0.0, Theme::panel());
     let mut foot = foot.inset(12.0, 0.0);
-    ui.draw
-        .label(foot.take_right(190f32.min(foot.w)), &note, 11.0, Theme::SOFT, 1.0);
+    ui.draw.label(
+        foot.take_right(190f32.min(foot.w)),
+        &note,
+        11.0,
+        Theme::soft(),
+        1.0,
+    );
     helper(ui, desk, &mut foot, language);
     let keys = find(language, "desk.keys").unwrap_or_default();
-    ui.draw.label(foot, keys, 11.0, Theme::FAINT, 0.0);
+    ui.draw.label(foot, keys, 11.0, Theme::faint(), 0.0);
     about(ui, desk, &paper);
     call(ui, desk, &paper);
     offers(ui, desk, &paper);
