@@ -12,7 +12,7 @@ See the reports of `tools/drive.sh`. The list in `docs/manual.md` holds only wha
 | Animation: curves drawn by hand, several animations per thing, `Track` in C# | `Track` moves places, any numbers and the world, `thrust-play/src/track.rs` |
 | Characters: layers (wave while walking), sounds at steps, feet on slopes, things held in a hand | `Actor` plays one move at a time, `thrust-stage/src/picture/cast.rs`. `thrust-animation` has masks, cues and limbs |
 | Pictures inside GLB files, plain colors of glTF materials | `MaterialSource` in `thrust-asset` has neither; an import could write the pictures out |
-| Joints: points dragged in the scene, limits of a ball joint, wheels with springs, ropes that touch things | `thrust-stage/src/physics/joints.rs`; ropes are one distance and only drawn as a curve, `thrust-stage/src/strands.rs`. `thrust-physics` has ropes and vehicles, but for its own world of bodies |
+| Joints: limits of a ball joint, wheels with springs, ropes that touch things | `thrust-stage/src/physics/joints.rs`; ropes are one distance and only drawn as a curve, `thrust-stage/src/strands.rs`. `thrust-physics` has ropes and vehicles, but for its own world of bodies |
 | Layouts and lists inside games, a picture and a date for each saved game | `thrust-stage/src/widgets.rs`; each piece is placed by hand |
 | Speed: the time of each script, memory of textures and models | `thrust-stage/src/laps.rs` measures the parts of a step; the engine's `Schedule` tells no times of single systems |
 | Saved games: written while the game runs on, `Entity` numbers inside own parts, what physics and animated people remember between steps | `thrust-stage/src/saves.rs` writes all parts as JSON in one step |
@@ -40,7 +40,7 @@ See the reports of `tools/drive.sh`. The list in `docs/manual.md` holds only wha
 | Panes as separate system windows, dropping files outside Windows | `thrust-platform` has one window and no event for dropped files; on Windows the editor listens itself |
 | Scene editing for projects written in code | They have no scene file. Possible step: read and change parts of a running game through `thrust-agent` |
 | Prefabs inside prefabs, undo across scenes and prefab files | A link knows one prefab, `thrust-editor/src/links.rs` |
-| Occlusion culling, lightmaps finer than a cell, a warning that baked light is older than its scene | The renderer has only `early_depth`; things behind walls are still sent to the card. The engine bakes probes, without a dark line where things touch |
+| Occlusion culling, lightmaps finer than a cell | The renderer has only `early_depth`; things behind walls are still sent to the card. The engine bakes probes, without a dark line where things touch |
 | Glare around lamps in traced light, spots and panels, choosing lamp shadows | The engine draws glare only for `SceneDesc::lights`; the editor uses `lamps`, which can move without loading the scene again |
 | Code editor: renaming a name everywhere, checked hints for C# | `desk/mind.rs` speaks to rust-analyzer; C# needs a server of its own |
 | Sounds in the library; moves given to a dropped model by themselves | `library.rs` lists models and textures; `Actor` is added by hand |

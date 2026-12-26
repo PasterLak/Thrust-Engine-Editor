@@ -782,8 +782,8 @@ const WORDS: &[(&str, &str, &str)] = &[
     ("part.Joint", "Joint", "Соединение"),
     ("field.kind", "Kind", "Вид"),
     ("field.to", "Joined to", "С чем"),
-    ("field.here", "Point on this", "Точка здесь"),
-    ("field.there", "Point on the other", "Точка там"),
+    ("field.here", "Point here", "Точка здесь"),
+    ("field.there", "Point there", "Точка там"),
     ("field.axis", "Axis", "Ось"),
     ("field.limited", "Has limits", "Есть пределы"),
     ("field.low", "From", "От"),
@@ -868,6 +868,11 @@ const WORDS: &[(&str, &str, &str)] = &[
     ("act.bake", "Bake light", "Запечь свет"),
     ("act.unbake", "Remove baked light", "Убрать запечённый свет"),
     ("light.again", "Bake light again", "Запечь свет заново"),
+    (
+        "light.stale",
+        "The scene has changed, bake again",
+        "Сцена изменилась, запечь заново",
+    ),
     ("light.done", "Light is baked", "Свет запечён"),
     (
         "light.flat",

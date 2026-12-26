@@ -15,12 +15,14 @@ impl Work {
         if self.running {
             self.stop();
         }
+        self.note_warmth();
         self.say(json!({ "do": if wanted { "bake" } else { "unbake" } }));
     }
 
     pub(super) fn hear_baked(&mut self, message: &Value) {
         let state = text(message, "state");
         if state == "done" {
+            self.keep_warmth();
             let value = |name: &str| number(message, name);
             let words = format!(
                 "{}: {:.0} s, {:.0} KB",

@@ -534,12 +534,19 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect) {
             }
             place.take_right(GAP);
         }
+        let old = work.baked == "kept" && work.light_is_old();
         let key = match work.baked.as_str() {
             "baking" => "state.baking",
+            "kept" if old => "light.stale",
             "kept" => "light.again",
             _ => "act.bake",
         };
-        if ui.sign_button("bake", place, Icon::Sun, work.t(key), Tone::Plain) && work.baked != "baking" {
+        let tone = if key == "light.stale" {
+            Tone::Main
+        } else {
+            Tone::Plain
+        };
+        if ui.sign_button("bake", place, Icon::Sun, work.t(key), tone) && work.baked != "baking" {
             act = Some(Act::Bake);
         }
     }

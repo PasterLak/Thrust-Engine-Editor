@@ -384,12 +384,14 @@ pub fn show(ui: &mut Ui, work: &mut Work, mut rect: Rect, flying: &Flying, delta
         marks(ui, work, &lens, usable && work.grab.is_none())
     };
     rows::preview(ui, work, &lens);
-    joints::show(ui, work, &lens);
+    let tugged = joints::show(ui, work, &lens, usable && work.grab.is_none());
+    let usable = usable && !tugged;
     let busy = pieces::show(ui, work, rect, usable)
         || tiling::stroke(ui, work, &lens, usable)
         || ground::stroke(ui, work, &lens, usable, delta)
         || gizmo::show(ui, work, &lens, usable)
-        || grasped;
+        || grasped
+        || tugged;
     let held = if tools {
         thrust_ui::Held::default()
     } else {

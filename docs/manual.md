@@ -150,6 +150,8 @@ Choose **World** and press **Bake light** (also in **Project** and with `Ctrl+K`
 - The light is kept beside its scene in `scenes/<name>.light` and goes into exported games. Traced light does not use it.
 - A lamp shines at night. **Shines by day** in its properties lets it shine always.
 
+When something that stands still has changed since the last baking, the button turns orange and says so. The note about it stays on this computer, in `.thrust`.
+
 ### Rendered pictures
 
 ![A rendered picture](pictures/render.jpg)
@@ -239,7 +241,8 @@ The part `Joint` ties a body to another body or to the world. It works in 3D, 2D
 - **Create** has a ready door, a ball on a rope, a weight on a spring and a chain.
 - **Edit > Join the chosen** joins several things. Choose the one that holds last.
 - `Joined to` is the name of a thing with a `Body`; if several have this name, the nearest one counts. Empty means the world.
-- `Point on this` is measured in the size of the thing: `-0.5 0 0` is its left side. `Point on the other` works the same way, or in metres from the thing's first place when it is joined to the world.
+- Drag the green dots in the scene to move the points. They snap when the magnet is on; Ctrl turns that over.
+- `Point here` is measured in the size of the thing: `-0.5 0 0` is its left side. `Point there` works the same way, or in metres from the thing's first place when it is joined to the world.
 - `Has limits` keeps a hinge between two angles, a rail between two distances. `Motor` turns or moves it with a speed; with the speed 0 it is a brake. `Strength of motor` 0 means as much as needed.
 - `Breaks at` tears the joint when `Load` gets higher, 0 means never. `Broken` can be read and set by scripts, as can every other value: `set("Joint.speed", 90)` in Lua, `joint.motor = true` in Rust.
 - Hinges, rails, ball joints and welds switch off contacts between the two things they join.

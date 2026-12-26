@@ -1,5 +1,5 @@
 use crate::document::Thing;
-use crate::view::Lens;
+use crate::view::{Lens, on_plane};
 use crate::work::{Mood, Work, triple};
 use serde_json::{Map, Value, json};
 use std::collections::HashSet;
@@ -10,12 +10,21 @@ use thrust_wire::{numbers, text};
 
 pub const KINDS: [&str; 4] = ["door", "swing", "spring", "chain"];
 
+const NEAR: f32 = 9.0;
+const QUARTER: f32 = 0.25;
 const LINKS: usize = 7;
 const LINK: f32 = 0.28;
 const ALWAYS: [&str; 6] = ["kind", "to", "here", "strength", "broken", "load"];
 const WAYS: [&str; 8] = [
     "axis", "limited", "low", "high", "motor", "speed", "force", "turned",
 ];
+
+struct Ends {
+    here: Vec3,
+    there: Option<Vec3>,
+    own: Affine3A,
+    other: Affine3A,
+}
 
 pub fn shows(joint: &Value, field: &str) -> bool {
     let on = |name: &str| joint.get(name).and_then(Value::as_bool) == Some(true);
@@ -177,7 +186,7 @@ impl Work {
         self.tell(words, Mood::Good);
     }
 
-    fn joint_ends(&self, id: u32, joint: &Value) -> (Vec3, Option<Vec3>) {
+    fn joint_ends(&self, id: u32, joint: &Value) -> Ends {
         let own = self.global(id);
         let at = own.transform_point3(vector(joint, "here"));
         let middle = Vec3::from(own.translation);
@@ -187,43 +196,110 @@ impl Work {
         let to = text(joint, "to");
         if to.is_empty() {
             let rest = if made { vector(joint, "rest") } else { middle + far };
-            return (at, strand.then_some(rest));
+            return Ends {
+                here: at,
+                there: strand.then_some(rest),
+                other: Affine3A::from_translation(middle),
+                own,
+            };
         }
         let things = self.document.state.things.iter();
         let named = things.filter(|thing| thing.id != id && thing.name() == to);
         let places = named.map(|thing| self.global(thing.id));
         let away = |place: &Affine3A| Vec3::from(place.translation).distance_squared(middle);
         let nearest = places.min_by(|one, two| away(one).total_cmp(&away(two)));
-        let end = nearest.map(|place| {
+        let there = nearest.map(|place| {
             if strand {
                 place.transform_point3(far)
             } else {
                 place.translation.into()
             }
         });
-        (at, end)
+        Ends {
+            here: at,
+            there,
+            other: nearest.unwrap_or(own),
+            own,
+        }
     }
 }
 
-pub fn show(ui: &mut Ui, work: &Work, lens: &Lens) {
+fn tug(ui: &Ui, work: &mut Work, lens: &Lens, ends: &Ends, strand: bool, usable: bool) -> Option<bool> {
+    let at = ui.pointer.at;
+    let away = |point: Vec3| {
+        let place = lens.show(point)?;
+        Some((at[0] - place[0]).hypot(at[1] - place[1]))
+    };
+    if !ui.pointer.down || work.running {
+        work.tug = None;
+    }
+    if work.tug.is_none() {
+        let free = away(ends.own.translation.into()).is_none_or(|away| away > NEAR);
+        let near = |point: Option<Vec3>| point.and_then(away).is_some_and(|away| away < NEAR);
+        let found = if near(ends.there.filter(|_| strand)) {
+            Some(true)
+        } else {
+            near(Some(ends.here)).then_some(false)
+        };
+        let found = found.filter(|_| usable && free && !work.running)?;
+        if ui.pressed() {
+            work.tug = Some((found, work.document.changes));
+        }
+        return Some(found);
+    }
+    let (far, number) = work.tug?;
+    if ui.movement() == [0.0; 2] {
+        return Some(far);
+    }
+    let from = if far { ends.there? } else { ends.here };
+    let normal = if work.flat { Vec3::Z } else { work.flight.forward() };
+    let point = on_plane(normal, from, lens.ray(at))?;
+    let exact = ui.pointer.modifiers.control != work.prefs.snap;
+    let (field, matrix, step) = if far {
+        ("there", &ends.other, work.prefs.steps[0])
+    } else {
+        ("here", &ends.own, QUARTER)
+    };
+    let mut own = matrix.inverse().transform_point3(point);
+    if !far {
+        own = own.clamp(Vec3::splat(-0.5), Vec3::splat(0.5));
+    }
+    if exact {
+        own = (own / step).round() * step;
+    }
+    if work.flat {
+        own.z = 0.0;
+    }
+    if own.is_finite() {
+        let merge = format!("tug {number}");
+        work.set_field(work.selection, "Joint", field, triple(own), &merge);
+    }
+    Some(far)
+}
+
+pub fn show(ui: &mut Ui, work: &mut Work, lens: &Lens, usable: bool) -> bool {
     let id = work.selection;
     if work.through_game || !work.has_part(id, "Joint") {
-        return;
+        work.tug = None;
+        return false;
     }
     let Some(joint) = work.part(id, "Joint") else {
-        return;
+        return false;
     };
     let ink = if joint.get("broken").and_then(Value::as_bool) == Some(true) {
         Theme::WARN
     } else {
         Theme::LIVE
     };
-    let (at, end) = work.joint_ends(id, &joint);
-    if let Some([from, to]) = end.and_then(|end| lens.segment(at, end)) {
-        ui.draw.line(from, to, 1.5, with_alpha(ink, 170));
-        ui.draw.dot(to, 4.0, ink);
-    }
+    let ends = work.joint_ends(id, &joint);
     let kind = text(&joint, "kind");
+    let strand = matches!(kind, "Spring" | "Rope");
+    let held = tug(ui, work, lens, &ends, strand, usable);
+    let at = ends.here;
+    if let Some([from, to]) = ends.there.and_then(|end| lens.segment(at, end)) {
+        ui.draw.line(from, to, 1.5, with_alpha(ink, 170));
+        ui.draw.dot(to, if held == Some(true) { 7.0 } else { 4.5 }, ink);
+    }
     if matches!(kind, "Hinge" | "Slider") {
         let own = vector(&joint, "axis");
         let axis = if work.flat && kind == "Hinge" {
@@ -239,8 +315,10 @@ pub fn show(ui: &mut Ui, work: &Work, lens: &Lens) {
     }
     if let Some(place) = lens.show(at) {
         ui.draw.dot(place, 7.0, [18, 19, 23, 230]);
-        ui.draw.dot(place, 5.0, ink);
+        ui.draw
+            .dot(place, if held == Some(false) { 7.0 } else { 5.0 }, ink);
     }
+    held.is_some()
 }
 
 #[cfg(test)]
