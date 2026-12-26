@@ -38,7 +38,7 @@ impl Work {
             .unwrap_or_else(|| json!({}))
     }
 
-    fn set_import(&mut self, path: &str, name: &str, value: Value, usual: &Value) {
+    pub fn set_import(&mut self, path: &str, name: &str, value: Value, usual: &Value) {
         let imports = self.project.settings.get("imports").and_then(Value::as_object);
         let mut imports: Map<String, Value> = imports.cloned().unwrap_or_default();
         let own = imports.entry(path).or_insert_with(|| json!({}));

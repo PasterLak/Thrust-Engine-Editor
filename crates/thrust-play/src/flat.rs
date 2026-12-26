@@ -135,7 +135,9 @@ pub struct Tiles {
     pub kinds: String,
     pub moving: String,
     pub speed: f32,
+    pub opacity: f32,
     pub layer: i32,
+    pub hidden: bool,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -186,7 +188,9 @@ part!(Tiles {
     kinds: String::new(),
     moving: String::new(),
     speed: 6.0,
+    opacity: 1.0,
     layer: -1,
+    hidden: false,
 });
 
 impl Tiles {
@@ -241,6 +245,34 @@ impl Tiles {
         })
     }
 
+    pub fn cells_within(map: &str, low: Vec2, high: Vec2) -> impl Iterator<Item = (Vec2, u32)> + '_ {
+        let side = |side: f32| side.max(0.0) as usize;
+        let rows = side(-high.y)..side(-low.y + 1.0);
+        let columns = side(low.x)..side(high.x + 1.0);
+        let lines = map.split('\n').enumerate().skip(rows.start).take(rows.len());
+        lines.flat_map(move |(row, line)| {
+            let found = line.chars().enumerate();
+            let found = found.skip(columns.start).take(columns.len());
+            found.filter_map(move |(column, letter)| {
+                let middle = Vec2::new(column as f32 + 0.5, -(row as f32) - 0.5);
+                Some((middle, Self::cell(letter)?))
+            })
+        })
+    }
+
+    pub fn size(map: &str) -> Vec2 {
+        let wide = map.split('\n').map(|line| line.chars().count()).max();
+        Vec2::new(wide.unwrap_or(0) as f32, map.split('\n').count() as f32)
+    }
+
+    pub fn holds(map: &str, at: Vec2) -> bool {
+        at.x >= 0.0 && at.y <= 0.0 && {
+            let line = map.split('\n').nth(-at.y as usize);
+            let letter = line.and_then(|line| line.chars().nth(at.x as usize));
+            letter.is_some_and(|letter| Self::cell(letter).is_some())
+        }
+    }
+
     pub fn blocks(map: &str) -> Vec<[Vec2; 2]> {
         Self::blocks_of(map, |_| true)
     }
@@ -287,6 +319,7 @@ impl Tiles {
 
     pub fn blocks_of(map: &str, holds: impl Fn(u32) -> bool) -> Vec<[Vec2; 2]> {
         let mut done: Vec<[usize; 4]> = Vec::new();
+        let mut last = std::collections::HashMap::new();
         for (row, line) in map.split('\n').enumerate() {
             let mut start = None;
             let ends = line
@@ -297,12 +330,13 @@ impl Tiles {
                 match (start, solid) {
                     (None, true) => start = Some(column),
                     (Some(from), false) => {
-                        let above = done
-                            .iter_mut()
-                            .find(|run| run[..2] == [from, column] && run[3] == row);
-                        match above {
-                            Some(run) => run[3] = row + 1,
-                            None => done.push([from, column, row, row + 1]),
+                        let above = last.get(&[from, column]).copied();
+                        match above.filter(|index: &usize| done[*index][3] == row) {
+                            Some(index) => done[index][3] = row + 1,
+                            None => {
+                                last.insert([from, column], done.len());
+                                done.push([from, column, row, row + 1]);
+                            }
                         }
                         start = None;
                     }
@@ -553,6 +587,21 @@ mod tests {
         assert_eq!([at(0.0), at(0.6), at(1.6), at(2.1)], [3, 4, 6, 3]);
         assert_eq!(Tiles::shown(&moving, 2, 9.0, 2.0), 2);
         assert_eq!(Tiles::animate(&moving, 3, 1), "");
+    }
+
+    #[test]
+    fn only_the_seen_part_of_a_map_is_walked() {
+        let map = "0123\n4567\n89";
+        let seen = |low: [f32; 2], high: [f32; 2]| -> Vec<u32> {
+            let cells = Tiles::cells_within(map, low.into(), high.into());
+            cells.map(|(_, cell)| cell).collect()
+        };
+        assert_eq!(seen([1.2, -1.8], [2.8, -0.2]), [1, 2, 5, 6]);
+        assert_eq!(seen([-9.0, -9.0], [9.0, 9.0]).len(), 10);
+        assert!(seen([5.0, -9.0], [9.0, 9.0]).is_empty() && seen([0.0, 1.0], [9.0, 9.0]).is_empty());
+        assert_eq!(Tiles::size(map), Vec2::new(4.0, 3.0));
+        assert!(Tiles::holds(map, Vec2::new(1.5, -2.5)) && !Tiles::holds(map, Vec2::new(2.5, -2.5)));
+        assert!(!Tiles::holds(map, Vec2::new(-0.5, -0.5)));
     }
 
     #[test]

@@ -74,7 +74,7 @@ impl Work {
             Cargo::Library(_) | Cargo::Files(_) | Cargo::Model(_) | Cargo::Prefab(_) => true,
             Cargo::Texture(_) | Cargo::Set(_) | Cargo::Material(_) => true,
             Cargo::Sound(_) | Cargo::Part(_) | Cargo::Color(_) => true,
-            Cargo::Scene(_) | Cargo::Thing(_) | Cargo::Folder(_) => false,
+            Cargo::Scene(_) | Cargo::Thing(_) | Cargo::Folder(_) | Cargo::Chart(..) => false,
         }
     }
 
@@ -124,13 +124,14 @@ impl Work {
             Aim::Thing(id) => self.give_thing(id, cargo),
             Aim::Drop(id, _)
                 if id != 0
-                    && !matches!(cargo, Cargo::Model(_))
+                    && !matches!(cargo, Cargo::Model(_) | Cargo::Chart(..))
                     && !(self.flat && matches!(cargo, Cargo::Texture(_))) =>
             {
                 self.give_thing(id, cargo)
             }
             Aim::Drop(_, at) => self.put_cargo(cargo, at.map(thrust_core::math::Vec3::from)),
             Aim::Field(part, field) => self.give_field(&part, &field, cargo),
+            Aim::Nowhere if matches!(cargo, Cargo::Chart(..)) => self.put_cargo(cargo, None),
             Aim::Nowhere => {
                 let text = self.t("drop.brought");
                 self.tell(text, Mood::Good);

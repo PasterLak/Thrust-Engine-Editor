@@ -221,11 +221,12 @@ impl Flat {
         });
     }
 
-    fn tiles(&mut self, matrix: &Affine3A, tiles: &Tiles, time: f32) {
+    fn tiles(&mut self, matrix: &Affine3A, tiles: &Tiles, time: f32, frame: &Frame) {
         let [red, green, blue] = tiles.color.to_array();
-        let color = [red, green, blue, 1.0];
+        let color = [red, green, blue, tiles.opacity.clamp(0.0, 1.0)];
         let grid = [tiles.columns.max(1), tiles.rows.max(1)];
-        for (middle, cell) in Tiles::cells(&tiles.map) {
+        let [low, high] = seen_by(matrix, frame);
+        for (middle, cell) in Tiles::cells_within(&tiles.map, low, high) {
             let cell = Tiles::shown(&tiles.moving, cell, time, tiles.speed) % (grid[0] * grid[1]);
             let place = [cell % grid[0], cell / grid[0]];
             let (kind, source, page) = match self.cell(&tiles.picture, place, grid) {
@@ -398,12 +399,11 @@ impl Flat {
                 0.0
             };
             if let Some(tiles) = world.get::<Tiles>(entity).filter(|_| !frame.only_screen) {
-                self.tiles(&matrix, tiles, time);
-                let corners = Tiles::blocks(&tiles.map);
-                let low = corners.iter().fold(Vec2::ZERO, |low, corner| low.min(corner[0]));
-                let high = corners
-                    .iter()
-                    .fold(Vec2::ZERO, |high, corner| high.max(corner[1]));
+                if !tiles.hidden {
+                    self.tiles(&matrix, tiles, time, frame);
+                }
+                let size = Tiles::size(&tiles.map);
+                let (low, high) = (Vec2::new(0.0, -size.y), Vec2::new(size.x, 0.0));
                 self.items.push(Item {
                     entity,
                     matrix,
@@ -554,11 +554,7 @@ impl Flat {
         let holds = |item: &&Item| {
             let own = item.matrix.inverse().transform_point3(point).truncate();
             let inside = own.cmpge(item.low).all() && own.cmple(item.high).all();
-            let solid = |map: &String| {
-                Tiles::blocks(map)
-                    .iter()
-                    .any(|[low, high]| own.cmpge(*low).all() && own.cmple(*high).all())
-            };
+            let solid = |map: &String| Tiles::holds(map, own);
             inside && fits(item.entity) && item.cells.as_ref().is_none_or(solid)
         };
         let mut best: Option<&Item> = None;
@@ -589,6 +585,21 @@ impl Flat {
             low: item.low.extend(0.0),
             high: item.high.extend(0.0),
         })
+    }
+}
+
+fn seen_by(matrix: &Affine3A, frame: &Frame) -> [Vec2; 2] {
+    let back = matrix.inverse();
+    let corners = [[-1.0, -1.0], [1.0, -1.0], [-1.0, 1.0], [1.0, 1.0]].map(|corner| {
+        let corner = frame.middle + frame.half * Vec2::from(corner);
+        back.transform_point3(corner.extend(0.0)).truncate()
+    });
+    let low = corners.into_iter().fold(Vec2::INFINITY, Vec2::min);
+    let high = corners.into_iter().fold(Vec2::NEG_INFINITY, Vec2::max);
+    if low.is_finite() && high.is_finite() {
+        [low - 1.0, high + 1.0]
+    } else {
+        [Vec2::splat(-1e6), Vec2::splat(1e6)]
     }
 }
 

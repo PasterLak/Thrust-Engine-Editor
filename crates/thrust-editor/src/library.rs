@@ -1,4 +1,5 @@
 use crate::palette::{is_model, is_picture, is_sound};
+use crate::tiled::{Chart, is_map};
 use serde_json::Value;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
@@ -21,6 +22,7 @@ pub enum Cargo {
     Thing(u32),
     Color([f32; 3]),
     Files(Vec<PathBuf>),
+    Chart(String, std::sync::Arc<Chart>),
 }
 
 #[derive(Clone, PartialEq, Debug)]
@@ -139,6 +141,9 @@ fn import(file: &Path, assets: &Path, scripts: &Path, own: &str) -> Result<Optio
         if let Some(model) = inner.iter().find(|path| is_model(&path.to_string_lossy())) {
             return import(model, assets, scripts, own);
         }
+        if let Some(map) = inner.iter().find(|path| is_map(&path.to_string_lossy())) {
+            return import(map, assets, scripts, own);
+        }
         let own = if own.is_empty() {
             name.into_owned()
         } else {
@@ -167,6 +172,11 @@ fn import(file: &Path, assets: &Path, scripts: &Path, own: &str) -> Result<Optio
         put(file, &folder.join(&*name))?;
         return Ok(Some(Cargo::Model(format!("{group}/{stem}/{name}"))));
     }
+    if is_map(&name) {
+        let path = format!("{}/{stem}", group("tiles"));
+        let chart = crate::tiled::bring(file, assets, path)?;
+        return Ok(Some(Cargo::Chart(stem.into_owned(), chart.into())));
+    }
     if is_picture(&name) {
         let group = group("textures");
         put(file, &assets.join(&group).join(&*name))?;
@@ -190,7 +200,7 @@ fn import(file: &Path, assets: &Path, scripts: &Path, own: &str) -> Result<Optio
     }
     Err(Error::new(
         "editor.import",
-        format!("{name}: glTF, PNG, JPEG, WAV, OGG, RS or CS"),
+        format!("{name}: glTF, PNG, JPEG, WAV, OGG, TMX, RS or CS"),
     ))
 }
 

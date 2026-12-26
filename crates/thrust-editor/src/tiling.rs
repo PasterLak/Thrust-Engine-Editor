@@ -330,7 +330,8 @@ pub fn brushes(ui: &mut Ui, work: &mut Work, rect: Rect) -> bool {
     if let Some((place, cell)) = asked {
         work.menu = Some(kind_menu(work, place, [&kinds, &moving], [cell, count as u32]));
     }
-    ui.over(place)
+    let layers = crate::sheets::show(ui, work, [place.x, place.bottom() + 6.0]);
+    layers | ui.over(place)
 }
 
 fn frame(ui: &mut Ui, lens: &Lens, matrix: &thrust_core::math::Affine3A, one: Cell, other: Cell) {

@@ -21,7 +21,7 @@ Blocks, Lua, Rust and C# · live code · a timeline that goes back · export wit
 - **Keys you know from Blender.** `G X 2`, `R Z 45`, `Shift+D`, middle button to look around. F1 shows them all.
 - **Rendered pictures.** One button makes a picture of the scene by tracing its light, as in Blender, up to 8K.
 - **VR.** Play the scene in a headset from the editor, or look through six simulated ones without wearing any. Hands, grabbing and throwing are in the template.
-- **3D and 2D.** Physics, materials, lights, weather and an animated person on one side; sprites, tile maps, lamps, endless backgrounds and text on the other.
+- **3D and 2D.** Physics, materials, lights, weather and an animated person on one side; sprites, tile maps with layers, maps from Tiled, lamps, endless backgrounds and text on the other.
 - **Shaders at hand.** Written in the editor, seen in less than a second, with a slider in the material for each value.
 - **Pictures as you need them.** Filter, size and mipmaps for each picture; small ones join in one sheet by themselves, so a whole 2D level is drawn in one step.
 - **A whole game to look into.** Lantern Isle has a title, two levels, a win and a loss, and scripts in all four languages that share their values.

@@ -33,6 +33,7 @@ thrust-xr = { path = "../ThrustEngine/crates/thrust-xr" }
 thrust-render = { path = "../ThrustEngine/crates/thrust-render" }
 bytemuck = { version = "1.25", features = ["derive"] }
 fontdue = "0.9"
+flate2 = "1.1"
 glow = "0.18"
 lewton = "0.10"
 mlua = { version = "0.12", default-features = false, features = ["lua54", "vendored", "send"] }

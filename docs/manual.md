@@ -332,7 +332,7 @@ Settings, copies in rows, graphs and the color picker move by their head too.
 | Texture | a material card, the Materials window (makes a material) |
 | Thing in the list | another thing, between two things, the scene (moves it there), Files (makes a prefab), Materials |
 | Color swatch | another color field, a thing |
-| Files from Explorer (Windows) | the scene, a thing, a field, a window: glTF, PNG, JPEG, WAV, OGG, scripts are copied into the project. A folder comes with all its pictures, sounds and models |
+| Files from Explorer (Windows) | the scene, a thing, a field, a window: glTF, PNG, JPEG, WAV, OGG, Tiled maps, scripts are copied into the project. A folder comes with all its pictures, sounds and models |
 | Any of these with a name | the code, which gets the name as text |
 
 ## Files and right click
@@ -446,6 +446,14 @@ World properties, `2D`: `2D scene` turns the scene flat, with a background color
 - More tools beside it: a rectangle (or hold `Shift`), and filling an area of the same tiles. `Alt` and a click take a tile from the scene. The smart brush works with both.
 - Moving tiles such as water: put their pictures in a row in the sheet, click the first one with the right button and choose how many follow. `Speed` of the tile map is in pictures a second.
 - A sheet can have up to 4096 tiles, the brushes scroll with the wheel.
+- Layers: the panel below the tiles lists the tile maps that lie together. A click paints in another one, the eye hides it, the plus adds an empty one above with the same tiles. Hidden layers still stop bodies. `Opacity` makes a layer see-through.
+
+  ![A map with layers](pictures/layers.jpg)
+
+- Maps from [Tiled](https://www.mapeditor.org): drop a `.tmx` or `.tmj` file into a 2D scene. All layers, groups, objects, picture layers, animated, turned and mirrored tiles come along, and pictures are copied to `assets/tiles`.
+  - Tiles with a collision shape in Tiled become solid, triangles become slopes. The property `solid` on a layer, a tile or an object does the same.
+  - Rectangles become hidden things of the same size, points empty things, both with their names for scripts.
+  - Not taken over: polygons and lines (only their place), templates, isometric and hexagonal maps, zstd packing, own properties. Dropping the file again adds a new copy.
 - `Create`, `Button` makes a button, in 2D and over a 3D game. Its part goes to a scene or tells all block scripts a message, without code; scripts read `Press.clicked`, blocks use `when I am clicked`. In a 3D scene with a button the mouse stays free.
 - `Create`, `Sparks` throws particles in 2D; the block `burst into % sparks` makes a flash of them.
 - Right button moves the view, the wheel zooms. `Camera`, `Height in 2D` is how much the game shows.

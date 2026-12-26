@@ -41,7 +41,7 @@ pub struct Row {
 
 impl Row {
     fn new(thing: &Thing, depth: usize) -> Self {
-        let look = ["Look", "Sprite", "Text"]
+        let look = ["Look", "Sprite", "Text", "Tiles"]
             .iter()
             .find_map(|part| thing.parts.get(*part));
         let hidden = |look: &Value| look.get("hidden").and_then(Value::as_bool).unwrap_or(false);

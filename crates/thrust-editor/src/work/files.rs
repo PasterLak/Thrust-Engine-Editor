@@ -269,7 +269,7 @@ impl Work {
     }
 
     pub fn hide(&mut self, ids: &[u32], hidden: bool) {
-        for kind in ["Look", "Sprite", "Text"] {
+        for kind in ["Look", "Sprite", "Text", "Tiles"] {
             let own = ids.iter().copied().filter(|id| {
                 let part = self
                     .document

@@ -203,6 +203,7 @@ fn of_cargo(cargo: &Cargo) -> Icon {
         Cargo::Model(_) => Icon::Stack,
         Cargo::Texture(_) | Cargo::Set(_) => Icon::Picture,
         Cargo::Sound(_) => Icon::Sound,
+        Cargo::Chart(..) => Icon::Grid,
         Cargo::Prefab(_) => Icon::Keep,
         Cargo::Library(_) => Icon::Book,
         Cargo::Material(_) => Icon::Ball,
