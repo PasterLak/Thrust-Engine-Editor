@@ -283,7 +283,10 @@ impl Reader {
         if let Some((file, _)) = self.sets[set].own.get(&id) {
             sprite["picture"] = self.shelf.copy(&file.clone())?.into();
         } else if let Some(sheet) = self.sheets.get(&set) {
-            let frame = sheet.place((id, 0)).unwrap_or(0);
+            let Some(frame) = sheet.place((id, 0)) else {
+                self.chart.missed += 1;
+                return Ok(());
+            };
             sprite["picture"] = sheet.picture.clone().into();
             sprite["columns"] = sheet.columns.into();
             sprite["rows"] = sheet.rows.into();

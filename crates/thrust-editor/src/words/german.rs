@@ -619,6 +619,7 @@ pub const WORDS: &[(&str, &str)] = &[
     ("set.keys.add", "Aktion hinzufügen"),
     ("set.keys.new", "Aktion"),
     ("set.keys.delete", "Aktion löschen"),
+    ("set.keys.taken", "Eine andere Aktion heißt schon so"),
     ("set.keys.usual", "Wie zuvor"),
     ("action.*", "Alles zurücksetzen"),
     ("action.Forward", "Vorwärts"),

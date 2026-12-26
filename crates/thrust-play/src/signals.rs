@@ -182,7 +182,7 @@ fn own_step(world: &mut World, registry: &Registry, own: Entity, delta: f32, cli
                 if signal.when == When::Every {
                     state.ticks[index] += delta;
                     if state.ticks[index] + 1e-4 >= signal.pace() {
-                        state.ticks[index] = 0.0;
+                        state.ticks[index] = (state.ticks[index] - signal.pace()).clamp(0.0, delta);
                         fresh.push((index, None));
                     }
                 }

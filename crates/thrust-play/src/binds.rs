@@ -214,6 +214,11 @@ impl Binds {
         }
     }
 
+    pub fn renew(&mut self) {
+        self.list.clone_from(&self.own);
+        (self.waits, self.hushed, self.fresh) = (None, false, false);
+    }
+
     pub fn changed(&self) -> Vec<Bind> {
         let pairs = self.list.iter().zip(&self.own);
         let moved = pairs.filter(|(now, own)| now != own);
@@ -350,5 +355,9 @@ mod tests {
         assert_eq!(again.list, binds.list);
         again.wait_for(ALL_BACK);
         assert!(again.changed().is_empty() && again.fresh);
+        again.recall(&binds.changed());
+        again.wait_for("Jump");
+        again.renew();
+        assert!(again.changed().is_empty() && again.waits().is_none() && !again.fresh);
     }
 }

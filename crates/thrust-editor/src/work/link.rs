@@ -264,6 +264,8 @@ impl Work {
         }
         if ended {
             self.stage = None;
+            self.rendering.state.clear();
+            self.baked.clear();
             let text = self.t("state.crashed");
             self.event(true, text.to_owned());
             self.tell(text, Mood::Bad);

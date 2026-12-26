@@ -68,6 +68,7 @@ impl Host for Game {
     fn frame(&mut self, window: &Window, input: &Input) -> Result<Flow> {
         let delta = self.last.elapsed().as_secs_f32();
         self.last = std::time::Instant::now();
+        let binding = self.session.awaits_key();
         let pressed = self.session.keys(&keys::down(input));
         self.struck |= pressed;
         let held = pressed | self.struck;
@@ -92,7 +93,7 @@ impl Host for Game {
         let buttons = self.session.hover(show, &frame, fed, &typed(input))?;
         self.session.aim(&eye, cursor, window.size());
         self.free = buttons || is_flat(&self.session.world);
-        if self.free && input.pressed(Key::Escape) && !self.session.has_menu()? {
+        if self.free && !binding && input.pressed(Key::Escape) && !self.session.has_menu()? {
             return Ok(Flow::Exit);
         }
         self.owed = (self.owed + delta).min(STEP * MOST_STEPS as f32);

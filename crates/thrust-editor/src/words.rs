@@ -912,6 +912,11 @@ const WORDS: &[(&str, &str, &str)] = &[
     ("set.keys.add", "Add an action", "Добавить действие"),
     ("set.keys.new", "Action", "Действие"),
     ("set.keys.delete", "Delete the action", "Удалить действие"),
+    (
+        "set.keys.taken",
+        "Another action has this name already",
+        "Такое имя уже есть у другого действия",
+    ),
     ("set.keys.usual", "As it was", "Как было"),
     ("action.*", "All back to usual", "Вернуть все обычные"),
     ("action.Forward", "Forward", "Вперёд"),

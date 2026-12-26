@@ -151,7 +151,9 @@ impl Thumbs {
                 }
                 None => State::Broken,
             };
-            self.known.insert(path, (state, self.round));
+            if let Some((State::Ready(old), _)) = self.known.insert(path, (state, self.round)) {
+                self.free.push(old);
+            }
         }
         news
     }

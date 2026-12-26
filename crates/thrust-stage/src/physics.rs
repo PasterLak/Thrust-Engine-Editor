@@ -524,8 +524,9 @@ impl Physics {
                 pairs.insert((first, second));
             }
         }
-        let over = self.pairs.difference(&pairs);
-        let ended = over.map(|(first, second)| Touch {
+        let mut over: Vec<_> = self.pairs.difference(&pairs).collect();
+        over.sort_unstable();
+        let ended = over.into_iter().map(|(first, second)| Touch {
             first: *first,
             second: *second,
             speed: 0.0,

@@ -604,6 +604,9 @@ impl<'w> Me<'w> {
         for part in ENGINE.iter().chain(self.copies) {
             let _ = part(self.world, from, twin);
         }
+        if let Some(mut signals) = self.world.get_mut::<Signals>(twin) {
+            signals.due.clear();
+        }
         if from == self.own {
             self.twins.push(twin);
         }

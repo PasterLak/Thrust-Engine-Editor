@@ -1,4 +1,4 @@
-use super::{Deed, OTHER, Signal, name_of};
+use super::{Deed, OTHER, Signal, Signals, name_of};
 use crate::blocks::Me;
 use crate::{Body, Level, Look, Menu, Place, Sound, Sprite, Text, Thing, Track};
 use thrust_core::EventLog;
@@ -112,6 +112,9 @@ fn copy(world: &mut World, registry: &Registry, from: Entity, own: Entity) {
         if let Some(value) = (kind.pick)(world, from, &[]) {
             let _ = (kind.patch)(world, twin, &value);
         }
+    }
+    if let Some(mut signals) = world.get_mut::<Signals>(twin) {
+        signals.due.clear();
     }
     if let (Some(mut place), Some(at)) = (world.get_mut::<Place>(twin), at) {
         place.position = at;

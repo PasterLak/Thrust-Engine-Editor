@@ -251,8 +251,11 @@ impl Part {
 }
 
 fn block<'a>(text: &'a str, start: &str) -> Option<&'a str> {
-    let from = text.find(start)? + start.len();
-    let rest = text[from..].trim_start().strip_prefix('{')?;
+    let whole = |rest: &&str| !rest.starts_with(|letter: char| letter.is_alphanumeric() || letter == '_');
+    let mut found = text
+        .match_indices(start)
+        .map(|(at, start)| &text[at + start.len()..]);
+    let rest = found.find(whole)?.trim_start().strip_prefix('{')?;
     let mut depth = 1;
     for (index, letter) in rest.char_indices() {
         match letter {
@@ -388,6 +391,20 @@ mod tests {
         let place = &parts[2];
         assert_eq!(place.fields[2].sharp_value(), "new(1f, 1f, 1f)");
         assert_eq!(parts[9].fields[0].value, Value::Number("0.016666668".into()));
+    }
+
+    #[test]
+    fn a_name_that_begins_like_another_is_not_mixed_up() {
+        let text = "pub struct Tracked {\n    pub far: f32,\n}\npart!(Tracked { far: 1.0 });\n\
+                    pub struct Track {\n    pub time: f32,\n}\npart!(Track { time: 2.0 });\n";
+        let parts = rust_parts(text, "own", &[]);
+        let fields = |part: &Part| {
+            part.fields
+                .iter()
+                .map(|field| field.name.clone())
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(parts.iter().map(fields).collect::<Vec<_>>(), [["far"], ["time"]]);
     }
 
     #[test]

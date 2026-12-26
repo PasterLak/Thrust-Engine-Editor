@@ -73,7 +73,7 @@ pub fn cover(map: &str, one: Cell, other: Cell, letter: char) -> (String, Cell) 
     }
     let [left, up] = low.map(|side| (-side).max(0));
     let grown = [size[0].max(high[0] + 1) + left, size[1].max(high[1] + 1) + up];
-    if grown.iter().any(|side| *side > LARGEST) {
+    if axes.iter().any(|axis| grown[*axis] > LARGEST.max(size[*axis])) {
         return (map.to_owned(), [0, 0]);
     }
     lines.splice(0..0, std::iter::repeat_n(Vec::new(), up as usize));
@@ -474,6 +474,9 @@ mod tests {
         assert_eq!(paint("01", [1, 0], EMPTY), ("0".into(), [0, 0]));
         assert_eq!(paint("0", [5, 5], EMPTY), ("0".into(), [0, 0]));
         assert_eq!(paint("0", [9999, 0], '1').0, "0");
+        let wide = "0".repeat(LARGEST as usize + 9);
+        assert_eq!(paint(&wide, [0, 0], '1').0, format!("1{}", &wide[1..]));
+        assert_eq!(paint(&wide, [-1, 0], '1').0, wide);
     }
 
     #[test]

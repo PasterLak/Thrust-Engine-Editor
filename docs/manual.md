@@ -254,7 +254,7 @@ The part `When… then…` ties things together without code: the button is pres
 
 ![The page with the keys of the game](pictures/controls.jpg)
 
-**Project > Controls** lists what the player can do and with which keys, mouse buttons and gamepad buttons. Press + and then the key. Add actions of your own, such as `Dash`:
+**Project > Controls** lists what the player can do and with which keys, mouse buttons and gamepad buttons. Press + and then the key. Add actions of your own, such as `Dash`; each needs a name of its own:
 
 | Language | |
 | --- | --- |
@@ -287,7 +287,7 @@ The part `Joint` ties a body to another body or to the world. It works in 3D, 2D
 - Drag the green dots in the scene to move the points. They snap when the magnet is on; Ctrl turns that over.
 - `Point here` is measured in the size of the thing: `-0.5 0 0` is its left side. `Point there` works the same way, or in metres from the thing's first place when it is joined to the world.
 - `Has limits` keeps a hinge between two angles, a rail between two distances. `Motor` turns or moves it with a speed; with the speed 0 it is a brake. `Strength of motor` 0 means as much as needed.
-- `Breaks at` tears the joint when `Load` gets higher, 0 means never. `Broken` can be read and set by scripts, as can every other value: `set("Joint.speed", 90)` in Lua, `joint.motor = true` in Rust.
+- `Breaks at` tears the joint when `Load` gets higher, 0 means never. `Broken` can be read and set by scripts, as can every other value: `set("Joint.speed", 90)` in Lua, `joint.motor = true` in Rust, `joint.Motor = true` in C#.
 - Hinges, rails, ball joints and welds switch off contacts between the two things they join.
 
 ## Cars
@@ -592,6 +592,7 @@ public static class HoverScript
 - It can also take `Entity`, `Controls`, `Touches`, `All<Part>` (every such part, read only) and `Game` (`Spawn`, `Remove`, `Give`, `Take`, `Get`, `Log`, `Random`).
 - `ref Everyone everyone` holds the variables shared by all scripts, those of blocks and Lua too: `everyone.lives -= 1`. With `in` they are only read.
 - `game.Send("lit")` tells all scripts a message, `game.Heard("lit")` is true in the step in which one arrives.
+- Parts and enums of your own cannot take a name of the engine, such as `Car` or `Side`.
 - C# sees the simple parts of Rust scripts and Rust scripts see the C# ones: `crate::hover::Hover`.
 - Keep the state in parts. A `static` field is not rewound, saved or carried into new code.
 - In the editor C# runs without optimization, so an exception names its exact line; an exported game is optimized.

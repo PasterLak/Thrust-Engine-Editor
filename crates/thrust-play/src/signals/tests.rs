@@ -121,3 +121,40 @@ fn mistakes_are_told_and_change_nothing() {
     );
     assert!(!hides(&world, own));
 }
+
+#[test]
+fn what_repeats_keeps_its_pace() {
+    let (mut world, registry) = stage();
+    let list = vec![signal(When::Every, "0.25", Deed::Set, "", "Lamp.power + 1")];
+    let lamp = named(&mut world, 1, 0, "Lamp", list);
+    let lit = Lamp {
+        power: 0.0,
+        ..Lamp::default()
+    };
+    world.insert(lamp, (lit,)).unwrap();
+    for _ in 0..100 {
+        play_signals(&mut world, &registry, 0.1, false).unwrap();
+    }
+    assert_eq!(world.get::<Lamp>(lamp).unwrap().power, 40.0);
+}
+
+#[test]
+fn a_copy_does_not_take_over_what_still_waits() {
+    let (mut world, registry) = stage();
+    let mut late = signal(When::Start, "", Deed::Remove, "", "");
+    late.wait = 0.25;
+    let list = vec![late, signal(When::Hear, "more", Deed::Copy, "", "")];
+    let own = named(&mut world, 1, 0, "Box", list);
+    play_signals(&mut world, &registry, 0.1, false).unwrap();
+    world.resource_mut::<Radio>().unwrap().heard = vec!["more".into()];
+    let before = world.len();
+    play_signals(&mut world, &registry, 0.1, false).unwrap();
+    Me::new(&mut world, own, &[], [false; 2]).copy("");
+    assert_eq!(world.len(), before + 2);
+    world.resource_mut::<Radio>().unwrap().heard.clear();
+    for _ in 0..5 {
+        play_signals(&mut world, &registry, 0.1, false).unwrap();
+    }
+    assert!(!world.contains(own));
+    assert_eq!(world.len(), before + 1);
+}

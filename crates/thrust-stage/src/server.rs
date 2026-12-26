@@ -126,6 +126,9 @@ impl Server {
         match text(message, "do") {
             "scene" => {
                 self.playing = false;
+                if let Some(mut binds) = self.session.world.resource_mut::<thrust_play::Binds>() {
+                    binds.renew();
+                }
                 let outcome = self.session.load(message.get("scene").unwrap_or(&Value::Null));
                 self.session.call(text(message, "name"));
                 self.changed(outcome);

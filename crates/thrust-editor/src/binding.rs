@@ -1,5 +1,5 @@
 use crate::settings::Form;
-use crate::work::Work;
+use crate::work::{Mood, Work};
 use serde_json::Value;
 use thrust_platform::{Button, Input, Key};
 use thrust_play::reflect::Reflect;
@@ -44,6 +44,14 @@ pub fn keys_of(held: u32) -> Vec<&'static str> {
         .iter()
         .filter(|(button, ..)| held & 1 << *button as u32 != 0);
     own.map(|(_, _, keys)| keys[0]).collect()
+}
+
+fn is_taken(names: &[String], place: usize, name: &str) -> bool {
+    let wanted = name.trim().to_lowercase();
+    let others = names.iter().enumerate().filter(|(other, _)| *other != place);
+    others
+        .into_iter()
+        .any(|(_, other)| other.trim().to_lowercase() == wanted)
 }
 
 fn own_rows(binds: &Binds) -> Vec<Value> {
@@ -100,6 +108,7 @@ pub fn page(form: &mut Form, work: &mut Work) {
     let offset = ui.scroll("binds", rest, content);
     ui.draw.push_clip(rest);
     let mut gone = None;
+    let names: Vec<_> = binds.list.iter().map(|bind| bind.name.clone()).collect();
     for (place, bind) in binds.list.iter_mut().enumerate() {
         let y = rest.y - offset + place as f32 * LINE;
         let mut row = Rect::new(rest.x, y, rest.w - 10.0, LINE).inset(0.0, 3.0);
@@ -114,8 +123,12 @@ pub fn page(form: &mut Form, work: &mut Work) {
         } else if let Some(name) = ui.text_field(("bind", place), label, &bind.name, "")
             && !name.trim().is_empty()
         {
-            name.trim().clone_into(&mut bind.name);
-            changed = true;
+            if is_taken(&names, place, &name) {
+                work.tell(work.t("set.keys.taken"), Mood::Bad);
+            } else {
+                name.trim().clone_into(&mut bind.name);
+                changed = true;
+            }
         }
         row.take_left(10.0);
         let end = row.take_right(28.0);
@@ -188,7 +201,7 @@ pub fn page(form: &mut Form, work: &mut Work) {
         let mut number = 1;
         let title = work.t("set.keys.new");
         let mut name = title.to_owned();
-        while binds.list.iter().any(|bind| bind.name == name) {
+        while is_taken(&names, usize::MAX, &name) {
             number += 1;
             name = format!("{title} {number}");
         }
@@ -215,6 +228,13 @@ pub fn page(form: &mut Form, work: &mut Work) {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn a_name_belongs_to_one_action() {
+        let names = ["Jump", "Dash"].map(str::to_owned);
+        assert!(is_taken(&names, 1, " jump ") && !is_taken(&names, 1, "dash"));
+        assert!(!is_taken(&names, 1, "Dive"));
+    }
 
     #[test]
     fn only_what_differs_is_written() {

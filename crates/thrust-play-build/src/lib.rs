@@ -25,6 +25,10 @@ const ENGINE: &str = concat!(
     include_str!("../../thrust-play/src/flat.rs"),
     include_str!("../../thrust-play/src/ui.rs"),
     include_str!("../../thrust-play/src/tracked.rs"),
+    include_str!("../../thrust-play/src/joint.rs"),
+    include_str!("../../thrust-play/src/car.rs"),
+    include_str!("../../thrust-play/src/layout.rs"),
+    include_str!("../../thrust-play/src/signals.rs"),
     include_str!("../../thrust-play/src/track.rs")
 );
 
@@ -195,6 +199,9 @@ fn sharp(
     parts.extend(rust_parts(&simple(shared), "everyone", &choices));
     for source in sources {
         let own = sharp::choices(&source.text).map_err(|trouble| fail(source, &trouble))?;
+        if let Some(trouble) = own.iter().find_map(|choice| chosen(&choice.name, &source.text)) {
+            return Err(fail(source, &trouble));
+        }
         choices.extend(own.into_iter().map(|choice| Choice {
             rust: format!("{}::{}", source.module, choice.name),
             ..choice
@@ -298,6 +305,18 @@ pub fn of_engine(name: &str) -> bool {
                 !rest.starts_with(|letter: char| letter.is_alphanumeric() || letter == '_')
             })
         })
+    })
+}
+
+fn chosen(name: &str, text: &str) -> Option<Trouble> {
+    let known = rust_choices(ENGINE, "")
+        .into_iter()
+        .any(|choice| choice.name == name);
+    let start = format!("enum {name}");
+    let line = text.lines().position(|line| line.contains(&start));
+    known.then(|| Trouble {
+        line: line.unwrap_or(0) + 1,
+        text: format!("the engine has an enum named `{name}` already, choose another name"),
     })
 }
 
@@ -437,6 +456,38 @@ mod tests {
                         .all(|part| taken(part, &text).is_none())
                 );
             }
+        }
+    }
+
+    #[test]
+    fn an_enum_cannot_take_a_name_of_the_engine() {
+        let text = "using Thrust;\npublic enum Side { Near, Far }\n";
+        assert_eq!(chosen("Side", text).unwrap().line, 2);
+        assert!(chosen("Mood", text).is_none());
+    }
+
+    #[test]
+    fn every_part_of_the_engine_is_known_here() {
+        let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../thrust-play/src");
+        for file in fs::read_dir(folder).unwrap() {
+            let path = file.unwrap().path();
+            if path.is_file() {
+                let text = fs::read_to_string(&path).unwrap();
+                for part in read("own", "", &text).parts {
+                    assert!(of_engine(&part), "{part} of {}", path.display());
+                }
+            }
+        }
+        let choices = rust_choices(ENGINE, "own");
+        let parts = rust_parts(ENGINE, "own", &choices);
+        for (name, field) in [
+            ("Joint", "motor"),
+            ("Car", "drive"),
+            ("Wheel", "grip"),
+            ("Rows", "flow"),
+        ] {
+            let part = parts.iter().find(|part| part.name == name).unwrap();
+            assert!(part.fields.iter().any(|own| own.name == field), "{name}.{field}");
         }
     }
 

@@ -46,6 +46,11 @@ pub fn of_project(root: &Path) -> Binds {
 }
 
 impl Session {
+    pub fn awaits_key(&self) -> bool {
+        let binds = self.world.resource::<Binds>();
+        binds.is_some_and(|binds| binds.waits().is_some())
+    }
+
     pub fn keys(&mut self, down: &[&str]) -> u32 {
         let binds = self.world.resource_mut::<Binds>();
         binds.map_or(0, |mut binds| binds.take(down))

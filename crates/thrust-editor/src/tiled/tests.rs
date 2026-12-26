@@ -153,3 +153,19 @@ fn other_maps_are_refused_in_plain_words() {
     }
     std::fs::remove_dir_all(root).unwrap();
 }
+
+#[test]
+fn a_tile_that_the_set_does_not_have_is_left_out() {
+    let root = folder("beyond");
+    sheet(&root.join("in/art/ground.png"), 0);
+    std::fs::write(root.join("in/ground.tsx"), SET.replace("GAPS", "")).unwrap();
+    let map = r#"<map orientation="orthogonal" width="2" height="1" tilewidth="4" tileheight="4">
+<tileset firstgid="1" source="ground.tsx"/>
+<layer name="floor" width="2" height="1"><data encoding="csv">2,30</data></layer></map>"#;
+    std::fs::write(root.join("in/land.tmx"), map).unwrap();
+    let assets = root.join("assets");
+    let chart = bring(&root.join("in/land.tmx"), &assets, "tiles/land".into()).unwrap();
+    assert_eq!((chart.missed, chart.things.len()), (1, 2));
+    assert_eq!(thing(&chart, "floor").parts["Tiles"]["map"], "1");
+    std::fs::remove_dir_all(&root).unwrap();
+}
