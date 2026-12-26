@@ -1,10 +1,22 @@
-use crate::code::is_code;
+mod fresh;
+mod shelf;
+
+pub use shelf::{COVER, keep_cover};
+
 use crate::home::Home;
-use crate::project::{Project, TEMPLATES};
-use crate::signs;
-use crate::words::find;
-use std::path::PathBuf;
-use thrust_ui::{Icon, Rect, Theme, Tone, Ui, id};
+use crate::launch;
+use crate::thumbs::Thumbs;
+use crate::words::{Language, find};
+use fresh::Fresh;
+use serde_json::Value;
+use shelf::{Found, Kind};
+use std::path::{Path, PathBuf};
+use std::sync::mpsc::Receiver;
+use thrust_ui::{Icon, Rect, Theme, Tone, Ui, id, with_alpha};
+
+const CARD: f32 = 252.0;
+const GAP: f32 = 16.0;
+const BELOW: f32 = 62.0;
 
 #[derive(Clone, Default)]
 pub enum Preparing {
@@ -16,143 +28,175 @@ pub enum Preparing {
 
 #[derive(Default)]
 pub struct Start {
-    name: String,
     path: String,
-    found: Vec<(PathBuf, String)>,
-    looked: bool,
-    template: usize,
+    sought: String,
+    found: Option<Vec<Found>>,
+    search: Option<Receiver<Vec<Found>>>,
+    making: Option<bool>,
+    fresh: Fresh,
+    pub thumbs: Option<Thumbs>,
     pub sdk: Preparing,
     pub trouble: Option<String>,
 }
 
 pub enum Wish {
-    Create(PathBuf, String, &'static str),
+    Create(PathBuf, String, &'static str, Value),
     Language,
     Open(PathBuf),
 }
 
-impl Start {
-    fn look(&mut self, home: &Home) {
-        self.looked = true;
-        let inside = std::fs::read_dir(&home.projects).into_iter().flatten().flatten();
-        let mut paths = home.recent.clone();
-        for path in inside.map(|entry| entry.path()) {
-            if !paths.contains(&path) {
-                paths.push(path);
-            }
+pub fn ink_of(kind: Kind) -> thrust_ui::Color {
+    match kind {
+        Kind::Space => Theme::AXES[2],
+        Kind::Flat => Theme::LIVE,
+        Kind::Headset => Theme::ACCENT,
+        Kind::Code => Theme::SOFT,
+    }
+}
+
+fn icon_of(kind: Kind) -> Icon {
+    match kind {
+        Kind::Space => Icon::Box,
+        Kind::Flat => Icon::Picture,
+        Kind::Headset => Icon::Goggles,
+        Kind::Code => Icon::Code,
+    }
+}
+
+fn age(language: Language, days: Option<u64>) -> String {
+    let t = |key: &'static str| find(language, key).unwrap_or(key);
+    match days {
+        None => String::new(),
+        Some(0) => t("start.today").to_owned(),
+        Some(1) => t("start.yesterday").to_owned(),
+        Some(days @ 2..=59) => t("start.days").replace('#', &days.to_string()),
+        Some(days) => t("start.months").replace('#', &(days / 30).to_string()),
+    }
+}
+
+pub(crate) fn columns(wide: f32) -> (usize, f32) {
+    let count = ((wide + GAP) / (CARD + GAP)).floor().max(1.0);
+    (count as usize, (wide - GAP * (count - 1.0)) / count)
+}
+
+pub(crate) fn cover(ui: &mut Ui, thumbs: Option<&mut Thumbs>, file: Option<&Path>, place: Rect, icon: Icon) {
+    ui.draw.fill(place, Theme::RADIUS, Theme::FIELD);
+    let shown = file.zip(thumbs).is_some_and(|(file, thumbs)| {
+        let cells = thumbs.cover(file);
+        let ready = cells.iter().all(Option::is_some);
+        for (index, cell) in cells.into_iter().enumerate().filter(|_| ready) {
+            let (wide, high) = (place.w / 3.0, place.h / 2.0);
+            let at = [(index % 3) as f32 * wide, (index / 3) as f32 * high];
+            let part = Rect::new(place.x + at[0], place.y + at[1], wide, high);
+            ui.draw
+                .thumb_part(part, cell.unwrap_or_default(), Thumbs::COVER_PART);
         }
-        let known = paths
-            .into_iter()
-            .filter(|path| Project::is_here(path) || is_code(path));
-        self.found = known
-            .map(|path| {
-                let name = path.file_name().map(|name| name.to_string_lossy().into_owned());
-                (path, name.unwrap_or_default())
-            })
-            .collect();
+        ready
+    });
+    if !shown {
+        ui.icon(icon, place.center(), 34.0, with_alpha(Theme::FAINT, 150));
+    }
+}
+
+fn badge(ui: &mut Ui, right: f32, y: f32, text: &str, ink: thrust_ui::Color) {
+    let wide = ui.draw.width(text, 11.0) + 16.0;
+    let place = Rect::new(right - wide, y, wide, 20.0);
+    ui.draw.fill(place, 10.0, with_alpha(Theme::GROUND, 225));
+    ui.draw.label(place, text, 11.0, ink, 0.5);
+}
+
+impl Start {
+    pub fn again(&mut self) {
+        (self.found, self.search, self.thumbs, self.making) = (None, None, None, None);
+    }
+
+    pub fn poll(&mut self, home: &Home) -> bool {
+        if self.found.is_none() && self.search.is_none() {
+            self.search = Some(shelf::look(
+                home.projects.clone(),
+                home.recent.clone(),
+                home.hidden.clone(),
+            ));
+        }
+        if self.thumbs.is_none() {
+            self.thumbs = Thumbs::new().ok();
+        }
+        let mut news = self.thumbs.as_mut().is_some_and(Thumbs::poll);
+        if let Some(found) = self.search.as_ref().and_then(|search| search.try_recv().ok()) {
+            (self.found, self.search) = (Some(found), None);
+            news = true;
+        }
+        news
     }
 
     pub fn show(&mut self, ui: &mut Ui, home: &mut Home) -> Option<Wish> {
-        if !self.looked {
-            self.look(home);
-        }
         let language = home.language;
         let t = |key: &'static str| find(language, key).unwrap_or(key);
         ui.draw.fill(ui.screen, 0.0, Theme::GROUND);
+        let none = self.found.as_ref().is_some_and(Vec::is_empty);
+        let making = self.making.unwrap_or(none);
         let mut wish = None;
         let mut page = ui
             .screen
-            .middle(880f32.min(ui.screen.w - 40.0), 780f32.min(ui.screen.h - 20.0));
-        let title = page.take_top(64.0);
-        let y = title.center()[1];
+            .middle(1120f32.min(ui.screen.w - 48.0), ui.screen.h - 32.0);
+        let mut head = page.take_top(56.0);
+        let y = head.center()[1];
         let mark = [
-            [title.x, y + 14.0],
-            [title.x + 15.0, y - 16.0],
-            [title.x + 30.0, y + 14.0],
+            [head.x, y + 13.0],
+            [head.x + 14.0, y - 14.0],
+            [head.x + 28.0, y + 13.0],
         ];
         ui.draw.triangle(mark, Theme::ACCENT);
         ui.draw
-            .text(t("start.title"), [title.x + 44.0, y + 10.0], 30.0, Theme::TEXT);
-        page.take_top(12.0);
-        let mut left = page.take_left(page.w * 0.44);
-        page.take_left(24.0);
-        ui.draw.fill(left, 12.0, Theme::PANEL);
-        ui.draw.fill(page, 12.0, Theme::PANEL);
-        left = left.inset(20.0, 18.0);
-        ui.draw
-            .label(left.take_top(28.0), t("start.new"), 17.0, Theme::TEXT, 0.0);
-        left.take_top(8.0);
-        ui.draw.label(
-            left.take_top(20.0),
-            t("start.name"),
-            Theme::SMALL,
-            Theme::SOFT,
-            0.0,
-        );
-        if let Some(name) = ui.text_field("new-name", left.take_top(34.0), &self.name, "My Game") {
-            self.name = name;
+            .text(t("start.title"), [head.x + 42.0, y + 9.0], 26.0, Theme::TEXT);
+        let speech = t("start.language");
+        let place = head.take_right(ui.sign_width(speech)).inset(0.0, 13.0);
+        if ui.sign_button("speech", place, Icon::Globe, speech, Tone::Quiet) {
+            wish = Some(Wish::Language);
         }
-        left.take_top(8.0);
-        ui.draw.label(
-            left.take_top(20.0),
-            t("start.folder"),
-            Theme::SMALL,
-            Theme::SOFT,
-            0.0,
-        );
-        let folder = home.projects.to_string_lossy().into_owned();
-        if let Some(folder) = ui.text_field("new-folder", left.take_top(34.0), &folder, "") {
-            home.projects = PathBuf::from(folder);
-            self.looked = false;
-        }
-        left.take_top(16.0);
-        let line = left.take_bottom(20.0);
-        if let Some(trouble) = &self.trouble {
-            ui.draw
-                .label(left.take_bottom(24.0), trouble, Theme::SMALL, Theme::BAD, 0.0);
-        }
-        left.take_bottom(10.0);
-        let create = left.take_bottom(38.0);
-        left.take_bottom(8.0);
-        let offset = ui.scroll("templates", left, TEMPLATES.len() as f32 * 58.0);
-        ui.draw.push_clip(left);
-        for (index, template) in TEMPLATES.iter().enumerate() {
-            let top = left.y + index as f32 * 58.0 - offset;
-            let row = Rect::new(left.x, top + 3.0, left.w - 8.0, 52.0);
-            let held = ui.touch(id(("template", index)), row);
-            let own = index == self.template;
-            let ground = if held.over { Theme::HOVER } else { Theme::RAISED };
-            ui.draw.fill(row, Theme::RADIUS, ground);
-            if own {
-                ui.draw.frame(row, Theme::RADIUS, 1.5, Theme::ACCENT);
-            }
-            let mut inner = row.inset(12.0, 5.0);
-            let mark = inner.take_left(26.0);
-            let ink = if own { Theme::ACCENT } else { Theme::SOFT };
-            ui.icon(signs::of_template(template), mark.center(), 20.0, ink);
-            inner.take_left(12.0);
-            let word = |end: &str| find(language, &format!("template.{template}{end}")).unwrap_or(template);
-            ui.draw
-                .label(inner.take_top(22.0), word(""), Theme::SIZE, Theme::TEXT, 0.0);
-            ui.draw.label(inner, word(".hint"), 11.0, Theme::SOFT, 0.0);
-            if held.clicked {
-                self.template = index;
+        page.take_top(10.0);
+        let line = page.take_bottom(24.0);
+        self.status(ui, line, language);
+        page.take_bottom(8.0);
+        let mut tabs = page.take_top(36.0);
+        let list = [
+            (false, "start.recent", Icon::Folder),
+            (true, "start.new", Icon::Plus),
+        ];
+        for (own, key, icon) in list {
+            let place = tabs.take_left(ui.sign_width(t(key)) + 8.0);
+            tabs.take_left(6.0);
+            let tone = if own == making { Tone::Main } else { Tone::Plain };
+            if ui.sign_button(("start-tab", key), place, icon, t(key), tone) {
+                ui.stop_typing();
+                self.making = Some(own);
             }
         }
-        ui.draw.pop_clip();
-        let name = ui.typed_in("new-name").unwrap_or(&self.name).trim().to_owned();
-        if ui.sign_button("create", create, Icon::Plus, t("start.create"), Tone::Main) {
-            let name = if name.is_empty() {
-                "My Game".to_owned()
-            } else {
-                name
-            };
-            wish = Some(Wish::Create(
-                home.projects.clone(),
-                name,
-                TEMPLATES[self.template],
-            ));
+        if !making {
+            let place = tabs.take_right(tabs.w.min(260.0));
+            if let Some(sought) = ui.text_field("start-seek", place, &self.sought, t("start.seek")) {
+                self.sought = sought;
+            }
+            if let Some(sought) = ui.typed_in("start-seek") {
+                sought.clone_into(&mut self.sought);
+            }
         }
+        page.take_top(16.0);
+        if making {
+            let folder = home.projects.clone();
+            let made = self
+                .fresh
+                .show(ui, home, self.thumbs.as_mut(), page, self.trouble.as_deref());
+            if home.projects != folder {
+                (self.found, self.search) = (None, None);
+            }
+            return made.or(wish);
+        }
+        self.projects(ui, home, page).or(wish)
+    }
+
+    fn status(&mut self, ui: &mut Ui, line: Rect, language: Language) {
+        let t = |key: &'static str| find(language, key).unwrap_or(key);
         let (ink, text) = match &self.sdk {
             Preparing::Ready => (Theme::LIVE, t("sdk.ready").to_owned()),
             Preparing::Busy(name, count) => (Theme::WARN, format!("{}  {count}  {name}", t("sdk.busy"))),
@@ -162,52 +206,133 @@ impl Start {
         let mut words = line;
         words.take_left(16.0);
         ui.draw.label(words, &text, Theme::SMALL, Theme::SOFT, 0.0);
-        let speech = Rect::new(ui.screen.right() - 110.0, 14.0, 96.0, 30.0);
-        if ui.sign_button("speech", speech, Icon::Globe, t("start.language"), Tone::Quiet) {
-            wish = Some(Wish::Language);
-        }
-        let mut right = page.inset(20.0, 18.0);
-        ui.draw
-            .label(right.take_top(28.0), t("start.recent"), 17.0, Theme::TEXT, 0.0);
-        right.take_top(8.0);
-        let path = right.take_bottom(34.0);
+    }
+
+    fn projects(&mut self, ui: &mut Ui, home: &mut Home, mut page: Rect) -> Option<Wish> {
+        let language = home.language;
+        let t = |key: &'static str| find(language, key).unwrap_or(key);
+        let mut wish = None;
+        let path = page.take_bottom(34.0);
         if let Some(path) = ui.text_field("open-path", path, &self.path, t("start.open")) {
             self.path.clone_from(&path);
             wish = Some(Wish::Open(PathBuf::from(path)));
         }
-        right.take_bottom(10.0);
-        if self.found.is_empty() {
+        page.take_bottom(12.0);
+        if let Some(trouble) = &self.trouble {
             ui.draw
-                .label(right.take_top(40.0), t("start.none"), 13.0, Theme::FAINT, 0.0);
+                .label(page.take_bottom(24.0), trouble, Theme::SMALL, Theme::BAD, 0.0);
         }
-        let offset = ui.scroll("recent", right, self.found.len() as f32 * 50.0);
-        ui.draw.push_clip(right);
-        for (index, (path, name)) in self.found.iter().enumerate() {
-            let row = Rect::new(
-                right.x,
-                right.y + index as f32 * 50.0 - offset,
-                right.w - 8.0,
-                46.0,
-            );
-            let held = ui.touch(id(("recent", index)), row);
-            ui.draw.fill(
-                row,
-                Theme::RADIUS,
-                if held.over { Theme::HOVER } else { Theme::RAISED },
-            );
-            let mut inner = row.inset(12.0, 4.0);
-            let mark = inner.take_left(20.0);
-            ui.icon(Icon::Folder, mark.center(), 17.0, Theme::ACCENT);
-            inner.take_left(12.0);
+        let Some(found) = &self.found else { return wish };
+        let sought = self.sought.trim().to_lowercase();
+        let fits = |one: &&Found| sought.is_empty() || one.name.to_lowercase().contains(sought.as_str());
+        let shown: Vec<_> = found.iter().filter(fits).collect();
+        if shown.is_empty() {
+            let key = if found.is_empty() {
+                "start.none"
+            } else {
+                "start.unknown"
+            };
             ui.draw
-                .label(inner.take_top(21.0), name, Theme::SIZE, Theme::TEXT, 0.0);
+                .label(page.take_top(60.0), t(key), Theme::SIZE, Theme::FAINT, 0.5);
+            return wish;
+        }
+        let (count, wide) = columns(page.w - 12.0);
+        let high = wide * 9.0 / 16.0 + BELOW;
+        let whole = shown.len().div_ceil(count) as f32 * (high + GAP);
+        let offset = ui.scroll("projects", page, whole);
+        let mut hide = None;
+        ui.draw.push_clip(page);
+        for (index, one) in shown.into_iter().enumerate() {
+            let at = [
+                page.x + (index % count) as f32 * (wide + GAP),
+                page.y + (index / count) as f32 * (high + GAP) - offset,
+            ];
+            let card = Rect::new(at[0], at[1], wide, high);
+            if card.bottom() < page.y || card.y > page.bottom() {
+                continue;
+            }
+            let held = ui.touch(id(("project", &one.path)), card);
+            let over = ui.over(card) && page.contains(ui.pointer.at);
+            let ground = if over { Theme::RAISED } else { Theme::PANEL };
+            ui.draw.fill(card, 9.0, ground);
+            let mut inner = card.inset(6.0, 6.0);
+            let top = inner.take_top(wide * 9.0 / 16.0 - 8.0);
+            cover(
+                ui,
+                self.thumbs.as_mut(),
+                one.cover.as_deref(),
+                top,
+                icon_of(one.kind),
+            );
+            badge(
+                ui,
+                top.right() - 7.0,
+                top.y + 7.0,
+                t(one.kind.word()),
+                ink_of(one.kind),
+            );
+            if over {
+                ui.draw.frame(card, 9.0, 1.5, Theme::ACCENT);
+            }
+            let mut words = inner.inset(6.0, 5.0);
+            let mut line = words.take_top(22.0);
+            let mut used = false;
+            if over {
+                let place = line.take_right(26.0);
+                if ui.icon_button(("hide", index), place, Icon::Cross, Tone::Quiet, t("start.hide")) {
+                    (hide, used) = (Some(one.path.clone()), true);
+                }
+                let place = line.take_right(26.0);
+                if ui.icon_button(
+                    ("folder", index),
+                    place,
+                    Icon::Folder,
+                    Tone::Quiet,
+                    t("start.show"),
+                ) {
+                    launch::folder(&one.path);
+                    used = true;
+                }
+            }
+            ui.draw.label(line, &one.name, 15.0, Theme::TEXT, 0.0);
+            let when = age(language, one.days);
+            let place = words.take_right(ui.draw.width(&when, 11.0) + 4.0);
+            ui.draw.label(place, &when, 11.0, Theme::FAINT, 1.0);
             ui.draw
-                .label(inner, &path.to_string_lossy(), 11.0, Theme::FAINT, 0.0);
-            if held.clicked {
-                wish = Some(Wish::Open(path.clone()));
+                .label(words, &one.tongues.join(" · "), 11.0, Theme::SOFT, 0.0);
+            ui.tooltip(held, card, &one.path.to_string_lossy());
+            if held.clicked && !used {
+                wish = Some(Wish::Open(one.path.clone()));
             }
         }
         ui.draw.pop_clip();
+        if let Some(path) = hide {
+            home.hide(path.clone());
+            if let Some(found) = &mut self.found {
+                found.retain(|one| one.path != path);
+            }
+        }
         wish
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn cards_fill_the_width() {
+        assert_eq!(columns(100.0).0, 1);
+        let (count, wide) = columns(1100.0);
+        assert_eq!(count, 4);
+        assert!((wide * 4.0 + GAP * 3.0 - 1100.0).abs() < 0.01);
+    }
+
+    #[test]
+    fn ages_are_told_in_words() {
+        assert_eq!(age(Language::English, Some(0)), "today");
+        assert_eq!(age(Language::English, Some(5)), "5 days ago");
+        assert_eq!(age(Language::English, Some(90)), "3 months ago");
+        assert!(age(Language::English, None).is_empty());
     }
 }

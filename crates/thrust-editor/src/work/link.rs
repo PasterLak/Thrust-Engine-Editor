@@ -238,6 +238,11 @@ impl Work {
                 Message::Picture(picture) => {
                     self.pictures += 1;
                     self.shown = Some(picture.view);
+                    if self.now > self.covered {
+                        self.bare = false;
+                        self.covered = self.now + super::COVER_PAUSE;
+                        crate::start::keep_cover(&self.project.root, picture.size, picture.rgba.clone());
+                    }
                     if let Some(old) = self.picture.replace(picture)
                         && let Some(stage) = &self.stage
                     {

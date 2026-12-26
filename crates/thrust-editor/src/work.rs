@@ -49,6 +49,8 @@ use thrust_core::math::{Affine3A, Vec3};
 use thrust_wire::{Message, Picture, View, number, numbers, text};
 
 const MOST_EVENTS: usize = 300;
+const COVER_WAIT: f64 = 6.0;
+const COVER_PAUSE: f64 = 30.0;
 const SAVE_PAUSE: f64 = 0.4;
 const NOTICE: f64 = 4.0;
 const YOUNG: f32 = 3.0;
@@ -264,6 +266,8 @@ pub struct Work {
     pub switch_language: bool,
     pub now: f64,
     pub pictures: u64,
+    pub(crate) covered: f64,
+    pub(crate) bare: bool,
     pub reloads: u64,
     pub exported: Option<PathBuf>,
     controls: (u32, bool, [f32; 2]),
@@ -415,6 +419,8 @@ impl Work {
             switch_language: false,
             now,
             pictures: 0,
+            covered: now + COVER_WAIT,
+            bare: true,
             reloads: 0,
             exported: None,
             controls: (0, false, [0.5; 2]),
@@ -606,6 +612,10 @@ impl Work {
         self.poll_start();
         let busy = self.poll_stage() | self.poll_library() | self.poll_goggles();
         let wanted = (self.flight.view(), self.size, self.through_game);
+        if self.bare && self.pictures > 0 && now > self.covered {
+            self.bare = false;
+            self.told = None;
+        }
         if self.stage.is_some() && self.told != Some(wanted) {
             self.told = Some(wanted);
             self.say(json!({ "do": "view", "view": wanted.0, "size": wanted.1, "game": wanted.2 }));

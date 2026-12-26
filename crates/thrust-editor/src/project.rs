@@ -37,19 +37,6 @@ const FILES: &[(&str, &str)] = &[
     ),
 ];
 const EMPTY_SCENE: &str = include_str!("../../../templates/empty/scenes/main.scene.json");
-pub const TEMPLATES: [&str; 11] = [
-    "isle",
-    "hero",
-    "meadow",
-    "blocks",
-    "jumper",
-    "playground",
-    "vr",
-    "start",
-    "sharp",
-    "lua",
-    "empty",
-];
 pub const RECIPES: [&str; 5] = ["part", "mover", "trigger", "spawner", "door"];
 pub const SHADERS: [&str; 5] = ["plain", "lava", "shield", "marble", "rust"];
 pub const SCENE_END: &str = ".scene.json";
@@ -143,6 +130,10 @@ fn copy(from: &Path, to: &Path) -> std::io::Result<()> {
 
 impl Project {
     pub fn create(folder: &Path, name: &str, template: &str) -> Result<Self> {
+        Self::create_with(folder, name, template, &Value::Null)
+    }
+
+    pub fn create_with(folder: &Path, name: &str, template: &str, wanted: &Value) -> Result<Self> {
         let name = name.trim();
         if !valid_name(name) {
             return Err(Error::new(
@@ -190,8 +181,16 @@ impl Project {
             "name": name, "slug": slug, "scene": first,
             "window": [1280, 720], "vsync": true, "quality": "high",
         });
-        if template == "vr" {
+        if matches!(template, "vr" | "bare") {
             settings["vr"] = true.into();
+        }
+        for (name, value) in wanted.as_object().into_iter().flatten() {
+            settings[name] = value.clone();
+        }
+        let cover = templates().join("covers").join(format!("{template}.jpg"));
+        if cover.is_file() {
+            let own = root.join(crate::start::COVER);
+            write(&own, &std::fs::read(cover).map_err(failed())?)?;
         }
         write(&root.join("thrust.json"), format!("{settings:#}\n").as_bytes())?;
         Self::open(&root)

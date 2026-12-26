@@ -48,8 +48,8 @@ Blocks, Lua, Rust and C# · live code · a timeline that goes back · export wit
 | --- | --- |
 | ![Blocks](docs/pictures/blocks.jpg) | ![Files](docs/pictures/files.jpg) |
 | **Blocks.** One program as blocks, as nodes or as code | **Files.** Folders, drag and drop, right click everywhere |
-| ![Platformer](docs/pictures/platformer.jpg) | ![Start screen](docs/pictures/start.jpg) |
-| **2D.** Tile maps, sprites and buttons | **Templates.** Ten starting points for a new game |
+| ![Platformer](docs/pictures/platformer.jpg) | ![A new project](docs/pictures/start.jpg) |
+| **2D.** Tile maps, sprites and buttons | **A new project.** 3D, 2D or VR, empty or from a template with a picture |
 | ![Moving a thing along an axis](docs/pictures/move.jpg) | ![The list of keys](docs/pictures/keys.jpg) |
 | **Keys of Blender.** Move, turn and scale with letters and numbers | **F1.** All keys at a glance |
 | ![The animation window](docs/pictures/animation.jpg) | ![A linked prefab](docs/pictures/prefab.jpg) |
@@ -124,7 +124,7 @@ The editor holds nothing for export, so it stays small and a new game plays at o
 | VR room | hands that pick up and throw things, a table, a shelf to hit; also works in a window |
 | First person playground | grab and throw, materials, doors, two scenes |
 | Small game, Small game in C#, Small game in Lua | the same game in three languages |
-| Empty project | ground and a camera |
+| Empty 3D, Empty 2D, Empty VR | a camera, with ground or two hands where they fit |
 
 ## State
 

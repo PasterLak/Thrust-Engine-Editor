@@ -1,0 +1,150 @@
+{
+ "version": 1,
+ "world": {},
+ "things": [
+  {
+   "id": 1,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Ground"
+    },
+    "Place": {
+     "position": [
+      0,
+      0,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      40,
+      1,
+      40
+     ]
+    },
+    "Look": {
+     "shape": "Plane",
+     "color": [
+      0.45,
+      0.47,
+      0.48
+     ],
+     "roughness": 0.95
+    },
+    "Body": {
+     "motion": "Fixed"
+    }
+   }
+  },
+  {
+   "id": 2,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Camera"
+    },
+    "Place": {
+     "position": [
+      0,
+      1.65,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Camera": {
+     "angle": 75.0,
+     "active": true
+    }
+   }
+  },
+  {
+   "id": 3,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Left hand"
+    },
+    "Place": {
+     "position": [
+      -0.2,
+      1.3,
+      -0.4
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      0.08,
+      0.05,
+      0.16
+     ]
+    },
+    "Look": {
+     "shape": "Box",
+     "color": [
+      0.12,
+      0.13,
+      0.15
+     ],
+     "roughness": 0.5
+    },
+    "Tracked": {
+     "follows": "LeftHand"
+    }
+   }
+  },
+  {
+   "id": 4,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Right hand"
+    },
+    "Place": {
+     "position": [
+      0.2,
+      1.3,
+      -0.4
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      0.08,
+      0.05,
+      0.16
+     ]
+    },
+    "Look": {
+     "shape": "Box",
+     "color": [
+      0.12,
+      0.13,
+      0.15
+     ],
+     "roughness": 0.5
+    },
+    "Tracked": {
+     "follows": "RightHand"
+    }
+   }
+  }
+ ]
+}

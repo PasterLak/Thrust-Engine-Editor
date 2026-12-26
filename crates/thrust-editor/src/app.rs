@@ -181,6 +181,7 @@ impl App {
                 let views = place.and_then(|place| self.home.views.get(&place)?.as_object().cloned());
                 work.views = views.unwrap_or_default();
                 self.work = Some(work);
+                self.start.again();
                 self.start.trouble = None;
                 self.filter.clear();
                 if let Some(root) = root {
@@ -367,8 +368,11 @@ impl App {
         let Some(work) = &mut self.work else {
             let wish = self.start.show(ui, &mut self.home);
             match wish {
-                Some(Wish::Create(folder, name, template)) => {
-                    self.open(Project::create(&folder, &name, template), moment.now);
+                Some(Wish::Create(folder, name, template, wanted)) => {
+                    self.open(
+                        Project::create_with(&folder, &name, template, &wanted),
+                        moment.now,
+                    );
                 }
                 Some(Wish::Language) => {
                     self.home.language = self.home.language.other();
@@ -443,7 +447,9 @@ impl App {
     }
 
     pub fn frame(&mut self, moment: Moment) -> bool {
+        let idle = self.work.is_none() && self.code.is_none();
         let news = self.poll_sdk()
+            | (idle && self.start.poll(&self.home))
             | self.work.as_mut().is_some_and(|work| work.poll(moment.now))
             | self.code.as_mut().is_some_and(|code| code.poll(moment.now));
         let same = self.last.as_ref().is_some_and(|last| moment.same(last));
@@ -506,6 +512,7 @@ impl App {
         if work.closing {
             work.finish();
             self.work = None;
+            self.start.again();
         }
     }
 
@@ -519,6 +526,13 @@ impl App {
         }
         if let Some(work) = &mut self.work {
             for (cell, picture) in work.thumbs.fresh.drain(..) {
+                gpu.put_thumb(cell, &picture);
+            }
+        }
+        if self.work.is_none()
+            && let Some(thumbs) = &mut self.start.thumbs
+        {
+            for (cell, picture) in thumbs.fresh.drain(..) {
                 gpu.put_thumb(cell, &picture);
             }
         }

@@ -56,6 +56,7 @@ pub struct Home {
     file: PathBuf,
     pub projects: PathBuf,
     pub recent: Vec<PathBuf>,
+    pub hidden: Vec<PathBuf>,
     pub language: Language,
     pub code: Map<String, Value>,
     pub views: Map<String, Value>,
@@ -96,12 +97,14 @@ impl Home {
         let saved = read(&file).unwrap_or(Value::Null);
         let path = |value: &Value| value.as_str().map(PathBuf::from);
         let recent = saved.get("recent").and_then(Value::as_array);
+        let hidden = saved.get("hidden").and_then(Value::as_array);
         Self {
             projects: saved
                 .get("projects")
                 .and_then(path)
                 .unwrap_or_else(|| user_folder().join("ThrustProjects")),
             recent: recent.into_iter().flatten().filter_map(path).collect(),
+            hidden: hidden.into_iter().flatten().filter_map(path).collect(),
             language: match saved.get("words").and_then(Value::as_str) {
                 Some("ru") => Language::Russian,
                 _ => Language::English,
@@ -132,11 +135,20 @@ impl Home {
         } else {
             "ru"
         };
-        let value = json!({ "projects": self.projects, "recent": self.recent, "words": language, "code": self.code, "views": self.views, "library": self.library, "dock": self.dock.save(), "prefs": self.prefs.show() });
+        let value = json!({ "projects": self.projects, "recent": self.recent, "hidden": self.hidden, "words": language, "code": self.code, "views": self.views, "library": self.library, "dock": self.dock.save(), "prefs": self.prefs.show() });
         write(&self.file, format!("{value:#}\n").as_bytes())
     }
 
+    pub fn hide(&mut self, root: PathBuf) {
+        self.recent.retain(|known| *known != root);
+        self.hidden.push(root);
+        if let Err(error) = self.save() {
+            eprintln!("{error}");
+        }
+    }
+
     pub fn remember(&mut self, root: &Path) -> Result<()> {
+        self.hidden.retain(|known| known != root);
         self.recent.retain(|known| known != root);
         self.recent.insert(0, root.to_owned());
         self.recent.truncate(MOST_RECENT);

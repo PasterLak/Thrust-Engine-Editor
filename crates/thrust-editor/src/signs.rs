@@ -170,7 +170,8 @@ pub fn of_pane(pane: Pane) -> Icon {
 
 pub fn of_template(template: &str) -> Icon {
     match template {
-        "empty" => Icon::Box,
+        "empty" | "flat" | "bare" => Icon::Plus,
+        "vr" => Icon::Goggles,
         "hero" => Icon::Person,
         "isle" => Icon::Lamp,
         "meadow" => Icon::Floor,

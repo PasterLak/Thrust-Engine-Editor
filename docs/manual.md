@@ -2,6 +2,17 @@
 
 How the editor is used, part by part. The overview is in the [README](../README.md).
 
+## Projects
+
+![Your projects](pictures/projects.jpg)
+
+The first page shows your projects as cards: a picture of how each one looked last, its kind, the languages of its scripts and the day of the last change. A click opens a project. The buttons on a card show its folder or take it off the list; the files stay where they are, and opening the project by its path brings the card back.
+
+**New project** asks for the kind first: 3D, 2D or VR. Then choose an empty scene or a template, and set on the right what is known already: name, folder, language of the scripts, quality, window, whole screen, start in the headset. All of it can be changed later in the project settings.
+
+- The picture of a card is taken from the view while you work, some seconds after opening and then every half a minute at most. It is `.thrust/cover.jpg` in the project.
+- Folders that hold only code (`Cargo.toml` without `thrust.json`) are listed as `Code`.
+
 ## Keys
 
 F1 shows all keys inside the editor.

@@ -9,6 +9,8 @@ use thrust_ui::{CELL, CELLS};
 const THREADS: usize = 3;
 const PART: &str = "tiles-";
 const TILES: u32 = 4;
+const COVER: &str = "cover-";
+const COVER_HIGH: u32 = 108;
 
 enum State {
     Asked,
@@ -55,7 +57,26 @@ fn draw_block(path: &Path, [columns, rows, across, down]: [u32; 4]) -> Option<Ve
     Some(cell.into_raw())
 }
 
+fn draw_cover(path: &Path, piece: u32) -> Option<Vec<u8>> {
+    let picture = image::open(path).ok()?;
+    let filter = image::imageops::FilterType::Triangle;
+    let whole = picture
+        .resize_to_fill(CELL * 3, COVER_HIGH * 2, filter)
+        .into_rgba8();
+    let (x, y) = (piece % 3 * CELL, piece / 3 * COVER_HIGH);
+    let own = image::imageops::crop_imm(&whole, x, y, CELL, COVER_HIGH).to_image();
+    let mut cell = image::RgbaImage::new(CELL, CELL);
+    image::imageops::replace(&mut cell, &own, 0, 0);
+    Some(cell.into_raw())
+}
+
 fn draw(path: &Path) -> Option<Vec<u8>> {
+    let piece = path
+        .file_name()
+        .and_then(|name| name.to_str()?.strip_prefix(COVER));
+    if let Some(piece) = piece.and_then(|piece| piece.parse().ok()) {
+        return draw_cover(path.parent()?, piece);
+    }
     if let Some((path, part)) = block(path) {
         return draw_block(path, part);
     }
@@ -152,6 +173,12 @@ impl Thumbs {
         let [columns, rows] = sheet;
         let [across, down] = block;
         self.get(&path.join(format!("{PART}{columns}-{rows}-{across}-{down}")))
+    }
+
+    pub const COVER_PART: [f32; 4] = [0.004, 0.004, 0.996, 0.84];
+
+    pub fn cover(&mut self, path: &Path) -> [Option<u32>; 6] {
+        std::array::from_fn(|piece| self.get(&path.join(format!("{COVER}{piece}"))))
     }
 
     pub fn renew(&mut self, file: &Path) {

@@ -1,0 +1,44 @@
+{
+ "version": 1,
+ "world": {
+  "Space": {
+   "flat": true,
+   "back": [
+    0.55,
+    0.72,
+    0.9
+   ]
+  }
+ },
+ "things": [
+  {
+   "id": 1,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Camera"
+    },
+    "Place": {
+     "position": [
+      0,
+      0,
+      10
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Camera": {
+     "height": 10.0
+    }
+   }
+  }
+ ]
+}
