@@ -146,7 +146,7 @@ impl Model {
                 let face = face.map_or(Vec2::ZERO, |face| Vec2::new(face[0], face[1]));
                 Some((Vec3::new(spot[0], spot[1], spot[2]), face))
             };
-            for three in order.chunks_exact(3) {
+            for three in order.as_chunks::<3>().0 {
                 if let [Some(a), Some(b), Some(c)] = [0, 1, 2].map(|index| corner(three[index])) {
                     cast.add([a, b, c], place, paint);
                 }

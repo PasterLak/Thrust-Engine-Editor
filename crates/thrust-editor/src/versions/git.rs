@@ -313,6 +313,7 @@ mod tests {
         let git = Git::new(&root);
         assert!(!git.state().here);
         git.work(&Deed::Start).unwrap();
+        git.run(&["config", "core.autocrlf", "false"]).unwrap();
         git.work(&Deed::Name("Tester".into(), "tester@example.com".into()))
             .unwrap();
         std::fs::write(&scene, "one\n").unwrap();
