@@ -216,17 +216,21 @@ fn transport(ui: &mut Ui, work: &mut Work, rect: Rect) {
         work.act(Act::Step);
     }
     let tip = format!("{}  Shift+F5", work.t("act.stop"));
-    if ui.icon_button(
-        "stop",
-        rest.take_left(34.0),
-        Icon::Stop,
-        thrust_ui::Tone::Quiet,
-        &tip,
-    ) {
+    let (wide, tone) = if work.running {
+        rest.take_left(6.0);
+        (44.0, thrust_ui::Tone::Stop)
+    } else {
+        (34.0, thrust_ui::Tone::Quiet)
+    };
+    if ui.icon_button("stop", rest.take_left(wide), Icon::Stop, tone, &tip) {
         work.act(Act::Stop);
     }
+    if work.running {
+        rest.take_left(6.0);
+    }
     let tip = format!("{}  Shift+F6", work.t("act.here"));
-    if rect.w >= 176.0
+    let extra = if work.running { 22.0 } else { 0.0 };
+    if rect.w >= 176.0 + extra
         && ui.icon_button(
             "here",
             rest.take_left(34.0),
@@ -243,13 +247,13 @@ fn transport(ui: &mut Ui, work: &mut Work, rect: Rect) {
         thrust_ui::Tone::Quiet
     };
     let tip = format!("{}  F6", work.t("act.game"));
-    if rect.w >= 214.0 {
+    if rect.w >= 214.0 + extra {
         if ui.icon_button("game", rest.take_right(34.0), Icon::Camera, tone, &tip) {
             work.act(Act::Game);
         }
         rest.take_right(4.0);
     }
-    if rect.w >= 252.0 {
+    if rect.w >= 252.0 + extra {
         let tone = if work.is_board() {
             thrust_ui::Tone::Main
         } else {
@@ -261,11 +265,11 @@ fn transport(ui: &mut Ui, work: &mut Work, rect: Rect) {
         }
         rest.take_right(4.0);
     }
-    if rect.w >= 294.0 {
+    if rect.w >= 294.0 + extra {
         speeds(ui, work, rest.take_right(40.0));
         rest.take_right(8.0);
     }
-    if rect.w >= 376.0 {
+    if rect.w >= 376.0 + extra {
         let time = number(&work.status, "step") / 60.0;
         let text = format!("{:02}:{:05.2}", (time / 60.0) as u32, time % 60.0);
         ui.draw

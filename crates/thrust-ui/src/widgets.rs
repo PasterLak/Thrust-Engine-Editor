@@ -11,6 +11,7 @@ pub enum Tone {
     Plain,
     Main,
     Live,
+    Stop,
 }
 
 fn slice(text: &str, letters: usize) -> usize {
@@ -109,6 +110,7 @@ impl Ui {
             Tone::Plain => (Theme::raised(), Theme::text()),
             Tone::Main => (Theme::accent(), Theme::on(Theme::accent())),
             Tone::Live => (Theme::live(), Theme::on(Theme::live())),
+            Tone::Stop => (Theme::bad(), Theme::on(Theme::bad())),
         };
         let lit = match tone {
             Tone::Quiet | Tone::Plain => Theme::hover(),
