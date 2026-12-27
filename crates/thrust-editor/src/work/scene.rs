@@ -161,6 +161,9 @@ impl Work {
                 });
             }
         });
+        if let Some([old, new]) = &names {
+            self.mind_scripts([old, new]);
+        }
     }
 
     pub fn set_places(&mut self, places: Vec<(u32, Value)>, merge: &str) {

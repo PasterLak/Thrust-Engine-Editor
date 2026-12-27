@@ -203,6 +203,7 @@ impl Work {
 
     pub(super) fn poll_files(&mut self) {
         while let Ok(changes) = self.changes.try_recv() {
+            self.hunt.stale();
             if let Some(scripts) = changes.scripts {
                 self.desk.refresh();
                 if self.watching {

@@ -55,6 +55,12 @@ fn renumber(source: &[Thing], fresh: &[u32]) -> Vec<Thing> {
     copies.collect()
 }
 
+#[derive(Default)]
+pub struct Names {
+    taken: HashSet<String>,
+    next: HashMap<String, u32>,
+}
+
 impl Work {
     pub fn chosen(&self) -> Vec<u32> {
         let all = std::iter::once(self.selection).chain(self.also.iter().copied());
@@ -94,7 +100,8 @@ impl Work {
         ground.unwrap_or(ray.0 + ray.1 * 8.0)
     }
 
-    pub fn free_name(&self, wanted: &str, taken: &mut HashSet<String>) -> String {
+    pub fn free_name(&self, wanted: &str, names: &mut Names) -> String {
+        let Names { taken, next } = names;
         if taken.is_empty() {
             let things = self.document.state.things.iter();
             taken.extend(things.map(|thing| thing.name().to_owned()));
@@ -103,9 +110,14 @@ impl Work {
             .trim_end_matches(|letter: char| letter.is_ascii_digit())
             .trim_end();
         let base = if plain.is_empty() { wanted } else { plain };
-        let numbered = (2..).map(|number| format!("{base} {number}"));
-        let mut names = std::iter::once(wanted.to_owned()).chain(numbered);
-        let name = names.find(|name| !taken.contains(name)).unwrap_or_default();
+        let mut name = wanted.to_owned();
+        if taken.contains(&name) {
+            let next = next.entry(base.to_owned()).or_insert(2);
+            while taken.contains(&name) {
+                name = format!("{base} {next}");
+                *next += 1;
+            }
+        }
         taken.insert(name.clone());
         name
     }
@@ -117,7 +129,7 @@ impl Work {
         let mut place = self.blank("Place");
         place["position"] = triple(position);
         let mut parts = Map::new();
-        let name = self.free_name(name, &mut HashSet::new());
+        let name = self.free_name(name, &mut crate::edits::Names::default());
         parts.insert("Name".into(), json!({ "text": name }));
         parts.insert("Place".into(), place);
         parts.extend(more);
@@ -290,7 +302,7 @@ impl Work {
     }
 
     fn put_all(&mut self, source: &[Thing], shifts: &[Vec3]) {
-        let mut names = HashSet::new();
+        let mut names = Names::default();
         let mut tops = Vec::new();
         let mut copies = Vec::with_capacity(source.len() * shifts.len());
         for shift in shifts {
@@ -305,7 +317,7 @@ impl Work {
         &mut self,
         source: &[Thing],
         shift: Vec3,
-        names: &mut HashSet<String>,
+        names: &mut Names,
         tops: &mut Vec<u32>,
         copies: &mut Vec<Arc<Thing>>,
     ) {

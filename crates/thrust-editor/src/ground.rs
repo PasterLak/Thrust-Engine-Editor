@@ -208,7 +208,7 @@ impl Work {
             return;
         }
         let title = title_of(&self.ground.model);
-        let mut names = HashSet::new();
+        let mut names = crate::edits::Names::default();
         let (mut look, mut body) = (self.blank("Look"), self.blank("Body"));
         look["shape"] = "Model".into();
         look["model"] = self.ground.model.clone().into();

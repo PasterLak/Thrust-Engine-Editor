@@ -160,6 +160,7 @@ pub fn of_tab(tab: Tab) -> Icon {
         Tab::Versions => Icon::Link,
         Tab::Problems => Icon::Warning,
         Tab::Shell => Icon::Command,
+        Tab::Search => Icon::Search,
     }
 }
 
@@ -176,6 +177,7 @@ pub fn word_of_tab(tab: Tab) -> &'static str {
         Tab::Versions => "drawer.versions",
         Tab::Problems => "act.log",
         Tab::Shell => "drawer.shell",
+        Tab::Search => "drawer.search",
     }
 }
 
@@ -351,6 +353,7 @@ pub fn of_act(act: &Act) -> Option<Icon> {
         Act::Language => Icon::Globe,
         Act::Log => Icon::Warning,
         Act::OpenShell | Act::Shell(_) => Icon::Command,
+        Act::Search => Icon::Search,
         Act::Open(tab) => of_tab(*tab),
         Act::Pane(pane) => of_pane(*pane),
         Act::UsualLayout => Icon::Undo,

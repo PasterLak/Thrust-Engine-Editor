@@ -1,7 +1,6 @@
 use crate::document::Thing;
 use crate::work::Work;
 use serde_json::{Map, Value, json};
-use std::collections::HashSet;
 use std::sync::Arc;
 
 pub const KINDS: [&str; 8] = [
@@ -74,7 +73,7 @@ impl Work {
 
     pub fn add_gui(&mut self, kind: &str) {
         let name = self.word("add", kind);
-        let name = self.free_name(&name, &mut HashSet::new());
+        let name = self.free_name(&name, &mut crate::edits::Names::default());
         let id = self.document.fresh_id();
         let mut things = match kind {
             "list" | "grid" | "corner" => self.list_pieces(kind, id, &name),

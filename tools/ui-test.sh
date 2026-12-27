@@ -27,5 +27,18 @@ one() {
 }
 export -f one
 export root
+ready() {
+    local place=$root/ready
+    mkdir -p "$place/home"
+    printf '[{"new":{"folder":"%s","name":"Ready","template":"blocks"}},{"wait":{"at":"/pictures","above":0},"seconds":50}]' \
+        "$place" >"$place/steps.json"
+    for _ in 1 2 3 4; do
+        THRUST_EDITOR_HOME=$place/home timeout 58 bash ../ThrustEngine/tools/gpu.sh share \
+            ./target/debug/thrust-editor --drive "$place/steps.json" >"$place/log" 2>&1 && return
+        rm -rf "$place/Ready"
+    done
+    echo "the game process does not start, see the first scenario"
+}
+ready
 if [ $# -eq 0 ]; then set -- tests/drive/*.json; fi
 printf '%s\n' "$@" | xargs -P "${JOBS:-3}" -I{} bash -c 'one "$1"' _ {}

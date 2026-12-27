@@ -1,0 +1,22 @@
+[
+  {"new": {"folder": "@ROOT@", "name": "Search", "template": "blocks"}},
+  {"frames": 10},
+  {"shortcut": "f", "with": "shift"},
+  {"frames": 5},
+  {"type": "Fox"},
+  {"wait": {"at": "/hunt/count", "above": 2}, "seconds": 10},
+  {"expect": {"at": "/hunt/wanted", "is": "Fox"}},
+  {"press": "\"…\""},
+  {"wait": {"at": "/hunt/code", "above": 0}, "seconds": 10},
+  {"press": "Replace with"},
+  {"type": "Wolf"},
+  {"frames": 5},
+  {"press": "Replace  1"},
+  {"wait": {"at": "/hunt/code", "is": 0}, "seconds": 10},
+  {"expect": {"at": "/hunt/changes", "above": 0}},
+  {"press": "Undo replacing"},
+  {"wait": {"at": "/hunt/code", "above": 0}, "seconds": 10},
+  {"expect": {"at": "/hunt/changes", "is": 0}},
+  {"set": {"id": 6, "part": "Name", "field": "text", "value": "Wolf"}},
+  {"wait": {"at": "/hunt/instead", "is": "Wolf"}, "seconds": 10}
+]

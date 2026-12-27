@@ -26,6 +26,7 @@ mod grasp;
 mod ground;
 mod gui;
 mod home;
+mod hunt;
 mod inspector;
 mod joints;
 mod keys;

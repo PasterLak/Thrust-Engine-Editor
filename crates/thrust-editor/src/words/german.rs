@@ -2103,4 +2103,28 @@ pub const WORDS: &[(&str, &str)] = &[
         "rooms.note",
         "Entsteht bei Bedarf neu, der nächste Export oder Start dauert dann länger. Projekte bleiben unberührt.",
     ),
+    ("drawer.search", "Im Projekt suchen"),
+    (
+        "about.search",
+        "Findet Wörter in Skripten, Blöcken, Shadern, Szenen und Vorlagen und ersetzt sie im Code.",
+    ),
+    ("hunt.find", "Im Projekt finden"),
+    ("hunt.instead", "Ersetzen durch"),
+    ("hunt.replace", "Ersetzen"),
+    ("hunt.back", "Ersetzen rückgängig"),
+    ("hunt.exact", "Groß- und Kleinschreibung beachten"),
+    ("hunt.whole", "Nur ganze Wörter"),
+    (
+        "hunt.quoted",
+        "Nur ganze Texte in Anführungszeichen, etwa Namen von Dingen",
+    ),
+    (
+        "hunt.about",
+        "Durchsucht Skripte, Blöcke, Shader, Szenen und Vorlagen. Ersetzt wird nur im Code.",
+    ),
+    ("hunt.more", "Es gibt noch mehr. Ein längeres Wort hilft."),
+    ("hunt.done", "Geänderte Dateien"),
+    ("hunt.kept", "Seither geänderte Dateien blieben unberührt"),
+    ("hunt.old", "Skripte nennen noch"),
+    ("hunt.fix", "Ctrl+Umschalt+F ersetzt es"),
 ];

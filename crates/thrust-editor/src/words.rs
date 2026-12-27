@@ -3276,6 +3276,45 @@ const WORDS: &[(&str, &str, &str)] = &[
         "Made again when needed, the next export or start then takes longer. Projects are not touched.",
         "Создаётся заново, когда понадобится: следующий экспорт или запуск займёт дольше. Проекты не затрагиваются.",
     ),
+    ("drawer.search", "Search the project", "Поиск по проекту"),
+    (
+        "about.search",
+        "Finds words in scripts, blocks, shaders, scenes and prefabs, and replaces them in code.",
+        "Ищет слова в скриптах, блоках, шейдерах, сценах и префабах и заменяет их в коде.",
+    ),
+    ("hunt.find", "Find in the project", "Найти в проекте"),
+    ("hunt.instead", "Replace with", "Заменить на"),
+    ("hunt.replace", "Replace", "Заменить"),
+    ("hunt.back", "Undo replacing", "Отменить замену"),
+    (
+        "hunt.exact",
+        "Large and small letters differ",
+        "Различать большие и малые буквы",
+    ),
+    ("hunt.whole", "Only whole words", "Только целые слова"),
+    (
+        "hunt.quoted",
+        "Only whole texts in quotes, such as names of things",
+        "Только целые тексты в кавычках, например имена объектов",
+    ),
+    (
+        "hunt.about",
+        "Scripts, blocks, shaders, scenes and prefabs are searched. Replacing changes only code.",
+        "Поиск идёт по скриптам, блокам, шейдерам, сценам и префабам. Замена меняет только код.",
+    ),
+    (
+        "hunt.more",
+        "There is more. Write a longer word.",
+        "Есть ещё. Напишите слово подлиннее.",
+    ),
+    ("hunt.done", "Files changed", "Изменено файлов"),
+    (
+        "hunt.kept",
+        "Files changed since then and were left alone",
+        "Файлы с тех пор изменились и не тронуты",
+    ),
+    ("hunt.old", "Scripts still name", "В скриптах ещё есть"),
+    ("hunt.fix", "Ctrl+Shift+F replaces it", "Ctrl+Shift+F заменит"),
 ];
 
 static KNOWN: LazyLock<HashMap<&str, [&'static str; 3]>> = LazyLock::new(|| {

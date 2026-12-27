@@ -4,6 +4,7 @@ use crate::session::Session;
 use crate::settings::read;
 use crate::widgets::all;
 use serde_json::{Map, Value, json};
+use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 use thrust_core::{Error, Result};
 use thrust_play::{Bind, Binds, Level, Menu, Mix, Saves, slot};
@@ -11,6 +12,7 @@ use thrust_play::{Bind, Binds, Level, Menu, Mix, Saves, slot};
 const VERSION: u64 = 1;
 const START: &str = "save-";
 const END: &str = ".json";
+const OLD: &str = "old";
 const MEMORY: &str = "memory.json";
 const PASSING: [&str; 7] = ["Answers", "Controls", "Level", "Mix", "Radio", "Saves", "Touches"];
 
@@ -30,7 +32,30 @@ fn write(path: &Path, value: &Value) -> Result<()> {
     }
     let fresh = path.with_extension("new");
     std::fs::write(&fresh, value.to_string()).map_err(wrap())?;
+    if is_whole(path) {
+        let old = path.with_extension(OLD);
+        let _ = std::fs::remove_file(&old);
+        if std::fs::hard_link(path, &old).is_err() {
+            let _ = std::fs::copy(path, &old);
+        }
+    }
     std::fs::rename(&fresh, path).map_err(wrap())
+}
+
+fn is_whole(path: &Path) -> bool {
+    let ends = || {
+        let mut file = std::fs::File::open(path)?;
+        let mut ends = [0; 2];
+        file.read_exact(&mut ends[..1])?;
+        file.seek(SeekFrom::End(-1))?;
+        file.read_exact(&mut ends[1..])?;
+        std::io::Result::Ok(ends)
+    };
+    ends().is_ok_and(|ends| ends == *b"{}")
+}
+
+fn read_kept(path: &Path) -> Result<Value> {
+    read(path).or_else(|error| read(&path.with_extension(OLD)).map_err(|_| error))
 }
 
 pub fn home(game: &str) -> Option<PathBuf> {
@@ -76,7 +101,7 @@ impl Shelf {
     }
 
     fn remembered(&mut self) -> Saves {
-        let value = read(&self.folder.join(MEMORY)).unwrap_or_default();
+        let value = read_kept(&self.folder.join(MEMORY)).unwrap_or_default();
         let known = value.get("known").and_then(Value::as_object);
         let known = known.into_iter().flatten();
         let words = known.filter_map(|(name, words)| Some((name.clone(), words.as_str()?.to_owned())));
@@ -199,7 +224,7 @@ impl Session {
         if load.is_empty() || !self.shelf.path(&load).is_file() {
             return Ok(None);
         }
-        let picture = read(&self.shelf.path(&load))?;
+        let picture = read_kept(&self.shelf.path(&load))?;
         if picture.get("version").and_then(Value::as_u64) != Some(VERSION) {
             return Err(Error::new(
                 "game.save",
@@ -234,6 +259,24 @@ mod tests {
         let known = again.remembered();
         assert_eq!((known.number("best"), again.mix), (12.0, Some(mix)));
         assert!(known.slots == ["one", "two"] && known.has("one") && !known.has("three"));
+        std::fs::remove_dir_all(folder).unwrap();
+    }
+
+    #[test]
+    fn a_damaged_file_gives_the_one_before_it() {
+        let folder = std::env::temp_dir().join(format!("thrust-kept-{}", std::process::id()));
+        let path = folder.join("save-one.json");
+        write(&path, &json!({ "step": 1 })).unwrap();
+        write(&path, &json!({ "step": 2 })).unwrap();
+        assert_eq!(read_kept(&path).unwrap()["step"], 2);
+        for damaged in ["", "{\"step\": 3"] {
+            std::fs::write(&path, damaged).unwrap();
+            assert_eq!(read_kept(&path).unwrap()["step"], 1);
+        }
+        write(&path, &json!({ "step": 4 })).unwrap();
+        std::fs::write(&path, "x").unwrap();
+        assert_eq!(read_kept(&path).unwrap()["step"], 1);
+        assert_eq!(Shelf::new(folder.clone(), true).slots(), ["one"]);
         std::fs::remove_dir_all(folder).unwrap();
     }
 }

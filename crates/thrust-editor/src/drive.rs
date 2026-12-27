@@ -48,6 +48,7 @@ fn named(name: &str) -> Option<Act> {
         "camera" => Act::Camera,
         "close" => Act::Close,
         "log" => Act::Log,
+        "search" => Act::Search,
         "prefab" => Act::SavePrefab,
         "files" => Act::Open(crate::drawer::Tab::Files),
         "library" => Act::Open(crate::drawer::Tab::Library),
@@ -493,7 +494,7 @@ impl Driver {
                 let modifiers = Modifiers {
                     control: text(step, "with") != "alt",
                     alt: text(step, "with") == "alt",
-                    ..Modifiers::default()
+                    shift: text(step, "with") == "shift",
                 };
                 self.typed(Typed::Shortcut(word.chars().next().unwrap_or('k')), modifiers)?;
             }

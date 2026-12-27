@@ -60,8 +60,24 @@ pub fn editor_root() -> PathBuf {
     KNOWN.get_or_init(find).clone()
 }
 
+fn is_open(folder: &Path) -> bool {
+    let probe = folder.join(format!(".probe-{}", std::process::id()));
+    let open = std::fs::create_dir_all(folder).and_then(|()| std::fs::write(&probe, ""));
+    let _ = std::fs::remove_file(&probe);
+    open.is_ok()
+}
+
 fn sdk() -> PathBuf {
-    editor_root().join("sdk")
+    static KNOWN: OnceLock<PathBuf> = OnceLock::new();
+    let find = || {
+        let near = editor_root().join("sdk");
+        if is_open(&near) {
+            return near;
+        }
+        let own = crate::home::folder().join("sdk");
+        if is_open(&own) { own } else { near }
+    };
+    KNOWN.get_or_init(find).clone()
 }
 
 pub fn crates() -> PathBuf {
@@ -506,5 +522,19 @@ mod tests {
         mirror(&from, &to).unwrap();
         assert_eq!(std::fs::read_to_string(to.join("src/a.rs")).unwrap(), "two");
         std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_closed_folder_is_noticed() {
+        use std::os::unix::fs::PermissionsExt;
+        let root = std::env::temp_dir().join(format!("thrust-closed-{}", std::process::id()));
+        std::fs::create_dir_all(&root).unwrap();
+        assert!(is_open(&root.join("sdk")));
+        assert_eq!(std::fs::read_dir(root.join("sdk")).unwrap().count(), 0);
+        std::fs::set_permissions(&root, PermissionsExt::from_mode(0o555)).unwrap();
+        assert!(!is_open(&root.join("other")));
+        std::fs::set_permissions(&root, PermissionsExt::from_mode(0o755)).unwrap();
+        std::fs::remove_dir_all(&root).unwrap();
     }
 }

@@ -2,7 +2,6 @@ use crate::document::Thing;
 use crate::view::{Lens, on_plane};
 use crate::work::{Mood, Work, triple};
 use serde_json::{Map, Value, json};
-use std::collections::HashSet;
 use std::sync::Arc;
 use thrust_core::math::{Affine3A, Vec3};
 use thrust_ui::{Theme, Ui, with_alpha};
@@ -122,7 +121,7 @@ impl Work {
             }
         }
         let first = self.document.fresh_id();
-        let mut taken = HashSet::new();
+        let mut taken = crate::edits::Names::default();
         let mut above = String::new();
         let mut things = Vec::new();
         for ((mut parts, away, mut joint), id) in made.into_iter().zip(first..) {

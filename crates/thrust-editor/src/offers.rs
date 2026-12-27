@@ -132,7 +132,7 @@ fn of_tab(work: &Work, tab: Tab) -> Groups {
             show(root.join("scripts")),
         ],
         Tab::Library => vec![show(work.library.folder.clone())],
-        Tab::Speed => Vec::new(),
+        Tab::Speed | Tab::Search => Vec::new(),
         Tab::Shell => vec![vec![own("shell.new", Act::Shell(crate::shell::Deed::Fresh))]],
         Tab::Versions => vec![vec![own(
             "versions.refresh",

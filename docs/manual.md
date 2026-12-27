@@ -86,6 +86,8 @@ The same page has eight themes: dark, graphite, midnight, ocean, coffee, light, 
 
 The end of `Editor settings` shows how much room the build files of exports, the prepared pictures and models and the work files of the compiler take. `Clean` asks once more and then removes them. All of them are made again when they are needed, so the next export or start takes longer. Projects, finished exports and downloaded tools stay. While a build uses the files, nothing is removed.
 
+The files lie in `sdk` beside the program. If that folder cannot be written, they go to `.thrust/sdk` in your home folder.
+
 ## Animation
 
 The *Animation* window moves things without code: doors, lifts, platforms, coins.
@@ -516,6 +518,17 @@ The Files window shows the folders of `assets`; the path above the cards leads b
 - Deleted files go to `.thrust/bin` in the project. `Bring back` returns the last one until the editor is closed. A deleted material comes back with undo.
 - Files dropped from Explorer land in the folder that is open.
 
+## Search in the project
+
+![A word found in the scripts of a project](pictures/search.jpg)
+
+`Ctrl+Shift+F` looks for a word in all scripts, blocks, shaders, scenes and prefabs, also in text that is not saved yet. A word chosen in the code editor is taken over.
+
+- `Aa` tells large and small letters apart, `ab|` finds only whole words, `"…"` only whole texts in quotes, such as names of things.
+- A click on a line opens the file there. In a scene it opens the scene and picks the thing, a prefab is shown in the file manager.
+- **Replace** changes scripts, blocks and shaders written by hand. Scenes, prefabs and shaders made of nodes stay as they are. **Undo replacing** takes the last replacement back, except in files that changed since.
+- When a thing gets a new name and scripts or blocks still use the old one, the editor says how often. `Ctrl+Shift+F` then has both names filled in.
+
 ## Code
 
 Scripts open beside the running game. A pause in typing saves the file, the game takes the new code without a restart, and problems show in their lines. With "save while working" off, Ctrl+S saves.
@@ -687,6 +700,8 @@ Pieces can place themselves, so an interface fits every screen.
 - Rust: the resource `Saves` with `save(name)`, `load(name)`, `has(name)`, `remember(name, words)`, `recall(name)`, `number(name)`.
 - In the editor the files are in `.thrust/saves` of the project. An exported game keeps them in the folder of the user: `%APPDATA%/<game>/saves`, `~/.local/share/<game>/saves` or `~/Library/Application Support/<game>/saves`. It also keeps the volumes there.
 - When a part gets new fields later, old saved games still load; the new fields get their usual values. A value that cannot be read is reported and left out. Do not keep `Entity` in a part that should survive.
+
+Beside each file lies the one before it, with the ending `.old`. If a file is damaged, for example because the power failed, the game reads the older one by itself.
 
 ## C#
 

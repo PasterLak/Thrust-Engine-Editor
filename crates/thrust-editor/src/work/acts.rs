@@ -197,6 +197,7 @@ impl Work {
             Act::Shelf(shelf) => self.shelf(shelf),
             Act::PointAt(part, field, id) => self.point_at(&part, &field, id),
             Act::Shell(deed) => self.shell_deed = Some(deed),
+            Act::Search => self.open_hunt(),
             Act::OpenShell => {
                 self.act(Act::Open(Tab::Shell));
                 self.shells.focused = true;

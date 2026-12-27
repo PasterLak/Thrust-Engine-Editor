@@ -14,7 +14,7 @@ ZONES = [
 ]
 ACTS = """play stop step undo redo delete duplicate focus game camera log prefab files library scenes
 materials scripts project editor exporting speed history versions here drop rows join wire controls key
-unkey motion push pull usual code keep save copy paste headset rendering""".split()
+unkey motion push pull usual code keep save copy paste headset rendering search""".split()
 KEYS = "enter escape down up delete backspace tab home end left right".split()
 WORDS = ["7", "-1e9", "abc", "Мост é 🙂", "", "0", "box", "light", "(", '"', ".5", "1/0", " ", "cube 2", "9" * 21]
 

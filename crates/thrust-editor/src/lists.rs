@@ -1,7 +1,7 @@
 use crate::document::Thing;
 use crate::work::Work;
 use serde_json::{Map, Value, json};
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::sync::Arc;
 use thrust_core::math::{Affine3A, Vec2};
 use thrust_play::{Dock, Flow, Laid, Rows, Side, Slot, lay, size_of_words};
@@ -230,7 +230,7 @@ impl Work {
         parts.insert("Dock".into(), dock);
         let mut things = vec![self.piece(id, 0, name, [0.0, 0.0], [4.0, 4.0], parts)];
         let word = self.word("add", if grid { "cell" } else { "button" });
-        let mut names = HashSet::new();
+        let mut names = crate::edits::Names::default();
         for index in 0..if grid { 12 } else { 3 } {
             let own = self.document.fresh_id();
             let title = self.free_name(&word, &mut names);

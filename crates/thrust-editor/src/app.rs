@@ -350,6 +350,10 @@ impl App {
         if ui.take_shortcut('`', false) {
             work.act(Act::OpenShell);
         }
+        if ui.take_shortcut('f', true) {
+            ui.stop_typing();
+            work.act(Act::Search);
+        }
         if ui.take_shortcut('k', false) || (!parenting && ui.take_shortcut('p', false)) {
             ui.stop_typing();
             work.act(Act::Ask(Mode::All));

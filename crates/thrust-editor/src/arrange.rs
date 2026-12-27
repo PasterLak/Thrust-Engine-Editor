@@ -183,7 +183,7 @@ impl Work {
         let place = place_in(&self.still(parent), &middle);
         let place = crate::edits::merged(self.blank("Place"), &place);
         let id = self.document.fresh_id();
-        let name = self.free_name(self.t("arrange.name"), &mut HashSet::new());
+        let name = self.free_name(self.t("arrange.name"), &mut crate::edits::Names::default());
         let own: Vec<_> = globals.iter().map(|global| place_in(&middle, global)).collect();
         self.edit("", |state| {
             let parts = json!({ "Name": { "text": name }, "Place": place });

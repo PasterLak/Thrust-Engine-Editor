@@ -10,8 +10,7 @@ See the reports of `tools/drive.sh`. The list in `docs/manual.md` holds only wha
 | --- | --- |
 | Checks on a server for Linux, Windows and macOS | No workflow yet. It needs the engine beside the editor at a fixed commit and a software renderer |
 | Migrations of old projects | `thrust.json` holds `format`, and newer formats are refused. There is no second format yet. `code/` is written once and not renewed when the glue changes |
-| Folder of the user for `sdk/` | `sdk.rs` keeps it beside the program, which fails in read-only folders |
-| Saved games through `thrust_platform::Saves` | `thrust-stage/src/saves.rs` has no backup and no upgrade of old versions |
+| Saved games through `thrust_platform::Saves` | `thrust-stage/src/saves.rs` keeps the file before the last one, but has no upgrade of old versions |
 | One measure for the size of text | `size_of_words` in `thrust-play/src/layout.rs` is an estimate, so frames do not fit wide words exactly |
 | One table of what the editor knows about a part | Limits, icons, words and hints lie in four files. A test names a part without a hint |
 | Notices of the system for changed files | `watch.rs` walks the folders, and rests longer the longer a walk takes |
@@ -39,7 +38,8 @@ See the reports of `tools/drive.sh`. The list in `docs/manual.md` holds only wha
 | Landscape: own textures for the coats, finer and larger grounds with less detail far away, holes, wind in the grass, copies scattered without one thing each | `thrust-stage/src/picture/ground.rs`; the grass is one mesh per patch, so `Motion::Grass` cannot bend single blades |
 | Shaders: for sprites, for the whole screen, textures of their own; quick changes with traced light | The engine adds surface shaders to a running OpenGL renderer but has only 32 places and never frees one, so the stage starts a new renderer when they are full. The traced renderer compiles all of them again for each change. Effects for the whole screen exist only in the traced renderer |
 | Terminal on Windows with full-screen programs | `thrust-editor/src/shell/link.rs` talks to `cmd` through pipes; a pseudo console needs `unsafe` calls |
-| References in blocks and scripts follow a renamed thing only in fields, not in the text of a script | `thrust-editor/src/refs.rs` |
+| References in the text of a script follow a renamed thing only after a click on Replace | `thrust-editor/src/hunt.rs` |
+| Replacing in scenes and prefabs, symbols instead of words | `thrust-editor/src/hunt/seek.rs` finds them but changes only code |
 | Shader nodes: pictures of their own, groups of nodes, moving corners | A surface shader of the engine gets no textures and no vertex stage. `thrust-editor/src/shades/kinds.rs` holds the nodes, `code.rs` writes the code |
 | Buffers: the real targets of the renderer, shadow maps, the traced renderer | The engine does not hand out its targets. `thrust-stage/src/picture/cover.rs` draws the scene again with covering shaders instead, so custom vertex motion stays but the numbers are those of the cover |
 | Rendered films of cut scenes, particles in rendered pictures | `Renderer::render_still` makes one picture and leaves particles out |

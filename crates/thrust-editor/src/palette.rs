@@ -232,6 +232,7 @@ fn commands(work: &Work, out: &mut Vec<Entry>) {
         (work.t("set.headset"), "", Act::Settings(Page::Headset)),
         (work.t("act.wear"), "", Act::Wear),
         (work.t("act.log"), "F8", Act::Log),
+        (work.t("drawer.search"), "Ctrl+Shift+F", Act::Search),
         (work.t("drawer.files"), "F9", Act::Open(Tab::Files)),
         (work.t("drawer.library"), "", Act::Open(Tab::Library)),
         (work.t("things.open"), "", Act::FoldAll(false)),
