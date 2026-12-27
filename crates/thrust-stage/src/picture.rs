@@ -258,6 +258,11 @@ impl Show {
     }
 
     #[cfg(feature = "live")]
+    pub fn loading(&self) -> usize {
+        self.loader.left
+    }
+
+    #[cfg(feature = "live")]
     pub fn assets_changed(&mut self, touched: &[&str]) {
         self.loader.renew(touched);
     }
@@ -267,7 +272,7 @@ impl Show {
         let mut changed = self.switch_light() | self.take_out();
         #[cfg(not(feature = "live"))]
         let mut changed = false;
-        while let Ok((wanted, outcome)) = self.loader.done.try_recv() {
+        while let Some((wanted, outcome)) = self.loader.take() {
             changed = true;
             let name = match &wanted {
                 Wanted::Model(path)

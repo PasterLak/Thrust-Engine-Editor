@@ -480,6 +480,8 @@ The tab `Versions` keeps versions of the whole project with Git, which must be i
 ## Without a build
 
 - Projects without scripts or with only blocks and Lua scripts (up to 64 files) need no build: they run in the engine that comes with the editor. New parts, variables and fields appear while the game runs.
+- What takes time is always shown: in the middle of the scene while there is no picture yet, on the left of the bottom line, and on the start page. The first project after an update of the editor takes some seconds longer, because the graphics card prepares its programs once.
+- When the engine next to an editor built from sources has changed, projects of blocks and Lua open with the engine built before, and the new one is built in the background. The bottom line shows it.
 - Rust and C# scripts need Rust, and so do blocks and Lua in the same project as them. On Windows the editor downloads it into `sdk/tools` for the first such project if the PC has none that works, and .NET for the first C# script. This needs the internet once and takes several minutes.
 - The zip for Windows also brings a compiled player, so such a project is exported for Windows at once and without Rust. Its scripts lie readable in `data/scripts` of the game. An icon of your own, another system, and an editor built from its sources still need Rust for the export.
 - If a download fails, open the project again. Delete `sdk/tools` to get the space back.
@@ -695,7 +697,9 @@ World properties, `2D`: `2D scene` turns the scene flat, with a background color
   ![The menu of a tile](pictures/tile-kinds.jpg)
 
 - Light: with `Daylight` below 1 in the world properties the scene gets dark and each `Lamp` lights its surroundings, up to 32 of the nearest. Things fixed on screen stay bright. `Shadows of lamps` beside it lets things with a body stop that light.
-- The part `Polygon` is a flat shape with up to 256 corners; a `Body` on it is solid in the same shape. Its corners are a list of points, set in a script for now: `polygon.points`.
+- The part `Polygon` is a flat shape with up to 256 corners; a `Body` on it is solid in the same shape. `Create`, `Polygon` makes one.
+  - Drag a corner in the scene to move it, or a small dot in the middle of a side to add one. `Alt` and a click delete a corner, three always stay. Corners keep to the grid when snapping is on; `Ctrl` turns that around while dragging.
+  - Scripts reach the corners as `polygon.points`.
 
   ![A walker goes around a polygon that throws a shadow](pictures/polygon.jpg)
 
@@ -852,7 +856,7 @@ What `self` has besides its own values: `x`, `y`, `z`, `direction`, `size`, `wor
 | | |
 | --- | --- |
 | Move | `move(x, y, z)`, `put(x, y, z)` or `put("Door")`, `position()`, `forward(steps)`, `turn(degrees)`, `rotate(degrees, "x")`, `face(name)`, `look_at(name)`, `turn_towards(name, degrees)`, `follow(name, speed)`, `trail(name, softness)`, `walk_to(name)`, `stop_walking()`, `has_arrived()` |
-| Body | `velocity()`, `set_velocity(x, y, z)`, `push(x, y, z)`, `jump_up(speed)`, `grounded()`, `walk(speed)`, `run_and_jump(speed, jump)`, `hold_still(yes)`, `fall_over(x, y)`, `bounce()`, `stay_on_screen()` |
+| Body | `velocity()`, `set_velocity(x, y, z)`, `push(x, y, z)`, `jump_up(speed)`, `grounded()`, `walk(speed)`, `run_and_jump(speed, jump)`, `hold_still(yes)`, `fall_over(x, y, z)`, `bounce()`, `stay_on_screen()` |
 | Player | `steer()` is the way of the keys, `holds("shift")`, `pressed("space")`, `released("K")`, `clicked()`, `mouse_at()`. Keys: `up`, `down`, `left`, `right`, `space`, `shift`, `E`, `enter`, `mouse`, `right mouse` |
 | Look | `paint(red, green, blue)`, `see_through(percent)`, `grow(percent)`, `hide()`, `show()`, `set_picture(file)`, `set_figure(name)`, `set_frame(number)`, `next_frame()`, `animate(first, last, pace)`, `mirror(yes)`, `set_layer(number)`, `set_sparks(rate)`, `burst(count)`, `write(words)`, `say(words, seconds)`, `camera_height(height)` |
 | Animation | `act(clip)`, `act_once(clip)`, `act_over(clip)`, `act_over_once(clip)`, `has_acted()`, `start_track()`, `stop_track()` |

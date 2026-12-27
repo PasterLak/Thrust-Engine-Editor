@@ -27,7 +27,7 @@ Blocks, Lua, Rust and C# · live code · a timeline that goes back · export wit
 - **Shaders out of nodes.** Patterns, math, colors and bumps are joined like in Blender, with a picture on every node and a turning preview of the result. The editor writes the code.
 - **Shaders at hand.** Written in the editor, seen in less than a second, with a slider in the material for each value.
 - **Pictures as you need them.** Filter, size and mipmaps for each picture; small ones join in one sheet by themselves, so a whole 2D level is drawn in one step.
-- **A whole game to look into.** Lantern Isle has a title, two levels, a win and a loss, and scripts in all four languages that share their values.
+- **A whole game to look into.** Lantern Isle has a title, two levels, a win and a loss, and Lua scripts and blocks that share their values.
 - **An editor for interfaces.** Drag buttons and texts over the real picture of the game, pull handles, catch on neighbours, and see it on a phone or a wide screen.
 - **Nodes as in Blender.** Move, box select, cut, reroute and frame them; wires stay where you put them.
 - **A sky out of a photograph.** Drop an `.hdr` file and it lights the scene. Soft shadows, light shafts, darker corners, motion blur, mirrors and the colors of the picture are numbers of the world.
@@ -121,7 +121,7 @@ cd ThrustEditor
 cargo run --release -p thrust-editor
 ```
 
-The first start compiles the engine once for all projects into `sdk/`. After that a new project compiles only its own scripts. C# scripts also need the .NET SDK 8 or newer.
+`bash tools/release.sh` builds the editor together with the compiled engine (`ready/`, about 40 MB). Then projects without scripts or with only blocks and Lua open at once and need no build; the editor builds the engine for Rust and C# scripts in the background. Without `ready/` the first start compiles the engine once for all projects into `sdk/`. After that a project with Rust or C# scripts compiles only these. C# scripts also need the .NET SDK 8 or newer.
 
 `tools/package-windows.sh` builds a ready zip for Windows x64 on Linux: `target/windows-package/ThrustEditor-windows-x64.zip`. It brings the engine compiled, so projects without scripts or with only blocks and Lua open and are exported for Windows at once, without the internet and without Rust. Keep `thrust-editor.exe` next to the folders `ThrustEditor` and `ThrustEngine`. The rest is downloaded into `sdk/tools` when a project needs it, without administrator rights and without changing the system:
 
@@ -160,11 +160,11 @@ The editor holds nothing for export, so it stays small and a new game plays at o
 
 | Template | What is in it |
 | --- | --- |
-| Lantern Isle | a whole game made only in the editor: title, two levels, robots, a pause menu, win and lose; one script each in Rust, C# and Lua, two of blocks |
+| Lantern Isle | a whole game made only in the editor: title, two levels, robots, a pause menu, win and lose; scripts in Lua and of blocks |
 | Meadow | landscape with grass and trees, robots that find their way |
 | Third person | a person with live animation and physics, stairs, crates, a lift, a turnstile |
 | First blocks | 2D, made only of blocks |
-| 2D platformer | tiles, coins, a lift; blocks and Rust together |
+| 2D platformer | tiles, coins, a lift; blocks and Lua together |
 | VR room | hands that pick up and throw things, a table, a shelf to hit; also works in a window |
 | First person playground | grab and throw, materials, doors, two scenes |
 | Small game, Small game in C#, Small game in Lua | the same game in three languages |

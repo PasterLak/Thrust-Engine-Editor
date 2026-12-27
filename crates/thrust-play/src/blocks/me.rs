@@ -315,8 +315,12 @@ impl<'w> Me<'w> {
     }
 
     pub fn fall_over(&mut self, x: f32, y: f32) {
+        self.fall(Vec3::new(x, y, 0.0));
+    }
+
+    pub fn fall(&mut self, push: Vec3) {
         if let Some(mut person) = self.world.get_mut::<Person>(self.own) {
-            person.fall(Vec3::new(x, y, 0.0));
+            person.fall(push);
         }
     }
 

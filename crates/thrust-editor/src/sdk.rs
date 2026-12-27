@@ -16,7 +16,15 @@ const WARM: &str = "Warm Up";
 const MOST_LOOSE: usize = 64;
 const SKIPPED: [&str; 3] = ["target", "examples", "benches"];
 
-static TURN: Mutex<()> = Mutex::new(());
+static ASIDE: Mutex<Option<String>> = Mutex::new(None);
+
+pub fn aside() -> Option<String> {
+    ASIDE.try_lock().ok()?.clone()
+}
+
+fn note_aside(what: Option<String>) {
+    *ASIDE.lock().unwrap_or_else(PoisonError::into_inner) = what;
+}
 
 pub enum Step {
     Compiled(String),
@@ -120,6 +128,27 @@ pub fn stage_copy() -> Result<PathBuf> {
     Ok(program)
 }
 
+pub fn lasting_copy(source: &Path) -> std::io::Result<PathBuf> {
+    let about = source.metadata()?;
+    let time = about.modified()?.duration_since(std::time::UNIX_EPOCH);
+    let print = Fnv::default()
+        .write(source.to_string_lossy().as_bytes())
+        .write(&about.len().to_le_bytes())
+        .write(&time.unwrap_or_default().as_nanos().to_le_bytes())
+        .finish();
+    let place = stages().join(format!("engine-{print:016x}{}", std::env::consts::EXE_SUFFIX));
+    if !place.is_file() {
+        std::fs::create_dir_all(stages())?;
+        let draft = place.with_extension(format!("draft-{}", std::process::id()));
+        std::fs::copy(source, &draft)?;
+        std::fs::rename(&draft, &place).or_else(|error| {
+            let _ = std::fs::remove_file(&draft);
+            if place.is_file() { Ok(()) } else { Err(error) }
+        })?;
+    }
+    Ok(place)
+}
+
 pub fn stage_program() -> PathBuf {
     let name = format!("{}_stage{}", slug_of(WARM), std::env::consts::EXE_SUFFIX);
     target().join("debug").join(name)
@@ -135,8 +164,37 @@ pub fn ready_game(ending: &str) -> PathBuf {
     editor_root().join("ready").join(name)
 }
 
+fn seal_file() -> PathBuf {
+    editor_root().join("ready/seal.json")
+}
+
+fn is_sealed() -> bool {
+    !seal_file().is_file() || fits(&seal_file())
+}
+
+pub fn seal() -> Result<()> {
+    let mut seal = note()?;
+    seal["own"] = print_of(&own_sources().map_err(failed)?).map_err(failed)?.into();
+    write(&seal_file(), seal.to_string().as_bytes())
+}
+
+fn speaks_the_same() -> bool {
+    let own = own_sources().and_then(|files| print_of(&files)).ok();
+    let seal = read(&seal_file()).ok();
+    let sealed = seal.as_ref().and_then(|seal| seal.get("own")?.as_str());
+    sealed.is_some() && sealed == own.as_deref()
+}
+
+pub fn has_ready_stage() -> bool {
+    ready_stage().is_file() && (is_sealed() || speaks_the_same())
+}
+
+pub fn has_ready_game(ending: &str) -> bool {
+    ready_game(ending).is_file() && is_sealed()
+}
+
 pub fn has_stage() -> bool {
-    is_ready() || ready_stage().is_file()
+    has_ready_stage() || is_ready()
 }
 
 pub fn is_loose(root: &Path) -> bool {
@@ -345,29 +403,80 @@ pub fn ensure() -> Result<()> {
 }
 
 pub fn renew() -> Result<()> {
-    let _turn = TURN.lock().unwrap_or_else(PoisonError::into_inner);
+    let _turn = crate::turn::take(&sdk());
     if whole(&editor_root()).is_err() {
         return Ok(());
     }
     sync().map_err(failed)
 }
 
-fn stamp() -> std::io::Result<String> {
-    let mut hash = Fnv::default();
+fn own_sources() -> std::io::Result<Vec<PathBuf>> {
     let mut found = Vec::new();
     for name in OWN {
         files(&editor_root().join("crates").join(name), &mut found)?;
     }
     files(&templates().join("base"), &mut found)?;
     found.push(editor_root().join("Cargo.lock"));
+    found.sort();
+    Ok(found)
+}
+
+fn sources() -> std::io::Result<Vec<PathBuf>> {
+    let mut found = own_sources()?;
     let engine = editor_root().with_file_name("ThrustEngine");
     files(&engine.join("crates"), &mut found)?;
     found.push(engine.join("Cargo.toml"));
     found.sort();
-    for path in found {
+    Ok(found)
+}
+
+fn stamp() -> std::io::Result<String> {
+    print_of(&sources()?)
+}
+
+fn print_of(files: &[PathBuf]) -> std::io::Result<String> {
+    let mut hash = Fnv::default();
+    for path in files {
         hash = hash.write(&std::fs::read(path)?);
     }
     Ok(format!("{:016x}", hash.finish()))
+}
+
+fn glance() -> std::io::Result<String> {
+    let mut hash = Fnv::default();
+    for path in sources()? {
+        let about = path.metadata()?;
+        let time = about.modified()?.duration_since(std::time::UNIX_EPOCH);
+        hash = hash.write(path.to_string_lossy().as_bytes());
+        hash = hash.write(&about.len().to_le_bytes());
+        hash = hash.write(&time.unwrap_or_default().as_nanos().to_le_bytes());
+    }
+    Ok(format!("{:016x}", hash.finish()))
+}
+
+fn note() -> Result<serde_json::Value> {
+    let glance = glance().map_err(failed)?;
+    Ok(json!({ "stamp": stamp().map_err(failed)?, "glance": glance }))
+}
+
+fn fits(file: &Path) -> bool {
+    let Ok(mut known) = read(file) else {
+        return false;
+    };
+    let seen = glance().ok();
+    let is =
+        |name: &str, own: Option<&str>| own.is_some() && known.get(name).and_then(|own| own.as_str()) == own;
+    if is("glance", seen.as_deref()) {
+        return true;
+    }
+    let same = is("stamp", stamp().ok().as_deref());
+    if let (true, Some(seen)) = (same, seen) {
+        known["glance"] = seen.into();
+        if let Err(error) = write(file, known.to_string().as_bytes()) {
+            eprintln!("{error}");
+        }
+    }
+    same
 }
 
 fn stamp_file() -> PathBuf {
@@ -375,8 +484,7 @@ fn stamp_file() -> PathBuf {
 }
 
 pub fn is_ready() -> bool {
-    let known = known_stamp();
-    known.is_some() && known == stamp().ok()
+    fits(&stamp_file())
 }
 
 pub fn cargo(root: &Path, arguments: &[&str]) -> Command {
@@ -417,18 +525,17 @@ fn build(tell: &mut dyn FnMut(String), lines: Option<Sender<News>>) -> Result<()
     if !good {
         return Err(trouble(&problems));
     }
-    let ready = json!({ "stamp": stamp().map_err(failed)? });
-    write(&stamp_file(), format!("{ready}\n").as_bytes())
+    write(&stamp_file(), note()?.to_string().as_bytes())
 }
 
 pub fn prepare(mut tell: impl FnMut(String)) -> Result<f32> {
     let start = std::time::Instant::now();
-    let _turn = TURN.lock().unwrap_or_else(PoisonError::into_inner);
+    let _turn = crate::turn::take(&sdk());
     build(&mut tell, None).map(|()| start.elapsed().as_secs_f32())
 }
 
 pub fn make_ready(tell: &mut dyn FnMut(String), lines: Sender<News>) -> Result<()> {
-    let _turn = TURN.lock().unwrap_or_else(PoisonError::into_inner);
+    let _turn = crate::turn::take(&sdk());
     if is_ready() {
         Ok(())
     } else {
@@ -439,6 +546,17 @@ pub fn make_ready(tell: &mut dyn FnMut(String), lines: Sender<News>) -> Result<(
 pub fn prepare_aside() -> Receiver<Step> {
     let (tell, news): (Sender<Step>, _) = channel();
     thread::spawn(move || {
+        if has_stage() {
+            let _ = tell.send(Step::Done(Ok(0.0)));
+            if !is_ready() && crate::outfit::has_rust() {
+                note_aside(Some(String::new()));
+                if let Err(error) = prepare(|name| note_aside(Some(name))) {
+                    eprintln!("{error}");
+                }
+                note_aside(None);
+            }
+            return;
+        }
         let outcome = prepare(|name| {
             let _ = tell.send(Step::Compiled(name));
         });

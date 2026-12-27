@@ -355,7 +355,7 @@ mod tests {
         let answer = search(&root, &[], &spark, || true).unwrap();
         let kinds: Vec<_> = answer.files.iter().map(|file| file.kind).collect();
         assert!(kinds.contains(&Kind::Prefab) && kinds.contains(&Kind::Scene));
-        let open = [(root.join("scripts/shade.rs"), "let sparkle = 1;".to_owned())];
+        let open = [(root.join("scripts/shade.lua"), "local sparkle = 1".to_owned())];
         let answer = search(&root, &open, &needle("sparkle", [false; 3]), || true).unwrap();
         assert_eq!(answer.files[0].found[0].spot, Spot::Line(1));
         assert!(search(&root, &[], &spark, || false).is_none());

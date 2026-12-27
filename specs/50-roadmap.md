@@ -43,7 +43,7 @@ See the reports of `tools/drive.sh`. The list in `docs/manual.md` holds only wha
 | Buffers: the real targets of the renderer, shadow maps, the traced renderer | The engine does not hand out its targets. `thrust-stage/src/picture/cover.rs` draws the scene again with covering shaders instead, so custom vertex motion stays but the numbers are those of the cover |
 | Rendered films of cut scenes, particles in rendered pictures | `Renderer::render_still` makes one picture and leaves particles out |
 | Tile maps: polygons, templates, own properties, isometric and hexagonal maps of Tiled, zstd packing, layers that move at their own pace, taking a changed Tiled file over again | `thrust-editor/src/tiled.rs` reads a map once and makes a thing of each layer |
-| 2D: steps of a walker that keep to a slope downhill, corners of a `Polygon` dragged in the scene, a flat camera in the engine | `thrust-stage/src/flat` draws by itself, the engine has no orthographic camera |
+| 2D: steps of a walker that keep to a slope downhill, a flat camera in the engine | `thrust-stage/src/flat` draws by itself, the engine has no orthographic camera |
 | Filter, mipmaps and size of one 3D texture | The engine has only `texture_side` and `anisotropy` for all of them. The size of one picture works in exported games, where the file itself is made smaller |
 | An icon in Windows programs exported from Linux | `builder/badge.rs` writes a `.res` file, which the mingw linker does not take |
 | VR: a run in a real headset, menus in the world, joints of bare hands, ground markers for jumps, Linux | The loop is checked with simulated headsets only. The engine draws no overlay for two eyes and takes OpenGL for headsets only on Windows |

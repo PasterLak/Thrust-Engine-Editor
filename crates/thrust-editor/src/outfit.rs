@@ -122,6 +122,10 @@ fn bring_rust() -> Result<()> {
     outcome
 }
 
+pub fn has_rust() -> bool {
+    has("rust") || is_equipped()
+}
+
 pub fn prepare(tell: &mut dyn FnMut(String)) -> Result<()> {
     if !is_fitting() || has("rust") {
         return Ok(());

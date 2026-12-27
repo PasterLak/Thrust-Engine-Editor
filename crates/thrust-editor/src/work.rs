@@ -193,6 +193,8 @@ pub struct Work {
     pub(crate) stage: Option<Stage>,
     spare: Option<Spare>,
     changes: Receiver<Changes>,
+    pub doing: (String, u64),
+    pub asked_stage: f64,
     pub catalogue: Value,
     pub moves: std::collections::HashMap<String, Vec<String>>,
     pub joints: std::collections::HashMap<String, Vec<String>>,
@@ -279,6 +281,7 @@ pub struct Work {
     pub notice: Option<(String, f64, Mood)>,
     pub grab: Option<gizmo::Grab>,
     pub tug: Option<(bool, u64)>,
+    pub pull: Option<crate::corners::Pull>,
     pub warmth: crate::baking::Warmth,
     pub grasp: Option<crate::grasp::Grasp>,
     pub hushed: bool,
@@ -376,6 +379,8 @@ impl Work {
             language,
             stage: None,
             spare,
+            doing: (String::new(), 0),
+            asked_stage: 0.0,
             catalogue: Value::Null,
             moves: std::collections::HashMap::new(),
             joints: std::collections::HashMap::new(),
@@ -462,6 +467,7 @@ impl Work {
             notice: None,
             grab: None,
             tug: None,
+            pull: None,
             warmth: crate::baking::Warmth::default(),
             grasp: None,
             hushed: false,
@@ -575,6 +581,8 @@ impl Work {
         self.rendering.state.clear();
         self.told = None;
         self.fresh = false;
+        self.doing = (String::new(), 0);
+        self.asked_stage = self.now;
         self.status = Value::Null;
         self.live = Value::Null;
         let (root, slug) = (self.project.root.clone(), self.project.slug.clone());
@@ -756,6 +764,7 @@ impl Work {
             "desk": self.desk.describe(), "graphs": self.graph_lengths(), "history": [self.document.notes().count(), self.document.place()], "views": self.count_views(), "rows": self.rows.is_some(),
             "catalogue": self.catalogue, "assets": self.assets, "files": files, "palette": self.palette.is_some(), "scene": self.scene, "scenes": self.scenes, "materials": *self.document.state.materials, "material": self.material, "away": self.away, "settings": self.settings.is_some(), "game": self.project.settings, "names": self.document.state.things.iter().map(|thing| thing.name()).collect::<Vec<_>>(),
         });
+        state["doing"] = self.doing_now().into();
         state["question"] = json!(self.question.as_ref().map(|asked| format!("{:?}", asked.matter)));
         state["shell"] = self.shells.describe();
         state["easel"] = self.easel.describe();

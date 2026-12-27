@@ -4,7 +4,8 @@ use crate::menu::Menu;
 use crate::view::Lens;
 use crate::work::{Act, Mood, Work};
 use crate::{
-    board, carry, gizmo, graphs, grasp, ground, joints, menu, pieces, plane, rows, sight, signals, tiling,
+    board, carry, corners, gizmo, graphs, grasp, ground, joints, menu, pieces, plane, rows, sight, signals,
+    tiling,
 };
 use serde_json::{Value, json};
 use thrust_core::math::Vec3;
@@ -27,11 +28,16 @@ fn waiting(ui: &mut Ui, work: &Work, rect: Rect) {
         Some(Job::Live) => format!("{}  {}", work.t("state.building"), work.building.name),
         Some(Job::Export(_)) => work.t("state.exporting").to_owned(),
         None if failed => work.t("state.failed").to_owned(),
-        None => work.t("state.starting").to_owned(),
+        None => format!("{}  {:.0} s", work.doing_now(), work.now - work.asked_stage),
     };
     ui.draw
         .label(rest.take_top(26.0), &title, 17.0, Theme::text(), 0.0);
-    let hint = if failed { "" } else { work.t("state.first") };
+    let hint = match work.building.job {
+        _ if failed => "",
+        Some(_) => work.t("state.first"),
+        None if work.doing.0 == "shaders" => work.t("doing.shaders.hint"),
+        None => "",
+    };
     ui.draw
         .label(rest.take_top(26.0), hint, Theme::SMALL, Theme::soft(), 0.0);
     rest.take_top(16.0);
@@ -475,6 +481,7 @@ pub fn show(ui: &mut Ui, work: &mut Work, mut rect: Rect, flying: &Flying, delta
     rows::preview(ui, work, &lens);
     signals::draw(ui, work, &lens);
     let tugged = joints::show(ui, work, &lens, usable && work.grab.is_none());
+    let tugged = tugged | corners::show(ui, work, &lens, usable && !tugged && work.grab.is_none());
     let usable = usable && !tugged;
     let busy = pieces::show(ui, work, rect, usable)
         || tiling::stroke(ui, work, &lens, usable)

@@ -271,6 +271,10 @@ mod live {
             !self.is_flat && self.solid.as_ref().is_some_and(|solid| solid.previews)
         }
 
+        pub fn loading(&self) -> usize {
+            self.solid.as_ref().map_or(0, |solid| solid.loading())
+        }
+
         pub fn light_news(&mut self) -> Option<&'static str> {
             self.solid.as_mut()?.light.news.take()
         }

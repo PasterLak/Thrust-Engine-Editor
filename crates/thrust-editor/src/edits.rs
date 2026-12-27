@@ -154,6 +154,10 @@ impl Work {
                 sprite["color"] = json!([1.0, 0.55, 0.25]);
                 self.add(&title, one("Sprite", sprite), None, 0.0);
             }
+            "polygon" => {
+                let polygon = self.blank("Polygon");
+                self.add(&title, one("Polygon", polygon), None, 0.0);
+            }
             "text" => {
                 let mut text = self.blank("Text");
                 text["words"] = self.t("add.words").into();

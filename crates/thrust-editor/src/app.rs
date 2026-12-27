@@ -121,7 +121,7 @@ impl App {
             spare: None,
             last: None,
             quiet: 0,
-            sdk: (!sdk::has_stage()).then(sdk::prepare_aside),
+            sdk: Some(sdk::prepare_aside()),
         })
     }
 
@@ -180,6 +180,15 @@ impl App {
 
     fn poll_sdk(&mut self) -> bool {
         self.warm_stage();
+        let aside = sdk::aside();
+        let warmed = self.spare.as_mut().is_some_and(Spare::poll);
+        let told = warmed | (aside != self.start.aside);
+        self.start.aside = aside;
+        self.start.warming = self.spare.as_ref().is_some_and(|spare| !spare.is_warm());
+        self.poll_steps() | told
+    }
+
+    fn poll_steps(&mut self) -> bool {
         let Some(steps) = &self.sdk else { return false };
         let steps: Vec<_> = steps.try_iter().collect();
         let news = !steps.is_empty();
@@ -648,7 +657,7 @@ impl App {
     pub fn finish(&mut self) {
         self.close_code();
         if let Some(spare) = self.spare.take() {
-            drop(spare.recv_timeout(LAST_WAIT));
+            drop(spare.take(Some(LAST_WAIT)));
         }
         if let Err(error) = self.home.save() {
             eprintln!("{error}");

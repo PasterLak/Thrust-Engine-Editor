@@ -15,8 +15,8 @@ impl Shop {
         if has_icon || self.wears(system) || !sdk::is_loose(&self.root) {
             return None;
         }
-        let player = sdk::ready_game(Kit::of(system)?.ending());
-        player.is_file().then_some(player)
+        let ending = Kit::of(system)?.ending();
+        sdk::has_ready_game(ending).then(|| sdk::ready_game(ending))
     }
 
     fn kit(system: &'static str) -> Result<Kit> {

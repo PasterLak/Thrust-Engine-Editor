@@ -56,6 +56,7 @@ struct Server {
     counts: HashMap<(u64, &'static str, u64), u32>,
     step_time: Duration,
     frame_time: Duration,
+    loading: usize,
 }
 
 fn rows(matrix: &Affine3A) -> [f32; 12] {
@@ -522,6 +523,11 @@ impl Server {
                     self.session.actors.learn(model, moves);
                 }
             }
+            let loading = self.show.loading();
+            if loading != self.loading {
+                self.loading = loading;
+                tell(&self.link, "files", loading);
+            }
             if let Some(state) = self.show.light_news() {
                 self.link.say(json!({ "say": "light", "state": state }));
             }
@@ -592,6 +598,10 @@ fn wait_for_project(link: &Link) -> Option<(PathBuf, PathBuf)> {
     }
 }
 
+fn tell(link: &Link, what: &str, left: usize) {
+    link.say(json!({ "say": "doing", "what": what, "left": left }));
+}
+
 pub fn run(address: &str, token: &str, cache: &Path) -> Result<()> {
     let link = Link::connect(address, token)?;
     let size = [640, 360];
@@ -600,17 +610,21 @@ pub fn run(address: &str, token: &str, cache: &Path) -> Result<()> {
         quality: settings::usual_quality(),
         coding: None,
     };
+    tell(&link, "shaders", 0);
     let context = offscreen()?;
     let mut renderer = Renderer::new(context.clone(), &config)?;
+    tell(&link, "", 0);
     let Some((root, library)) = wait_for_project(&link) else {
         return Ok(());
     };
     let quality = settings::quality(&root);
     if quality != config.quality {
         config.quality = quality;
+        tell(&link, "shaders", 0);
         drop(renderer);
         renderer = Renderer::new(context.clone(), &config)?;
     }
+    tell(&link, "scene", 0);
     let mut solid = Show::with(renderer, &root, cache)?;
     if let Some(scale) = settings::traced(&root) {
         solid.trace(size, scale);
@@ -659,6 +673,7 @@ pub fn run(address: &str, token: &str, cache: &Path) -> Result<()> {
         counts: HashMap::new(),
         step_time: Duration::ZERO,
         frame_time: Duration::ZERO,
+        loading: 0,
     };
     server.link.say(json!({ "say": "ready" }));
     server.catalogue();

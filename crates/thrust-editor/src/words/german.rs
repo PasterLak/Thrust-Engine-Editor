@@ -166,7 +166,7 @@ pub const WORDS: &[(&str, &str)] = &[
     ("template.isle", "Laterneninsel"),
     (
         "template.isle.hint",
-        "Ein ganzes Spiel: Titel, zwei Level, Roboter, Sieg und Niederlage; Rust, C#, Lua und Blöcke",
+        "Ein ganzes Spiel: Titel, zwei Level, Roboter, Sieg und Niederlage; Lua und Blöcke",
     ),
     ("template.hero", "Dritte Person"),
     (
@@ -181,7 +181,7 @@ pub const WORDS: &[(&str, &str)] = &[
     ("template.jumper", "2D-Plattformspiel"),
     (
         "template.jumper.hint",
-        "Kacheln, Münzen, ein Aufzug: Blöcke und Rust zusammen",
+        "Kacheln, Münzen, ein Aufzug: Blöcke und Lua zusammen",
     ),
     ("template.start", "Kleines Spiel"),
     ("template.start.hint", "Ein laufender Würfel, Kisten, Klänge"),
@@ -379,6 +379,7 @@ pub const WORDS: &[(&str, &str)] = &[
     ("add.Square", "Quadrat"),
     ("add.Circle", "Kreis"),
     ("add.Triangle", "Dreieck"),
+    ("add.polygon", "Vieleck"),
     ("add.text", "Text"),
     ("add.words", "Hallo!"),
     ("add.button", "Knopf"),
@@ -499,6 +500,18 @@ pub const WORDS: &[(&str, &str)] = &[
     ("field.wind", "Wind"),
     ("field.speed", "Tempo"),
     ("state.building", "Wird gebaut"),
+    ("doing.shaders", "Die Grafikkarte bereitet ihre Programme vor"),
+    (
+        "doing.shaders.hint",
+        "Das dauert einmal nach einem Update des Editors einige Sekunden.",
+    ),
+    ("doing.scene", "Szene wird geöffnet"),
+    ("doing.files", "Modelle und Bilder werden geladen"),
+    ("sdk.warming", "Engine startet, Projekte lassen sich schon öffnen"),
+    (
+        "sdk.aside",
+        "Bereit. Rust-Skripte werden im Hintergrund vorbereitet",
+    ),
     ("state.exporting", "Wird exportiert"),
     ("state.starting", "Bühne startet"),
     (
@@ -1460,7 +1473,7 @@ pub const WORDS: &[(&str, &str)] = &[
     ),
     (
         "about.part.Polygon",
-        "Eine flache Form mit beliebigen Ecken. Ein Körper darauf bekommt dieselbe Form.",
+        "Eine flache Form mit beliebigen Ecken, ihr Körper hat dieselbe Form. In der Szene verschiebt Ziehen eine Ecke, an einem kleinen Punkt fügt es eine hinzu; Alt und ein Klick löschen eine Ecke.",
     ),
     (
         "about.part.Backdrop",

@@ -8,15 +8,48 @@ use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::thread;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 use thrust_core::{Error, Result};
 use thrust_wire::{ADDRESS, Link, Message, TOKEN, listen};
 
-pub type Spare = Receiver<Result<Stage>>;
+pub struct Spare {
+    coming: Receiver<Result<Stage>>,
+    stage: Option<Stage>,
+    doing: Option<String>,
+}
+
+impl Spare {
+    pub fn poll(&mut self) -> bool {
+        if self.stage.is_none() {
+            self.stage = self.coming.try_recv().ok().and_then(Result::ok);
+        }
+        let messages = self.stage.as_mut().map(Stage::poll).unwrap_or_default();
+        let mut news = false;
+        for message in messages {
+            if let Message::Text(message) = message
+                && thrust_wire::text(&message, "say") == "doing"
+            {
+                self.doing = Some(thrust_wire::text(&message, "what").to_owned());
+                news = true;
+            }
+        }
+        news
+    }
+
+    pub fn is_warm(&self) -> bool {
+        self.doing.as_deref() == Some("")
+    }
+
+    pub fn take(self, wait: Option<Duration>) -> Option<Stage> {
+        self.stage.or_else(|| match wait {
+            Some(wait) => self.coming.recv_timeout(wait).ok()?.ok(),
+            None => self.coming.recv().ok()?.ok(),
+        })
+    }
+}
 
 pub struct Stage {
     child: Option<Child>,
-    program: PathBuf,
     ready: bool,
     pub loose: bool,
     links: Receiver<Link>,
@@ -56,23 +89,18 @@ fn listen_to(pipe: impl Read + Send + 'static, bad: bool, tell: Sender<(bool, St
 impl Stage {
     pub fn warm() -> Result<Self> {
         let wrap = |what: &'static str| Error::wrap::<std::io::Error>("editor.stage", what);
-        let end = std::env::consts::EXE_SUFFIX;
-        let own = sdk::stages();
-        std::fs::create_dir_all(&own).map_err(wrap("folder"))?;
-        for old in std::fs::read_dir(&own).into_iter().flatten().flatten() {
-            if !is_used(&old.file_name().to_string_lossy()) {
-                let _ = std::fs::remove_file(old.path());
-            }
-        }
-        let name = format!("stage-{}-{}{end}", std::process::id(), &token()[..8]);
-        let program = own.join(name);
         let ready = !sdk::is_ready();
         let source = if ready {
             sdk::ready_stage()
         } else {
             sdk::stage_program()
         };
-        std::fs::copy(source, &program).map_err(wrap("copy the stage"))?;
+        let program = sdk::lasting_copy(&source).map_err(wrap("copy the stage"))?;
+        for old in std::fs::read_dir(sdk::stages()).into_iter().flatten().flatten() {
+            if old.path() != program && !is_used(&old.file_name().to_string_lossy()) {
+                let _ = std::fs::remove_file(old.path());
+            }
+        }
         let (listener, address) = listen()?;
         let secret = token();
         let mut command = Command::new(&program);
@@ -108,7 +136,6 @@ impl Stage {
         });
         Ok(Self {
             child: Some(child),
-            program,
             ready,
             loose: false,
             links,
@@ -124,12 +151,16 @@ impl Stage {
         thread::spawn(move || {
             let _ = deliver.send(Self::warm());
         });
-        spare
+        Spare {
+            coming: spare,
+            stage: None,
+            doing: None,
+        }
     }
 
     pub fn start(spare: Option<Spare>, root: &Path, slug: &str) -> Result<Self> {
         let loose = sdk::is_loose(root);
-        let ready = spare.and_then(|spare| spare.recv().ok()?.ok());
+        let ready = spare.and_then(|spare| spare.take(None));
         let ready = ready.filter(|stage| loose || !stage.ready);
         let mut stage = match ready.map(|mut stage| (stage.ended(), stage)) {
             Some((false, stage)) => stage,
@@ -182,11 +213,7 @@ impl Drop for Stage {
             return;
         };
         let _ = child.kill();
-        let program = std::mem::take(&mut self.program);
-        thread::spawn(move || {
-            let _ = child.wait();
-            let _ = std::fs::remove_file(program);
-        });
+        thread::spawn(move || child.wait());
     }
 }
 

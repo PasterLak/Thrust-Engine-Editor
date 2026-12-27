@@ -62,7 +62,8 @@ pub enum Loaded {
 pub struct Loader {
     pub store: Arc<AssetStore>,
     orders: Sender<Wanted>,
-    pub done: Receiver<(Wanted, Result<Loaded>)>,
+    done: Receiver<(Wanted, Result<Loaded>)>,
+    pub left: usize,
     asked: HashSet<Wanted>,
     failed: Vec<Wanted>,
     again: HashSet<Wanted>,
@@ -173,6 +174,7 @@ impl Loader {
             store,
             orders,
             done,
+            left: 0,
             asked: HashSet::new(),
             failed: Vec::new(),
             again: HashSet::new(),
@@ -183,8 +185,20 @@ impl Loader {
 
     pub fn ask(&mut self, wanted: Wanted) {
         if self.asked.insert(wanted.clone()) {
-            let _ = self.orders.send(wanted);
+            self.order(wanted);
         }
+    }
+
+    fn order(&mut self, wanted: Wanted) {
+        if self.orders.send(wanted).is_ok() {
+            self.left += 1;
+        }
+    }
+
+    pub fn take(&mut self) -> Option<(Wanted, Result<Loaded>)> {
+        let next = self.done.try_recv().ok()?;
+        self.left = self.left.saturating_sub(1);
+        Some(next)
     }
 
     pub fn failed(&mut self, wanted: Wanted) -> bool {
@@ -215,9 +229,10 @@ impl Loader {
         for wanted in self.failed.drain(..) {
             self.asked.remove(&wanted);
         }
-        for wanted in self.asked.iter().filter(|wanted| rests_on(wanted, touched)) {
+        let touched = self.asked.iter().filter(|wanted| rests_on(wanted, touched));
+        for wanted in touched.cloned().collect::<Vec<_>>() {
             self.again.insert(wanted.clone());
-            let _ = self.orders.send(wanted.clone());
+            self.order(wanted);
         }
     }
 }

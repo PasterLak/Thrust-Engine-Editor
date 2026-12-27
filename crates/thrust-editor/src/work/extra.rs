@@ -78,6 +78,15 @@ impl Work {
         }
     }
 
+    pub fn doing_now(&self) -> String {
+        match (self.doing.0.as_str(), self.doing.1) {
+            ("files", left @ 1..) => format!("{}: {left}", self.t("doing.files")),
+            ("shaders", _) => self.t("doing.shaders").to_owned(),
+            ("scene" | "files", _) => self.t("doing.scene").to_owned(),
+            _ => self.t("state.starting").to_owned(),
+        }
+    }
+
     fn player(&self) -> Option<Arc<Thing>> {
         let things = &self.document.state.things;
         let has = |thing: &&Arc<Thing>| PLAYERS.iter().any(|part| thing.parts.contains_key(*part));

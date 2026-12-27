@@ -150,10 +150,17 @@ pub fn status(ui: &mut Ui, work: &mut Work, rect: Rect) {
             let old = if work.has_stage() { work.t("state.old") } else { "" };
             (Theme::bad(), format!("{} ({bad}). {old}", work.t("state.failed")))
         }
-        None if !work.has_stage() => (Theme::warn(), work.t("state.starting").to_owned()),
+        None if !work.has_stage() => {
+            let seconds = work.now - work.asked_stage;
+            (Theme::warn(), format!("{}  {seconds:.0} s", work.doing_now()))
+        }
         None if work.light == "preparing" => (Theme::warn(), work.t("state.light").to_owned()),
         None if work.baked == "baking" => (Theme::warn(), work.t("state.baking").to_owned()),
-        None => (Theme::live(), work.t("state.ready").to_owned()),
+        None if work.doing.1 > 0 => (Theme::warn(), work.doing_now()),
+        None => match crate::sdk::aside() {
+            Some(name) => (Theme::live(), format!("{}  {name}", work.t("sdk.aside"))),
+            None => (Theme::live(), work.t("state.ready").to_owned()),
+        },
     };
     let wide = (ui.draw.width(&text, Theme::SMALL) + 22.0).min(rest.w * 0.6);
     let chip = rest.take_left(wide);

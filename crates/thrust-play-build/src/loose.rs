@@ -135,3 +135,41 @@ pub fn read(files: &[(&Path, &str)]) -> Result<Loose, Mistake> {
     let shared = shared.map(|own| (blocks::field(&own.name), start(own))).collect();
     Ok(Loose { pages, shared })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::path::PathBuf;
+
+    #[test]
+    fn the_scripts_of_every_template_are_right() {
+        let templates = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../templates");
+        let mut checked = 0;
+        for template in std::fs::read_dir(templates).unwrap().flatten() {
+            let folder = template.path().join("scripts");
+            let files = std::fs::read_dir(folder).into_iter().flatten().flatten();
+            let files: Vec<PathBuf> = files
+                .map(|file| file.path())
+                .filter(|file| file.is_file())
+                .collect();
+            if files.is_empty() || !files.iter().all(|file| runs(file)) {
+                continue;
+            }
+            let texts: Vec<_> = files
+                .iter()
+                .map(|file| std::fs::read_to_string(file).unwrap())
+                .collect();
+            let texts: Vec<_> = files
+                .iter()
+                .zip(&texts)
+                .map(|(file, text)| (file.as_path(), text.as_str()))
+                .collect();
+            let mistake = read(&texts)
+                .err()
+                .map(|(index, line, text)| (&files[index], line, text));
+            assert_eq!(mistake, None);
+            checked += 1;
+        }
+        assert!(checked >= 5, "{checked}");
+    }
+}

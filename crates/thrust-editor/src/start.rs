@@ -36,6 +36,8 @@ pub struct Start {
     fresh: Fresh,
     pub thumbs: Option<Thumbs>,
     pub sdk: Preparing,
+    pub aside: Option<String>,
+    pub warming: bool,
     pub trouble: Option<String>,
 }
 
@@ -203,7 +205,11 @@ impl Start {
     fn status(&mut self, ui: &mut Ui, line: Rect, language: Language) {
         let t = |key: &'static str| find(language, key).unwrap_or(key);
         let (ink, text) = match &self.sdk {
-            Preparing::Ready => (Theme::live(), t("sdk.ready").to_owned()),
+            Preparing::Ready if self.warming => (Theme::warn(), t("sdk.warming").to_owned()),
+            Preparing::Ready => match &self.aside {
+                Some(name) => (Theme::live(), format!("{}  {name}", t("sdk.aside"))),
+                None => (Theme::live(), t("sdk.ready").to_owned()),
+            },
             Preparing::Busy(name, count) => (Theme::warn(), format!("{}  {count}  {name}", t("sdk.busy"))),
             Preparing::Failed(text) => (Theme::bad(), format!("{}: {text}", t("sdk.failed"))),
         };

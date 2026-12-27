@@ -282,8 +282,8 @@ const WORDS: &[(&str, &str, &str)] = &[
     ("template.isle", "Lantern Isle", "Остров фонарей"),
     (
         "template.isle.hint",
-        "A whole game: title, two levels, robots, win and lose; Rust, C#, Lua and blocks",
-        "Целая игра: заставка, два уровня, роботы, победа и поражение; Rust, C#, Lua и блоки",
+        "A whole game: title, two levels, robots, win and lose; Lua and blocks",
+        "Целая игра: заставка, два уровня, роботы, победа и поражение; Lua и блоки",
     ),
     ("template.hero", "Third person", "От третьего лица"),
     (
@@ -300,8 +300,8 @@ const WORDS: &[(&str, &str, &str)] = &[
     ("template.jumper", "2D platformer", "2D-платформер"),
     (
         "template.jumper.hint",
-        "Tiles, coins, a lift: blocks and Rust together",
-        "Плитки, монеты, подъёмник: блоки и Rust вместе",
+        "Tiles, coins, a lift: blocks and Lua together",
+        "Плитки, монеты, подъёмник: блоки и Lua вместе",
     ),
     ("template.start", "Small game", "Маленькая игра"),
     (
@@ -562,6 +562,7 @@ const WORDS: &[(&str, &str, &str)] = &[
     ("add.Square", "Square", "Квадрат"),
     ("add.Circle", "Circle", "Круг"),
     ("add.Triangle", "Triangle", "Треугольник"),
+    ("add.polygon", "Polygon", "Многоугольник"),
     ("add.text", "Text", "Текст"),
     ("add.words", "Hello!", "Привет!"),
     ("add.button", "Button", "Кнопка"),
@@ -714,6 +715,32 @@ const WORDS: &[(&str, &str, &str)] = &[
     ("field.wind", "Wind", "Ветер"),
     ("field.speed", "Speed", "Скорость"),
     ("state.building", "Building", "Сборка"),
+    (
+        "doing.shaders",
+        "The graphics card prepares its programs",
+        "Видеокарта готовит шейдеры",
+    ),
+    (
+        "doing.shaders.hint",
+        "This takes some seconds once after an update of the editor.",
+        "Это занимает несколько секунд один раз после обновления редактора.",
+    ),
+    ("doing.scene", "Opening the scene", "Открываю сцену"),
+    (
+        "doing.files",
+        "Loading models and pictures",
+        "Загружаю модели и картинки",
+    ),
+    (
+        "sdk.warming",
+        "Starting the engine, projects can be opened already",
+        "Запускаю движок, проекты уже можно открывать",
+    ),
+    (
+        "sdk.aside",
+        "Ready. Preparing Rust scripts in the background",
+        "Готово. В фоне готовлю поддержку Rust",
+    ),
     ("state.exporting", "Exporting", "Экспорт"),
     ("state.starting", "Starting the stage", "Запуск сцены"),
     (
@@ -2318,8 +2345,8 @@ const WORDS: &[(&str, &str, &str)] = &[
     ),
     (
         "about.part.Polygon",
-        "A flat shape with any corners. A body on it gets the same shape.",
-        "Плоская фигура с любыми углами. Тело на ней получает ту же форму.",
+        "A flat shape with any corners, and its body has the same shape. In the scene, drag a corner to move it and a small dot to add one; Alt and a click delete a corner.",
+        "Плоская фигура с любыми углами, её тело той же формы. В сцене потяните угол, чтобы сдвинуть его, или маленькую точку, чтобы добавить новый; Alt и щелчок удаляют угол.",
     ),
     (
         "about.part.Backdrop",

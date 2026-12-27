@@ -20,7 +20,7 @@ const KINDS: [(Kind, &[&str]); 3] = [
     (Kind::Flat, &["flat", "jumper", "blocks"]),
     (Kind::Headset, &["bare", "vr"]),
 ];
-const TONGUES: [(&str, &str); 3] = [("Rust", "start"), ("C#", "sharp"), ("Lua", "lua")];
+const TONGUES: [(&str, &str); 3] = [("Lua", "lua"), ("Rust", "start"), ("C#", "sharp")];
 const WINDOWS: [(&str, [u32; 2]); 3] = [
     ("1280 × 720", [1280, 720]),
     ("1920 × 1080", [1920, 1080]),

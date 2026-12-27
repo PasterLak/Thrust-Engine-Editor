@@ -155,7 +155,11 @@ impl<'r> Desk<'r> {
             "velocity" => return place(me.speed()),
             "jump_up" => me.jump(any(0)?),
             "grounded" => return flag(me.grounded()),
-            "fall_over" => me.fall_over(given.number_or(0, 0.0)?, given.number_or(1, 0.0)?),
+            "fall_over" => me.fall(Vec3::new(
+                given.number_or(0, 0.0)?,
+                given.number_or(1, 0.0)?,
+                given.number_or(2, 0.0)?,
+            )),
             "hold_still" => me.hold_still(given.flag_or(0, true)),
             "bounce" => me.bounce(),
             "stay_on_screen" => me.stay_on_screen(),

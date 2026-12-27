@@ -74,6 +74,11 @@
     "Sound": {
      "file": "sounds/step.wav",
      "volume": 0.35
+    },
+    "Stumble": {
+     "over": "Bar",
+     "force": 4.5,
+     "up": 2.0
     }
    }
   },
@@ -1408,10 +1413,6 @@
     },
     "Turn": {
      "speed": 75.0
-    },
-    "Bump": {
-     "push": 4.5,
-     "up": 2.0
     },
     "Sound": {
      "file": "sounds/knock.wav"

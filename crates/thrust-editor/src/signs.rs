@@ -17,6 +17,7 @@ pub fn of_kind(kind: &str) -> Icon {
     match kind {
         "Ball" | "Circle" => Icon::Ball,
         "Triangle" => Icon::Cone,
+        "polygon" => Icon::Plane,
         "text" => Icon::Pen,
         "tiles" => Icon::Grid,
         "button" | "slider" => Icon::Button,

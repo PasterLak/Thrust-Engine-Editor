@@ -4,7 +4,9 @@ use serde_json::Value;
 use thrust_core::math::Vec3;
 use thrust_ui::{Icon, Rect, Theme, Ui, with_alpha};
 
-pub const KINDS: [&str; 6] = ["Square", "Circle", "Triangle", "text", "tiles", "sparks"];
+pub const KINDS: [&str; 7] = [
+    "Square", "Circle", "Triangle", "polygon", "text", "tiles", "sparks",
+];
 const NEAREST: f32 = 0.5;
 const FARTHEST: f32 = 2000.0;
 const WIDE: f32 = 16.0 / 9.0;
@@ -111,7 +113,8 @@ impl Work {
     pub fn top_layer(&self) -> i64 {
         let things = self.document.state.things.iter();
         let layers = things.filter_map(|thing| {
-            let part = thing.parts.get("Sprite").or_else(|| thing.parts.get("Tiles"))?;
+            let part = thing.parts.get("Sprite").or_else(|| thing.parts.get("Tiles"));
+            let part = part.or_else(|| thing.parts.get("Polygon"))?;
             part.get("layer")?.as_i64()
         });
         layers.max().unwrap_or(0)

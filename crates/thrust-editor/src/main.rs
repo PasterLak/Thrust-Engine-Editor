@@ -13,6 +13,7 @@ mod cars;
 mod code;
 mod code_view;
 mod colors;
+mod corners;
 mod desk;
 mod dock;
 mod document;
@@ -81,6 +82,7 @@ mod tiling;
 mod tongue;
 mod top;
 mod tree;
+mod turn;
 mod versions;
 mod view;
 mod viewport;
@@ -219,6 +221,9 @@ fn start() -> Result<()> {
         println!("ready in {seconds:.1} s");
         return Ok(());
     }
+    if std::env::args().any(|word| word == "--seal") {
+        return sdk::seal();
+    }
     if let Some(system) = argument("--export") {
         return export(&system);
     }
@@ -256,7 +261,7 @@ fn main() -> ExitCode {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
             eprintln!("{error}");
-            let orders = ["--drive", "--export", "--prepare"];
+            let orders = ["--drive", "--export", "--prepare", "--seal"];
             if !std::env::args().any(|word| orders.contains(&word.as_str())) {
                 thrust_platform::show_error("Thrust Editor", &error.to_string());
             }
