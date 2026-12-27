@@ -76,7 +76,13 @@ impl Work {
                 if bad {
                     self.tell(words, Mood::Bad);
                 }
-                self.event(bad, format!("{code}  {words}"));
+                let line = if code == "script.log" {
+                    words.to_owned()
+                } else {
+                    format!("{code}  {words}")
+                };
+                let count = message.get("count").and_then(Value::as_u64).unwrap_or(1);
+                self.hear_line(Voice::Game, bad, &line, count as u32);
                 if bad && matches!(code, "reload.panic" | "script.error" | "script.runtime") {
                     self.playing = false;
                     self.captured = false;
@@ -152,7 +158,10 @@ impl Work {
                 News::Ended(job, good, problems, seconds) => {
                     self.building.job = None;
                     self.building.failed = !good;
-                    self.event(!good, format!("build  {job} {seconds:.1} s"));
+                    self.hear_line(Voice::Build, !good, &format!("build  {job} {seconds:.1} s"), 1);
+                    for problem in problems.iter().filter(|problem| problem.file.is_none()) {
+                        self.hear_line(Voice::Build, problem.severe, &problem.text, 1);
+                    }
                     let mut flaws = self.keep_flaws();
                     self.problems = problems;
                     self.problems.append(&mut flaws);
@@ -171,6 +180,7 @@ impl Work {
                         self.start_stage();
                     }
                 }
+                News::Line(bad, line) => self.hear_line(Voice::Build, bad, &line, 1),
                 News::Stopped => {
                     self.building.job = None;
                     self.event(false, self.t("state.stopped").to_owned());
@@ -220,11 +230,13 @@ impl Work {
             if changes.settings {
                 self.meet_settings();
             }
+            self.facts.clear();
             if let Some(scenes) = changes.scenes {
                 self.scenes = scenes;
             }
             if let Some(prefabs) = changes.prefabs {
                 self.prefabs = prefabs;
+                self.thumbs.renew(&self.project.root.join("prefabs"));
                 self.sources.clear();
                 self.counted.1 = None;
             }
@@ -271,8 +283,8 @@ impl Work {
                 Message::Text(value) => self.hear(value),
             }
         }
-        for line in complaints {
-            self.event(true, line);
+        for (bad, line) in complaints {
+            self.hear_line(Voice::Game, bad, &line, 1);
         }
         if ended {
             self.stage = None;

@@ -1,19 +1,30 @@
 use super::canvas::Canvas;
+use super::nodes::{Graph, links::Seated};
 use super::{Bench, Look};
 use crate::work::Work;
 use thrust_play_build::blocks::{Program, pretty};
 use thrust_ui::{Icon, Rect, Theme, Tone, Ui, with_alpha};
 
-pub fn fitted(ui: &mut Ui, program: &Program, nodes: bool, rect: Rect) -> ([f32; 2], f32) {
+pub fn fitted(
+    ui: &mut Ui,
+    program: &Program,
+    (nodes, picked): (bool, &[Seated]),
+    rect: Rect,
+) -> ([f32; 2], f32) {
     ui.draw.push_clip(Rect::new(rect.x, rect.y, 0.0, 0.0));
     let mut canvas = Canvas::new(ui, [0.0; 2], 1.0).knowing(program);
-    if nodes {
-        canvas.nodes(program);
+    let places: Vec<Rect> = if nodes {
+        let graph = Graph::of(&mut canvas, program);
+        let some = graph.cards.iter().any(|card| picked.contains(&card.at));
+        let cards = graph.cards.iter();
+        let cards = cards.filter(|card| !some || picked.contains(&card.at));
+        cards.map(|card| card.rect()).collect()
     } else {
         canvas.stacks(program);
-    }
+        canvas.hits.iter().map(|(place, _)| *place).collect()
+    };
     let (mut low, mut high) = ([f32::MAX; 2], [f32::MIN; 2]);
-    for (place, _) in &canvas.hits {
+    for place in &places {
         low = [low[0].min(place.x), low[1].min(place.y)];
         high = [high[0].max(place.right()), high[1].max(place.bottom())];
     }
@@ -23,7 +34,7 @@ pub fn fitted(ui: &mut Ui, program: &Program, nodes: bool, rect: Rect) -> ([f32;
     }
     let whole = (rect.w - 60.0) / (high[0] - low[0]).max(1.0);
     let whole = whole.min((rect.h - 60.0) / (high[1] - low[1]).max(1.0));
-    let zoom = whole.clamp(if nodes { 0.6 } else { 0.85 }, 1.0);
+    let zoom = whole.clamp(if nodes { 0.45 } else { 0.85 }, 1.0);
     ([30.0 - low[0] * zoom, 30.0 - low[1] * zoom], zoom)
 }
 

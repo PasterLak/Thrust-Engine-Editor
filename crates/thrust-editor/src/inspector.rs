@@ -1,5 +1,6 @@
 use crate::colors::Picker;
 use crate::library::Cargo;
+use crate::limbs::{self, Limb};
 use crate::menu::{Item, Menu, item};
 use crate::palette::Mode;
 use crate::work::{Act, Bond, MATERIAL, Work, blank_material};
@@ -245,7 +246,7 @@ fn speed(field: &str) -> f64 {
 }
 
 pub fn is_color(field: &str) -> bool {
-    field.contains("color") || field.contains("colour")
+    field == "back" || field.contains("color") || field.contains("colour")
 }
 
 struct Change {
@@ -278,23 +279,21 @@ fn numbers(
         }
         let own = thrust_wire::numbers::<3>(Some(value)).unwrap_or_default();
         carry::start(ui, work, held, || {
-            (Cargo::Color(own), own.map(|side| format!("{side:.2}")).join(" "))
+            (Cargo::Color(own), crate::colors::hex(own, None))
         });
         if held.clicked && !ui.travelled() {
             work.picker = Some(Picker::new(name.0, field, rect, own));
         }
+        return crate::colors::row(ui, work, name, rest, own).map(|value| (value, true));
     }
     let width = (rest.w - GAP * (count as f32 - 1.0)) / count as f32;
-    let step = if is_color(field) { 0.004 } else { speed(field) };
+    let step = speed(field);
     let mut out = None;
     for index in 0..count.min(list.len()) {
         let place = Rect::new(rest.x + index as f32 * (width + GAP), rest.y, width, rest.h);
         let mark = Theme::AXES.get(index).copied();
         let own = list[index].as_f64().unwrap_or(0.0);
-        if let Some(mut next) = ui.number((name, index), place, own, step, mark) {
-            if is_color(field) {
-                next = next.clamp(0.0, 1.0);
-            }
+        if let Some(next) = ui.number((name, index), place, own, step, mark) {
             let mut list = list.clone();
             list[index] = json!(next);
             out = Some((Value::Array(list), true));
@@ -600,15 +599,35 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect) {
         ui.tooltip(held, tip, work.t("inspector.live"));
     }
     rest.take_top(6.0);
-    let cards = cards(work);
-    let height = |card: &Card| 46.0 + card.fields.len() as f32 * (Theme::ROW + GAP);
-    let content = cards.iter().map(height).sum::<f32>();
+    let mut cards = cards(work);
+    limbs::sort(&mut cards, work.part_order(), |card| &card.name);
+    if let Some(added) = &work.added {
+        work.prefs.folded.retain(|known| known != added);
+    }
+    let shut: Vec<_> = cards.iter().map(|card| work.is_folded(&card.name)).collect();
+    for (card, shut) in cards.iter_mut().zip(&shut) {
+        if *shut {
+            card.fields.clear();
+        }
+    }
+    let heights: Vec<f32> = cards
+        .iter()
+        .zip(&shut)
+        .map(|(card, shut)| {
+            if *shut {
+                limbs::FOLDED
+            } else {
+                46.0 + card.fields.len() as f32 * (Theme::ROW + GAP)
+            }
+        })
+        .collect();
+    let content = heights.iter().sum::<f32>();
     if let Some(at) = work
         .added
         .take()
         .and_then(|name| cards.iter().position(|card| card.name == name))
     {
-        let place = cards[..at].iter().map(height).sum();
+        let place = heights[..at].iter().sum();
         ui.scroll_to(("inspector", selection), place);
     }
     let mut act = None;
@@ -652,8 +671,11 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect) {
     let mut y = rest.y - offset;
     let mut change: Option<Change> = None;
     let mut given = None;
-    for card in &cards {
+    let mut tops = Vec::new();
+    for (card, shut) in cards.iter().zip(&shut) {
+        tops.push((card.name.clone(), y));
         let mut head = Rect::new(rest.x, y, rest.w - 6.0, 30.0);
+        limbs::shade(ui, work, &card.name, head);
         y += 34.0;
         ui.draw
             .fill(Rect::new(head.x, head.y, head.w, 1.0), 0.0, Theme::edge());
@@ -721,6 +743,9 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect) {
                 act = Some(Act::OpenFile(path, 1));
             }
         }
+        if limbs::arrow(ui, work, &mut head, &card.name) {
+            act = Some(Act::Limb(Limb::Fold(card.name.clone())));
+        }
         let mark = head.take_left(16.0);
         ui.icon(signs::of_part(&card.name), mark.center(), 14.0, Theme::accent());
         head.take_left(8.0);
@@ -739,6 +764,13 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect) {
             work.t("about.script").to_owned()
         };
         ui.tooltip(held, head, &format!("{title}\n{about}"));
+        if card.removable {
+            let cargo = || (Cargo::Limb(selection, card.name.clone()), title.clone());
+            carry::start(ui, work, held, cargo);
+        }
+        if held.clicked && !ui.travelled() {
+            act = Some(Act::Limb(Limb::Fold(card.name.clone())));
+        }
         if ui.over(head) && ui.right_clicked() {
             let menu = crate::offers::part(work, ui.pointer.at, &card.name, card.removable);
             work.menu = Some(menu).filter(|menu| !menu.groups.is_empty());
@@ -812,15 +844,16 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect) {
                 });
             }
         }
-        y += 12.0;
+        y += if *shut { 0.0 } else { 12.0 };
     }
+    limbs::landing(ui, work, rest, &tops, y);
     ui.draw.pop_clip();
     if let Some((part, field, cargo)) = given {
         work.give_field(&part, &field, cargo);
     }
     if selection != 0
         && let Some(cargo) = carry::accept(ui, work, rect, |cargo| {
-            !matches!(cargo, Cargo::Thing(_) | Cargo::Scene(_))
+            !matches!(cargo, Cargo::Thing(_) | Cargo::Scene(_) | Cargo::Limb(..))
         })
     {
         work.give_thing(selection, cargo);

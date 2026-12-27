@@ -3,7 +3,7 @@ use crate::drawer::Tab;
 use crate::palette::Mode;
 use crate::settings::Page;
 use crate::signs;
-use crate::work::{Act, Bond, Work};
+use crate::work::{Act, Bond, Deed, Work};
 use thrust_ui::{Icon, Rect, Theme, Typed, Ui, id, with_alpha};
 
 const ROW: f32 = 28.0;
@@ -31,6 +31,13 @@ pub fn item(title: impl Into<String>, keys: &'static str, act: Act) -> Item {
         marked: false,
     }
 }
+
+const BUFFERS: [&[&str]; 4] = [
+    &[""],
+    &["light", "shadow", "mirror", "glow"],
+    &["color", "normal", "rough", "metal", "shade"],
+    &["depth", "place", "uv"],
+];
 
 impl Menu {
     pub fn new(at: [f32; 2], width: f32, groups: Vec<Vec<Item>>) -> Self {
@@ -94,11 +101,10 @@ pub fn show(ui: &mut Ui, work: &mut Work) {
     let mut rest = place.inset(5.0, 5.0);
     let mut picked = None;
     let mut index = 0;
-    let signed = menu
-        .groups
-        .iter()
-        .flatten()
-        .any(|item| signs::of_act(&item.act).is_some_and(|icon| icon != Icon::Clock));
+    let signed = menu.groups.iter().flatten().any(|item| {
+        signs::of_act(&item.act).is_some_and(|icon| icon != Icon::Clock)
+            || matches!(item.act, Act::Disk(Deed::Paint(_), _))
+    });
     for (number, group) in menu.groups.iter().enumerate() {
         if number > 0 {
             let line = rest.take_top(GAP);
@@ -124,7 +130,9 @@ pub fn show(ui: &mut Ui, work: &mut Work) {
             }
             if signed {
                 let mark = line.take_left(16.0);
-                if let Some(icon) = signs::of_act(&item.act) {
+                if let Act::Disk(Deed::Paint(Some(color)), _) = &item.act {
+                    ui.draw.dot(mark.center(), 6.0, crate::colors::ink(*color));
+                } else if let Some(icon) = signs::of_act(&item.act) {
                     ui.icon(icon, mark.center(), 13.0, Theme::soft());
                 }
                 line.take_left(9.0);
@@ -141,9 +149,6 @@ pub fn show(ui: &mut Ui, work: &mut Work) {
         Some(act) => {
             work.menu_at = menu.at;
             work.act(act);
-            if let Some(text) = work.clip.take() {
-                ui.clipboard.put(&text);
-            }
         }
         None => work.menu = Some(menu),
     }
@@ -224,6 +229,21 @@ pub fn views(work: &Work, at: [f32; 2]) -> Menu {
     Menu::new(at, 230.0, vec![own.collect(), last])
 }
 
+pub fn buffers(work: &Work, at: [f32; 2]) -> Menu {
+    let own = |name: &'static str| Item {
+        marked: work.buffer == name,
+        ..item(buffer_name(work, name), "", Act::Buffer(name))
+    };
+    let [first, light, surface, more] = BUFFERS;
+    let groups = [first, light, surface, more].map(|group| group.iter().copied().map(own).collect());
+    Menu::new(at, 230.0, groups.into())
+}
+
+pub fn buffer_name(work: &Work, name: &str) -> String {
+    let name = if name.is_empty() { "whole" } else { name };
+    work.word("buffer", name)
+}
+
 pub fn top(work: &Work, index: usize, at: [f32; 2]) -> Menu {
     let own = |key: &'static str, keys: &'static str, act: Act| item(work.t(key), keys, act);
     let marked = |key: &'static str, keys: &'static str, act: Act, marked: bool| Item {
@@ -245,7 +265,6 @@ pub fn top(work: &Work, index: usize, at: [f32; 2]) -> Menu {
                 own("set.render", "", Act::Settings(Page::Render)),
                 own("set.keys", "", Act::Settings(Page::Keys)),
                 own("set.headset", "", Act::Settings(Page::Headset)),
-                own("act.export", "", Act::Export(std::env::consts::OS)),
             ],
             vec![
                 own("act.code", "F4", Act::OpenCode),
@@ -337,6 +356,7 @@ pub fn top(work: &Work, index: usize, at: [f32; 2]) -> Menu {
             vec![
                 marked("set.grid", "", Act::Grid, work.prefs.grid),
                 marked("set.snap", "Ctrl+G", Act::Snap, work.prefs.snap),
+                marked("buffers", "", Act::Buffers, !work.buffer.is_empty()),
             ],
             vec![
                 own("drawer.files", "F9", Act::Open(Tab::Files)),

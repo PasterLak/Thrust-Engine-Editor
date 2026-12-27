@@ -210,6 +210,7 @@ fn commands(work: &Work, out: &mut Vec<Entry>) {
         (work.t("act.save"), "Ctrl+S", Act::Save),
         (work.t("set.snap"), "Ctrl+G", Act::Snap),
         (work.t("set.grid"), "", Act::Grid),
+        (work.t("buffers"), "", Act::Buffers),
         (work.t("keys"), "F1", Act::Keys),
         (work.t("side.top"), "", Act::LookFrom(0.0, -1.55)),
         (work.t("side.front"), "", Act::LookFrom(0.0, 0.0)),
@@ -269,7 +270,7 @@ fn commands(work: &Work, out: &mut Vec<Entry>) {
                 Some(None) => work.t("target.here").into(),
                 None => work.word("target", system),
             },
-            act: Act::Export(system),
+            act: Act::ExportTo(system),
         });
     }
 }

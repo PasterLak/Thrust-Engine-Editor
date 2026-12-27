@@ -1,4 +1,5 @@
 use super::canvas::{ink_of, paint_of};
+use super::nodes::links::{self, Pin, Seated};
 use super::tree::{Ref, Spot, Step, lists};
 use super::{Bench, Known};
 use thrust_play_build::blocks::{Form, KINDS, Kind, Program, Slot};
@@ -18,6 +19,22 @@ pub enum Want {
     Add(Spot),
     Block(Ref),
     Ground([f32; 2]),
+    Nodes([f32; 2]),
+    Wire(Pin, [f32; 2]),
+    Between(Seated, [f32; 2]),
+    Strand(Pin, [f32; 2]),
+    Bend(Seated, usize),
+    Note(usize),
+}
+
+impl Want {
+    fn finds(&self) -> bool {
+        matches!(self, Self::Add(_) | Self::Wire(..) | Self::Between(..))
+    }
+
+    fn fills(&self) -> bool {
+        matches!(self, Self::Fill(..) | Self::Note(_))
+    }
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -35,6 +52,18 @@ pub enum Deed {
     Paste,
     Tidy,
     Home,
+    Fold,
+    Linked,
+    All,
+    Row,
+    Column,
+    Note,
+    Unlink,
+    Arrange,
+    Between,
+    Straight,
+    Rename,
+    Paint,
 }
 
 #[derive(Clone, PartialEq, Debug)]
@@ -135,6 +164,18 @@ impl Deed {
             Self::Paste => ("act.paste", Icon::Paste, "Ctrl+V"),
             Self::Tidy => ("bench.tidy", Icon::Rows, ""),
             Self::Home => ("blocks.home", Icon::Target, ""),
+            Self::Fold => ("nodes.fold", Icon::Up, "H"),
+            Self::Linked => ("nodes.linked", Icon::Target, "L"),
+            Self::All => ("nodes.all", Icon::Rows, "Ctrl+A"),
+            Self::Row => ("nodes.row", Icon::Rows, "Q"),
+            Self::Column => ("nodes.column", Icon::Stack, ""),
+            Self::Note => ("nodes.frame", Icon::Plus, "C"),
+            Self::Unlink => ("nodes.unlink", Icon::Cut, "Alt"),
+            Self::Arrange => ("nodes.arrange", Icon::Rows, ""),
+            Self::Between => ("nodes.between", Icon::Plus, ""),
+            Self::Straight => ("nodes.straight", Icon::Undo, ""),
+            Self::Rename => ("act.rename", Icon::Code, ""),
+            Self::Paint => ("nodes.paint", Icon::Ball, ""),
         }
     }
 }
@@ -164,6 +205,16 @@ pub fn deeds_of(program: &Program, at: &Ref, slot: Option<usize>) -> Vec<Deed> {
         deeds.push(Deed::DeleteAll);
     }
     deeds
+}
+
+fn row_of(kind: &'static Kind) -> Row {
+    Row {
+        title: title(kind),
+        ink: Some(ink_of(kind.group)),
+        icon: None,
+        note: kind.group.title(),
+        answer: Answer::Add(kind),
+    }
 }
 
 pub fn value_menu(at: [f32; 2], spot: Spot) -> Ask {
@@ -197,14 +248,7 @@ impl Ask {
             (Spot::Before(_), form) => !matches!(form, Form::Value(_)),
             (Spot::Free(_), _) => true,
         };
-        let rows = KINDS.iter().filter(fits).map(|kind| Row {
-            title: title(kind),
-            ink: Some(ink_of(kind.group)),
-            icon: None,
-            note: kind.group.title(),
-            answer: Answer::Add(kind),
-        });
-        let rows = rows.collect();
+        let rows = KINDS.iter().filter(fits).map(row_of).collect();
         Self {
             at,
             want: Want::Add(spot),
@@ -214,6 +258,53 @@ impl Ask {
             chosen: Some(0),
             text: String::new(),
         }
+    }
+
+    fn kinds(at: [f32; 2], want: Want, fits: impl Fn(&Kind) -> bool, likes: impl Fn(&Kind) -> bool) -> Self {
+        let mut found: Vec<_> = KINDS.iter().filter(|kind| fits(kind)).collect();
+        found.sort_by_key(|kind| !likes(kind));
+        let mut ask = Self::finder(at, Spot::Free([0.0; 2]));
+        ask.rows = found.into_iter().map(row_of).collect();
+        ask.want = want;
+        ask
+    }
+
+    pub fn wired(at: [f32; 2], pin: Pin, place: [f32; 2], program: &Program) -> Self {
+        let owner = links::get(program, pin.seat());
+        let given = owner.and_then(super::tree::value_kind);
+        let wanted = match pin {
+            Pin::Slot(_, slot) => owner.and_then(|block| Some(block.is.slots.get(slot)?.wants())),
+            _ => None,
+        };
+        let value = |kind: &Kind| matches!(kind.form, Form::Value(_));
+        let fits = |kind: &Kind| match pin {
+            Pin::Slot(..) => value(kind),
+            Pin::Value(_) => kind.slots.iter().any(|slot| slot.takes_blocks()),
+            Pin::Into(_) => !value(kind) && kind.form != Form::End,
+            Pin::Next(_) | Pin::Arm(..) => !value(kind) && kind.form != Form::Event,
+        };
+        let likes = |kind: &Kind| match (kind.form, given) {
+            (Form::Value(own), _) if wanted.is_some() => Some(own) == wanted,
+            (_, Some(given)) => {
+                let mut slots = kind.slots.iter();
+                slots.any(|slot| slot.takes_blocks() && slot.wants() == given)
+            }
+            _ => true,
+        };
+        Self::kinds(at, Want::Wire(pin, place), fits, likes)
+    }
+
+    pub fn between(at: [f32; 2], into: Seated, place: [f32; 2]) -> Self {
+        let fits = |kind: &Kind| matches!(kind.form, Form::Action | Form::Wrap(_));
+        Self::kinds(at, Want::Between(into, place), fits, |_| true)
+    }
+
+    pub fn words(at: [f32; 2], want: Want, text: &str) -> Self {
+        let mut ask = Self::finder(at, Spot::Free([0.0; 2]));
+        ask.rows.clear();
+        (ask.want, ask.chosen) = (want, None);
+        text.clone_into(&mut ask.text);
+        ask
     }
 
     pub fn menu(
@@ -244,7 +335,7 @@ impl Ask {
     }
 
     fn found(&self, wanted: &str) -> Vec<usize> {
-        let searches = matches!(self.want, Want::Add(_)) || (self.typed && self.rows.len() > SHOWN);
+        let searches = self.want.finds() || (self.typed && self.rows.len() > SHOWN);
         let wanted = wanted.to_lowercase();
         let words: Vec<_> = wanted.split_whitespace().collect();
         let fits = |row: &Row| {
@@ -253,9 +344,7 @@ impl Ask {
         };
         let changed = wanted != self.text.to_lowercase();
         (0..self.rows.len())
-            .filter(|index| {
-                !searches || !changed && !matches!(self.want, Want::Add(_)) || fits(&self.rows[*index])
-            })
+            .filter(|index| !searches || !changed && !self.want.finds() || fits(&self.rows[*index]))
             .collect()
     }
 }
@@ -274,7 +363,7 @@ impl Bench {
         let wanted = ui.typed_in(name).unwrap_or_default().to_owned();
         let found = ask.found(&wanted);
         let field = if ask.typed { 34.0 } else { 0.0 };
-        let searching = matches!(ask.want, Want::Add(_));
+        let searching = ask.want.finds();
         let shown = found.len().min(SHOWN).max(usize::from(searching));
         let high = field + shown as f32 * ROW + 10.0;
         let place = Rect::new(
@@ -307,7 +396,7 @@ impl Bench {
         let enter = ui.take(Typed::Enter) || ui.take(Typed::Tab);
         if ask.typed
             && ui.live_field(name, rest.take_top(29.0), if searching { sought } else { "" })
-            && matches!(ask.want, Want::Add(_))
+            && searching
         {
             ask.chosen = Some(0);
         }
@@ -359,9 +448,7 @@ impl Bench {
         let typed = ui.typed_in(name).unwrap_or_default().to_owned();
         let answer = match picked {
             Some(index) => Some(ask.rows[index].answer.clone()),
-            None if ask.typed && (enter || away) && matches!(ask.want, Want::Fill(..)) => {
-                Some(Answer::Fill(typed))
-            }
+            None if ask.typed && (enter || away) && ask.want.fills() => Some(Answer::Fill(typed)),
             None => None,
         };
         if answer.is_some() || away || enter {

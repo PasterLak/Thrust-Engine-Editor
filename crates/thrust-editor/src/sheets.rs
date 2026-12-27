@@ -96,6 +96,7 @@ impl Work {
             parent,
             parts,
             link: None,
+            order: Vec::new(),
         };
         self.put(&[fresh], Vec3::ZERO);
         self.brush = self.brush.or(Some('0'));

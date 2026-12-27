@@ -80,6 +80,9 @@ fn draw(path: &Path) -> Option<Vec<u8>> {
     if let Some((path, part)) = block(path) {
         return draw_block(path, part);
     }
+    if crate::portrait::fits(path) {
+        return crate::portrait::draw(path, CELL).map(image::RgbaImage::into_raw);
+    }
     let picture = image::open(path).ok()?.thumbnail(CELL, CELL).into_rgba8();
     let mut cell = image::RgbaImage::new(CELL, CELL);
     let (x, y) = ((CELL - picture.width()) / 2, (CELL - picture.height()) / 2);

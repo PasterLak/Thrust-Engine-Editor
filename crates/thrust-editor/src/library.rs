@@ -17,6 +17,7 @@ pub enum Cargo {
     Material(String),
     Folder(String),
     Part(String),
+    Limb(u32, String),
     Library(usize),
     Scene(String),
     Thing(u32),

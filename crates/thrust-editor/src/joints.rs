@@ -145,6 +145,7 @@ impl Work {
                 parent: 0,
                 parts,
                 link: None,
+                order: Vec::new(),
             }));
         }
         let last = things.last().map_or(0, |thing| thing.id);

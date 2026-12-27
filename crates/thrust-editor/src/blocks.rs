@@ -4,6 +4,7 @@ mod canvas;
 mod deeds;
 mod frame;
 mod nodes;
+mod pane;
 mod shapes;
 mod shelf;
 mod stacks;
@@ -12,14 +13,14 @@ mod tree;
 
 use crate::palette::{is_picture, is_sound};
 use crate::work::Work;
-use ask::{Ask, Deed, Want};
+use ask::Ask;
 use canvas::{Canvas, What, kind_among};
 use frame::{dots, fitted, listing, tools};
 use serde_json::Value;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use thrust_play_build::blocks::{Block, Program, part_name};
-use thrust_ui::{Rect, Theme, Ui, id};
+use thrust_ui::{Rect, Theme, Ui};
 use tree::{Ref, Spot};
 
 const NARROW: f32 = 760.0;
@@ -54,7 +55,11 @@ pub struct Bench {
     drag: Option<Drag>,
     pressed: Option<What>,
     chosen: Option<Ref>,
-    wire: Option<(Spot, [f32; 2])>,
+    net: nodes::net::Net,
+    landing: Option<nodes::links::Seated>,
+    slots: Vec<(Rect, nodes::links::Pin)>,
+    clicked: bool,
+    rest: Rect,
     ask: Option<Ask>,
     wanted: String,
     copied: Vec<Block>,
@@ -62,6 +67,43 @@ pub struct Bench {
     flyout: bool,
     tidying: bool,
     homing: bool,
+}
+
+pub struct View {
+    pub rest: Rect,
+    pub pan: [f32; 2],
+    pub zoom: f32,
+}
+
+impl View {
+    pub fn origin(&self) -> [f32; 2] {
+        [self.rest.x + self.pan[0], self.rest.y + self.pan[1]]
+    }
+
+    pub fn inside(&self, at: [f32; 2]) -> [f32; 2] {
+        let origin = self.origin();
+        [(at[0] - origin[0]) / self.zoom, (at[1] - origin[1]) / self.zoom]
+    }
+
+    fn scale(&mut self, at: [f32; 2], scroll: f32) {
+        let [x, y] = self.inside(at);
+        self.zoom = (self.zoom * 1.12f32.powf(scroll)).clamp(0.2, 2.0);
+        self.pan = [
+            at[0] - self.rest.x - x * self.zoom,
+            at[1] - self.rest.y - y * self.zoom,
+        ];
+    }
+
+    fn follow(&mut self, at: [f32; 2], border: f32) {
+        let ends = [
+            [self.rest.x, self.rest.right()],
+            [self.rest.y, self.rest.bottom()],
+        ];
+        for (axis, [low, high]) in ends.into_iter().enumerate() {
+            let past = (low + border - at[axis]).max(0.0) - (at[axis] - high + border).max(0.0);
+            self.pan[axis] += past.clamp(-border, border) * 0.4;
+        }
+    }
 }
 
 fn known(work: &Work) -> Known {
@@ -101,59 +143,6 @@ fn running(work: &Work, path: &Path, program: &Program) -> Vec<*const Block> {
     blocks.map(std::ptr::from_ref).collect()
 }
 
-impl Bench {
-    fn lift(&mut self, program: &mut Program, from: &What, canvas: (&[(Rect, What)], f32), ui: &Ui) {
-        let at = match from {
-            What::Block(at) | What::Slot(at, _) => at.clone(),
-            What::Pin(_) | What::More(_) => return,
-        };
-        let (hits, zoom) = canvas;
-        let own = hits.iter().find(|(_, what)| *what == What::Block(at.clone()));
-        let grip = own.map_or([10.0, 10.0], |(place, _)| {
-            let [x, y] = ui.pressed_place();
-            [(x - place.x) / zoom, (y - place.y) / zoom]
-        });
-        let left = program.clone();
-        let blocks = tree::take(program, &at, !ui.pointer.modifiers.control);
-        self.chosen = None;
-        if !blocks.is_empty() {
-            self.drag = Some(Drag {
-                blocks,
-                grip,
-                left,
-                fresh: false,
-            });
-        }
-    }
-}
-
-fn hover(canvas: &mut Canvas, program: &Program, (place, what): &(Rect, What), work: &Work) {
-    let words = match what {
-        What::Slot(at, number) => {
-            let Some(block) = tree::get(program, at) else {
-                return;
-            };
-            work.t(tips::of_slot(block.is.slots[*number])).to_owned()
-        }
-        What::Block(at) => {
-            let Some(block) = tree::get(program, at) else {
-                return;
-            };
-            if block.arms.is_empty() {
-                aim::outline(canvas, *place, block);
-            }
-            format!(
-                "{}\n{}",
-                ask::title(block.is),
-                work.t(tips::of_form(block.is.form))
-            )
-        }
-        What::More(_) => work.t("bench.below").to_owned(),
-        What::Pin(_) => work.t("bench.pin").to_owned(),
-    };
-    canvas.ui.tip = Some((*place, words));
-}
-
 pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect) {
     let mut bench = std::mem::take(&mut work.bench);
     let Some(page) = work.desk.page() else {
@@ -170,6 +159,7 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect) {
     let (travel, home) = tools(ui, &mut bench, work, rest.take_top(36.0));
     let mut travel = travel;
     let mut changed = false;
+    let mut unsettled = None;
     if bench.look == Look::Code {
         listing(ui, &program, rest);
     } else {
@@ -188,149 +178,38 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect) {
         let nodes = bench.look == Look::Nodes;
         let sight = bench.sights.get(&(path.clone(), nodes)).copied();
         let home = home || sight.is_none() || std::mem::take(&mut bench.homing);
+        if nodes {
+            let raw = program.clone();
+            let mut canvas = Canvas::new(ui, [0.0; 2], 1.0).knowing(&program);
+            if nodes::place::settle(&mut canvas, &mut program) {
+                unsettled = Some(raw);
+            }
+        }
         let (mut pan, mut zoom) = sight.unwrap_or(([30.0, 30.0], 1.0));
         if home && !program.stacks.is_empty() {
-            (pan, zoom) = fitted(ui, &program, nodes, rest);
+            (pan, zoom) = fitted(ui, &program, (nodes, &bench.net.picked), rest);
         }
         let at = ui.pointer.at;
-        let inside = |pan: [f32; 2], zoom: f32, at: [f32; 2]| {
-            [(at[0] - rest.x - pan[0]) / zoom, (at[1] - rest.y - pan[1]) / zoom]
-        };
-        let over = ui.over(rest);
-        if over && ui.pointer.scroll != 0.0 {
-            let [x, y] = inside(pan, zoom, at);
-            zoom = (zoom * 1.12f32.powf(ui.pointer.scroll)).clamp(0.3, 2.0);
-            pan = [at[0] - rest.x - x * zoom, at[1] - rest.y - y * zoom];
+        let mut view = View { rest, pan, zoom };
+        if ui.over(rest) && ui.pointer.scroll != 0.0 {
+            view.scale(at, ui.pointer.scroll);
         }
         ui.draw.fill(rest, 0.0, Theme::ground());
         ui.draw.push_clip(rest);
-        dots(ui, rest, [pan, [zoom; 2]]);
-        let origin = [rest.x + pan[0], rest.y + pan[1]];
-        if std::mem::take(&mut bench.tidying) {
-            let mut canvas = Canvas::new(ui, origin, zoom).knowing(&program);
-            deeds::tidy(&mut canvas, &mut program);
-            (bench.homing, changed) = (true, true);
-        }
-        let aimed = bench.drag.as_ref().and_then(|drag| {
-            ui.draw.push_clip(Rect::new(rest.x, rest.y, 0.0, 0.0));
-            let mut canvas = Canvas::new(ui, origin, zoom).knowing(&program);
-            let aimed = aim::find(&mut canvas, &program, drag, nodes, at);
-            ui.draw.pop_clip();
-            aimed.filter(|_| rest.contains(at))
-        });
-        let lit = running(work, &path, &program);
-        let mut canvas = Canvas::new(ui, origin, zoom).knowing(&program);
-        canvas.chosen.clone_from(&bench.chosen);
-        canvas.running = lit;
-        let seen = aimed.as_ref().map_or(&program, |aimed| &aimed.program);
-        canvas.ghost = aimed.as_ref().map(|aimed| aimed.ghost.clone());
-        if bench.drag.is_none() {
-            canvas.hint = work.t("bench.hollow");
-        }
+        dots(ui, rest, [view.pan, [view.zoom; 2]]);
+        pane::follow_shelf(&mut bench, &program);
+        let mut aimed = None;
         if nodes {
-            canvas.nodes(seen);
+            changed |= bench.work_on_nodes(ui, work, &mut program, (&known, &path), &mut view);
         } else {
-            canvas.stacks(seen);
-        }
-        if let Some(drag) = &bench.drag {
-            aim::light(&mut canvas, seen, &drag.blocks);
-        }
-        let hits = std::mem::take(&mut canvas.hits);
-        let found = hits.iter().rev().find(|(place, _)| place.contains(at));
-        if let Some(found) = found
-            && canvas.ui.over(rest)
-            && !canvas.ui.pointer.down
-            && bench.drag.is_none()
-        {
-            hover(&mut canvas, &program, found, work);
-        }
-        let hit = found.map(|(_, what)| what.clone());
-        if program.stacks.is_empty() && bench.drag.is_none() {
-            ui.draw
-                .label(rest, work.t("blocks.empty"), Theme::SIZE, Theme::faint(), 0.5);
-        }
-        let held = ui.touch(id("bench"), rest);
-        if held.started {
-            bench.flyout = false;
-            ui.stop_typing();
-            work.desk.focused = true;
-            bench.pressed.clone_from(&hit);
-            if let Some(What::Pin(spot)) = &hit {
-                bench.wire = Some((spot.clone(), at));
-            }
-        }
-        if held.down && ui.travelled() && bench.drag.is_none() && bench.wire.is_none() {
-            match bench.pressed.take() {
-                Some(from) => bench.lift(&mut program, &from, (&hits, zoom), ui),
-                None if bench.drag.is_none() => {
-                    let [x, y] = held.moved;
-                    pan = [pan[0] + x, pan[1] + y];
-                }
-                None => {}
-            }
-        }
-        if over && ui.pointer.right {
-            let [x, y] = ui.movement();
-            pan = [pan[0] + x, pan[1] + y];
-        }
-        if held.clicked && !ui.travelled() {
-            match &hit {
-                Some(What::Slot(own, number)) => {
-                    let block = tree::get(&program, own);
-                    if let Some((slot, text)) = block.and_then(|block| {
-                        Some((block.is.slots[*number], canvas::plain(&block.slots[*number])?))
-                    }) {
-                        let rows = ask::choices(slot, &program, &known);
-                        bench.ask = Some(Ask::fill(
-                            [at[0] - 20.0, at[1] + 14.0],
-                            own.clone(),
-                            *number,
-                            slot,
-                            text,
-                            rows,
-                        ));
-                    }
-                    bench.chosen = Some(own.clone());
-                }
-                Some(What::Block(own)) => bench.chosen = Some(own.clone()),
-                Some(What::More(spot)) => bench.ask = Some(Ask::finder(at, spot.clone())),
-                Some(What::Pin(_)) => {}
-                None => bench.chosen = None,
-            }
-        }
-        if let Some((spot, from)) = bench.wire.clone() {
-            ui.draw.line(from, at, 2.5, Theme::text());
-            if !ui.pointer.down {
-                bench.wire = None;
-                changed |= join(&mut bench, &mut program, spot, hit.as_ref(), at);
-            }
-        }
-        if over && ui.right_clicked() {
-            let word = |key| work.t(key);
-            let (want, deeds) = match &hit {
-                Some(What::Block(own)) => {
-                    bench.chosen = Some(own.clone());
-                    (Want::Block(own.clone()), ask::deeds_of(&program, own, None))
-                }
-                Some(What::Slot(own, number)) => {
-                    bench.chosen = Some(own.clone());
-                    let deeds = ask::deeds_of(&program, own, Some(*number));
-                    (Want::Block(own.clone()), deeds)
-                }
-                _ => {
-                    let mut deeds = vec![Deed::Find];
-                    if !bench.copied.is_empty() {
-                        deeds.push(Deed::Paste);
-                    }
-                    deeds.extend([Deed::Tidy, Deed::Home]);
-                    (Want::Ground(inside(pan, zoom, at)), deeds)
-                }
-            };
-            bench.ask = Some(Ask::menu(at, want, &deeds, word));
+            let (edited, found) = bench.work_on_stacks(ui, work, &mut program, (&known, &path), &mut view);
+            changed |= edited;
+            aimed = found;
         }
         ui.draw.pop_clip();
         let middle = [rest.w * 0.35, rest.h * 0.3];
-        let middle = inside(pan, zoom, [rest.x + middle[0], rest.y + middle[1]]);
+        let middle = view.inside([rest.x + middle[0], rest.y + middle[1]]);
+        let zoom = view.zoom;
         if cover.is_some() {
             ui.covers.pop();
         }
@@ -367,6 +246,7 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect) {
                     };
                     tree::put(&mut program, &spot, vec![block]);
                     (bench.chosen, changed) = (next, true);
+                    bench.clicked = nodes;
                     work.desk.focused = true;
                 }
             }
@@ -382,7 +262,9 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect) {
                 canvas.ui.draw.shadow(place, 6.0, 12.0 * zoom);
             }
             if nodes {
-                canvas.flow(&drag.blocks, [0.0; 2], &Ref::new(usize::MAX, 0));
+                drag.blocks.iter().for_each(|block| {
+                    canvas.loose(block);
+                });
             } else {
                 canvas.chain(&drag.blocks, [0.0; 2], &Ref::new(usize::MAX, 0));
             }
@@ -390,8 +272,9 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect) {
             let kind = kind.map_or(thrust_play_build::blocks::Type::Number, |block| {
                 kind_among(block, &canvas.kinds)
             });
-            let key = aim::advice(&drag.blocks, aimed.is_some(), over_bin, kind);
-            let ink = match (over_bin, aimed.is_some()) {
+            let aimed = aimed.is_some() || bench.landing.is_some();
+            let key = aim::advice(&drag.blocks, aimed, over_bin, kind);
+            let ink = match (over_bin, aimed) {
                 (true, _) => Theme::bad(),
                 (_, true) => Theme::live(),
                 _ => Theme::edge(),
@@ -403,9 +286,14 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect) {
         if !ui.pointer.down
             && let Some(drag) = bench.drag.take()
         {
-            if rest.contains(at) {
+            if nodes && rest.contains(at) {
                 let corner = [at[0] - drag.grip[0] * zoom, at[1] - drag.grip[1] * zoom];
-                let spot = aimed.map_or_else(|| Spot::Free(inside(pan, zoom, corner)), |aimed| aimed.spot);
+                for block in drag.blocks {
+                    bench.drop_on_nodes(&mut program, block, view.inside(corner), at);
+                }
+            } else if rest.contains(at) {
+                let corner = [at[0] - drag.grip[0] * zoom, at[1] - drag.grip[1] * zoom];
+                let spot = aimed.map_or_else(|| Spot::Free(view.inside(corner)), |aimed| aimed.spot);
                 bench.chosen = match &spot {
                     Spot::Before(at) => Some(at.clone()),
                     Spot::Slot(at, slot) => Some(at.inside(tree::Step::Slot(*slot))),
@@ -419,17 +307,26 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect) {
         }
         if let Some((place, told)) = bench.answer(ui, ["blocks.find", "bench.nothing"].map(|key| work.t(key)))
         {
-            changed |= bench.follow(&mut program, &known, place, told);
+            changed |= if nodes {
+                bench.follow_nodes(ui, &mut program, &known, (place, told.0, told.1))
+            } else {
+                bench.follow(&mut program, &known, place, told)
+            };
         }
         if (ui.pressed() || ui.right_pressed()) && !ui.over(rect) && bench.ask.is_none() {
             work.desk.focused = false;
         }
         if work.desk.focused && !ui.is_typing() && !ui.blocked() && bench.ask.is_none() {
-            let (edited, asked) = bench.keys(ui, &mut program, middle);
+            let (edited, asked) = if nodes {
+                bench.node_keys(ui, &mut program, &view)
+            } else {
+                bench.keys(ui, &mut program, middle)
+            };
             changed |= edited;
             travel = travel.or(asked);
         }
-        bench.sights.insert((path, nodes), (pan, zoom));
+        bench.sights.insert((path, nodes), (view.pan, view.zoom));
+        bench.rest = rest;
     }
     let now = ui.now();
     let moving = bench.drag.is_some();
@@ -440,47 +337,8 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect) {
         } else if changed && !moving {
             page.rewrite(program, now);
         } else {
-            page.give_program(program);
+            page.give_program(unsettled.unwrap_or(program));
         }
     }
     work.bench = bench;
-}
-
-fn join(bench: &mut Bench, program: &mut Program, spot: Spot, hit: Option<&What>, at: [f32; 2]) -> bool {
-    let target = match hit {
-        Some(What::Block(at) | What::Slot(at, _)) => Some(at.clone()),
-        Some(What::Pin(Spot::Slot(at, _))) => Some(at.clone()),
-        _ => None,
-    };
-    let owner = match &spot {
-        Spot::Before(at) | Spot::Slot(at, _) => at.stack,
-        Spot::Free(_) => return false,
-    };
-    let Some(target) = target else {
-        bench.ask = Some(Ask::finder(at, spot));
-        return false;
-    };
-    if target.stack == owner || !target.steps.is_empty() || target.index != 0 {
-        return false;
-    }
-    let left = program.clone();
-    let blocks = tree::take(program, &target, true);
-    let shift = |at: &Ref| {
-        let mut next = at.clone();
-        if next.stack > target.stack {
-            next.stack -= 1;
-        }
-        next
-    };
-    let spot = match &spot {
-        Spot::Before(at) => Spot::Before(shift(at)),
-        Spot::Slot(at, slot) => Spot::Slot(shift(at), *slot),
-        Spot::Free(at) => Spot::Free(*at),
-    };
-    if !tree::accepts(program, &spot, &blocks) {
-        *program = left;
-        return false;
-    }
-    tree::put(program, &spot, blocks);
-    true
 }

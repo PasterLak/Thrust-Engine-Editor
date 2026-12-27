@@ -75,6 +75,11 @@ impl Work {
         self.graphs.iter().any(own)
     }
 
+    pub fn show_buffer(&mut self, name: &'static str) {
+        self.buffer = name;
+        self.say(json!({ "do": "buffer", "name": name }));
+    }
+
     pub fn tell_graphs(&mut self) {
         let row = |graph: &Graph| json!({ "id": graph.thing, "part": graph.part, "field": graph.field });
         let list: Vec<_> = self.graphs.iter().map(row).collect();

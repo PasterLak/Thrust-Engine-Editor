@@ -4,6 +4,7 @@ use crate::dock::Pane;
 use crate::document::{Kind, Thing};
 use crate::drawer::Tab;
 use crate::library::Cargo;
+use crate::limbs::Limb;
 use crate::palette::Mode;
 use crate::settings::Page;
 use crate::tongue::Tongue;
@@ -224,12 +225,22 @@ fn of_cargo(cargo: &Cargo) -> Icon {
         Cargo::Prefab(_) => Icon::Keep,
         Cargo::Library(_) => Icon::Book,
         Cargo::Material(_) => Icon::Ball,
-        Cargo::Part(_) => Icon::Code,
+        Cargo::Part(_) | Cargo::Limb(..) => Icon::Code,
         Cargo::Scene(_) => Icon::Film,
         Cargo::Thing(_) => Icon::Box,
         Cargo::Wire(..) => Icon::Spark,
         Cargo::Color(_) => Icon::Paint,
         Cargo::Files(_) | Cargo::Folder(_) => Icon::Folder,
+    }
+}
+
+pub fn of_system(system: &str) -> Icon {
+    match system {
+        "windows" => Icon::Windows,
+        "linux" => Icon::Linux,
+        "macos" => Icon::Apple,
+        "android" => Icon::Android,
+        _ => Icon::Goggles,
     }
 }
 
@@ -279,6 +290,14 @@ pub fn of_act(act: &Act) -> Option<Icon> {
         Act::Ask(mode) => of_mode(mode),
         Act::MakeScript(_, _, Tongue::Blocks) => Icon::Blocks,
         Act::MakeShader(..) => Icon::Ball,
+        Act::Shelf(_) => return None,
+        Act::Limb(Limb::Copy(_)) => Icon::Copy,
+        Act::Limb(Limb::Paste) => Icon::Paste,
+        Act::Limb(Limb::Shift(_, up)) if *up => Icon::Up,
+        Act::Limb(Limb::Shift(..)) => Icon::Down,
+        Act::Limb(Limb::Fold(_) | Limb::FoldAll(_)) => Icon::Rows,
+        Act::Buffers | Act::Buffer(_) => Icon::Stack,
+        Act::ExportTo(system) => of_system(system),
         Act::MakeScript(..) | Act::OpenFile(..) | Act::OpenCode => Icon::Code,
         Act::OpenOutside => Icon::Leave,
         Act::NewScene(..) | Act::OpenScene(_) => Icon::Film,
@@ -300,7 +319,8 @@ pub fn of_act(act: &Act) -> Option<Icon> {
         Act::Disk(Deed::Delete, _) => Icon::Trash,
         Act::Disk(Deed::Show, _) => Icon::Folder,
         Act::Disk(Deed::Outside, _) => Icon::Leave,
-        Act::Disk(Deed::CopyPath, _) | Act::CopyLog => Icon::Copy,
+        Act::Disk(Deed::Palette | Deed::Paint(_) | Deed::Mix, _) => Icon::Paint,
+        Act::Disk(Deed::CopyPath, _) | Act::CopyLog | Act::CopyText(_) => Icon::Copy,
         Act::Restore => Icon::Undo,
         Act::FoldAll(false) => Icon::Down,
         Act::FoldAll(true) => Icon::Right,

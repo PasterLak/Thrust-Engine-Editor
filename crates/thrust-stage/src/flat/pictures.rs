@@ -39,6 +39,8 @@ pub struct Shown {
 }
 
 pub struct Pictures {
+    #[cfg(feature = "live")]
+    folder: PathBuf,
     orders: Sender<(String, u32)>,
     done: Receiver<Outcome>,
     known: HashMap<String, Option<Kept>>,
@@ -131,6 +133,8 @@ impl Pictures {
                 .map_err(Error::wrap("stage.thread", "pictures"))?;
         }
         Ok(Self {
+            #[cfg(feature = "live")]
+            folder,
             orders,
             done,
             known: HashMap::new(),
@@ -152,7 +156,7 @@ impl Pictures {
     #[cfg(feature = "live")]
     pub fn renew(&mut self, touched: &[&str]) {
         for name in touched {
-            if self.known.contains_key(*name) {
+            if self.known.contains_key(*name) && self.folder.join(name).is_file() {
                 self.order(name);
             }
         }

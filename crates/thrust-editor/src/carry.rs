@@ -76,7 +76,7 @@ impl Work {
         match cargo {
             Cargo::Library(_) | Cargo::Files(_) | Cargo::Model(_) | Cargo::Prefab(_) => true,
             Cargo::Texture(_) | Cargo::Set(_) | Cargo::Material(_) => true,
-            Cargo::Sound(_) | Cargo::Part(_) | Cargo::Color(_) | Cargo::Wire(..) => true,
+            Cargo::Sound(_) | Cargo::Part(_) | Cargo::Limb(..) | Cargo::Color(_) | Cargo::Wire(..) => true,
             Cargo::Scene(_) | Cargo::Thing(_) | Cargo::Folder(_) | Cargo::Chart(..) => false,
         }
     }
@@ -95,6 +95,7 @@ impl Work {
                 self.set_field(id, "Sound", "file", path.into(), "");
             }
             Cargo::Wire(from, index) => self.wire(from, Some(index), id),
+            Cargo::Limb(from, part) => self.move_limb(from, &part, id, self.copying),
             Cargo::Color(color) => {
                 self.set_field(id, "Look", "color", json!(color), "");
             }

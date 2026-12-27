@@ -399,13 +399,15 @@ impl Ui {
                 Theme::field()
             },
         );
-        let mut inner = rect.inset(7.0, 0.0);
+        let mut inner = rect.inset(if rect.w < 48.0 { 3.0 } else { 7.0 }, 0.0);
         if let Some(color) = mark {
             let bar = Rect::new(rect.x, rect.y + 6.0, 3.0, rect.h - 12.0);
             self.draw.fill(bar, 1.5, color);
             inner.take_left(2.0);
         }
-        self.draw.label(inner, &text, Theme::SIZE, Theme::text(), 0.0);
+        let tight = self.draw.width(&text, Theme::SIZE) > inner.w;
+        let size = if tight { Theme::SMALL } else { Theme::SIZE };
+        self.draw.label(inner, &text, size, Theme::text(), 0.0);
         if held.clicked && !self.travelled() {
             self.focus(name, &text);
             return None;

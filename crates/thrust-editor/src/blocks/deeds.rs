@@ -1,7 +1,8 @@
 use super::ask::{Answer, Ask, Deed, Want, value_menu};
+use super::nodes::links;
 use super::tree::{self, Ref, Spot, Step};
 use super::{Bench, Known, shelf};
-use thrust_play_build::blocks::{Block, Fill, Program, Slot};
+use thrust_play_build::blocks::{Block, Fill, Program, Slot, Stack};
 use thrust_ui::{Stroke, Typed, Ui};
 
 const COLUMN: f32 = 900.0;
@@ -11,11 +12,17 @@ impl Bench {
     pub(super) fn deed(&mut self, program: &mut Program, at: &Ref, deed: Deed) -> bool {
         match deed {
             Deed::Copy | Deed::Duplicate | Deed::Cut => {
-                let Some(block) = tree::get(program, at).cloned() else {
+                let Some(mut block) = tree::get(program, at).cloned() else {
                     return false;
                 };
+                links::strip(std::slice::from_mut(&mut block));
                 if deed != Deed::Duplicate {
                     self.copied = vec![block];
+                    links::strip(&mut self.copied);
+                    self.net.copied = vec![Stack {
+                        at: [0.0; 2],
+                        blocks: self.copied.clone(),
+                    }];
                     return deed == Deed::Cut && self.deed(program, at, Deed::Delete);
                 }
                 let [x, y] = program.stacks[at.stack].at;

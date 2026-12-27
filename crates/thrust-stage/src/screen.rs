@@ -15,6 +15,8 @@ use thrust_play::{Space, Widget};
 type Shapes = Vec<(String, Arc<crate::physics::Solid>)>;
 
 pub struct Screen {
+    #[cfg(feature = "live")]
+    cover: String,
     context: GlContext,
     root: PathBuf,
     cache: PathBuf,
@@ -60,6 +62,8 @@ impl Screen {
             moves: Vec::new(),
             problems: Vec::new(),
             flaws: Vec::new(),
+            #[cfg(feature = "live")]
+            cover: String::new(),
         })
     }
 
@@ -76,6 +80,8 @@ impl Screen {
                 show.note_size(self.size);
                 show.trace_later(scale);
             }
+            #[cfg(feature = "live")]
+            show.cover(&self.cover);
             self.solid = Some(show);
         }
         let missing = || thrust_core::Error::new("stage.picture", "the renderer is missing");
@@ -231,6 +237,13 @@ mod live {
         pub fn shaders_changed(&mut self) {
             if let Some(solid) = &mut self.solid {
                 solid.shaders_changed();
+            }
+        }
+
+        pub fn show_buffer(&mut self, kind: &str) {
+            kind.clone_into(&mut self.cover);
+            if let Some(solid) = &mut self.solid {
+                solid.cover(kind);
             }
         }
 

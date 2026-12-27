@@ -1,0 +1,13 @@
+[
+  {"new": {"folder": "@ROOT@", "name": "Boxed", "template": "empty"}},
+  {"wait": {"at": "/pictures", "above": 0}, "seconds": 40},
+  {"press": "Export"},
+  {"frames": 4},
+  {"see": "Make the game for"},
+  {"expect": {"at": "/exported", "is": null}},
+  {"press": "Windows"},
+  {"frames": 3},
+  {"key": "escape"},
+  {"frames": 3},
+  {"expect": {"at": "/exported", "is": null}}
+]

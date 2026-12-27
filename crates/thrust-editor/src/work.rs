@@ -29,6 +29,7 @@ use crate::saver::Saver;
 use crate::settings::Page;
 use crate::speed::Speed;
 use crate::stage::{Spare, Stage};
+use crate::terminal::{Terminal, Voice};
 use crate::thumbs::Thumbs;
 use crate::tongue::Tongue;
 use crate::tree::{Crowd, Listed};
@@ -41,7 +42,7 @@ pub use disk::{Deed, Spot, above, last};
 pub use files::{MATERIAL, blank_material};
 use serde_json::{Map, Value, json};
 pub use shades::usual as usual_of;
-use std::collections::{HashMap, HashSet, VecDeque};
+use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::mpsc::{Receiver, channel};
@@ -49,7 +50,6 @@ use thrust_core::Result;
 use thrust_core::math::{Affine3A, Vec3};
 use thrust_wire::{Message, Picture, View, number, numbers, text};
 
-const MOST_EVENTS: usize = 300;
 const COVER_WAIT: f64 = 6.0;
 const COVER_PAUSE: f64 = 30.0;
 const SAVE_PAUSE: f64 = 0.4;
@@ -111,6 +111,7 @@ pub enum Act {
     MaterialFrom(String),
     Fetch(Cargo, Aim),
     CopyLog,
+    CopyText(String),
     ClearLog,
     Arranging,
     FoldAll(bool),
@@ -141,6 +142,11 @@ pub enum Act {
     Versions(crate::versions::Deed),
     Camera,
     Export(&'static str),
+    ExportTo(&'static str),
+    Limb(crate::limbs::Limb),
+    Shelf(crate::shelves::Shelf),
+    Buffers,
+    Buffer(&'static str),
     Add(&'static str),
     Put(Cargo),
     Copy,
@@ -161,12 +167,6 @@ pub enum Act {
 pub enum Mood {
     Good,
     Bad,
-}
-
-pub struct Event {
-    pub bad: bool,
-    pub text: String,
-    pub count: u32,
 }
 
 #[derive(Default)]
@@ -206,7 +206,7 @@ pub struct Work {
     pub focusing: bool,
     pub also: Vec<u32>,
     pub problems: Vec<Problem>,
-    pub events: VecDeque<Event>,
+    pub terminal: Terminal,
     pub building: Building,
     pub flight: Flight,
     pub through_game: bool,
@@ -298,6 +298,13 @@ pub struct Work {
     pub(crate) bare: bool,
     pub reloads: u64,
     pub exported: Option<PathBuf>,
+    pub target: &'static str,
+    pub buffer: &'static str,
+    pub copying: bool,
+    pub only: Option<crate::shelves::Kind>,
+    pub facts: std::collections::HashMap<PathBuf, Option<crate::shelves::Fact>>,
+    pub limb: Option<(String, serde_json::Value)>,
+    pub recent_colors: Vec<[f32; 3]>,
     controls: (Vec<&'static str>, bool, [f32; 2]),
     pub mouse: [f32; 2],
     pub flat: bool,
@@ -374,7 +381,7 @@ impl Work {
             focusing: false,
             also: Vec::new(),
             problems: Vec::new(),
-            events: VecDeque::new(),
+            terminal: Terminal::default(),
             building: Building {
                 since: now,
                 job: Some(Job::Live),
@@ -469,6 +476,13 @@ impl Work {
             bare: true,
             reloads: 0,
             exported: None,
+            target: std::env::consts::OS,
+            buffer: "",
+            copying: false,
+            only: None,
+            facts: std::collections::HashMap::new(),
+            limb: None,
+            recent_colors: Vec::new(),
             controls: (Vec::new(), false, [0.5; 2]),
             mouse: [0.5; 2],
             flat: false,
@@ -500,17 +514,11 @@ impl Work {
     }
 
     pub(crate) fn event(&mut self, bad: bool, text: String) {
-        if let Some(last) = self.events.back_mut()
-            && last.text == text
-            && last.bad == bad
-        {
-            last.count += 1;
-            return;
-        }
-        self.events.push_back(Event { bad, text, count: 1 });
-        if self.events.len() > MOST_EVENTS {
-            self.events.pop_front();
-        }
+        self.hear_line(Voice::Editor, bad, &text, 1);
+    }
+
+    pub(crate) fn hear_line(&mut self, voice: Voice, bad: bool, text: &str, count: u32) {
+        self.terminal.put(voice, bad, text, count, self.now);
     }
 
     pub fn has_stage(&self) -> bool {
@@ -530,6 +538,7 @@ impl Work {
         self.say(json!({ "do": "scene", "scene": scene, "name": self.scene }));
         self.watch();
         self.tell_graphs();
+        self.show_buffer(self.buffer);
         self.say(json!({ "do": "time", "mode": "speed", "speed": self.speed }));
     }
 
@@ -714,15 +723,22 @@ impl Work {
             "problems": self.problems.iter().map(|problem| json!({
                 "text": problem.text, "file": problem.file, "line": problem.line,
             })).collect::<Vec<_>>(),
-            "events": self.events.iter().map(|event| &event.text).collect::<Vec<_>>(),
+            "events": self.terminal.lines.iter().map(|line| &line.text).collect::<Vec<_>>(),
             "status": self.status, "live": self.live, "pictures": self.pictures, "reloads": self.reloads,
             "stage": self.stage.as_ref().map(Stage::pid), "unsaved": self.unsaved(), "exported": self.exported,
             "desk": self.desk.describe(), "graphs": self.graph_lengths(), "history": [self.document.notes().count(), self.document.place()], "views": self.count_views(), "rows": self.rows.is_some(),
             "catalogue": self.catalogue, "assets": self.assets, "files": files, "palette": self.palette.is_some(), "scene": self.scene, "scenes": self.scenes, "materials": *self.document.state.materials, "material": self.material, "away": self.away, "settings": self.settings.is_some(), "game": self.project.settings, "names": self.document.state.things.iter().map(|thing| thing.name()).collect::<Vec<_>>(),
         });
         state["question"] = json!(self.question.as_ref().map(|asked| format!("{:?}", asked.matter)));
+        state["buffer"] = self.buffer.into();
         state["board"] = self.is_board().into();
+        state["folders"] = json!(self.project.settings.get("folders"));
+        state["picker"] = json!(self.picker.as_ref().map(crate::colors::Picker::color));
         state["versions"] = self.versions.describe();
+        state["graph"] = self.desk.shown().map_or(Value::Null, |(path, text)| {
+            let program = thrust_play_build::blocks::Program::read(text);
+            program.map_or(Value::Null, |program| self.bench.describe(&program, path))
+        });
         state["light"] = json!(self.light);
         state["baked"] = json!(self.baked);
         state["headset"] = json!({ "busy": self.goggles.is_busy(), "last": self.goggles.last, "file": self.goggles.file, "runtimes": self.goggles.runtimes });

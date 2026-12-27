@@ -6,7 +6,7 @@ mod states;
 pub use catalog::{Form, Group, KEYS, KINDS, Kind, Slot, Type, find};
 use make::Maker;
 pub use make::{color, decimal_of, field, type_of};
-pub use model::{Block, Fill, Program, Stack, Variable, type_name};
+pub use model::{Block, Fill, Note, Program, Seat, Stack, Variable, type_name};
 pub use states::{States, Step, Walk};
 use std::fmt::Write;
 

@@ -136,6 +136,7 @@ impl Work {
             parent,
             parts,
             link: None,
+            order: Vec::new(),
         });
         let things: Vec<_> = things.collect();
         let spot = self.spot() + Vec3::Y * build(self.flat)[0];
@@ -185,6 +186,7 @@ impl Work {
             parent: 0,
             parts,
             link: None,
+            order: Vec::new(),
         };
         self.put(&[camera], Vec3::ZERO);
     }

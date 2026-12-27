@@ -200,7 +200,7 @@ fn work(root: &Path, orders: &Receiver<Order>, news: &Sender<News>) {
         let ended = if order.task == Task::Test {
             News::Ended(Task::Test, test(command, news), Vec::new(), None)
         } else {
-            let (good, problems, built) = compile(&mut command, root, &Brake::default(), |name| {
+            let (good, problems, built) = compile(&mut command, root, &Brake::default(), None, |name| {
                 let _ = news.send(News::Compiled(name));
             });
             News::Ended(order.task, good, problems, built.into_iter().next_back())

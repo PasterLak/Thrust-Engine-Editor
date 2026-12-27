@@ -12,7 +12,6 @@ const INK: Color = [32, 34, 42, 255];
 pub enum What {
     Block(Ref),
     Slot(Ref, usize),
-    Pin(Spot),
     More(Spot),
 }
 
@@ -227,24 +226,6 @@ impl<'a> Canvas<'a> {
             let slot = None;
             self.sockets.push(Socket { place, spot, slot });
         }
-    }
-
-    pub fn curve(&mut self, from: [f32; 2], to: [f32; 2], ink: Color, thick: f32) {
-        let [a, b] = [self.point(from), self.point(to)];
-        let bend = ((b[0] - a[0]).abs() * 0.5).clamp(18.0 * self.zoom, 120.0 * self.zoom);
-        let points: Vec<_> = (0..=14)
-            .map(|step| {
-                let part = step as f32 / 14.0;
-                let rest = 1.0 - part;
-                let [first, second] = [3.0 * rest * rest * part, 3.0 * rest * part * part];
-                let [start, end] = [rest * rest * rest, part * part * part];
-                [
-                    a[0] * start + (a[0] + bend) * first + (b[0] - bend) * second + b[0] * end,
-                    a[1] * (start + first) + b[1] * (second + end),
-                ]
-            })
-            .collect();
-        self.ui.draw.path(&points, thick * self.zoom.max(0.6), ink);
     }
 }
 

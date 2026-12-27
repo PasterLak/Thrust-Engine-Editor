@@ -211,6 +211,7 @@ impl Work {
                     parent: 0,
                     parts: parts.as_object().cloned().unwrap_or_default(),
                     link: None,
+                    order: Vec::new(),
                 }));
             }
         });

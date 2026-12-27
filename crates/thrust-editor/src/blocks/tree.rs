@@ -186,6 +186,13 @@ pub fn is_value(block: &Block) -> bool {
     matches!(block.is.form, Form::Value(_))
 }
 
+pub fn value_kind(block: &Block) -> Option<Type> {
+    match block.is.form {
+        Form::Value(kind) => Some(kind),
+        _ => None,
+    }
+}
+
 pub fn is_event(block: &Block) -> bool {
     block.is.form == Form::Event
 }
@@ -302,6 +309,7 @@ mod tests {
         Program {
             variables: Vec::new(),
             stacks: vec![Stack { at: [0.0; 2], blocks }],
+            notes: Vec::new(),
         }
     }
 

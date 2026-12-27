@@ -316,9 +316,26 @@ fn grid(ui: &mut Ui, work: &Work, lens: &Lens) {
     }
 }
 
+fn buffer_chip(ui: &mut Ui, work: &mut Work, rect: Rect) {
+    if work.buffer.is_empty() || work.flat {
+        return;
+    }
+    let name = menu::buffer_name(work, work.buffer);
+    let wide = ui.draw.width(&name, Theme::SIZE) + 52.0;
+    let place = Rect::new(rect.center()[0] - wide * 0.5, rect.y + 12.0, wide, 28.0);
+    ui.draw.fill(place, 14.0, with_alpha(Theme::panel(), 235));
+    let mut inner = place.inset(12.0, 0.0);
+    let close = inner.take_right(20.0);
+    ui.draw.label(inner, &name, Theme::SIZE, Theme::text(), 0.0);
+    let tip = menu::buffer_name(work, "");
+    if ui.icon_button("buffer-close", close, Icon::Cross, thrust_ui::Tone::Quiet, &tip) {
+        work.act(Act::Buffer(""));
+    }
+}
+
 fn tools(ui: &mut Ui, work: &mut Work, rect: Rect) -> bool {
     let chosen = work.selected().is_some();
-    let wide = if chosen { 196.0 } else { 100.0 };
+    let wide = if chosen { 196.0 } else { 100.0 } + if work.flat { 0.0 } else { 32.0 };
     let place = Rect::new(rect.x + 10.0, rect.y + 10.0, wide, 34.0);
     ui.draw.fill(place, 8.0, with_alpha(Theme::panel(), 220));
     let mut inner = place.inset(4.0, 4.0);
@@ -340,6 +357,19 @@ fn tools(ui: &mut Ui, work: &mut Work, rect: Rect) -> bool {
     let views = inner.take_left(28.0);
     if ui.icon_button("tool-views", views, Icon::Pin, quiet, work.t("view.tip")) {
         work.menu = Some(menu::views(work, [views.x, views.bottom() + 8.0]));
+    }
+    if !work.flat {
+        inner.take_left(4.0);
+        let place = inner.take_left(28.0);
+        let tone = if work.buffer.is_empty() {
+            quiet
+        } else {
+            thrust_ui::Tone::Main
+        };
+        if ui.icon_button("tool-buffers", place, Icon::Eye, tone, work.t("buffers")) {
+            work.menu_at = [place.x, place.bottom() + 8.0];
+            work.act(Act::Buffers);
+        }
     }
     if chosen {
         for (icon, key, act) in [
@@ -389,6 +419,7 @@ pub fn show(ui: &mut Ui, work: &mut Work, mut rect: Rect, flying: &Flying, delta
         transport(ui, work, bar);
         return;
     }
+    buffer_chip(ui, work, rect);
     let graphs = graphs::show(ui, work, rect);
     let tools = graphs | (!work.through_game && tools(ui, work, rect));
     let tools = tools | rows::show(ui, work, rect);

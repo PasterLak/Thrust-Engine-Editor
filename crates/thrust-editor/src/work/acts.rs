@@ -122,12 +122,16 @@ impl Work {
                     let place = file.map(|file| format!("{file}:{}: ", problem.line));
                     format!("{}{} {}", place.unwrap_or_default(), problem.text, problem.detail)
                 });
-                let events = self.events.iter().map(|event| event.text.clone());
+                let events = self.terminal.lines.iter().map(|line| line.text.clone());
                 self.clip = Some(problems.chain(events).collect::<Vec<_>>().join("\n"));
+            }
+            Act::CopyText(text) => {
+                self.clip = Some(text);
+                self.tell(self.t("log.copied"), Mood::Good);
             }
             Act::ClearLog => {
                 self.problems.clear();
-                self.events.clear();
+                self.terminal.lines.clear();
             }
             act @ (Act::Widen(_) | Act::Shut(_)) => self.tab_acts.push(act),
             Act::OpenCode => self.open_scripts(),
@@ -189,6 +193,14 @@ impl Work {
             }
             Act::SetParent(parent) if chosen => self.set_parent(parent),
             Act::Camera => self.camera_here(),
+            Act::Buffers => self.menu = Some(crate::menu::buffers(self, self.menu_at)),
+            Act::Shelf(shelf) => self.shelf(shelf),
+            Act::Limb(limb) => self.limb(limb),
+            Act::Buffer(name) => self.show_buffer(name),
+            Act::ExportTo(system) => {
+                self.target = system;
+                self.settings = Some(crate::settings::Page::Export);
+            }
             Act::Export(system) => {
                 if let Some(kit) = Kit::of(system) {
                     if let Some(size) = kit.download(has_sharp(&self.project.root)) {

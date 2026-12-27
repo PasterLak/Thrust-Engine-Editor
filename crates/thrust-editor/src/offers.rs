@@ -1,6 +1,7 @@
 use crate::dock::Pane;
 use crate::drawer::Tab;
 use crate::library::Cargo;
+use crate::limbs::Limb;
 use crate::menu::{Item, Menu, item};
 use crate::palette::{Mode, is_picture};
 use crate::work::{Act, Aim, Deed, Spot, Work};
@@ -9,6 +10,17 @@ const WIDTH: f32 = 270.0;
 
 type Groups = Vec<Vec<Item>>;
 
+const PAINTS: [(&str, [f32; 3]); 8] = [
+    ("paint.red", [0.9, 0.3, 0.27]),
+    ("paint.orange", [0.95, 0.55, 0.2]),
+    ("paint.yellow", [0.95, 0.8, 0.3]),
+    ("paint.green", [0.4, 0.75, 0.35]),
+    ("paint.teal", [0.25, 0.72, 0.72]),
+    ("paint.blue", [0.33, 0.55, 0.95]),
+    ("paint.violet", [0.62, 0.45, 0.92]),
+    ("paint.pink", [0.92, 0.48, 0.7]),
+];
+
 fn care(work: &Work, spot: &Spot) -> Groups {
     let own = |key: &'static str, deed: Deed| item(work.t(key), "", Act::Disk(deed, spot.clone()));
     let mut first = vec![item(work.t("act.rename"), "", Act::Ask(Mode::Name(spot.clone())))];
@@ -16,6 +28,9 @@ fn care(work: &Work, spot: &Spot) -> Groups {
         first.push(own("act.duplicate", Deed::Twin));
     }
     first.push(own("act.delete", Deed::Delete));
+    if matches!(spot, Spot::Asset(path) if work.is_folder(path)) {
+        first.push(own("folder.color", Deed::Palette));
+    }
     let mut last = vec![own("folder.path", Deed::CopyPath)];
     if matches!(spot, Spot::Script(_)) || matches!(spot, Spot::Asset(path) if !work.is_folder(path)) {
         last.push(own("folder.outside", Deed::Outside));
@@ -54,6 +69,23 @@ fn uses(work: &Work, act: &Act, cargo: Option<&Cargo>) -> Vec<Item> {
         ],
         _ => vec![own("folder.put", act.clone())],
     }
+}
+
+pub fn paints(work: &Work, spot: &Spot) -> Menu {
+    let own = |key: &'static str, deed: Deed| item(work.t(key), "", Act::Disk(deed, spot.clone()));
+    let known = match spot {
+        Spot::Asset(path) => work.folder_color(path),
+        _ => None,
+    };
+    let ready = PAINTS.iter().map(|(key, color)| Item {
+        marked: known == Some(*color),
+        ..own(key, Deed::Paint(Some(*color)))
+    });
+    let last = vec![
+        own("folder.color.own", Deed::Mix),
+        own("folder.color.none", Deed::Paint(None)),
+    ];
+    Menu::new(work.menu_at, 190.0, vec![ready.collect(), last])
 }
 
 pub fn card(work: &Work, at: [f32; 2], act: &Act, cargo: Option<&Cargo>, spot: Option<&Spot>) -> Menu {
@@ -172,13 +204,31 @@ pub fn part(work: &Work, at: [f32; 2], name: &str, removable: bool) -> Menu {
     if removable {
         rows.push(own("inspector.remove", Act::RemovePart(name.to_owned())));
     }
+    let limb = |key: &'static str, limb: Limb| own(key, Act::Limb(limb));
+    let mut hold = Vec::new();
+    if removable {
+        hold.push(limb("limb.copy", Limb::Copy(name.to_owned())));
+    }
+    if let Some((part, _)) = work.limb.as_ref().filter(|_| work.selected().is_some()) {
+        let title = format!("{}: {}", work.t("limb.paste"), work.word("part", part));
+        hold.push(item(title, "", Act::Limb(Limb::Paste)));
+    }
+    if removable {
+        hold.push(limb("limb.up", Limb::Shift(name.to_owned(), true)));
+        hold.push(limb("limb.down", Limb::Shift(name.to_owned(), false)));
+    }
+    let folds = vec![
+        limb("limb.close", Limb::FoldAll(true)),
+        limb("limb.open", Limb::FoldAll(false)),
+    ];
     let add = vec![own("inspector.add", Act::Ask(Mode::Part))];
     let add = if work.selected().is_some() {
         add
     } else {
         Vec::new()
     };
-    Menu::new(at, WIDTH, vec![rows, add])
+    let folds = if removable { folds } else { Vec::new() };
+    Menu::new(at, WIDTH, vec![rows, hold, folds, add])
 }
 
 pub fn head(work: &Work, at: [f32; 2], pane: Pane, wide: bool) -> Menu {

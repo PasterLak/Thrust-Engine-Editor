@@ -30,6 +30,7 @@ fn read_prefab(path: &Path) -> Result<Vec<Thing>> {
             .cloned()
             .unwrap_or_default(),
         link: None,
+        order: Vec::new(),
     });
     let things: Vec<_> = things.collect();
     if things.is_empty() {

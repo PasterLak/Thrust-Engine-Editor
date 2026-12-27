@@ -8,7 +8,7 @@ use thrust_core::{EventLog, Result};
 use thrust_ecs::World;
 use thrust_reflect::Registry;
 
-const EVENTS: usize = 256;
+const EVENTS: usize = 1024;
 
 pub fn engine_types(registry: &mut Registry) {
     registry

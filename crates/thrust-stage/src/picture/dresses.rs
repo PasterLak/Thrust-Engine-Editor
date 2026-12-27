@@ -28,6 +28,8 @@ pub struct Dresses {
     known: HashMap<String, Dress>,
     made: HashMap<String, usize>,
     #[cfg(feature = "live")]
+    pub cover: Option<String>,
+    #[cfg(feature = "live")]
     touched: Option<std::time::Instant>,
     pub news: Vec<(String, Vec<Flaw>)>,
 }
@@ -59,7 +61,7 @@ impl Dresses {
         }
     }
 
-    fn make(&mut self, painter: &mut Painter, name: &str, shade: &Shade) -> Result<usize> {
+    pub(super) fn make(&mut self, painter: &mut Painter, name: &str, shade: &Shade) -> Result<usize> {
         if let Some(index) = self.made.get(&shade.source) {
             return Ok(*index);
         }
@@ -171,6 +173,18 @@ impl Show {
     }
 
     pub(super) fn dress(&mut self, finish: &Finish, materials: &[usize]) -> Result<()> {
+        #[cfg(feature = "live")]
+        if self.dresses.cover.is_some() {
+            let known = self.dresses.known.get(&finish.shader);
+            let shade = known.filter(|known| known.index.is_some());
+            let shade = shade.map(|known| known.shade.clone());
+            let values = self.dresses.worn(finish).map_or([0.0; 8], |(_, values)| values);
+            if let Some(index) = self.covered(shade.as_ref())? {
+                let mut materials = materials.iter();
+                return materials
+                    .try_for_each(|material| self.renderer.dress(*material, Some(index), values));
+            }
+        }
         let Some((index, values)) = self.dresses.worn(finish) else {
             return Ok(());
         };

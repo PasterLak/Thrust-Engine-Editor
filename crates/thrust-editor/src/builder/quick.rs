@@ -98,7 +98,7 @@ impl Shop {
             let _ = self.news.send(News::Compiled(name));
         };
         crate::outfit::prepare(&mut tell)?;
-        sdk::make_ready(&mut tell)
+        sdk::make_ready(&mut tell, self.news.clone())
     }
 
     pub(super) fn outfit(&self, tell: &mut dyn FnMut(String)) -> Done<()> {

@@ -289,6 +289,11 @@ impl Desk {
         self.live && self.pages.iter().any(Page::is_changed)
     }
 
+    pub fn shown(&self) -> Option<(&Path, &str)> {
+        let page = self.pages.get(self.shown)?;
+        Some((page.path.as_path(), page.text.text.as_str()))
+    }
+
     pub fn describe(&self) -> serde_json::Value {
         let page = self.pages.get(self.shown);
         serde_json::json!({

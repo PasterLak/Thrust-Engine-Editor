@@ -6,6 +6,7 @@ use crate::screen::{Screen, is_flat};
 use crate::session::{STEP, Session};
 use crate::{scene, settings};
 use serde_json::{Value, json};
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -52,6 +53,7 @@ struct Server {
     last: Instant,
     reported: Instant,
     events: u64,
+    counts: HashMap<(u64, &'static str, u64), u32>,
     step_time: Duration,
     frame_time: Duration,
 }
@@ -229,6 +231,10 @@ impl Server {
                 self.show.shaders_changed();
                 self.dirty = true;
             }
+            "buffer" => {
+                self.show.show_buffer(text(message, "name"));
+                self.dirty = true;
+            }
             "bake" => {
                 let known = places(&mut self.session.world)?;
                 let (world, registry) = self.session.parts();
@@ -394,12 +400,27 @@ impl Server {
         }
         let typing = self.session.is_typing()?;
         let world = &self.session.world;
-        if let Some(log) = world.resource::<EventLog>() {
-            for event in log.since(self.events) {
-                self.link.say(json!({
-                    "say": "event", "level": "note", "code": event.code, "text": event.text,
-                }));
+        if let Some(log) = world.resource::<EventLog>()
+            && log.cursor() != self.events
+        {
+            let mut counts = HashMap::with_capacity(self.counts.len());
+            for event in log.since(0) {
+                let key = (
+                    event.first_step,
+                    event.code,
+                    thrust_core::Fnv::default().write(event.text.as_bytes()).finish(),
+                );
+                let before = self.counts.get(&key).copied().unwrap_or(0);
+                counts.insert(key, event.count);
+                if event.cursor > self.events {
+                    let count = event.count.saturating_sub(before).max(1);
+                    self.link.say(json!({
+                        "say": "event", "level": "note", "code": event.code, "text": event.text,
+                        "count": count,
+                    }));
+                }
             }
+            self.counts = counts;
             self.events = log.cursor();
         }
         let (gpu, [triangles, draws]) = self.show.stats();
@@ -631,6 +652,7 @@ pub fn run(address: &str, token: &str, cache: &Path) -> Result<()> {
         last: now,
         reported: now,
         events: 0,
+        counts: HashMap::new(),
         step_time: Duration::ZERO,
         frame_time: Duration::ZERO,
     };

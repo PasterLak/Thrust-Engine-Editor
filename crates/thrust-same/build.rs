@@ -128,6 +128,7 @@ fn main() -> io::Result<()> {
         let program = Program {
             variables: variables(),
             stacks,
+            notes: Vec::new(),
         };
         fs::write(scripts.join(format!("group_{index:02}.blocks")), program.show())?;
     }

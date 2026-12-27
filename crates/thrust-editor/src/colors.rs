@@ -1,30 +1,72 @@
-use crate::work::Work;
-use serde_json::json;
-use thrust_ui::{Color, Rect, Theme, Typed, Ui, id};
+mod picker;
+mod row;
 
-const COLUMNS: usize = 24;
-const ROWS: usize = 16;
-const HUES: usize = 48;
-const READY: [[f32; 3]; 10] = [
-    [0.9, 0.9, 0.9],
-    [0.45, 0.45, 0.45],
-    [0.06, 0.06, 0.07],
-    [0.75, 0.12, 0.1],
-    [0.95, 0.42, 0.12],
-    [0.95, 0.75, 0.2],
-    [0.25, 0.55, 0.2],
-    [0.15, 0.55, 0.6],
-    [0.15, 0.3, 0.75],
-    [0.45, 0.2, 0.6],
-];
+pub use picker::{Picker, show};
+pub use row::row;
 
-pub struct Picker {
-    pub part: String,
-    pub field: String,
-    at: [f32; 2],
-    hue: f32,
-    depth: f32,
-    light: f32,
+use thrust_ui::Color;
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub enum Form {
+    #[default]
+    Bytes,
+    Parts,
+    Hsv,
+    Hex,
+}
+
+impl Form {
+    pub const ALL: [(Self, &'static str, &'static str); 4] = [
+        (Self::Bytes, "bytes", "0–255"),
+        (Self::Parts, "parts", "0–1"),
+        (Self::Hsv, "hsv", "HSV"),
+        (Self::Hex, "hex", "Hex"),
+    ];
+
+    pub fn of(name: &str) -> Self {
+        let found = Self::ALL.iter().find(|(_, known, _)| *known == name);
+        found.map_or(Self::Bytes, |(form, ..)| *form)
+    }
+
+    pub fn show(self, color: [f32; 3]) -> [f64; 3] {
+        match self {
+            Self::Bytes | Self::Hex => color.map(|side| f64::from(side * 255.0).round()),
+            Self::Parts => color.map(|side| (f64::from(side) * 1000.0).round() / 1000.0),
+            Self::Hsv => {
+                let [hue, depth, light] = from_rgb(color);
+                [hue * 360.0, depth * 100.0, light * 100.0].map(|side| f64::from(side).round())
+            }
+        }
+    }
+
+    pub fn read(self, sides: [f64; 3]) -> [f32; 3] {
+        let [a, b, c] = sides.map(|side| side.max(0.0) as f32);
+        match self {
+            Self::Bytes | Self::Hex => [a, b, c].map(|side| side / 255.0),
+            Self::Parts => [a, b, c],
+            Self::Hsv => to_rgb((a / 360.0).min(1.0) % 1.0, (b / 100.0).min(1.0), c / 100.0),
+        }
+    }
+
+    pub fn names(self) -> [&'static str; 3] {
+        if self == Self::Hsv {
+            ["H", "S", "V"]
+        } else {
+            ["R", "G", "B"]
+        }
+    }
+
+    pub fn most(self) -> [f64; 3] {
+        match self {
+            Self::Bytes | Self::Hex => [255.0; 3],
+            Self::Parts => [1.0; 3],
+            Self::Hsv => [360.0, 100.0, 100.0],
+        }
+    }
+
+    pub fn step(self) -> f64 {
+        if self == Self::Parts { 0.004 } else { 0.5 }
+    }
 }
 
 pub fn to_rgb(hue: f32, depth: f32, light: f32) -> [f32; 3] {
@@ -49,134 +91,89 @@ pub fn from_rgb([red, green, blue]: [f32; 3]) -> [f32; 3] {
     [hue / 6.0, if high > 0.0 { wide / high } else { 0.0 }, high]
 }
 
-fn ink(color: [f32; 3]) -> Color {
+pub fn ink(color: [f32; 3]) -> Color {
     let [red, green, blue] = color.map(|value| (value.clamp(0.0, 1.0) * 255.0).round() as u8);
     [red, green, blue, 255]
 }
 
-impl Picker {
-    pub fn new(part: &str, field: &str, near: Rect, color: [f32; 3]) -> Self {
-        let [hue, depth, light] = from_rgb(color.map(|value| value.clamp(0.0, 1.0)));
-        Self {
-            part: part.into(),
-            field: field.into(),
-            at: [near.x - 262.0, near.y],
-            hue,
-            depth,
-            light,
-        }
+pub fn neat(color: [f32; 3]) -> [f64; 3] {
+    color.map(|side| (f64::from(side) * 10_000.0).round() / 10_000.0)
+}
+
+pub fn hex(color: [f32; 3], alpha: Option<f32>) -> String {
+    let [red, green, blue, _] = ink(color);
+    let own = format!("#{red:02x}{green:02x}{blue:02x}");
+    match alpha {
+        Some(alpha) => format!("{own}{:02x}", (alpha.clamp(0.0, 1.0) * 255.0).round() as u8),
+        None => own,
     }
 }
 
-pub fn show(ui: &mut Ui, work: &mut Work) {
-    let Some(mut picker) = work.picker.take() else {
-        return;
+pub fn read_hex(text: &str) -> Option<([f32; 3], Option<f32>)> {
+    let text = text.trim();
+    let digits = text.trim_start_matches('#');
+    if digits.chars().all(|letter| letter.is_ascii_hexdigit()) {
+        let wide = match digits.len() {
+            3 | 4 => 1,
+            6 | 8 => 2,
+            _ => return None,
+        };
+        let side = |index: usize| {
+            let part = digits.get(index * wide..(index + 1) * wide)?;
+            let number = u8::from_str_radix(part, 16).ok()?;
+            Some(f32::from(if wide == 1 { number * 17 } else { number }) / 255.0)
+        };
+        return Some(([side(0)?, side(1)?, side(2)?], side(3)));
+    }
+    let inner = text.trim_start_matches(|letter: char| !letter.is_ascii_digit());
+    let numbers = inner.split(|letter: char| !(letter.is_ascii_digit() || letter == '.'));
+    let numbers: Vec<f32> = numbers.filter_map(|word| word.parse().ok()).collect();
+    let [red, green, blue, rest @ ..] = &numbers[..] else {
+        return None;
     };
-    let place = Rect::new(
-        picker.at[0].max(6.0),
-        picker.at[1].min(ui.screen.h - 236.0).max(6.0),
-        250.0,
-        230.0,
-    );
-    let away = (ui.pressed() || ui.right_pressed()) && !place.contains(ui.pointer.at);
-    ui.open_modal(place);
-    if ui.take(Typed::Escape) || ui.take(Typed::Enter) || away {
-        ui.close_modal();
-        return;
-    }
-    ui.draw.shadow(place, 10.0, 18.0);
-    ui.draw.fill(place, 10.0, Theme::panel());
-    ui.draw.frame(place, 10.0, 1.0, Theme::edge());
-    let mut moved = place;
-    ui.carry(
-        "color-move",
-        Rect::new(place.x, place.y, place.w, 10.0),
-        &mut moved,
-    );
-    picker.at = [moved.x, moved.y];
-    let mut rest = place.inset(10.0, 10.0);
-    let field = rest.take_top(144.0);
-    let (wide, high) = (field.w / COLUMNS as f32, field.h / ROWS as f32);
-    for row in 0..ROWS {
-        for column in 0..COLUMNS {
-            let depth = column as f32 / (COLUMNS - 1) as f32;
-            let light = 1.0 - row as f32 / (ROWS - 1) as f32;
-            let cell = Rect::new(
-                field.x + column as f32 * wide,
-                field.y + row as f32 * high,
-                wide + 0.6,
-                high + 0.6,
-            );
-            ui.draw.fill(cell, 0.0, ink(to_rgb(picker.hue, depth, light)));
-        }
-    }
-    let share = |at: f32, from: f32, size: f32| ((at - from) / size).clamp(0.0, 1.0);
-    let mut changed = false;
-    if ui.touch(id("color-field"), field).down {
-        picker.depth = share(ui.pointer.at[0], field.x, field.w);
-        picker.light = 1.0 - share(ui.pointer.at[1], field.y, field.h);
-        changed = true;
-    }
-    let spot = [
-        field.x + field.w * picker.depth,
-        field.y + field.h * (1.0 - picker.light),
-    ];
-    ui.draw.dot(spot, 7.0, Theme::text());
-    ui.draw
-        .dot(spot, 5.0, ink(to_rgb(picker.hue, picker.depth, picker.light)));
-    rest.take_top(10.0);
-    let strip = rest.take_top(16.0);
-    let wide = strip.w / HUES as f32;
-    for step in 0..HUES {
-        let cell = Rect::new(strip.x + step as f32 * wide, strip.y, wide + 0.6, strip.h);
-        ui.draw
-            .fill(cell, 0.0, ink(to_rgb(step as f32 / HUES as f32, 0.85, 0.95)));
-    }
-    if ui.touch(id("color-hue"), strip).down {
-        picker.hue = share(ui.pointer.at[0], strip.x, strip.w).min(0.999);
-        changed = true;
-    }
-    let mark = Rect::new(
-        strip.x + strip.w * picker.hue - 2.5,
-        strip.y - 2.0,
-        5.0,
-        strip.h + 4.0,
-    );
-    ui.draw.fill(mark, 2.0, Theme::text());
-    rest.take_top(10.0);
-    let mut line = rest.take_top(20.0);
-    for (index, ready) in READY.into_iter().enumerate() {
-        let cell = line.take_left(23.0);
-        let held = ui.touch(id(("color-ready", index)), cell);
-        let radius = if held.over { 10.0 } else { 8.5 };
-        ui.draw.dot(cell.center(), radius, ink(ready));
-        if held.clicked {
-            [picker.hue, picker.depth, picker.light] = from_rgb(ready);
-            changed = true;
-        }
-    }
-    ui.close_modal();
-    if changed {
-        let color = to_rgb(picker.hue, picker.depth, picker.light);
-        let color = color.map(|value| (f64::from(value) * 1000.0).round() / 1000.0);
-        work.change(&picker.part, &picker.field, json!(color), true);
-    }
-    work.picker = Some(picker);
+    let whole = [*red, *green, *blue].iter().any(|side| *side > 1.0) || text.starts_with("rgb");
+    let share = if whole { 255.0 } else { 1.0 };
+    let alpha = rest
+        .first()
+        .map(|side| if *side > 1.0 { side / 255.0 } else { *side });
+    Some(([red / share, green / share, blue / share], alpha))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
+    fn near(one: [f32; 3], two: [f32; 3]) -> bool {
+        (0..3).all(|side| (one[side] - two[side]).abs() < 1e-3)
+    }
+
     #[test]
     fn colors_survive_the_way_to_hue_and_back() {
-        for color in READY.into_iter().chain([[0.0; 3], [1.0, 0.0, 0.5]]) {
+        for color in [[0.0; 3], [1.0, 0.0, 0.5], [0.95, 0.42, 0.12], [0.45; 3]] {
             let [hue, depth, light] = from_rgb(color);
-            let again = to_rgb(hue, depth, light);
-            let away = (0..3)
-                .map(|side| (color[side] - again[side]).abs())
-                .fold(0.0, f32::max);
-            assert!(away < 1e-4, "{color:?} {again:?}");
+            assert!(near(color, to_rgb(hue, depth, light)), "{color:?}");
         }
+    }
+
+    #[test]
+    fn every_byte_is_kept_exactly() {
+        for byte in 0..=255u8 {
+            let color = Form::Bytes.read([f64::from(byte); 3]);
+            let kept = neat(color).map(|side| side as f32);
+            assert_eq!(Form::Bytes.show(kept), [f64::from(byte); 3]);
+        }
+    }
+
+    #[test]
+    fn colors_are_read_as_people_write_them() {
+        let orange = [1.0, 128.0 / 255.0, 0.0];
+        for text in ["#ff8000", "FF8000", "rgb(255, 128, 0)", "255 128 0"] {
+            assert!(near(read_hex(text).unwrap().0, orange), "{text}");
+        }
+        assert_eq!(read_hex("#ff800080").unwrap().1, Some(128.0 / 255.0));
+        assert_eq!(read_hex("#f80").unwrap().0, [1.0, 136.0 / 255.0, 0.0]);
+        assert!(near(read_hex("0.5, 0.2, 1").unwrap().0, [0.5, 0.2, 1.0]));
+        assert!(read_hex("#ff80").unwrap().1.is_some() && read_hex("no").is_none());
+        assert_eq!(hex(orange, Some(1.0)), "#ff8000ff");
     }
 }

@@ -3,10 +3,10 @@ use crate::sdk;
 use serde_json::{Value, json};
 use std::collections::hash_map::RandomState;
 use std::hash::{BuildHasher, Hasher};
-use std::io::{BufRead, BufReader};
+use std::io::{BufRead, BufReader, Read};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
-use std::sync::mpsc::{Receiver, channel};
+use std::sync::mpsc::{Receiver, Sender, channel};
 use std::thread;
 use std::time::Instant;
 use thrust_core::{Error, Result};
@@ -22,7 +22,7 @@ pub struct Stage {
     links: Receiver<Link>,
     link: Option<Link>,
     waiting: Vec<Value>,
-    pub complaints: Receiver<String>,
+    pub complaints: Receiver<(bool, String)>,
     pub started: Instant,
 }
 
@@ -37,6 +37,20 @@ fn is_used(program: &str) -> bool {
         .nth(1)
         .and_then(|word| word.parse::<u32>().ok());
     editor.is_some_and(|editor| std::path::Path::new(&format!("/proc/{editor}")).exists())
+}
+
+fn listen_to(pipe: impl Read + Send + 'static, bad: bool, tell: Sender<(bool, String)>) {
+    thread::spawn(move || {
+        let mut pipe = BufReader::new(pipe);
+        let mut bytes = Vec::new();
+        while matches!(pipe.read_until(b'\n', &mut bytes), Ok(count) if count > 0) {
+            let line = String::from_utf8_lossy(&bytes).trim_end().to_owned();
+            bytes.clear();
+            if tell.send((bad, line)).is_err() {
+                break;
+            }
+        }
+    });
 }
 
 impl Stage {
@@ -67,7 +81,7 @@ impl Stage {
             .env(ADDRESS, address.to_string())
             .env(TOKEN, &secret)
             .stdin(Stdio::null())
-            .stdout(Stdio::null())
+            .stdout(Stdio::piped())
             .stderr(Stdio::piped());
         if let Some(tools) = sdk::shader_tools() {
             command.env("VULKAN_SDK", tools);
@@ -75,13 +89,10 @@ impl Stage {
         let mut child = quiet(&mut command).spawn().map_err(wrap("start"))?;
         let (complain, complaints) = channel();
         if let Some(pipe) = child.stderr.take() {
-            thread::spawn(move || {
-                for line in BufReader::new(pipe).lines().map_while(std::result::Result::ok) {
-                    if complain.send(line).is_err() {
-                        break;
-                    }
-                }
-            });
+            listen_to(pipe, true, complain.clone());
+        }
+        if let Some(pipe) = child.stdout.take() {
+            listen_to(pipe, false, complain);
         }
         let (deliver, links) = channel();
         thread::spawn(move || {

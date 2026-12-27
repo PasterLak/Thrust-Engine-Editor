@@ -234,6 +234,7 @@ impl Work {
                     .into_iter()
                     .collect::<Map<_, _>>(),
                 link: None,
+                order: Vec::new(),
             }));
         }
         self.edit(merge, |state| state.things.extend(things));

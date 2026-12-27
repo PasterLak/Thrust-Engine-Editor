@@ -22,6 +22,14 @@ pub struct Prefs {
     pub blender: bool,
     pub hints: bool,
     pub runtime: String,
+    pub color: String,
+    pub colors: Vec<[f32; 3]>,
+    pub wheel: bool,
+    pub folded: Vec<String>,
+    pub sort: String,
+    pub turned: bool,
+    pub list: bool,
+    pub card: f32,
 }
 
 impl Prefs {
@@ -49,6 +57,26 @@ impl Prefs {
             letters: number("letters", 13.0).clamp(9.0, 28.0),
             blender: on("blender", true),
             hints: on("hints", true),
+            color: word("color", "bytes"),
+            colors: saved
+                .get("colors")
+                .and_then(Value::as_array)
+                .into_iter()
+                .flatten()
+                .filter_map(|color| thrust_wire::numbers::<3>(Some(color)))
+                .collect(),
+            wheel: on("wheel", false),
+            sort: word("sort", "name"),
+            turned: on("turned", false),
+            list: on("list", false),
+            card: number("card", 1.0).clamp(0.5, 3.0),
+            folded: saved
+                .get("folded")
+                .and_then(Value::as_array)
+                .into_iter()
+                .flatten()
+                .filter_map(|part| Some(part.as_str()?.to_owned()))
+                .collect(),
         }
     }
 
@@ -57,6 +85,8 @@ impl Prefs {
             "fly": self.fly, "snap": self.snap, "steps": self.steps, "grid": self.grid,
             "scale": self.scale, "theme": self.theme, "accent": self.accent, "autosave": self.autosave, "code": self.code, "letters": self.letters,
             "blender": self.blender, "hints": self.hints, "runtime": self.runtime,
+            "color": self.color, "colors": self.colors, "wheel": self.wheel, "folded": self.folded,
+            "sort": self.sort, "turned": self.turned, "list": self.list, "card": self.card,
         })
     }
 }

@@ -68,6 +68,7 @@ impl Work {
             parent,
             parts: all,
             link: None,
+            order: Vec::new(),
         }
     }
 

@@ -193,6 +193,7 @@ impl Work {
                 parent,
                 parts,
                 link: None,
+                order: Vec::new(),
             }));
             for (child, place) in ids.into_iter().zip(own) {
                 state.change(child, |thing| {

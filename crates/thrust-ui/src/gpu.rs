@@ -260,6 +260,16 @@ impl Gpu {
         self.context.present(size)
     }
 
+    pub fn color_at(&self, [x, y]: [i32; 2]) -> [f32; 3] {
+        let mut pixel = [0; 4];
+        let out = glow::PixelPackData::Slice(Some(&mut pixel));
+        unsafe {
+            self.gl
+                .read_pixels(x, y, 1, 1, glow::RGBA, glow::UNSIGNED_BYTE, out);
+        }
+        [pixel[0], pixel[1], pixel[2]].map(|side| f32::from(side) / 255.0)
+    }
+
     pub fn read(&self, size: [u32; 2]) -> Vec<u8> {
         let row = size[0] as usize * 4;
         let mut pixels = vec![0; row * size[1] as usize];

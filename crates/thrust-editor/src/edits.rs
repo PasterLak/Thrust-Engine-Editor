@@ -50,6 +50,7 @@ fn renumber(source: &[Thing], fresh: &[u32]) -> Vec<Thing> {
         parent: ids.get(&thing.parent).copied().unwrap_or(thing.parent),
         parts: thing.parts.clone(),
         link: thing.link.clone(),
+        order: thing.order.clone(),
     });
     copies.collect()
 }
@@ -126,6 +127,7 @@ impl Work {
                 parent: 0,
                 parts,
                 link: None,
+                order: Vec::new(),
             }))
         });
         self.select(id);
@@ -265,7 +267,7 @@ impl Work {
             Cargo::Scene(name) => self.act(crate::work::Act::OpenScene(name)),
             Cargo::Folder(path) => self.enter(&path),
             Cargo::Chart(name, chart) => self.put_chart(&name, &chart, at),
-            Cargo::Wire(..) => {}
+            Cargo::Wire(..) | Cargo::Limb(..) => {}
             Cargo::Thing(id) => {
                 if let Some(at) = at {
                     self.move_thing(id, at);
@@ -505,6 +507,7 @@ mod tests {
             parent,
             parts: Map::new(),
             link: None,
+            order: Vec::new(),
         };
         let copies = renumber(&[thing(4, 9), thing(7, 4)], &[20, 21]);
         assert_eq!((copies[0].id, copies[0].parent), (20, 9));

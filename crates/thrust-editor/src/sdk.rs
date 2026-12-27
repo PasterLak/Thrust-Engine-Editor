@@ -1,4 +1,4 @@
-use crate::builder::{Brake, Problem, compile};
+use crate::builder::{Brake, News, Problem, compile};
 use crate::home::{read, write};
 use crate::project::{Project, slug_of, templates};
 use crate::tongue::Tongue;
@@ -374,7 +374,7 @@ fn trouble(problems: &[Problem]) -> Error {
     Error::new("editor.sdk", text.unwrap_or_else(|| "cargo failed".into()))
 }
 
-fn build(tell: &mut dyn FnMut(String)) -> Result<()> {
+fn build(tell: &mut dyn FnMut(String), lines: Option<Sender<News>>) -> Result<()> {
     whole(&editor_root())?;
     crate::outfit::prepare(tell)?;
     sync().map_err(failed)?;
@@ -383,7 +383,13 @@ fn build(tell: &mut dyn FnMut(String)) -> Result<()> {
         std::fs::remove_dir_all(&root).map_err(failed)?;
     }
     Project::create(&sdk(), WARM, "empty")?;
-    let (good, problems, _) = compile(&mut cargo(&root, &[]), &root, &Brake::default(), &mut *tell);
+    let (good, problems, _) = compile(
+        &mut cargo(&root, &[]),
+        &root,
+        &Brake::default(),
+        lines,
+        &mut *tell,
+    );
     if !good {
         return Err(trouble(&problems));
     }
@@ -394,12 +400,16 @@ fn build(tell: &mut dyn FnMut(String)) -> Result<()> {
 pub fn prepare(mut tell: impl FnMut(String)) -> Result<f32> {
     let start = std::time::Instant::now();
     let _turn = TURN.lock().unwrap_or_else(PoisonError::into_inner);
-    build(&mut tell).map(|()| start.elapsed().as_secs_f32())
+    build(&mut tell, None).map(|()| start.elapsed().as_secs_f32())
 }
 
-pub fn make_ready(tell: &mut dyn FnMut(String)) -> Result<()> {
+pub fn make_ready(tell: &mut dyn FnMut(String), lines: Sender<News>) -> Result<()> {
     let _turn = TURN.lock().unwrap_or_else(PoisonError::into_inner);
-    if is_ready() { Ok(()) } else { build(tell) }
+    if is_ready() {
+        Ok(())
+    } else {
+        build(tell, Some(lines))
+    }
 }
 
 pub fn prepare_aside() -> Receiver<Step> {

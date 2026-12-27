@@ -16,6 +16,8 @@ pub enum Spot {
     Prefab(PathBuf),
 }
 
+const FOLDER: [f32; 3] = [0.95, 0.42, 0.12];
+
 #[derive(Clone, PartialEq, Debug)]
 pub enum Deed {
     Name(String),
@@ -25,6 +27,9 @@ pub enum Deed {
     Show,
     Outside,
     CopyPath,
+    Palette,
+    Paint(Option<[f32; 3]>),
+    Mix,
 }
 
 pub fn last(path: &str) -> &str {
@@ -76,6 +81,43 @@ fn mend_file(path: &Path, swap: &Swap) -> Result<Option<(PathBuf, String)>> {
 }
 
 impl Work {
+    pub fn folder_color(&self, path: &str) -> Option<[f32; 3]> {
+        thrust_wire::numbers::<3>(self.project.settings.get("folders")?.get(path))
+    }
+
+    pub fn paint_folder(&mut self, path: &str, color: Option<[f32; 3]>, keep: bool) {
+        let mut all = self.folder_colors();
+        match color {
+            Some(color) => {
+                all.insert(path.to_owned(), serde_json::json!(crate::colors::neat(color)));
+            }
+            None => {
+                all.remove(path);
+            }
+        }
+        if keep {
+            self.set_project("folders", Value::Object(all));
+        } else {
+            self.project.settings["folders"] = Value::Object(all);
+        }
+    }
+
+    fn folder_colors(&self) -> serde_json::Map<String, Value> {
+        let own = self.project.settings.get("folders");
+        own.and_then(Value::as_object).cloned().unwrap_or_default()
+    }
+
+    fn move_colors(&mut self, old: &str, new: &str) {
+        let all = self.folder_colors();
+        if all.keys().any(|path| moved(path, old, new).is_some()) {
+            let next = all
+                .into_iter()
+                .map(|(path, color)| (moved(&path, old, new).unwrap_or(path), color));
+            let next = next.collect();
+            self.set_project("folders", Value::Object(next));
+        }
+    }
+
     pub fn is_folder(&self, path: &str) -> bool {
         self.folders.iter().any(|folder| folder == path)
     }
@@ -133,6 +175,24 @@ impl Work {
                     launch::code(&self.project.root, &path, 1, &self.prefs.code);
                 } else {
                     launch::folder(&path);
+                }
+                Ok(())
+            }
+            Deed::Palette => {
+                self.menu = Some(crate::offers::paints(self, &spot));
+                Ok(())
+            }
+            Deed::Paint(color) => {
+                if let Spot::Asset(path) = spot {
+                    self.paint_folder(&path, color, true);
+                }
+                Ok(())
+            }
+            Deed::Mix => {
+                if let Spot::Asset(path) = spot {
+                    let color = self.folder_color(&path).unwrap_or(FOLDER);
+                    let near = thrust_ui::Rect::new(self.menu_at[0] + 330.0, self.menu_at[1], 0.0, 0.0);
+                    self.picker = Some(crate::colors::Picker::new("Folder", &path, near, color));
                 }
                 Ok(())
             }
@@ -304,6 +364,7 @@ impl Work {
         if let Some(folder) = moved(&self.folder, old, new) {
             self.folder = folder;
         }
+        self.move_colors(old, new);
         self.replace(&Swap::Asset(old.to_owned(), new.to_owned()))
     }
 

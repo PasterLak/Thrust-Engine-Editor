@@ -326,6 +326,7 @@ impl App {
             work.helping = true;
         }
         let shift = ui.pointer.modifiers.shift;
+        work.copying = ui.pointer.modifiers.control;
         for (key, act) in [
             (5, if shift { Act::Stop } else { Act::Play }),
             (6, if shift { Act::PlayHere } else { Act::Game }),
@@ -482,6 +483,9 @@ impl App {
         palette::show(ui, work);
         settings::show(ui, work);
         menu::show(ui, work);
+        if let Some(text) = work.clip.take() {
+            ui.clipboard.put(&text);
+        }
         keys::show(ui, work);
         question::show(ui, work);
         work.settle_reel(delta);
@@ -599,7 +603,14 @@ impl App {
                 gpu.put_thumb(cell, &picture);
             }
         }
-        gpu.paint(&mut self.ui.draw, size, Theme::ground())
+        gpu.paint(&mut self.ui.draw, size, Theme::ground())?;
+        if let Some(picker) = self.work.as_mut().and_then(|work| work.picker.as_mut())
+            && picker.dropping
+        {
+            let [x, y] = self.ui.pointer.at.map(|side| (side * self.ui.draw.scale) as i32);
+            picker.sample = Some(gpu.color_at([x, size[1] as i32 - 1 - y]));
+        }
+        Ok(())
     }
 
     pub fn finish(&mut self) {

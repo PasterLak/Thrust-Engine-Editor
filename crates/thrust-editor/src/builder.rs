@@ -10,7 +10,7 @@ use quick::{Known, Swap};
 use serde_json::Value;
 pub use ship::export;
 use std::cell::RefCell;
-use std::io::{BufRead, BufReader, Read};
+use std::io::{BufRead, BufReader};
 use std::path::{Component, Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -48,6 +48,7 @@ pub enum News {
     Swapped,
     Began(Job),
     Compiled(String),
+    Line(bool, String),
     Ended(Job, bool, Vec<Problem>, f32),
     Exported(Result<PathBuf>),
 }
@@ -212,6 +213,7 @@ pub fn compile(
     command: &mut Command,
     root: &Path,
     brake: &Brake,
+    lines: Option<Sender<News>>,
     mut tell: impl FnMut(String),
 ) -> (bool, Vec<Problem>, Vec<PathBuf>) {
     command
@@ -222,11 +224,21 @@ pub fn compile(
         Ok(child) => child,
         Err(error) => return (false, vec![plain(format!("cargo: {error}"))], Vec::new()),
     };
-    let errors = child.stderr.take().map(|mut pipe| {
+    let own = lines.clone();
+    let errors = child.stderr.take().map(|pipe| {
         thread::spawn(move || {
-            let mut bytes = Vec::new();
-            let _ = pipe.read_to_end(&mut bytes);
-            String::from_utf8_lossy(&bytes).into_owned()
+            let (mut pipe, mut bytes, mut whole) = (BufReader::new(pipe), Vec::new(), String::new());
+            while matches!(pipe.read_until(b'\n', &mut bytes), Ok(count) if count > 0) {
+                let line = String::from_utf8_lossy(&bytes).trim_end().to_owned();
+                bytes.clear();
+                whole.push_str(&line);
+                whole.push('\n');
+                if let Some(lines) = &own {
+                    let bad = line.starts_with("error");
+                    let _ = lines.send(News::Line(bad, line));
+                }
+            }
+            whole
         })
     });
     let (mut problems, mut programs) = (Vec::new(), Vec::new());
@@ -241,6 +253,12 @@ pub fn compile(
         };
         match message.get("reason").and_then(Value::as_str) {
             Some("compiler-message") => {
+                let told = message.get("message");
+                let word = |name: &str| told.and_then(|told| told.get(name)?.as_str());
+                if let (Some(lines), Some(text)) = (&lines, word("rendered")) {
+                    let bad = word("level") == Some("error");
+                    let _ = lines.send(News::Line(bad, text.to_owned()));
+                }
                 if let Some(found) = problem(&message, root)
                     && !problems.contains(&found)
                 {
@@ -361,7 +379,7 @@ impl Shop {
         let command = match job {
             Job::Live => self
                 .outfit(&mut tell)
-                .and_then(|()| sdk::make_ready(&mut tell))
+                .and_then(|()| sdk::make_ready(&mut tell, self.news.clone()))
                 .and_then(|()| sdk::claim(&sdk::target(), &self.root, &self.slug))
                 .map(|()| sdk::cargo(&self.root, &[])),
             Job::Export(system) => self
@@ -371,7 +389,13 @@ impl Shop {
         self.brake.live.store(job == Job::Live, Ordering::Relaxed);
         let (good, problems) = match command {
             Ok(mut command) => {
-                let (good, problems, _) = compile(&mut command, &self.root, &self.brake, tell);
+                let (good, problems, _) = compile(
+                    &mut command,
+                    &self.root,
+                    &self.brake,
+                    Some(self.news.clone()),
+                    tell,
+                );
                 (good, problems)
             }
             Err(error) => (false, vec![plain(error.message)]),

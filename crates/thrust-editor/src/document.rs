@@ -17,6 +17,7 @@ pub struct Thing {
     pub parent: u32,
     pub parts: Map<String, Value>,
     pub link: Option<Link>,
+    pub order: Vec<String>,
 }
 
 #[derive(Clone, Default)]
@@ -74,6 +75,9 @@ impl Thing {
         if let Some(link) = &self.link {
             value["link"] = link.show();
         }
+        if !self.order.is_empty() {
+            value["order"] = json!(self.order);
+        }
         value
     }
 
@@ -126,7 +130,7 @@ fn same_order(old: &State, new: &State) -> bool {
 
 fn same_links(old: &State, new: &State) -> bool {
     let mut pairs = old.things.iter().zip(&new.things);
-    pairs.all(|(old, new)| Arc::ptr_eq(old, new) || old.link == new.link)
+    pairs.all(|(old, new)| Arc::ptr_eq(old, new) || (old.link == new.link && old.order == new.order))
 }
 
 pub fn differences(old: &State, new: &State) -> Vec<Value> {
@@ -234,6 +238,13 @@ impl State {
                 parent: number("parent"),
                 parts: parts.cloned().unwrap_or_default(),
                 link: item.get("link").and_then(Link::read),
+                order: item
+                    .get("order")
+                    .and_then(Value::as_array)
+                    .into_iter()
+                    .flatten()
+                    .filter_map(|name| Some(name.as_str()?.to_owned()))
+                    .collect(),
             };
             if thing.id == 0 || !taken.insert(thing.id) {
                 return Err(damaged("two things of the scene share an id"));
@@ -519,6 +530,7 @@ mod tests {
             parent,
             parts: parts.as_object().unwrap().clone(),
             link: None,
+            order: Vec::new(),
         })
     }
 

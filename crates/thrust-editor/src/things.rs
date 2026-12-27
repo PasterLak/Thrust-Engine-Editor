@@ -215,7 +215,12 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect, filter: &mut String) {
     }
     ui.draw.pop_clip();
     if dropped.is_none() {
-        let any = |cargo: &Cargo| !matches!(cargo, Cargo::Color(_) | Cargo::Part(_) | Cargo::Wire(..));
+        let any = |cargo: &Cargo| {
+            !matches!(
+                cargo,
+                Cargo::Color(_) | Cargo::Part(_) | Cargo::Limb(..) | Cargo::Wire(..)
+            )
+        };
         dropped = carry::accept(ui, work, rest, any).map(|cargo| (cargo, 0, Zone::Under));
     }
     if let Some((cargo, id, zone)) = dropped {

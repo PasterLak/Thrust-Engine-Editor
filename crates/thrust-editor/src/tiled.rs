@@ -169,6 +169,7 @@ impl Reader {
             parent: u32::from(id > 1),
             parts,
             link: None,
+            order: Vec::new(),
         });
     }
 

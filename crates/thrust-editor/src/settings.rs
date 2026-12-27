@@ -1,3 +1,4 @@
+use crate::colors::Form as Shades;
 use crate::home::Prefs;
 use crate::words::Language;
 use crate::work::Work;
@@ -223,6 +224,12 @@ fn editor(form: &mut Form, work: &mut Work) {
     let near = SCALES.iter().position(|scale| (scale - prefs.scale).abs() < 0.01);
     if let Some(index) = form.pick(work.t("set.scale"), &names, near.unwrap_or(99)) {
         prefs.scale = SCALES[index];
+    }
+    let forms = Shades::ALL.map(|(.., title)| title.to_owned());
+    let own = Shades::of(&prefs.color);
+    let own = Shades::ALL.iter().position(|(form, ..)| *form == own);
+    if let Some(index) = form.choice(work.t("set.color"), &forms, own.unwrap_or(0)) {
+        Shades::ALL[index].1.clone_into(&mut prefs.color);
     }
     form.head(Icon::Film, work.t("set.scene"));
     if let Some(fly) = form.number(work.t("set.fly"), prefs.fly, 0.05, [0.5, 200.0]) {

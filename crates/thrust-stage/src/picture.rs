@@ -26,6 +26,8 @@ use thrust_play::{Look, Place, Shape, Weather};
 mod aim;
 pub(crate) mod cast;
 #[cfg(feature = "live")]
+mod cover;
+#[cfg(feature = "live")]
 mod draft;
 mod dresses;
 mod effects;
@@ -237,6 +239,8 @@ impl Show {
         self.effects.enter(&mut desc);
         self.renderer.load_scene(&desc, &self.loader.store)?;
         self.cast.dress(&mut self.renderer)?;
+        #[cfg(feature = "live")]
+        self.cover_all(desc.materials.len())?;
         self.stale = false;
         self.fresh = true;
         Ok(())
@@ -541,7 +545,12 @@ impl Show {
     }
 
     pub fn render(&mut self, world: &World, eye: Eye, time: f32, delta: f32) -> Result<()> {
-        let (environment, reset) = self.surroundings(world);
+        #[cfg_attr(not(feature = "live"), allow(unused_mut))]
+        let (mut environment, reset) = self.surroundings(world);
+        #[cfg(feature = "live")]
+        if let Some(kind) = &self.dresses.cover {
+            cover::clear_air(kind, &mut environment);
+        }
         #[cfg(feature = "live")]
         let time = if self.moving {
             self.begun.elapsed().as_secs_f32()

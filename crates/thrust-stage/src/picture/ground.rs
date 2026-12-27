@@ -94,6 +94,8 @@ struct Laid {
 pub struct Grounds {
     laid: HashMap<Entity, Laid>,
     shaders: Option<[usize; 2]>,
+    #[cfg(feature = "live")]
+    pub cover: Option<String>,
 }
 
 fn weights(layer: u8) -> [f32; 2] {
@@ -211,6 +213,11 @@ impl Grounds {
     }
 
     #[cfg(feature = "live")]
+    pub fn cover(&mut self, kind: Option<String>) {
+        (self.shaders, self.cover) = (None, kind);
+    }
+
+    #[cfg(feature = "live")]
     pub fn hits(&self, from: Vec3, way: Vec3) -> impl Iterator<Item = (Entity, f32)> {
         self.laid.iter().filter_map(move |(entity, laid)| {
             let back = laid.matrix.inverse();
@@ -253,6 +260,9 @@ impl Grounds {
             return Ok(shaders);
         }
         let [soil, blades] = looks();
+        #[cfg(feature = "live")]
+        let [soil, blades] =
+            [soil, blades].map(|shader| super::cover::wrapped(self.cover.as_deref(), shader));
         let soil = renderer.add_surface_shader(&soil)?;
         let blades = renderer.add_surface_shader(&blades)?;
         self.shaders = Some([soil, blades]);

@@ -1,5 +1,6 @@
 use crate::library::Cargo;
 use crate::palette::{Mode, is_model, is_picture, is_sound, score};
+use crate::shelves::{self, Kind, Mark, Sort};
 use crate::work::{Act, Aim, Deed, Spot, Work, above, last};
 use crate::{carry, motion, offers, top};
 use std::path::PathBuf;
@@ -7,6 +8,7 @@ use thrust_ui::{Color, Icon, Rect, Theme, Ui, id};
 use thrust_wire::{numbers, text};
 
 const CARD: [f32; 2] = [100.0, 118.0];
+const LINE: f32 = 28.0;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Tab {
@@ -34,6 +36,28 @@ struct Card {
 }
 
 impl Card {
+    fn path(&self, work: &Work) -> Option<PathBuf> {
+        self.spot.as_ref().map(|spot| work.path_of(spot))
+    }
+
+    fn place(&self) -> String {
+        match &self.spot {
+            Some(Spot::Asset(path)) => path.to_lowercase(),
+            _ => String::new(),
+        }
+    }
+
+    fn kind(&self) -> Kind {
+        match &self.cargo {
+            Some(Cargo::Folder(_)) => Kind::Folder,
+            Some(Cargo::Prefab(_)) => Kind::Prefab,
+            Some(Cargo::Model(_)) => Kind::Model,
+            Some(Cargo::Texture(_)) => Kind::Picture,
+            Some(Cargo::Sound(_)) => Kind::Sound,
+            _ => Kind::Other,
+        }
+    }
+
     fn new(name: impl Into<String>, icon: Icon, act: Act) -> Self {
         Self {
             name: name.into(),
@@ -66,7 +90,9 @@ fn title(path: &str) -> String {
 fn file(work: &Work, path: &str, name: String) -> Option<Card> {
     let own = path.to_owned();
     let (icon, picture, cargo) = if is_model(path) {
-        (Icon::Box, work.library.preview_of(path), Cargo::Model(own))
+        let picture = work.library.preview_of(path);
+        let picture = picture.or_else(|| Some(work.project.root.join("assets").join(path)));
+        (Icon::Box, picture, Cargo::Model(own))
     } else if is_picture(path) {
         let picture = work.project.root.join("assets").join(path);
         (Icon::Picture, Some(picture), Cargo::Texture(own))
@@ -89,7 +115,7 @@ fn prefabs(work: &Work) -> impl Iterator<Item = Card> {
             ..Card::carried(
                 name.replace('_', " "),
                 Icon::Keep,
-                None,
+                Some(path.clone()),
                 Cargo::Prefab(path.clone()),
             )
         }
@@ -101,6 +127,7 @@ fn files(work: &Work) -> Vec<Card> {
     let folders = work.folders.iter().filter(here).map(|path| Card {
         cargo: Some(Cargo::Folder(path.clone())),
         spot: Some(Spot::Asset(path.clone())),
+        ink: work.folder_color(path).map(crate::colors::ink),
         ..Card::new(last(path), Icon::Folder, Act::Enter(path.clone()))
     });
     let own = work.assets.iter().filter(here);
@@ -196,6 +223,11 @@ fn face(ui: &mut Ui, work: &mut Work, card: &Card, place: Rect) {
     let cell = card.picture.as_ref().and_then(|path| work.thumbs.get(path));
     match (cell, card.ink) {
         (Some(cell), _) => ui.draw.thumb(place, cell),
+        (None, Some(ink)) if matches!(card.icon, Icon::Folder) => {
+            let ground = place.inset(-2.0, 2.0);
+            ui.draw.fill(ground, 8.0, thrust_ui::with_alpha(ink, 38));
+            ui.icon(card.icon, place.center(), 30.0, ink);
+        }
         (None, Some(ink)) => ui.draw.dot(place.center(), place.w * 0.4, ink),
         (None, None) => ui.icon(card.icon, place.center(), 26.0, Theme::soft()),
     }
@@ -280,20 +312,51 @@ fn trail(ui: &mut Ui, work: &mut Work, head: &mut Rect) {
     head.take_left(14.0);
 }
 
+fn line(ui: &mut Ui, work: &mut Work, card: &Card, place: Rect) {
+    let mut inner = place.inset(6.0, 0.0);
+    let mark = inner.take_left(24.0);
+    let [x, y] = mark.center();
+    face(ui, work, card, Rect::new(x - 11.0, y - 11.0, 22.0, 22.0));
+    inner.take_left(8.0);
+    let path = card.path(work);
+    if let Some(fact) = shelves::fact(work, path.as_deref()).filter(|_| !matches!(card.icon, Icon::Folder)) {
+        if inner.w > 420.0 {
+            let age = shelves::age(work, fact.time);
+            ui.draw
+                .label(inner.take_right(110.0), &age, 12.0, Theme::faint(), 1.0);
+        }
+        if inner.w > 260.0 {
+            let size = shelves::weight(fact.size);
+            ui.draw
+                .label(inner.take_right(80.0), &size, 12.0, Theme::faint(), 1.0);
+        }
+    }
+    ui.draw.label(inner, &card.name, Theme::SIZE, Theme::text(), 0.0);
+}
+
 fn grid(ui: &mut Ui, work: &mut Work, tab: Tab, cards: &[Card], rect: Rect) {
-    let columns = (((rect.w - 10.0) / CARD[0]) as usize).max(1);
+    let list = work.prefs.list;
+    let size = if list {
+        [rect.w, LINE]
+    } else {
+        [
+            CARD[0] * work.prefs.card,
+            (CARD[1] - 28.0) * work.prefs.card + 28.0,
+        ]
+    };
+    let columns = (((rect.w - 10.0) / size[0]) as usize).max(1);
     let wide = (rect.w - 10.0) / columns as f32;
-    let height = cards.len().div_ceil(columns) as f32 * CARD[1];
+    let height = cards.len().div_ceil(columns) as f32 * size[1];
     let offset = ui.scroll(("cards", tab as u8), rect, height);
-    let first = (offset / CARD[1]) as usize * columns;
-    let seen = ((rect.h / CARD[1]) as usize + 2) * columns;
+    let first = (offset / size[1]) as usize * columns;
+    let seen = ((rect.h / size[1]) as usize + 2) * columns;
     ui.draw.push_clip(rect);
     for (index, card) in cards.iter().enumerate().skip(first).take(seen) {
         let place = Rect::new(
             rect.x + (index % columns) as f32 * wide,
-            rect.y + (index / columns) as f32 * CARD[1] - offset,
-            wide - 8.0,
-            CARD[1] - 8.0,
+            rect.y + (index / columns) as f32 * size[1] - offset,
+            wide - if list { 2.0 } else { 8.0 },
+            size[1] - if list { 2.0 } else { 8.0 },
         );
         let held = ui.touch(id(("card", tab as u8, index)), place);
         let ground = if held.over || held.down {
@@ -302,17 +365,21 @@ fn grid(ui: &mut Ui, work: &mut Work, tab: Tab, cards: &[Card], rect: Rect) {
             Theme::raised()
         };
         ui.draw.fill(place, Theme::RADIUS, ground);
-        let mut inner = place.inset(5.0, 5.0);
-        let name = inner.take_bottom(20.0);
-        let [x, y] = inner.center();
-        let side = inner.w.min(inner.h);
-        face(
-            ui,
-            work,
-            card,
-            Rect::new(x - side * 0.5, y - side * 0.5, side, side),
-        );
-        ui.draw.label(name, &card.name, 11.0, Theme::soft(), 0.5);
+        if list {
+            line(ui, work, card, place);
+        } else {
+            let mut inner = place.inset(5.0, 5.0);
+            let name = inner.take_bottom(20.0);
+            let [x, y] = inner.center();
+            let side = inner.w.min(inner.h);
+            face(
+                ui,
+                work,
+                card,
+                Rect::new(x - side * 0.5, y - side * 0.5, side, side),
+            );
+            ui.draw.label(name, &card.name, 11.0, Theme::soft(), 0.5);
+        }
         if card.marked {
             ui.draw.frame(place, Theme::RADIUS, 1.5, Theme::accent());
         }
@@ -347,6 +414,33 @@ fn grid(ui: &mut Ui, work: &mut Work, tab: Tab, cards: &[Card], rect: Rect) {
     ui.draw.pop_clip();
 }
 
+fn arranged(work: &mut Work, cards: Vec<Card>, wanted: &str) -> Vec<Card> {
+    let sort = Sort::of(&work.prefs.sort);
+    if work.prefs.list || matches!(sort, Sort::Newest | Sort::Size) {
+        let paths: Vec<_> = cards.iter().filter_map(|card| card.path(work)).collect();
+        shelves::gather(work, paths.into_iter());
+    }
+    let marks: Vec<_> = cards
+        .iter()
+        .map(|card| Mark {
+            name: card.name.clone(),
+            kind: if card.spot.is_none() {
+                Kind::Folder
+            } else {
+                card.kind()
+            },
+            fact: shelves::fact(work, card.path(work).as_deref()),
+            points: score(&card.name, wanted).unwrap_or(0),
+        })
+        .collect();
+    let places = shelves::order(&marks, sort, work.prefs.turned, !wanted.is_empty());
+    let mut cards: Vec<_> = cards.into_iter().map(Some).collect();
+    places
+        .into_iter()
+        .filter_map(|place| cards.get_mut(place)?.take())
+        .collect()
+}
+
 fn ask_menu(ui: &Ui, work: &mut Work, tab: Tab, rect: Rect) {
     if ui.over(rect) && ui.right_clicked() && work.menu.is_none() {
         work.menu = Some(offers::ground(work, ui.pointer.at, tab));
@@ -357,7 +451,7 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect, tab: Tab, filter: &mut Str
     ui.draw.fill(rect, 0.0, Theme::panel());
     let mut inner = rect.inset(12.0, 8.0);
     if tab == Tab::Problems {
-        top::log(ui, work, inner);
+        crate::terminal::show(ui, work, inner);
         ask_menu(ui, work, tab, rect);
         return;
     }
@@ -394,6 +488,10 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect, tab: Tab, filter: &mut Str
         Tab::Scripts => work.t("drawer.scripts.hint"),
         _ => work.t("drawer.hint"),
     };
+    let sorted = !matches!(tab, Tab::Library);
+    if sorted {
+        shelves::tools(ui, work, &mut head, tab);
+    }
     if ui.draw.width(hint, Theme::SMALL) <= head.w {
         ui.draw.label(head, hint, Theme::SMALL, Theme::faint(), 0.0);
     }
@@ -402,14 +500,28 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect, tab: Tab, filter: &mut Str
         Tab::Materials => materials(work),
         Tab::Scripts => scripts(work),
         Tab::Library => library(work),
-        _ if wanted.is_empty() => files(work),
+        _ if wanted.is_empty() && work.only.is_none() => files(work),
         _ => every_file(work),
     };
     if !wanted.is_empty() {
-        cards.retain(|card| score(&card.name, &wanted).is_some_and(|points| points > 8));
+        let plain = wanted.to_lowercase();
+        cards.retain(|card| {
+            let near = score(&card.name, &wanted).is_some_and(|points| points > 8);
+            near || card.name.to_lowercase().contains(&plain) || card.place().contains(&plain)
+        });
+    }
+    if tab == Tab::Files
+        && let Some(only) = work.only
+    {
+        cards.retain(|card| card.kind() == only);
+    }
+    if sorted {
+        cards = arranged(work, cards, &wanted);
     }
     if cards.is_empty() {
-        let text = if tab == Tab::Files && work.folder.is_empty() {
+        let text = if !wanted.is_empty() || (tab == Tab::Files && work.only.is_some()) {
+            work.t("shelf.nothing").to_owned()
+        } else if tab == Tab::Files && work.folder.is_empty() {
             work.t("drawer.empty").to_owned()
         } else if tab == Tab::Files {
             work.t("folder.empty").to_owned()

@@ -28,6 +28,10 @@ Blocks, Lua, Rust and C# · live code · a timeline that goes back · export wit
 - **Pictures as you need them.** Filter, size and mipmaps for each picture; small ones join in one sheet by themselves, so a whole 2D level is drawn in one step.
 - **A whole game to look into.** Lantern Isle has a title, two levels, a win and a loss, and scripts in all four languages that share their values.
 - **An editor for interfaces.** Drag buttons and texts over the real picture of the game, pull handles, catch on neighbours, and see it on a phone or a wide screen.
+- **Nodes as in Blender.** Move, box select, cut, reroute and frame them; wires stay where you put them.
+- **See what the picture is made of.** Depth, normals, roughness, light only, shadows, reflections: one button in the scene.
+- **Colors your way.** Square or wheel, eyedropper, palettes and harmonies, numbers as 0–255, 0–1, HSV or hex.
+- **A drawer you can sort.** Folders in colors, prefabs with a picture of what is inside, filters, cards or a list.
 - **Versions built in.** Save a version, see what changed, go back, make branches, send them to a server. Git does the work.
 - **Your work is safe.** Nothing is written over a file that changed outside, and a frozen game can be started again.
 - **Menus without code.** Buttons, sliders, bars, text fields and a ready pause menu, by mouse, keys or gamepad. Lists, grids and edges fit them to every screen.
@@ -87,6 +91,10 @@ Blocks, Lua, Rust and C# · live code · a timeline that goes back · export wit
 | **Cars.** Springs, grip, steering and a camera that follows, in 3D and 2D | **Tile maps.** Layers, smart edges, maps from Tiled |
 | ![Things on ropes, springs and hinges](docs/pictures/joints.jpg) | ![Your projects as cards](docs/pictures/projects.jpg) |
 | **Joints.** Hinges, rails, springs, ropes and chains, with motors and limits | **Projects.** How each one looked last, its kind and languages |
+| ![A block script as nodes](docs/pictures/nodes.jpg) | ![The color picker](docs/pictures/colors.jpg) |
+| | |
+| ![The surface directions of a scene](docs/pictures/buffers.jpg) | ![The export window](docs/pictures/export.jpg) |
+| | |
 | ![The page for headsets](docs/pictures/headset.jpg) | ![What both eyes see](docs/pictures/headset-eyes.jpg) |
 | **Headset.** Start the game in it, or measure it for six models | **Both eyes.** The VR room as a Quest 3 would show it |
 

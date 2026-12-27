@@ -169,6 +169,20 @@ impl Driver {
                 .is_none_or(|word| found.to_string().contains(word))
     }
 
+    fn place(&self, value: Option<&Value>) -> Option<[f32; 2]> {
+        if let Some(point) = numbers::<2>(value) {
+            return Some(point);
+        }
+        let wanted = value?.get("node")?.as_str()?;
+        let state = self.app.describe();
+        let nodes = state.pointer("/graph/nodes")?.as_array()?;
+        let node = nodes.iter().find(|node| text(node, "is") == wanted)?;
+        let [x, y] = numbers::<2>(node.get("at"))?;
+        let by = numbers::<2>(value?.get("by")).unwrap_or([20.0, 12.0]);
+        let zoom = state.pointer("/graph/zoom")?.as_f64()? as f32;
+        Some([x + by[0] * zoom, y + by[1] * zoom])
+    }
+
     fn wait(&mut self, step: &Value) -> Result<()> {
         let limit = step.get("seconds").and_then(Value::as_f64).unwrap_or(10.0);
         let start = Instant::now();
@@ -225,12 +239,14 @@ impl Driver {
     }
 
     fn click(&mut self, step: &Value) -> Result<()> {
-        self.pointer.at = numbers::<2>(step.get("click")).ok_or_else(|| failed("click needs a point"))?;
+        self.pointer.at = self
+            .place(step.get("click"))
+            .ok_or_else(|| failed("click needs a point"))?;
         let right = step.get("right").and_then(Value::as_bool) == Some(true);
         self.pointer.modifiers = Modifiers {
             control: text(step, "with") == "control",
             shift: text(step, "with") == "shift",
-            ..Modifiers::default()
+            alt: text(step, "with") == "alt",
         };
         self.frames(2)?;
         self.pointer.right = right;
@@ -247,12 +263,20 @@ impl Driver {
         let ends = step["drag"]
             .as_array()
             .ok_or_else(|| failed("drag needs two points"))?;
-        let from = numbers::<2>(ends.first()).ok_or_else(|| failed("drag needs two points"))?;
-        let to = numbers::<2>(ends.get(1)).ok_or_else(|| failed("drag needs two points"))?;
+        let from = self
+            .place(ends.first())
+            .ok_or_else(|| failed("drag needs two points"))?;
+        let to = self
+            .place(ends.get(1))
+            .ok_or_else(|| failed("drag needs two points"))?;
         let right = step.get("right").and_then(Value::as_bool) == Some(true);
         let middle = step.get("middle").and_then(Value::as_bool) == Some(true);
         self.pointer.at = from;
-        self.pointer.modifiers.shift = text(step, "with") == "shift";
+        self.pointer.modifiers = Modifiers {
+            shift: text(step, "with") == "shift",
+            control: text(step, "with") == "control",
+            alt: text(step, "with") == "alt",
+        };
         self.frames(2)?;
         (self.pointer.right, self.pointer.middle) = (right, middle);
         self.pointer.down = !right && !middle;
@@ -268,7 +292,9 @@ impl Driver {
         self.pointer.middle = false;
         self.pointer.right = false;
         self.pointer.down = false;
-        self.frames(2)
+        self.frames(2)?;
+        self.pointer.modifiers = Modifiers::default();
+        Ok(())
     }
 
     fn shoot(&mut self, path: &str) -> Result<()> {
@@ -501,7 +527,7 @@ impl Driver {
                     "Spin": { "speed": 60.0 },
                 });
                 let parts = parts.as_object().cloned().unwrap_or_default();
-                state.things.push(std::sync::Arc::new(crate::document::Thing { id, parent: 0, parts, link: None }));
+                state.things.push(std::sync::Arc::new(crate::document::Thing { id, parent: 0, parts, link: None, order: Vec::new() }));
             }
         });
         Ok(())

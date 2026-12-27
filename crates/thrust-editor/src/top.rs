@@ -1,5 +1,6 @@
 use crate::builder::Job;
 use crate::document::Kind;
+use crate::settings::Page;
 use crate::work::{Act, Work};
 use crate::{menu, palette, signs};
 use thrust_ui::{Icon, Rect, Theme, Tone, Ui, id, with_alpha};
@@ -103,16 +104,17 @@ pub fn bar(ui: &mut Ui, work: &mut Work, rect: Rect) {
             work.act(act);
         }
     }
-    let export = format!("{} {}", work.t("act.export"), system_name());
-    let wide = ui.sign_width(&export);
+    let export = work.t("act.export");
+    let wide = ui.sign_width(export);
     let place = rest.take_right(wide);
-    if ui.sign_button("export", place, Icon::Export, &export, Tone::Quiet) {
-        work.act(Act::Export(std::env::consts::OS));
+    if ui.sign_button("export", place, Icon::Export, export, Tone::Quiet) {
+        work.act(Act::Settings(Page::Export));
     }
     let held = ui.touch(id("export"), place);
     ui.tooltip(held, place, work.t("hint.export"));
     if held.over && ui.right_clicked() {
-        let own = |(system, title): &(&'static str, &str)| ((*title).to_owned(), Act::Export(system), false);
+        let own =
+            |(system, title): &(&'static str, &str)| ((*title).to_owned(), Act::ExportTo(system), false);
         let under = Rect::new(place.right() - 220.0, place.y, 220.0, place.h);
         work.menu = Some(menu::Menu::choices(
             under,
@@ -122,11 +124,6 @@ pub fn bar(ui: &mut Ui, work: &mut Work, rect: Rect) {
     rest.take_right(8.0);
     let middle = rest.take_right(210f32.min(rest.w));
     palette::open_button(ui, work, middle);
-}
-
-fn system_name() -> &'static str {
-    let own = |(system, _): &&(&str, &str)| *system == std::env::consts::OS;
-    palette::TARGETS.iter().find(own).map_or("", |(_, title)| title)
 }
 
 pub fn status(ui: &mut Ui, work: &mut Work, rect: Rect) {
@@ -281,112 +278,5 @@ fn kind_word(kind: Kind) -> &'static str {
         Kind::World => "world",
         Kind::Material => "material",
         Kind::Order => "order",
-    }
-}
-
-fn spot(text: &str) -> Option<(&str, u32)> {
-    let rest = &text[text.find("scripts/")?..];
-    let end = [".cs:", ".rs:", ".lua:"]
-        .iter()
-        .find_map(|end| Some(rest.find(end)? + end.len() - 1))?;
-    let line: String = rest[end + 1..].chars().take_while(char::is_ascii_digit).collect();
-    Some((&rest[..end], line.parse().ok()?))
-}
-
-pub fn log(ui: &mut Ui, work: &mut Work, mut inner: Rect) {
-    let height = 24.0;
-    let count = work.problems.len() + work.events.len();
-    if count == 0 {
-        ui.draw.label(
-            inner.take_top(height),
-            work.t("log.empty"),
-            Theme::SIZE,
-            Theme::faint(),
-            0.0,
-        );
-        return;
-    }
-    let offset = ui.scroll("log", inner, count as f32 * height);
-    ui.draw.push_clip(inner);
-    let mut opened = None;
-    let row = |index: usize| {
-        Rect::new(
-            inner.x,
-            inner.y + index as f32 * height - offset,
-            inner.w - 8.0,
-            height,
-        )
-    };
-    for (index, problem) in work.problems.iter().enumerate() {
-        let place = row(index);
-        let held = ui.touch(id(("problem", index)), place);
-        if held.over {
-            ui.draw.fill(place, 4.0, Theme::raised());
-        }
-        let ink = if problem.severe {
-            Theme::bad()
-        } else {
-            Theme::warn()
-        };
-        ui.draw.dot([place.x + 7.0, place.center()[1]], 3.5, ink);
-        let mut line = place;
-        line.take_left(18.0);
-        if let Some(file) = &problem.file {
-            let name = file
-                .file_name()
-                .map(|name| name.to_string_lossy())
-                .unwrap_or_default();
-            let text = format!("{name}:{}", problem.line);
-            let wide = ui.draw.width(&text, Theme::SMALL) + 12.0;
-            ui.draw
-                .label(line.take_right(wide), &text, Theme::SMALL, Theme::accent(), 1.0);
-            if held.clicked {
-                opened = Some(Act::OpenFile(file.clone(), problem.line));
-            }
-        }
-        let text = if problem.detail.is_empty() {
-            problem.text.clone()
-        } else {
-            format!("{}: {}", problem.text, problem.detail)
-        };
-        ui.draw.label(line, &text, 13.0, Theme::text(), 0.0);
-    }
-    for (index, event) in work.events.iter().rev().enumerate() {
-        let mut place = row(index + work.problems.len());
-        if let Some((path, line)) = spot(&event.text) {
-            let held = ui.touch(id(("event", index)), place);
-            if held.over {
-                ui.draw.fill(place, 4.0, Theme::raised());
-            }
-            if held.clicked {
-                opened = Some(Act::OpenFile(work.project.root.join(path), line));
-            }
-        }
-        let ink = if event.bad { Theme::bad() } else { Theme::faint() };
-        ui.draw.dot([place.x + 7.0, place.center()[1]], 2.5, ink);
-        place.take_left(18.0);
-        let text = if event.count > 1 {
-            format!("{}  ×{}", event.text, event.count)
-        } else {
-            event.text.clone()
-        };
-        ui.draw.label(place, &text, 13.0, Theme::soft(), 0.0);
-    }
-    ui.draw.pop_clip();
-    if let Some(act) = opened {
-        work.act(act);
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn an_event_leads_to_its_line() {
-        let text = "script.error  a::b: scripts/Bad One.cs:12: IndexOutOfRangeException: x";
-        assert_eq!(spot(text), Some(("scripts/Bad One.cs", 12)));
-        assert_eq!(spot("x: scripts/a.lua:3: b"), Some(("scripts/a.lua", 3)));
-        assert_eq!(spot("build  Live 2.2 s"), None);
     }
 }

@@ -91,6 +91,7 @@ mod tests {
             parent: 0,
             parts: parts.as_object().cloned().unwrap(),
             link: None,
+            order: Vec::new(),
         }
     }
 

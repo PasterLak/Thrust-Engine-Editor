@@ -58,17 +58,9 @@ fn nearest(
     best.1
 }
 
-pub fn find(canvas: &mut Canvas, program: &Program, drag: &Drag, nodes: bool, at: [f32; 2]) -> Option<Aimed> {
-    if nodes {
-        canvas.nodes(program);
-    } else {
-        canvas.stacks(program);
-    }
-    let high = if nodes {
-        0.0
-    } else {
-        canvas.extent(&drag.blocks)[1] * canvas.zoom
-    };
+pub fn find(canvas: &mut Canvas, program: &Program, drag: &Drag, at: [f32; 2]) -> Option<Aimed> {
+    canvas.stacks(program);
+    let high = canvas.extent(&drag.blocks)[1] * canvas.zoom;
     let corner = [0, 1].map(|axis| at[axis] - drag.grip[axis] * canvas.zoom);
     let spot = nearest(canvas, program, &drag.blocks, corner, high, at)?;
     let ghost = match &spot {

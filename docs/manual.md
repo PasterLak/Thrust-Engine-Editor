@@ -244,7 +244,7 @@ The part `When… then…` ties things together without code: the button is pres
 - `Change a value` takes a line such as `Look.glow = 2`, `Look.glow + 0.5` or `coins + 1` for a variable of the game.
 - `After, seconds` waits first, `Only once` never does it again. `Who` limits a touch to one name; `Whoever touches` acts on the thing that came.
 - A 3D thing needs a `Body` to be clicked. While the mouse turns the view, the middle of the screen clicks.
-- The names count: rename a thing and its connections need the new name. A connection that finds nothing says so under `Problems and events`.
+- The names count: rename a thing and its connections need the new name. A connection that finds nothing says so in the `Terminal`.
 
 ## Who bumps into whom
 
@@ -349,7 +349,9 @@ The line under the name in the properties shows the prefab and how many values d
 
 ## Export
 
-**Export** in the top bar makes a program for this system in `dist/<system>` of the project. **All commands** (Ctrl+K) lists the other systems and says how much the first export downloads. That happens once for all projects; delete `sdk/export/<system>` to free the space.
+![The export window](pictures/export.jpg)
+
+**Export** in the top bar opens the export window: choose the system, set what the program needs, press **Export**. The program lands in `dist/<system>` of the project. A card says whether the kit for its system is ready or how much the first export downloads. That happens once for all projects; delete `sdk/export/<system>` to free the space.
 
 The program holds no folder names of the PC that built it, and so no name of its user.
 
@@ -357,7 +359,7 @@ Windows also exports for Linux, and Linux for Windows. A game with C# gets the .
 
 - A game for Linux needs glibc 2.28 or newer (Debian 10, Ubuntu 20.04, Fedora 29) and an OpenGL driver.
 - Windows files cannot carry the right to run. So an export from Windows for Linux also makes `dist/<game> linux.tar`: give this one to players.
-- `Project`, `Export settings`: start on the whole screen, an icon for the program, a largest side for all pictures, and leaving out files nobody uses.
+- Settings in the same window: start on the whole screen, an icon for the program, a largest side for all pictures, and leaving out files nobody uses.
 - The icon is any picture in `assets`. It is put only into programs for Windows that are exported on Windows.
 - A file counts as used when a scene, a material, a prefab or a script names its whole path in quotes. A path that a script puts together from pieces is not found: leave the switch off then.
 - Without a window: `thrust-editor --export linux <folder of the project>`.
@@ -412,6 +414,31 @@ Settings, copies in rows, graphs and the color picker move by their head too.
 - A thing picked in the scene is scrolled into view.
 - *Open all groups* and *Close all groups* are in the right click menu of the tab and in all commands.
 
+## Properties
+
+- A click on the title of a part, or on its arrow, folds it. The editor remembers which kinds of parts are folded. The right click menu folds and unfolds all of them.
+- Drag a part by its title to change the order; a line shows where it lands. The order belongs to the thing and is saved with the scene.
+- Drag the title onto another thing, in the list or in the scene, to move the part there. With Ctrl it is copied. `Place` is always copied, since a thing needs it.
+- The right click menu also copies a part, pastes it onto all chosen things and moves it up or down.
+
+## Colors
+
+![The color picker](pictures/colors.jpg)
+
+A click on a color swatch opens the picker: a square or a wheel, sliders for each channel, the old color beside the new one, harmonies, recent colors and a palette of your own. The dropper takes a color from anywhere in the window. The hex value can be typed and copied.
+
+`Editor settings` choose how colors are written everywhere: 0–255 (as usual), 0–1, HSV or hex.
+
+## Looking at the buffers
+
+![Surface directions](pictures/buffers.jpg)
+
+The eye in the tools of a 3D scene, or `View`, shows one part of the picture: light only, sun shadows, reflections, glow, color without light, normals, roughness, metal, shading, depth, position or texture coordinates. The name in the corner of the scene has a cross that brings the usual picture back. Games are not changed by it.
+
+## Terminal
+
+The Terminal window shows what scripts print and what goes wrong, and also every line of a build and problems that belong to no file. A click copies a line.
+
 ## Drag and drop
 
 | What | Where |
@@ -421,12 +448,19 @@ Settings, copies in rows, graphs and the color picker move by their head too.
 | Texture | a material card, the Materials window (makes a material) |
 | Thing in the list | another thing, between two things, the scene (moves it there), Files (makes a prefab), Materials |
 | Color swatch | another color field, a thing |
+| Title of a part | another place in the properties, another thing (moves it, Ctrl copies it) |
 | Files from Explorer (Windows) | the scene, a thing, a field, a window: glTF, PNG, JPEG, WAV, OGG, Tiled maps, scripts are copied into the project. A folder comes with all its pictures, sounds and models |
 | Any of these with a name | the code, which gets the name as text |
 
 ## Files and right click
 
-The Files window shows the folders of `assets`; the path above the cards leads back up. Searching looks through all folders.
+The Files window shows the folders of `assets`; the path above the cards leads back up. Searching looks through all folders, also by the name of a folder.
+
+- The buttons on the right show only prefabs, models, pictures or sounds, out of all folders.
+- Sort by name, kind, date or size; the arrow turns the order around. `Wall 2` comes before `Wall 10`.
+- Cards or a list with size and age. The slider changes the size of the cards.
+- Prefabs and models show a picture of what is inside.
+- A right click on a folder gives it a color. The color belongs to the project and follows the folder when it is renamed.
 
 | Right click on | Offers |
 | --- | --- |
@@ -479,6 +513,11 @@ A script can be put together from blocks, without typing code. New script, then 
 - A right click on a block offers copy, duplicate, wrap into a loop or a condition, unwrap and delete. A right click on an empty place finds a block by name, pastes, or tidies up all stacks.
 - Dragging a block takes all below it along; with Ctrl only the block itself. Dropping it on the shelf deletes it: the shelf turns into a bin while you drag.
 - In Nodes, drag from a pin: onto another chain to join it, onto an empty place to choose the next node.
+- Nodes are moved by hand and keep their wires. Drag over an empty place to choose several, Shift adds more.
+- A right click offers frames with a title and a color, folding, lining up in a row or a column, and arranging the whole graph.
+
+![A block script as nodes](pictures/nodes.jpg)
+
 - Round slots take values and value blocks of any kind: numbers, text and yes/no turn into each other, so a program always compiles.
 - Every script is a part, given to things like any other. Its variables are fields in the properties. A variable with the globe is shared by all scripts of the game, in every language, and keeps its value in the next scene. Starting the same scene again resets it.
 - Things are called by name: `Coin` also means `Coin 2`, `Coin 3`.

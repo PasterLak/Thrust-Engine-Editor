@@ -1,6 +1,9 @@
+use crate::builder::has_sharp;
+use crate::kit::Kit;
 use crate::library::Cargo;
-use crate::palette::{is_model, is_picture};
+use crate::palette::{self, is_model, is_picture};
 use crate::settings::Form;
+use crate::signs;
 use crate::work::{Act, Work};
 use serde_json::{Map, Value, json};
 use thrust_ui::{Icon, Rect, Theme, Tone};
@@ -8,7 +11,6 @@ use thrust_wire::text;
 
 const SIDES: [u32; 5] = [0, 256, 512, 1024, 2048];
 const FILTERS: [&str; 3] = ["scene", "sharp", "smooth"];
-const SYSTEMS: [&str; 3] = ["windows", "linux", "macos"];
 
 fn sides(work: &Work) -> Vec<String> {
     let name = |side: &u32| {
@@ -64,6 +66,7 @@ impl Work {
 }
 
 pub fn export(form: &mut Form, work: &mut Work) {
+    systems(form, work);
     let own = work.project.settings.get("export").cloned().unwrap_or_default();
     let on = |name: &str| own.get(name).and_then(Value::as_bool) == Some(true);
     form.head(Icon::Play, work.t("set.game"));
@@ -86,27 +89,88 @@ pub fn export(form: &mut Form, work: &mut Work) {
         work.set_export("only_used", json!(!on("only_used")));
     }
     form.note(work.t("set.used.hint"));
+    let foot = form.rest.take_bottom(44.0);
+    finish(form, work, foot);
+}
+
+fn systems(form: &mut Form, work: &mut Work) {
     form.head(Icon::Export, work.t("set.to"));
-    let mut row = form.rest.take_top(36.0).inset(0.0, 3.0);
-    for system in SYSTEMS {
-        if crate::kit::Kit::of(system).is_none() {
-            continue;
-        }
-        let name = match system {
-            "windows" => "Windows",
-            "macos" => "macOS",
-            _ => "Linux",
+    let row = form.rest.take_top(76.0);
+    let wide = row.w / palette::TARGETS.len().max(1) as f32;
+    for (index, (system, title)) in palette::TARGETS.iter().enumerate() {
+        let place = Rect::new(row.x + index as f32 * wide, row.y + 2.0, wide - 8.0, 66.0);
+        let kit = Kit::of(system);
+        let held = form.ui.touch(thrust_ui::id(("target", *system)), place);
+        let chosen = work.target == *system;
+        let ground = if chosen || (held.over && kit.is_some()) {
+            Theme::hover()
+        } else {
+            Theme::raised()
         };
-        let place = row.take_left(form.ui.sign_width(name).max(110.0));
-        row.take_left(6.0);
-        if form
-            .ui
-            .sign_button(("export", system), place, Icon::Export, name, Tone::Plain)
-        {
-            work.settings = None;
-            work.act(Act::Export(system));
+        form.ui.draw.fill(place, Theme::RADIUS, ground);
+        if chosen {
+            form.ui.draw.frame(place, Theme::RADIUS, 2.0, Theme::accent());
+        }
+        let ink = if kit.is_some() {
+            Theme::text()
+        } else {
+            Theme::faint()
+        };
+        let mut inner = place.inset(10.0, 9.0);
+        let mark = inner.take_left(34.0);
+        inner.take_left(10.0);
+        let tint = if chosen { Theme::accent() } else { ink };
+        form.ui.icon(signs::of_system(system), mark.center(), 30.0, tint);
+        form.ui.draw.label(inner.take_top(24.0), title, 15.0, ink, 0.0);
+        let state = match &kit {
+            None => work.t("target.none").to_owned(),
+            Some(kit) if kit.is_own() => work.t("target.own").to_owned(),
+            Some(kit) => match kit.download(has_sharp(&work.project.root)) {
+                Some(size) => format!("{}: {size} MB", work.t("target.loads")),
+                None => work.t("target.ready").to_owned(),
+            },
+        };
+        form.ui.draw.label(inner, &state, 11.0, Theme::soft(), 0.0);
+        if kit.is_none() {
+            form.ui.tooltip(held, place, &work.word("target", system));
+        }
+        if held.clicked && kit.is_some() {
+            work.target = system;
         }
     }
+}
+
+fn finish(form: &mut Form, work: &mut Work, foot: Rect) {
+    let mut row = foot.inset(0.0, 5.0);
+    let name = work.t("act.export");
+    let wide = form.ui.sign_width(name).max(150.0);
+    let ready = Kit::of(work.target).is_some() && work.building.job.is_none();
+    let tone = if ready { Tone::Main } else { Tone::Quiet };
+    let place = row.take_right(wide);
+    if form.ui.sign_button("export-now", place, Icon::Export, name, tone) && ready {
+        work.act(Act::Export(work.target));
+    }
+    row.take_right(8.0);
+    let folder = work.project.root.join("dist").join(work.target);
+    if folder.is_dir() {
+        let name = work.t("target.open");
+        let place = row.take_right(form.ui.sign_width(name));
+        if form
+            .ui
+            .sign_button("export-folder", place, Icon::Folder, name, Tone::Plain)
+        {
+            crate::launch::show(&folder);
+        }
+    }
+    let words = match (&work.building.job, &work.exported) {
+        (Some(job), _) => {
+            let seconds = (work.now - work.building.since).max(0.0);
+            format!("{job}  {}  {seconds:.0} s", work.building.name)
+        }
+        (None, Some(path)) => format!("{} {}", work.t("state.exported"), path.display()),
+        _ => folder.display().to_string(),
+    };
+    form.ui.draw.label(row, &words, Theme::SMALL, Theme::soft(), 0.0);
 }
 
 pub fn import(form: &mut Form, work: &mut Work) {

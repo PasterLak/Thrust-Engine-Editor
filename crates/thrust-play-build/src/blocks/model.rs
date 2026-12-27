@@ -7,11 +7,48 @@ pub enum Fill {
     Block(Box<Block>),
 }
 
-#[derive(Clone, PartialEq, Debug)]
+#[derive(Clone, PartialEq)]
 pub struct Block {
     pub is: &'static Kind,
     pub slots: Vec<Fill>,
     pub arms: Vec<Vec<Block>>,
+    pub seat: Seat,
+}
+
+#[derive(Clone, PartialEq, Debug, Default)]
+pub struct Seat {
+    pub at: Option<[f32; 2]>,
+    pub folded: bool,
+    pub bends: Vec<[f32; 2]>,
+}
+
+#[derive(Clone, PartialEq, Debug)]
+pub struct Note {
+    pub place: [f32; 4],
+    pub text: String,
+    pub paint: u8,
+}
+
+impl std::fmt::Debug for Block {
+    fn fmt(&self, out: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let mut out = out.debug_struct("Block");
+        out.field("is", &self.is)
+            .field("slots", &self.slots)
+            .field("arms", &self.arms)
+            .finish()
+    }
+}
+
+fn pair(value: &Value) -> Option<[f32; 2]> {
+    let side = |axis: usize| {
+        let side = value.get(axis)?.as_f64()? as f32;
+        side.is_finite().then_some(side.clamp(-1e6, 1e6))
+    };
+    Some([side(0)?, side(1)?])
+}
+
+fn whole<const N: usize>(sides: [f32; N]) -> Value {
+    sides.iter().map(|side| side.round() as i64).collect()
 }
 
 #[derive(Clone, PartialEq, Debug)]
@@ -32,6 +69,7 @@ pub struct Variable {
 pub struct Program {
     pub variables: Vec<Variable>,
     pub stacks: Vec<Stack>,
+    pub notes: Vec<Note>,
 }
 
 impl PartialEq for Kind {
@@ -53,6 +91,7 @@ impl Block {
                 super::Form::Wrap(arms) => vec![Vec::new(); arms.len()],
                 _ => Vec::new(),
             },
+            seat: Seat::default(),
         }
     }
 
@@ -67,6 +106,15 @@ impl Block {
         }
         if !self.arms.is_empty() {
             value["arms"] = self.arms.iter().map(|arm| show_all(arm)).collect();
+        }
+        if let Some(at) = self.seat.at {
+            value["node"] = whole(at);
+        }
+        if self.seat.folded {
+            value["folded"] = true.into();
+        }
+        if !self.seat.bends.is_empty() {
+            value["bends"] = self.seat.bends.iter().map(|bend| whole(*bend)).collect();
         }
         value
     }
@@ -89,6 +137,11 @@ impl Block {
         for (arm, value) in block.arms.iter_mut().zip(list("arms")) {
             *arm = read_all(value, depth + 1)?;
         }
+        block.seat = Seat {
+            at: value.get("node").and_then(pair),
+            folded: value.get("folded").and_then(Value::as_bool) == Some(true),
+            bends: list("bends").filter_map(pair).collect(),
+        };
         Ok(block)
     }
 
@@ -159,7 +212,16 @@ impl Program {
                 blocks: read_all(value.get("blocks").unwrap_or(&Value::Null), 0)?,
             })
         });
+        let notes = list("notes").filter_map(|value| {
+            let ([x, y], [w, h]) = (pair(value.get("at")?)?, pair(value.get("size")?)?);
+            Some(Note {
+                place: [x, y, w.max(80.0), h.max(60.0)],
+                text: word(value, "text"),
+                paint: value.get("paint").and_then(Value::as_u64).unwrap_or(0) as u8,
+            })
+        });
         Ok(Self {
+            notes: notes.collect(),
             variables: variables.filter(|variable| !variable.name.is_empty()).collect(),
             stacks: stacks.collect::<Result<_, String>>()?,
         })
@@ -175,9 +237,16 @@ impl Program {
         let stacks = self.stacks.iter().map(|stack| {
             json!({ "at": stack.at.map(|side| side.round() as i64), "blocks": show_all(&stack.blocks) })
         });
-        let value = json!({
+        let mut value = json!({
             "version": 1, "variables": variables.collect::<Value>(), "stacks": stacks.collect::<Value>(),
         });
+        if !self.notes.is_empty() {
+            let notes = self.notes.iter().map(|note| {
+                let [x, y, w, h] = note.place;
+                json!({ "at": whole([x, y]), "size": whole([w, h]), "text": note.text, "paint": note.paint })
+            });
+            value["notes"] = notes.collect();
+        }
         format!("{value:#}\n")
     }
 

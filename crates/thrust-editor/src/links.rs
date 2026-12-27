@@ -149,6 +149,7 @@ pub fn renew(state: &mut State, root: u32, source: &Source, force: bool, fresh: 
                     id: thing.id,
                     top: false,
                 }),
+                order: thing.order.clone(),
             }));
         }
     }
@@ -208,6 +209,7 @@ pub fn gather(state: &State, root: u32, name: &str, old: &[Thing]) -> (Vec<Thing
             parent: if thing.id == root { 0 } else { ids[&thing.parent] },
             parts,
             link: None,
+            order: Vec::new(),
         }
     });
     (things.collect(), ids)
@@ -231,6 +233,7 @@ mod tests {
                 id,
                 top,
             }),
+            order: Vec::new(),
         }
     }
 
