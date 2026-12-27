@@ -231,6 +231,10 @@ impl Work {
                     self.set_field(self.selection, "Place", "rotation", turn, "");
                 }
             }
+            Cargo::Sky(path) => {
+                self.select(0);
+                self.change("Picture", "sky", path.into(), false);
+            }
             Cargo::Sound(path) => {
                 let mut sound = self.blank("Sound");
                 sound["file"] = path.clone().into();

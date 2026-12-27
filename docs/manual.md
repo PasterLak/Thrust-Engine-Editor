@@ -169,6 +169,29 @@ Choose **World** and press **Bake light** (also in **Project** and with `Ctrl+K`
 
 When something that stands still has changed since the last baking, the button turns orange and says so. The note about it stays on this computer, in `.thrust`.
 
+### Sky, effects and colors of the picture
+
+![A sky out of a photograph, soft shadows, a mirror and wax](pictures/picture.jpg)
+
+Choose **World**: the group **Picture** holds what concerns the whole picture. Everything is neutral in a new scene. Scripts, blocks and the timeline can change each number while the game runs, for example `set("Picture.exposure", 1.5)`.
+
+| Field | What |
+| --- | --- |
+| Sky (HDRI) | An `.hdr` file in place of the painted sky. It lights the scene and is seen in reflections, and its brightest place becomes the sun that throws shadows. Import the file or drop it on the window, then click it, or drag it on the field. Clouds and `Hour` then change nothing you see in the sky |
+| Sky turn, Sky light | Turns the sky and its sun in degrees; how strongly it shines |
+| Exposure, Contrast, Saturation, Dark edges | 1 is neutral |
+| Warmth, Tint | From -1 to 1, 0 is neutral |
+| Occlusion | Ambient occlusion: darker corners and lines where things touch |
+| Soft shadows | Shadows of the sun get wider with the distance from what throws them |
+| Light shafts | Light of the sun in the air, with the shadows in it |
+| Motion blur | For the camera and what moves. Only while the game runs, not while you edit |
+
+- An effect at 0 costs nothing. On the test laptop at 1280 × 720 each of occlusion, soft shadows and shafts adds between a sixth and a half to the time of the graphics card, all together double it.
+- **Project settings > Picture quality**: `Low` leaves out occlusion, soft shadows, shafts and motion blur; the sky and the colors stay. Higher levels take more steps.
+- **Project settings > Reflections**: `Flat mirrors` draws one flat mirror per picture exactly. A mirror is a flat side of a material with a roughness up to 0.1, metal from 0.5 and no normal or shading map. `Everything around` also lets curved and rough things reflect what is near, at a lower size. `Low` has neither.
+- **Subsurface light** in a material lets light through the edge of a shadow, as in skin, wax or leaves.
+- Traced light has its own shadows, corners, shafts and mirrors. Of this group it uses the sky, the exposure and the motion blur.
+
 ### Rendered pictures
 
 ![A rendered picture](pictures/render.jpg)

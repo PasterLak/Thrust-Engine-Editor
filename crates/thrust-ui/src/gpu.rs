@@ -160,6 +160,10 @@ impl Gpu {
         }
     }
 
+    pub fn settle(&self) {
+        unsafe { self.gl.finish() };
+    }
+
     pub fn put_thumb(&mut self, cell: u32, rgba: &[u8]) {
         if cell >= CELLS || rgba.len() != (CELL * CELL * 4) as usize {
             return;

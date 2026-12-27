@@ -97,6 +97,10 @@ pub fn is_picture(path: &str) -> bool {
     [".png", ".jpg", ".jpeg"].iter().any(|end| path.ends_with(end))
 }
 
+pub fn is_sky(path: &str) -> bool {
+    path.to_lowercase().ends_with(".hdr")
+}
+
 pub fn is_sound(path: &str) -> bool {
     let path = path.to_lowercase();
     path.ends_with(".wav") || path.ends_with(".ogg")
@@ -396,6 +400,7 @@ pub fn entries(work: &Work, mode: &Mode, wanted: &str) -> Vec<Entry> {
             let fits = match field.as_str() {
                 "model" => is_model,
                 "file" => is_sound,
+                "sky" => is_sky,
                 _ => is_picture,
             };
             let files = work.assets.iter().filter(|path| fits(path));

@@ -1,8 +1,8 @@
 use crate::{
     Actor, Answers, Backdrop, Baked, Bar, Binds, Body, Camera, Car, Chase, Clock, Controls, Effect, Field,
-    Gravity, Joint, Lamp, Land, Level, Look, Menu, Mix, Name, Person, Place, Press, Radio, Saves, Signals,
-    Sound, Space, Sparks, Speech, Sprite, Text, Thing, Tiles, Touches, Track, Tracked, Walker, Weather,
-    Wheel,
+    Gravity, Joint, Lamp, Land, Level, Look, Menu, Mix, Name, Person, Picture, Place, Press, Radio, Saves,
+    Signals, Sound, Space, Sparks, Speech, Sprite, Text, Thing, Tiles, Touches, Track, Tracked, Walker,
+    Weather, Wheel,
 };
 use thrust_core::{EventLog, Result};
 use thrust_ecs::World;
@@ -49,6 +49,7 @@ pub fn engine_types(registry: &mut Registry) {
         .resource::<Clock>()
         .resource::<Controls>()
         .resource::<Weather>()
+        .resource::<Picture>()
         .resource::<Gravity>()
         .resource::<Level>()
         .resource::<Touches>()
@@ -62,6 +63,7 @@ pub fn engine_types(registry: &mut Registry) {
 pub fn begin(world: &mut World) -> Result<()> {
     world.insert_resource(Clock::default());
     world.insert_resource(Weather::default());
+    world.insert_resource(Picture::default());
     world.insert_resource(Gravity::default());
     world.insert_resource(Level::default());
     world.insert_resource(Touches::default());

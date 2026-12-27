@@ -187,7 +187,8 @@ impl Work {
         if settings == self.project.settings || settings.get("name").is_none() {
             return;
         }
-        let quality = settings.get("quality") != self.project.settings.get("quality");
+        let differs = |name: &str| settings.get(name) != self.project.settings.get(name);
+        let quality = differs("quality") || differs("reflections");
         let keys = settings.get("keys").cloned();
         text(&settings, "name").clone_into(&mut self.project.name);
         self.project.settings = settings;

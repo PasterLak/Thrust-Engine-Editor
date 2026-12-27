@@ -42,6 +42,7 @@ pub(crate) mod oven;
 pub(crate) mod painter;
 #[cfg(feature = "rays")]
 mod rays;
+mod skies;
 mod strands;
 #[cfg(feature = "live")]
 pub(crate) mod studio;
@@ -129,6 +130,7 @@ pub struct Show {
     stale: bool,
     fresh: bool,
     weather: [f32; 6],
+    skies: skies::Skies,
     #[cfg(feature = "live")]
     pub light: light::Light,
     pub problems: Vec<String>,
@@ -202,6 +204,7 @@ impl Show {
             stale: false,
             fresh: true,
             weather: [f32::NAN; 6],
+            skies: skies::Skies::default(),
             #[cfg(feature = "live")]
             light: light::Light::default(),
             problems: Vec::new(),
@@ -259,7 +262,7 @@ impl Show {
         while let Ok((wanted, outcome)) = self.loader.done.try_recv() {
             changed = true;
             let name = match &wanted {
-                Wanted::Model(path) | Wanted::Rig(path) => path.clone(),
+                Wanted::Model(path) | Wanted::Rig(path) | Wanted::Sky(path) => path.clone(),
                 Wanted::Surfaces(used) => used.albedo.clone().unwrap_or_default(),
             };
             match outcome {
@@ -283,6 +286,10 @@ impl Show {
                     self.bodies.insert(name, body);
                     self.cast.forget();
                 }
+                Ok(Loaded::Sky(backdrop)) => {
+                    self.skies.take(&name, Some(backdrop));
+                    continue;
+                }
                 Ok(Loaded::Surfaces) => {
                     if let Wanted::Surfaces(used) = wanted {
                         self.known.insert(used);
@@ -291,6 +298,7 @@ impl Show {
                 Err(error) => {
                     self.solids.remove(&(Shape::Model, name.clone()));
                     self.models.remove(&name);
+                    self.skies.take(&name, None);
                     if let Wanted::Surfaces(used) = &wanted {
                         self.known.remove(used);
                     }
@@ -534,6 +542,7 @@ impl Show {
         view: &thrust_gl::Eyes<'_>,
         layers: &[thrust_core::HostLayer; 2],
     ) -> Result<()> {
+        self.paint_air(world, false)?;
         let (environment, reset) = self.surroundings(world);
         let view = thrust_gl::Eyes { reset, ..*view };
         self.renderer.render_eyes(&view, layers, &environment)
@@ -545,6 +554,11 @@ impl Show {
     }
 
     pub fn render(&mut self, world: &World, eye: Eye, time: f32, delta: f32) -> Result<()> {
+        #[cfg(feature = "live")]
+        let plain = self.dresses.cover.is_some();
+        #[cfg(not(feature = "live"))]
+        let plain = false;
+        self.paint_air(world, plain)?;
         #[cfg_attr(not(feature = "live"), allow(unused_mut))]
         let (mut environment, reset) = self.surroundings(world);
         #[cfg(feature = "live")]

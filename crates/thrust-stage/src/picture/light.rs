@@ -67,6 +67,7 @@ impl Show {
 
     pub(super) fn refresh(&mut self) {
         self.cast.forget();
+        self.skies.wear_again();
         for (edition, finish) in self.finishes.values_mut() {
             if !finish.shader.is_empty() {
                 self.edition += 1;

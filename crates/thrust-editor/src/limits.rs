@@ -8,6 +8,11 @@ fn range(part: &str, field: &str) -> Option<[f64; 2]> {
     Some(match (part, field) {
         ("Weather", "clouds" | "rain" | "snow") => share,
         ("Weather", "mist" | "wind") => above,
+        ("Picture", "occlusion" | "softness" | "shafts" | "blur") => share,
+        ("Picture", "warmth" | "tint") => [-1.0, 1.0],
+        ("Picture", "contrast" | "saturation" | "vignette") => [0.0, 4.0],
+        ("Picture", "exposure" | "sky_light") => [0.0, 64.0],
+        ("Material", "subsurface") => share,
         ("Look" | "Material", "roughness" | "metal") => share,
         ("Look" | "Material", "glow" | "tiles") => above,
         ("Camera", "angle") => [1.0, 170.0],

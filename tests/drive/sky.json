@@ -1,0 +1,22 @@
+[
+  {"new": {"folder": "@ROOT@", "name": "Air", "template": "empty"}},
+  {"write": {"file": "@ROOT@/Air/assets/skies/dusk.hdr", "text": "#?RADIANCE\nFORMAT=32-bit_rle_rgbe\n\n-Y 4 +X 8\nzyx{zyx{zyx{zyx{zyx{zyx{zyx{zyx{zyx{zyx{zyx{zyx{zyx{zyx{zyx{zyx{zyx{zyx{zyx{zyx{zyx{zyx{zyx{zyx{zyx{zyx{zyx{zyx{zyx{zyx{zyx{zyx{"}},
+  {"wait": {"at": "/pictures", "above": 0}, "seconds": 40},
+  {"frames": 30},
+  {"see": "Exposure"},
+  {"see": "Light shafts"},
+  {"press": "Find", "after": "Terminal"},
+  {"type": "dusk"},
+  {"frames": 30},
+  {"click": [60, 770]},
+  {"frames": 20},
+  {"see": "skies/dusk.hdr"},
+  {"shortcut": "z"},
+  {"frames": 10},
+  {"shortcut": "y"},
+  {"frames": 10},
+  {"see": "skies/dusk.hdr"},
+  {"act": "play"},
+  {"frames": 60},
+  {"expect": {"at": "/problems", "is": []}}
+]

@@ -67,6 +67,7 @@ fn uses(work: &Work, act: &Act, cargo: Option<&Cargo>) -> Vec<Item> {
             own(if work.flat { "folder.put" } else { "folder.use" }, act.clone()),
             own("folder.material", Act::MaterialFrom(path.clone())),
         ],
+        (_, Some(Cargo::Sky(_))) => vec![own("folder.use", act.clone())],
         _ => vec![own("folder.put", act.clone())],
     }
 }

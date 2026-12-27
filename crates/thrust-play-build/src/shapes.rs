@@ -385,7 +385,7 @@ mod tests {
             names,
             [
                 "Thing", "Name", "Place", "Look", "Camera", "Lamp", "Baked", "Body", "Sound", "Clock",
-                "Weather", "Gravity", "Level"
+                "Weather", "Picture", "Gravity", "Level"
             ]
         );
         let place = &parts[2];

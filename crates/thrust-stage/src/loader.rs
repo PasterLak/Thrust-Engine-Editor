@@ -4,7 +4,9 @@ use std::path::Path;
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::thread;
-use thrust_asset::{AssetStore, Detail, Model, TextureJob, TextureKind, load_model, load_rig, load_texture};
+use thrust_asset::{
+    AssetStore, Backdrop, Detail, Model, TextureJob, TextureKind, load_model, load_rig, load_texture,
+};
 use thrust_core::{Error, Result};
 use thrust_gl::Material;
 
@@ -42,12 +44,14 @@ pub enum Wanted {
     Model(String),
     Rig(String),
     Surfaces(Surfaces),
+    Sky(String),
 }
 
 pub enum Loaded {
     Model(Arc<Model>),
     Rig(Arc<Body>),
     Surfaces,
+    Sky(Arc<Backdrop>),
 }
 
 pub struct Loader {
@@ -74,6 +78,7 @@ fn rests_on(wanted: &Wanted, touched: &[&str]) -> bool {
             };
             touched.iter().any(own)
         }
+        Wanted::Sky(path) => touched.contains(&path.as_str()),
         Wanted::Surfaces(used) => {
             let mut maps = [&used.albedo, &used.normal, &used.arm].into_iter().flatten();
             maps.any(|map| touched.contains(&map.as_str()))
@@ -88,8 +93,9 @@ fn warm(store: &AssetStore, path: &Option<String>, kind: TextureKind) -> Result<
     load_texture(&TextureJob { path, kind }, store, LARGEST_SIDE).map(|_| ())
 }
 
-fn load(store: &AssetStore, wanted: &Wanted) -> Result<Loaded> {
+fn load(store: &AssetStore, assets: &Path, wanted: &Wanted) -> Result<Loaded> {
     match wanted {
+        Wanted::Sky(path) => Ok(Loaded::Sky(Arc::new(Backdrop::load(&assets.join(path))?))),
         Wanted::Surfaces(surfaces) => {
             warm(store, &surfaces.albedo, TextureKind::Color)?;
             warm(store, &surfaces.normal, TextureKind::Normal)?;
@@ -114,14 +120,14 @@ fn load(store: &AssetStore, wanted: &Wanted) -> Result<Loaded> {
     }
 }
 
-fn load_shared(store: &AssetStore, wanted: &Wanted) -> Result<Loaded> {
+fn load_shared(store: &AssetStore, assets: &Path, wanted: &Wanted) -> Result<Loaded> {
     for _ in 0..MOST_TRIES {
-        match load(store, wanted) {
+        match load(store, assets, wanted) {
             Err(error) if error.code == "asset.write" => thread::sleep(PAUSE),
             outcome => return outcome,
         }
     }
-    load(store, wanted)
+    load(store, assets, wanted)
 }
 
 impl Loader {
@@ -133,12 +139,13 @@ impl Loader {
         let threads = thread::available_parallelism().map_or(2, usize::from) / 2;
         for number in 0..threads.clamp(1, MOST_THREADS) {
             let (store, waiting, deliver) = (store.clone(), waiting.clone(), deliver.clone());
+            let assets = assets.to_owned();
             let work = move || {
                 loop {
                     let next = waiting.lock().unwrap_or_else(PoisonError::into_inner).recv();
                     let Ok(wanted) = next else { break };
                     let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                        load_shared(&store, &wanted)
+                        load_shared(&store, &assets, &wanted)
                     }));
                     let outcome = outcome
                         .unwrap_or_else(|payload| Err(Error::panicked("stage.asset", payload.as_ref())));

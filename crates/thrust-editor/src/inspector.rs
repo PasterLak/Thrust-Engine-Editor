@@ -142,7 +142,7 @@ fn cards(work: &Work) -> Vec<Card> {
     let mut found = Vec::new();
     for kind in kinds.into_iter().flatten() {
         let (name, blank) = (text(kind, "name"), kind.get("value").unwrap_or(&Value::Null));
-        if work.is_flat() && name == "Weather" {
+        if work.is_flat() && matches!(name, "Weather" | "Picture") {
             continue;
         }
         let value = if work.selection == 0 {
@@ -227,6 +227,9 @@ fn speed(field: &str) -> f64 {
         "hour" => 0.03,
         "power" | "speed" => 0.1,
         "tiles" => 0.01,
+        "sky_turn" => 0.5,
+        "contrast" | "saturation" | "exposure" | "warmth" | "tint" | "occlusion" | "softness" | "shafts"
+        | "blur" | "subsurface" => 0.004,
         "roughness" | "metal" | "clouds" | "mist" | "rain" | "snow" | "wind" => 0.004,
         _ => 0.02,
     }
@@ -329,6 +332,7 @@ fn control(
                 (name.0, name.1),
                 ("Look", "model" | "texture" | "material")
                     | ("Sound", "file")
+                    | ("Picture", "sky")
                     | ("Sprite" | "Tiles", "picture")
                     | ("Material", "texture" | "normal" | "arm")
             ) {
@@ -672,6 +676,7 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect) {
                 | "Baked"
                 | "Tracked"
                 | "Weather"
+                | "Picture"
                 | "Name"
                 | "Body"
                 | "Joint"

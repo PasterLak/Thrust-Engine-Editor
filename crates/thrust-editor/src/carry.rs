@@ -53,6 +53,7 @@ pub fn fits_field(part: &str, field: &str, cargo: &Cargo) -> bool {
             matches!(cargo, Cargo::Texture(_))
         }
         ("Sound", "file") => matches!(cargo, Cargo::Sound(_)),
+        ("Picture", "sky") => matches!(cargo, Cargo::Sky(_)),
         _ if crate::refs::is_named(part, field) => matches!(cargo, Cargo::Thing(_)),
         ("Signals", field) if field.ends_with(".to") => matches!(cargo, Cargo::Thing(_)),
         ("Signals", field) if field.ends_with(".what") => matches!(cargo, Cargo::Sound(_) | Cargo::Scene(_)),
@@ -64,7 +65,9 @@ pub fn fits_field(part: &str, field: &str, cargo: &Cargo) -> bool {
 
 pub fn word_for_code(cargo: &Cargo) -> Option<String> {
     Some(match cargo {
-        Cargo::Model(path) | Cargo::Texture(path) | Cargo::Sound(path) => format!("{path:?}"),
+        Cargo::Model(path) | Cargo::Texture(path) | Cargo::Sound(path) | Cargo::Sky(path) => {
+            format!("{path:?}")
+        }
         Cargo::Material(name) | Cargo::Scene(name) => format!("{name:?}"),
         Cargo::Part(name) => name.clone(),
         Cargo::Color([red, green, blue]) => format!("Vec3::new({red:?}, {green:?}, {blue:?})"),
@@ -78,7 +81,7 @@ impl Work {
             Cargo::Library(_) | Cargo::Files(_) | Cargo::Model(_) | Cargo::Prefab(_) => true,
             Cargo::Texture(_) | Cargo::Set(_) | Cargo::Material(_) => true,
             Cargo::Sound(_) | Cargo::Part(_) | Cargo::Limb(..) | Cargo::Color(_) | Cargo::Wire(..) => true,
-            Cargo::Scene(_) | Cargo::Thing(_) | Cargo::Folder(_) | Cargo::Chart(..) => false,
+            Cargo::Sky(_) | Cargo::Scene(_) | Cargo::Thing(_) | Cargo::Folder(_) | Cargo::Chart(..) => false,
         }
     }
 
@@ -152,7 +155,7 @@ impl Work {
             }
             Cargo::Set(name) if part == "Material" => format!("textures/{name}/albedo.jpg").into(),
             Cargo::Set(_) => return self.put_cargo(cargo, None),
-            Cargo::Model(path) | Cargo::Texture(path) | Cargo::Sound(path) => path.into(),
+            Cargo::Model(path) | Cargo::Texture(path) | Cargo::Sound(path) | Cargo::Sky(path) => path.into(),
             Cargo::Material(name) | Cargo::Scene(name) => name.into(),
             Cargo::Color(color) => json!(color),
             Cargo::Thing(id) => return self.point_at(part, field, id),

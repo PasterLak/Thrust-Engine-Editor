@@ -8,6 +8,7 @@ use thrust_wire::numbers;
 
 const ROW: f32 = 36.0;
 pub const LIGHTS: [&str; 2] = ["plain", "traced"];
+const MIRRORS: [&str; 3] = ["off", "flat", "all"];
 const QUALITIES: [&str; 4] = ["low", "medium", "high", "ultra"];
 pub const SCALES: [f32; 9] = [0.75, 0.85, 1.0, 1.15, 1.3, 1.5, 1.75, 2.0, 2.5];
 
@@ -190,6 +191,12 @@ fn project(form: &mut Form, work: &mut Work) {
     let names = QUALITIES.map(|name| work.word("quality", name));
     if let Some(index) = form.choice(work.t("set.quality"), &names, quality) {
         change = Some(("quality", json!(QUALITIES[index])));
+    }
+    let mirrors = settings.get("reflections").and_then(Value::as_str);
+    let mirrors = MIRRORS.iter().position(|known| Some(*known) == mirrors);
+    let names = MIRRORS.map(|name| work.word("mirrors", name));
+    if let Some(index) = form.choice(work.t("set.mirrors"), &names, mirrors.unwrap_or(1)) {
+        change = Some(("reflections", json!(MIRRORS[index])));
     }
     let traced = settings.get("light").and_then(Value::as_str) == Some("traced");
     let lights = LIGHTS.map(|name| work.word("light", name));

@@ -578,6 +578,7 @@ pub fn run(script: &Path, size: [u32; 2], (font, mono): (&[u8], Option<&[u8]>)) 
             .step(step)
             .map_err(|error| failed(format!("step {index}: {}", error.message)))
     });
+    driver.gpu.settle();
     driver.app.finish();
     outcome
 }

@@ -1,5 +1,5 @@
 use std::sync::Arc;
-use thrust_asset::AssetStore;
+use thrust_asset::{AssetStore, Backdrop};
 #[cfg(feature = "vr")]
 use thrust_core::HostLayer;
 use thrust_core::Result;
@@ -9,8 +9,8 @@ use thrust_gl::Eyes;
 #[cfg(feature = "live")]
 use thrust_gl::FrameStats;
 use thrust_gl::{
-    Actor, Burst, Environment, Instance, Lamp, Material, ParticleKind, Renderer, SceneDesc, SceneMesh,
-    SurfaceShader, View,
+    Actor, Burst, Effects, Environment, Instance, Lamp, Material, ParticleKind, Renderer, SceneDesc,
+    SceneMesh, SurfaceShader, View,
 };
 
 #[cfg(feature = "live")]
@@ -107,6 +107,30 @@ impl Painter {
 
     pub fn burst(&mut self, burst: &Burst) -> Result<()> {
         both!(self, painter => painter.burst(burst))
+    }
+
+    pub fn set_backdrop(&mut self, backdrop: Option<&Arc<Backdrop>>) -> Result<()> {
+        both!(self, painter => painter.set_backdrop(backdrop.map(Arc::as_ref)), draft => { draft.sky = backdrop.cloned(); Ok(()) })
+    }
+
+    pub fn turn_backdrop(&mut self, turn: f32, light: f32) {
+        both!(self, painter => painter.turn_backdrop(turn, light), draft => draft.turned = [turn, light]);
+    }
+
+    pub fn set_effects(&mut self, effects: Effects) -> Result<()> {
+        match self {
+            Self::Plain(painter) => {
+                painter.set_effects(effects);
+                Ok(())
+            }
+            #[cfg(feature = "rays")]
+            Self::Rays(painter) => painter.set_effects(effects),
+            #[cfg(feature = "live")]
+            Self::Draft(draft) => {
+                draft.effects = effects;
+                Ok(())
+            }
+        }
     }
 
     pub fn render(&mut self, view: &View, environment: &Environment) -> Result<()> {

@@ -1,8 +1,10 @@
 use std::collections::{BTreeMap, HashMap};
+use std::sync::Arc;
+use thrust_asset::Backdrop;
 use thrust_core::math::{Affine3A, Vec3};
 use thrust_core::{Error, Result};
 use thrust_gl::{
-    Actor, Instance, Lamp, Material, MaterialFlags, ParticleRoom, SceneDesc, SceneMesh, SceneRoom,
+    Actor, Effects, Instance, Lamp, Material, MaterialFlags, ParticleRoom, SceneDesc, SceneMesh, SceneRoom,
     SurfaceShader,
 };
 
@@ -23,6 +25,9 @@ struct Pose {
 pub struct Draft {
     pub desc: SceneDesc,
     pub looks: Vec<SurfaceShader>,
+    pub sky: Option<Arc<Backdrop>>,
+    pub turned: [f32; 2],
+    pub effects: Effects,
     dresses: BTreeMap<usize, Dress>,
     places: BTreeMap<usize, Affine3A>,
     poses: HashMap<usize, Pose>,

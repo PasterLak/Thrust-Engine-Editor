@@ -169,7 +169,9 @@ impl Screen {
         } else {
             let show = self.solid()?;
             show.sync(world, people, delta)?;
+            let unsettled = show.follow(&eye, shown);
             show.render(world, eye, time, delta)?;
+            self.stale |= unsettled;
             if self.over {
                 self.flat.draw(&self.frame, size, None)?;
             }

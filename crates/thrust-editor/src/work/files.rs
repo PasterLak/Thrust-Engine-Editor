@@ -5,12 +5,12 @@ use crate::tongue::Tongue;
 
 const CROWD: usize = 6;
 
-pub const MATERIAL: &str = "{texture: text, normal: text, arm: text, color: Vec3, roughness: f32, metal: f32, glow: f32, tiles: f32, shader: text}";
+pub const MATERIAL: &str = "{texture: text, normal: text, arm: text, color: Vec3, roughness: f32, metal: f32, glow: f32, subsurface: f32, tiles: f32, shader: text}";
 
 pub fn blank_material() -> Value {
     json!({
         "texture": "", "normal": "", "arm": "", "color": [0.5, 0.5, 0.5],
-        "roughness": 0.7, "metal": 0.0, "glow": 0.0, "tiles": 1.0, "shader": "",
+        "roughness": 0.7, "metal": 0.0, "glow": 0.0, "subsurface": 0.0, "tiles": 1.0, "shader": "",
     })
 }
 
@@ -50,7 +50,7 @@ impl Work {
             let value = self.project.settings.get("keys").cloned();
             self.say(json!({ "do": "keys", "value": value }));
         }
-        if matches!(name, "quality" | "light") && self.stage.is_some() {
+        if matches!(name, "quality" | "light" | "reflections") && self.stage.is_some() {
             self.start_stage();
         }
     }

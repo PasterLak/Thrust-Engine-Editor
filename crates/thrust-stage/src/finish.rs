@@ -1,8 +1,10 @@
 use crate::loader::Surfaces;
 use serde_json::{Map, Value};
 use thrust_core::math::Vec3;
-use thrust_gl::Material;
+use thrust_gl::{Material, MaterialFlags};
 use thrust_play::Look;
+
+const WIDEST_SCATTER: f32 = 0.02;
 
 #[derive(Clone, Default, PartialEq, Debug)]
 pub struct Finish {
@@ -13,6 +15,7 @@ pub struct Finish {
     roughness: f32,
     metal: f32,
     glow: f32,
+    subsurface: f32,
     tiles: f32,
     pub shader: String,
     pub values: Map<String, Value>,
@@ -43,6 +46,7 @@ impl Finish {
             roughness: look.roughness,
             metal: look.metal,
             glow: look.glow,
+            subsurface: 0.0,
             tiles: look.tiles,
             shader: String::new(),
             values: Map::new(),
@@ -74,6 +78,7 @@ impl Finish {
             roughness: number("roughness", 0.7),
             metal: number("metal", 0.0),
             glow: number("glow", 0.0),
+            subsurface: number("subsurface", 0.0).clamp(0.0, 1.0),
             tiles: number("tiles", 1.0),
             shader: word("shader"),
             values: value
@@ -104,6 +109,12 @@ impl Finish {
             roughness: self.roughness.clamp(0.02, 1.0),
             metal: self.metal.clamp(0.0, 1.0),
             emissive: self.glow.max(0.0),
+            flags: if self.subsurface > 0.0 {
+                MaterialFlags::SKIN
+            } else {
+                maps.flags
+            },
+            scatter: self.subsurface * self.subsurface * WIDEST_SCATTER,
             uv_scale: self.tiles.max(0.001),
             ..maps
         }
@@ -122,5 +133,14 @@ mod tests {
         assert_eq!(finish.material(false).albedo, None);
         assert_eq!(finish.material(true).albedo.as_deref(), Some("a.jpg"));
         assert_eq!(finish.surfaces().normal, None);
+        assert_eq!(finish.material(false).flags, Material::default().flags);
+    }
+
+    #[test]
+    fn wax_and_skin_let_light_through() {
+        let finish = Finish::read(&serde_json::json!({ "subsurface": 0.5 }));
+        let material = finish.material(false);
+        assert_eq!(material.flags, MaterialFlags::SKIN);
+        assert!((material.scatter - 0.005).abs() < 1e-6);
     }
 }

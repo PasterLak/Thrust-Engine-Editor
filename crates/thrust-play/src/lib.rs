@@ -35,8 +35,8 @@ pub use joint::{Bond, Joint};
 pub use land::{Land, Relief};
 pub use layout::{Dock, Flow, Laid, Rows, Side, Slot, Style, flat_place, lay, size_of_words};
 pub use parts::{
-    Baked, Body, Camera, Clock, Gravity, Lamp, Level, Look, Motion, Name, Place, Shape, Sound, Thing, Touch,
-    Touches, Weather,
+    Baked, Body, Camera, Clock, Gravity, Lamp, Level, Look, Motion, Name, Picture, Place, Shape, Sound,
+    Thing, Touch, Touches, Weather,
 };
 pub use person::Person;
 pub use refer::{is_exactly, is_meant, reference, split_reference};
@@ -56,9 +56,9 @@ pub mod prelude {
     pub use crate::{
         Actor, Align, Backdrop, Baked, Bar, Body, Bond, Button, Camera, Car, Chase, Clock, Controls, Effect,
         Field, Figure, Follows, Frame, Grain, Gravity, Joint, Lamp, Land, Landing, Level, Look, Menu, Mix,
-        Motion, Name, Person, Place, Press, Radio, Repeat, Saves, Shape, Signals, Sound, Space, Sparks,
-        Speech, Sprite, Text, Thing, Tiles, Touch, Touches, Track, Tracked, Tunes, Walker, Weather, Wheel,
-        part, resource,
+        Motion, Name, Person, Picture, Place, Press, Radio, Repeat, Saves, Shape, Signals, Sound, Space,
+        Sparks, Speech, Sprite, Text, Thing, Tiles, Touch, Touches, Track, Tracked, Tunes, Walker, Weather,
+        Wheel, part, resource,
     };
     pub use thrust_core::math::{EulerRot, Quat, Vec2, Vec3, Vec4};
     pub use thrust_core::{EventLog, Result};

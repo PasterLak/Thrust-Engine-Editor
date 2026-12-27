@@ -1,15 +1,15 @@
 use super::draft::Draft;
 use std::sync::Arc;
-use thrust_asset::AssetStore;
+use thrust_asset::{AssetStore, Backdrop};
 use thrust_core::math::Affine3A;
 use thrust_core::{Error, Result};
 use thrust_gl::{
-    Actor, Burst, Environment, FrameStats, Instance, Lamp, Material, MaterialFlags, ParticleKind, SceneDesc,
-    SceneMesh, SurfaceShader, View,
+    Actor, Burst, Effects, Environment, FrameStats, Instance, Lamp, Material, MaterialFlags, ParticleKind,
+    SceneDesc, SceneMesh, SurfaceShader, View,
 };
 use thrust_gpu::{BufferId, BufferKind, Gpu, GpuConfig};
 use thrust_platform::Window;
-use thrust_render::{Renderer, RendererConfig, Still, StillDesc, StillProgress};
+use thrust_render::{Renderer, RendererConfig, Settings, Still, StillDesc, StillProgress};
 
 const SETTLED: u32 = 48;
 const PLACE: usize = u32::MAX as usize;
@@ -118,6 +118,29 @@ impl Rays {
         self.renderer.burst(burst)
     }
 
+    pub fn set_backdrop(&mut self, backdrop: Option<&Backdrop>) -> Result<()> {
+        self.unsettle();
+        self.renderer.set_backdrop(&mut self.gpu, backdrop)
+    }
+
+    pub fn turn_backdrop(&mut self, turn: f32, light: f32) {
+        self.renderer.turn_backdrop(turn, light);
+    }
+
+    pub fn set_effects(&mut self, effects: Effects) -> Result<()> {
+        let own = self.renderer.settings();
+        let wanted = Settings {
+            brightness: effects.exposure,
+            motion_blur: effects.motion_blur,
+            ..own
+        };
+        if wanted.brightness == own.brightness && wanted.motion_blur == own.motion_blur {
+            return Ok(());
+        }
+        self.unsettle();
+        self.renderer.apply(&mut self.gpu, wanted)
+    }
+
     pub fn render(&mut self, view: &View, environment: &Environment) -> Result<()> {
         self.left = self.left.saturating_sub(1);
         let mut commands = self.renderer.render(&mut self.gpu, view, environment)?;
@@ -127,6 +150,9 @@ impl Rays {
 
     pub fn pose(&mut self, draft: &Draft, store: &Arc<AssetStore>) -> Result<()> {
         self.load_scene(&draft.desc, store)?;
+        self.set_backdrop(draft.sky.as_deref())?;
+        self.turn_backdrop(draft.turned[0], draft.turned[1]);
+        self.set_effects(draft.effects)?;
         for dress in draft.dresses() {
             self.renderer
                 .dress(dress.material, Some(dress.shader), dress.values)?;

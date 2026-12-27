@@ -158,6 +158,37 @@ resource!(Weather {
     wind: 0.3
 });
 
+pub struct Picture {
+    pub sky: String,
+    pub sky_turn: f32,
+    pub sky_light: f32,
+    pub exposure: f32,
+    pub contrast: f32,
+    pub saturation: f32,
+    pub warmth: f32,
+    pub tint: f32,
+    pub vignette: f32,
+    pub occlusion: f32,
+    pub softness: f32,
+    pub shafts: f32,
+    pub blur: f32,
+}
+resource!(Picture {
+    sky: String::new(),
+    sky_turn: 0.0,
+    sky_light: 1.0,
+    exposure: 1.0,
+    contrast: 1.0,
+    saturation: 1.0,
+    warmth: 0.0,
+    tint: 0.0,
+    vignette: 1.0,
+    occlusion: 0.0,
+    softness: 0.0,
+    shafts: 0.0,
+    blur: 0.0
+});
+
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 pub enum Motion {
     Fixed,
