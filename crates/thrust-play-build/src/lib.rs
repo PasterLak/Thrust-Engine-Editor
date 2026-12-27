@@ -447,7 +447,9 @@ mod tests {
         let text = "pub struct Walker;\npart!(Walker { speed: 1.0 });\n";
         assert_eq!(taken("Walker", text).unwrap().line, 2);
         assert!(taken("Runner", text).is_none() && of_engine("Clock") && !of_engine("Spark"));
-        for template in fs::read_dir(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../templates")).unwrap() {
+        let folders = ["../../templates", "../../tests/templates"];
+        let folders = folders.map(|folder| Path::new(env!("CARGO_MANIFEST_DIR")).join(folder));
+        for template in folders.iter().flat_map(|folder| fs::read_dir(folder).unwrap()) {
             let scripts = fs::read_dir(template.unwrap().path().join("scripts"));
             for file in scripts.into_iter().flatten() {
                 let text = fs::read_to_string(file.unwrap().path()).unwrap();

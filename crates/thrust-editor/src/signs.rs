@@ -204,13 +204,9 @@ pub fn of_template(template: &str) -> Icon {
     match template {
         "empty" | "flat" | "bare" => Icon::Plus,
         "vr" => Icon::Goggles,
-        "hero" => Icon::Person,
+        "hero" | "walk" => Icon::Person,
         "isle" => Icon::Lamp,
-        "meadow" => Icon::Floor,
-        "playground" => Icon::Flag,
-        "sharp" | "lua" => Icon::Code,
-        "blocks" => Icon::Blocks,
-        "jumper" => Icon::Ball,
+        "jumper" | "side" => Icon::Ball,
         _ => Icon::Spark,
     }
 }

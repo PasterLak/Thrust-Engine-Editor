@@ -143,9 +143,13 @@ mod tests {
 
     #[test]
     fn the_scripts_of_every_template_are_right() {
-        let templates = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../templates");
+        let folders = ["../../templates", "../../tests/templates"];
+        let folders = folders.map(|folder| Path::new(env!("CARGO_MANIFEST_DIR")).join(folder));
+        let templates = folders
+            .iter()
+            .flat_map(|folder| std::fs::read_dir(folder).unwrap());
         let mut checked = 0;
-        for template in std::fs::read_dir(templates).unwrap().flatten() {
+        for template in templates.flatten() {
             let folder = template.path().join("scripts");
             let files = std::fs::read_dir(folder).into_iter().flatten().flatten();
             let files: Vec<PathBuf> = files

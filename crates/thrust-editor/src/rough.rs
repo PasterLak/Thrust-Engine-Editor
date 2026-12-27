@@ -106,7 +106,7 @@ fn harmed(text: &str, seed: u64, rounds: usize, mut see: impl FnMut(&str)) {
 #[test]
 fn damaged_scenes_never_stop_the_editor() {
     for scene in [
-        include_str!("../../../templates/start/scenes/main.scene.json"),
+        include_str!("../../../tests/templates/start/scenes/main.scene.json"),
         include_str!("../../../templates/flat/scenes/main.scene.json"),
     ] {
         harmed(scene, 11, 400, |text| {
@@ -123,8 +123,8 @@ fn damaged_scenes_never_stop_the_editor() {
 #[test]
 fn damaged_blocks_never_stop_the_editor() {
     for blocks in [
-        include_str!("../../../templates/blocks/scripts/fox.blocks"),
-        include_str!("../../../templates/blocks/scripts/slime.blocks"),
+        include_str!("../../../tests/templates/blocks/scripts/fox.blocks"),
+        include_str!("../../../tests/templates/blocks/scripts/slime.blocks"),
     ] {
         harmed(blocks, 23, 1500, |text| {
             if let Ok(program) = Program::read(text) {

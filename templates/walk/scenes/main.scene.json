@@ -1,0 +1,225 @@
+{
+ "version": 1,
+ "world": {},
+ "things": [
+  {
+   "id": 1,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Ground"
+    },
+    "Place": {
+     "position": [
+      0,
+      0,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      40,
+      1,
+      40
+     ]
+    },
+    "Look": {
+     "shape": "Plane",
+     "color": [
+      0.45,
+      0.47,
+      0.48
+     ],
+     "roughness": 0.95
+    },
+    "Body": {
+     "motion": "Fixed"
+    }
+   }
+  },
+  {
+   "id": 2,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Player"
+    },
+    "Place": {
+     "position": [
+      0,
+      0.9,
+      5
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      0.7,
+      1.7,
+      0.7
+     ]
+    },
+    "Look": {
+     "shape": "Cylinder",
+     "hidden": true
+    },
+    "Body": {
+     "motion": "Free",
+     "upright": true,
+     "friction": 0.0,
+     "bounce": 0.0
+    },
+    "Player": {}
+   }
+  },
+  {
+   "id": 3,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Eyes"
+    },
+    "Place": {
+     "position": [
+      0,
+      1.6,
+      5
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Camera": {
+     "angle": 72.0,
+     "active": true
+    }
+   }
+  },
+  {
+   "id": 4,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Block"
+    },
+    "Place": {
+     "position": [
+      -3,
+      0.5,
+      -2
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      2,
+      1,
+      2
+     ]
+    },
+    "Look": {
+     "shape": "Box",
+     "color": [
+      0.62,
+      0.64,
+      0.66
+     ],
+     "roughness": 0.8
+    },
+    "Body": {
+     "motion": "Fixed"
+    }
+   }
+  },
+  {
+   "id": 5,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Block"
+    },
+    "Place": {
+     "position": [
+      0,
+      1,
+      -5
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      3,
+      2,
+      1
+     ]
+    },
+    "Look": {
+     "shape": "Box",
+     "color": [
+      0.62,
+      0.64,
+      0.66
+     ],
+     "roughness": 0.8
+    },
+    "Body": {
+     "motion": "Fixed"
+    }
+   }
+  },
+  {
+   "id": 6,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Block"
+    },
+    "Place": {
+     "position": [
+      3.5,
+      0.25,
+      -1
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      2,
+      0.5,
+      2
+     ]
+    },
+    "Look": {
+     "shape": "Box",
+     "color": [
+      0.62,
+      0.64,
+      0.66
+     ],
+     "roughness": 0.8
+    },
+    "Body": {
+     "motion": "Fixed"
+    }
+   }
+  }
+ ]
+}

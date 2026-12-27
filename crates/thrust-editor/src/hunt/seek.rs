@@ -339,7 +339,7 @@ mod tests {
 
     #[test]
     fn blocks_are_searched_by_their_words_and_stay_whole() {
-        let text = include_str!("../../../../templates/blocks/scripts/star.blocks");
+        let text = include_str!("../../../../tests/templates/blocks/scripts/star.blocks");
         let fox = needle("Fox", [true, false, true]);
         let found = look(Kind::Blocks, text, &fox);
         assert!(!found.is_empty() && found[0].label == "when touch");

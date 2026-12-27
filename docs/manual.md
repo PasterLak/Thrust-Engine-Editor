@@ -8,7 +8,7 @@ How the editor is used, part by part. The overview is in the [README](../README.
 
 The first page shows your projects as cards: a picture of how each one looked last, its kind, the languages of its scripts and the day of the last change. A click opens a project. The buttons on a card show its folder or take it off the list; the files stay where they are, and opening the project by its path brings the card back.
 
-**New project** asks for the kind first: 3D, 2D or VR. Then choose an empty scene or a template, and set on the right what is known already: name, folder, language of the scripts, quality, window, whole screen, start in the headset. All of it can be changed later in the project settings.
+**New project** asks for the kind first: 3D, 2D or VR. Then choose a small starting scene or an example game, and set on the right what is known already: name, folder, quality, window, whole screen, start in the headset. All of it can be changed later in the project settings.
 
 - The picture of a card is taken from the view while you work, some seconds after opening and then every half a minute at most. It is `.thrust/cover.jpg` in the project.
 - Folders that hold only code (`Cargo.toml` without `thrust.json`) are listed as `Code`.
@@ -129,7 +129,7 @@ A glTF model with a skeleton and animations plays them with the part `Moves of t
 - A selected character shows its move in the scene without starting the game.
 - Rust: `actor.play("Walk")`, `actor.play_once("Wave")`, `actor.ended`. On top of others: `actor.play_over("Aim")`, `actor.play_over_once("Wave")`. Blocks: `play the move %`, `play the move % once`, `play the move % on top`, `is my move over?`. A connection can *Play a move on top* too. After a move played once, standing, walking and running go on by themselves.
 - Textures have to be files beside the model; pictures packed into a GLB and plain material colors are not read.
-- The playground has two robots with `Idle`, `Walk`, `Run`, `Wave` and `Jump`, made by `tools/robot.py`.
+- The example `Lantern Isle` has robots with `Idle`, `Walk`, `Run`, `Wave` and `Jump`, made by `tools/robot.py`.
 
 ## Landscape
 
@@ -145,9 +145,8 @@ A glTF model with a skeleton and animations plays them with the part `Moves of t
 - People, loose things and walkers use the ground when the landscape has a body. Scripts ask `land.height(x, z)`, counted from the middle of the landscape.
 - The brushes work while the game runs too, with the free camera (`F6`).
 
-The start template `Meadow` shows all of it.
-
 ## Renderer
+
 **Renderer** on the start screen chooses how the view of a new project is drawn. The button beside a project in the list changes it, and so does **Project settings > Renderer**.
 
 | Renderer | What |
@@ -273,7 +272,7 @@ A scan is a place or a thing made from photographs or a film with a training pro
 - Text and buttons fixed on the screen are not shown in a headset. 2D scenes and traced light do not work there.
 - The times of `Look without a headset` are too long while other programs use the card.
 
-The start template `VR room` has hands that pick up and throw things, turning in steps with the right stick, and walking where you look.
+The starting scene `VR with a player` has hands that pick up and throw things, turning in steps with the right stick, and walking where you look.
 
 ## Shaders
 
@@ -858,7 +857,7 @@ What `self` has besides its own values: `x`, `y`, `z`, `direction`, `size`, `wor
 | Move | `move(x, y, z)`, `put(x, y, z)` or `put("Door")`, `position()`, `forward(steps)`, `turn(degrees)`, `rotate(degrees, "x")`, `face(name)`, `look_at(name)`, `turn_towards(name, degrees)`, `follow(name, speed)`, `trail(name, softness)`, `walk_to(name)`, `stop_walking()`, `has_arrived()` |
 | Body | `velocity()`, `set_velocity(x, y, z)`, `push(x, y, z)`, `jump_up(speed)`, `grounded()`, `walk(speed)`, `run_and_jump(speed, jump)`, `hold_still(yes)`, `fall_over(x, y, z)`, `bounce()`, `stay_on_screen()` |
 | Player | `steer()` is the way of the keys, `holds("shift")`, `pressed("space")`, `released("K")`, `clicked()`, `mouse_at()`. Keys: `up`, `down`, `left`, `right`, `space`, `shift`, `E`, `enter`, `mouse`, `right mouse` |
-| Hands | `body_ahead(reach)` and `nearest_body(reach)` give the number of a free body in the way this thing looks or around it, 0 if there is none; a name as the second value leaves that thing out. `pull_body(number, vec(x, y, z), strength)` draws it to a place, `throw_body(number, vec(x, y, z))` gives it a speed, `body_position(number)` tells where it is. `from_own(0, 0, -2)` is the place two units in front of this thing, `into_own(x, y, z)` the way back. The template `First person playground` shows them |
+| Hands | `body_ahead(reach)` and `nearest_body(reach)` give the number of a free body in the way this thing looks or around it, 0 if there is none; a name as the second value leaves that thing out. `pull_body(number, vec(x, y, z), strength)` draws it to a place, `throw_body(number, vec(x, y, z))` gives it a speed, `body_position(number)` tells where it is. `from_own(0, 0, -2)` is the place two units in front of this thing, `into_own(x, y, z)` the way back. The script `grab.lua` of the starting scene `VR with a player` shows them |
 | Look | `paint(red, green, blue)`, `see_through(percent)`, `grow(percent)`, `hide()`, `show()`, `set_picture(file)`, `set_figure(name)`, `set_frame(number)`, `next_frame()`, `animate(first, last, pace)`, `mirror(yes)`, `set_layer(number)`, `set_sparks(rate)`, `burst(count)`, `write(words)`, `say(words, seconds)`, `camera_height(height)` |
 | Animation | `act(clip)`, `act_once(clip)`, `act_over(clip)`, `act_over_once(clip)`, `has_acted()`, `start_track()`, `stop_track()` |
 | Sound | `play_sound()` its own, `play_sound(file)`, `set_volume(percent)`, `stop_sounds()`, `tune("music", percent)` |

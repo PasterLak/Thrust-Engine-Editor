@@ -66,12 +66,12 @@ Blocks, Lua, Rust and C# · live code · a timeline that goes back · export wit
 | ![Blocks](docs/pictures/blocks.jpg) | ![Files](docs/pictures/files.jpg) |
 | **Blocks.** One program as blocks, as nodes or as code | **Files.** Folders, drag and drop, right click everywhere |
 | ![Platformer](docs/pictures/platformer.jpg) | ![A new project](docs/pictures/start.jpg) |
-| **2D.** Tile maps, sprites and buttons | **A new project.** 3D, 2D or VR, empty or from a template with a picture |
+| **2D.** Tile maps, sprites and buttons | **A new project.** 3D, 2D or VR, from a small starting scene or an example game |
 | ![Moving a thing along an axis](docs/pictures/move.jpg) | ![The list of keys](docs/pictures/keys.jpg) |
 | **Keys of Blender.** Move, turn and scale with letters and numbers | **F1.** All keys at a glance |
 | ![The animation window](docs/pictures/animation.jpg) | ![A linked prefab](docs/pictures/prefab.jpg) |
 | **Animation.** Keys on a time line, seen at once in the scene | **Prefabs.** What differs is counted, one button brings it to all copies |
-| ![A pause menu in a game](docs/pictures/interface.jpg) | ![Robots and a bonfire in the playground](docs/pictures/characters.jpg) |
+| ![A pause menu in a game](docs/pictures/interface.jpg) | ![Robots and a bonfire](docs/pictures/characters.jpg) |
 | **Menus.** One click adds a pause menu that works | **Characters and particles.** Robots with own moves, a fire with smoke |
 | ![Painting a landscape](docs/pictures/meadow.jpg) | ![A person walking on the stairs](docs/pictures/third-person.jpg) |
 | **Landscapes.** Hills, coats, grass and trees with brushes | **A person.** Moved by physics, not by clips |
@@ -87,7 +87,7 @@ Blocks, Lua, Rust and C# · live code · a timeline that goes back · export wit
 | **Shaders.** Code, mistakes and values beside the picture | **Smart brush.** Edges and corners of the ground find themselves |
 | ![A room without baked light](docs/pictures/unbaked.jpg) | ![The same room with baked light](docs/pictures/baked.jpg) |
 | **Before.** A room with the ordinary light | **Baked light.** The same room four seconds later, no card with rays needed |
-| ![The page for rendering a picture](docs/pictures/render-page.jpg) | ![The playground as a rendered picture](docs/pictures/render.jpg) |
+| ![The page for rendering a picture](docs/pictures/render-page.jpg) | ![A scene as a rendered picture](docs/pictures/render.jpg) |
 | **Render.** Size, quality and camera of a picture | **The result.** Every ray traced, for covers, posters and wallpapers |
 | ![Things tied together without code](docs/pictures/signals.jpg) | ![The keys of a game](docs/pictures/controls.jpg) |
 | **When… then….** Drag a line from a button to a door, without code | **Controls.** Own actions, and keys the player can change |
@@ -108,7 +108,7 @@ Blocks, Lua, Rust and C# · live code · a timeline that goes back · export wit
 | ![A shell in the folder of the project](docs/pictures/shell.jpg) | ![A script field points at a thing](docs/pictures/references.jpg) |
 | **Terminal.** A real shell in the folder of the project | **References.** A field points at one certain thing |
 | ![The page for headsets](docs/pictures/headset.jpg) | ![What both eyes see](docs/pictures/headset-eyes.jpg) |
-| **Headset.** Start the game in it, or measure it for six models | **Both eyes.** The VR room as a Quest 3 would show it |
+| **Headset.** Start the game in it, or measure it for six models | **Both eyes.** A VR scene as a Quest 3 would show it |
 
 ## Start
 
@@ -158,17 +158,18 @@ The editor holds nothing for export, so it stays small and a new game plays at o
 
 ## Templates
 
-| Template | What is in it |
+| Starting scene | What is in it |
 | --- | --- |
-| Lantern Isle | a whole game made only in the editor: title, two levels, robots, a pause menu, win and lose; scripts in Lua and of blocks |
-| Meadow | landscape with grass and trees, robots that find their way |
-| Third person | a person with live animation and physics, stairs, crates, a lift, a turnstile |
-| First blocks | 2D, made only of blocks |
-| 2D platformer | tiles, coins, a lift; blocks and Lua together |
-| VR room | hands that pick up and throw things, a table, a shelf to hit; also works in a window |
-| First person playground | grab and throw, materials, doors, two scenes |
-| Small game, Small game in C#, Small game in Lua | the same game in three languages |
 | Empty 3D, Empty 2D, Empty VR | a camera, with ground or two hands where they fit |
+| First person | a player who walks, looks and jumps, a few blocks |
+| Side view | 2D: a figure that runs and jumps on two platforms |
+| VR with a player | walking, turning in steps, hands that take and throw two cubes; also works in a window |
+
+| Example game | What is in it |
+| --- | --- |
+| Third person | a person with live animation and physics, stairs, crates, a lift, a turnstile |
+| Lantern Isle | a whole game made only in the editor: title, two levels, robots, a pause menu, win and lose; scripts in Lua and of blocks |
+| 2D platformer | tiles, coins, a lift; blocks and Lua together |
 
 ## State
 

@@ -12,15 +12,13 @@ use thrust_ui::{Icon, Rect, Theme, Tone, Ui, id};
 
 const GAP: f32 = 14.0;
 const SIDE: f32 = 340.0;
-const KINDS: [(Kind, &[&str]); 3] = [
-    (
-        Kind::Space,
-        &["empty", "hero", "playground", "meadow", "start", "isle"],
-    ),
-    (Kind::Flat, &["flat", "jumper", "blocks"]),
-    (Kind::Headset, &["bare", "vr"]),
+const TITLE: f32 = 30.0;
+type Shelf = &'static [&'static str];
+const KINDS: [(Kind, Shelf, Shelf); 3] = [
+    (Kind::Space, &["empty", "walk"], &["hero", "isle"]),
+    (Kind::Flat, &["flat", "side"], &["jumper"]),
+    (Kind::Headset, &["bare", "vr"], &[]),
 ];
-const TONGUES: [(&str, &str); 3] = [("Lua", "lua"), ("Rust", "start"), ("C#", "sharp")];
 const WINDOWS: [(&str, [u32; 2]); 3] = [
     ("1280 × 720", [1280, 720]),
     ("1920 × 1080", [1920, 1080]),
@@ -31,8 +29,7 @@ const QUALITIES: [&str; 4] = ["low", "medium", "high", "ultra"];
 pub struct Fresh {
     name: String,
     kind: usize,
-    chosen: usize,
-    tongue: usize,
+    chosen: &'static str,
     window: usize,
     quality: usize,
     light: usize,
@@ -45,8 +42,7 @@ impl Default for Fresh {
         Self {
             name: String::new(),
             kind: 0,
-            chosen: 0,
-            tongue: 0,
+            chosen: KINDS[0].1[0],
             window: 0,
             quality: 2,
             light: 0,
@@ -86,11 +82,6 @@ fn wrap(ui: &mut Ui, text: &str, wide: f32, size: f32) -> Vec<String> {
 }
 
 impl Fresh {
-    fn template(&self) -> &'static str {
-        let list = KINDS[self.kind].1;
-        list[self.chosen.min(list.len() - 1)]
-    }
-
     pub fn show(
         &mut self,
         ui: &mut Ui,
@@ -105,7 +96,7 @@ impl Fresh {
         page.take_right(20.0);
         let mut kinds = page.take_top(72.0);
         let wide = (kinds.w - GAP * 2.0) / 3.0;
-        for (index, (kind, _)) in KINDS.iter().enumerate() {
+        for (index, (kind, scenes, _)) in KINDS.iter().enumerate() {
             let place = kinds.take_left(wide);
             kinds.take_left(GAP);
             let own = index == self.kind;
@@ -131,7 +122,7 @@ impl Fresh {
             };
             ui.draw.label(inner, hint, 11.0, Theme::soft(), 0.0);
             if held.clicked {
-                (self.kind, self.chosen) = (index, 0);
+                (self.kind, self.chosen) = (index, scenes[0]);
             }
         }
         page.take_top(GAP);
@@ -140,19 +131,33 @@ impl Fresh {
     }
 
     fn templates(&mut self, ui: &mut Ui, home: &Home, mut thumbs: Option<&mut Thumbs>, page: Rect) {
-        let list = KINDS[self.kind].1;
+        let (_, scenes, games) = KINDS[self.kind];
+        let shelves = [("start.scenes", scenes), ("start.games", games)];
+        let shelves = shelves.into_iter().filter(|(_, list)| !list.is_empty());
         let (count, wide) = columns(page.w - 10.0);
         let high = wide * 9.0 / 16.0 + 40.0;
-        let whole = list.len().div_ceil(count) as f32 * (high + GAP);
+        let mut whole = 0.0;
+        let mut cards = Vec::new();
+        let mut titles = Vec::new();
+        for (title, list) in shelves {
+            titles.push((title, whole));
+            whole += TITLE;
+            for (index, template) in list.iter().enumerate() {
+                let aside = (index % count) as f32 * (wide + GAP);
+                cards.push((*template, aside, whole + (index / count) as f32 * (high + GAP)));
+            }
+            whole += list.len().div_ceil(count) as f32 * (high + GAP);
+        }
         let offset = ui.scroll(("templates", self.kind), page, whole);
         ui.draw.push_clip(page);
-        for (index, template) in list.iter().enumerate() {
-            let at = [
-                page.x + (index % count) as f32 * (wide + GAP),
-                page.y + (index / count) as f32 * (high + GAP) - offset,
-            ];
-            let card = Rect::new(at[0], at[1], wide, high);
-            let held = ui.touch(id(("template", *template)), card);
+        for (title, down) in titles {
+            let line = Rect::new(page.x, page.y + down - offset, page.w, TITLE);
+            let words = find(home.language, title).unwrap_or(title);
+            ui.draw.label(line, words, Theme::SIZE, Theme::soft(), 0.0);
+        }
+        for (template, aside, down) in cards {
+            let card = Rect::new(page.x + aside, page.y + down - offset, wide, high);
+            let held = ui.touch(id(("template", template)), card);
             let ground = if held.over { Theme::hover() } else { Theme::panel() };
             ui.draw.fill(card, 9.0, ground);
             let mut inner = card.inset(6.0, 6.0);
@@ -163,11 +168,11 @@ impl Fresh {
             let title = find(home.language, &format!("template.{template}")).unwrap_or(template);
             ui.draw
                 .label(inner.inset(6.0, 0.0), title, Theme::SIZE, Theme::text(), 0.0);
-            if index == self.chosen {
+            if template == self.chosen {
                 ui.draw.frame(card, 9.0, 1.5, Theme::accent());
             }
             if held.clicked {
-                self.chosen = index;
+                self.chosen = template;
             }
         }
         ui.draw.pop_clip();
@@ -178,7 +183,7 @@ impl Fresh {
         let t = |key: &'static str| find(language, key).unwrap_or(key);
         ui.draw.fill(side, 12.0, Theme::panel());
         let mut rest = side.inset(18.0, 14.0);
-        let template = self.template();
+        let template = self.chosen;
         let title = find(language, &format!("template.{template}")).unwrap_or(template);
         ui.draw
             .label(rest.take_top(28.0), title, 17.0, Theme::text(), 0.0);
@@ -216,12 +221,6 @@ impl Fresh {
         }
         rest.take_top(8.0);
         let mut form = Form { ui, rest };
-        if template == "start" {
-            let names = TONGUES.map(|(name, _)| name.to_owned());
-            if let Some(index) = form.pick(t("start.tongue"), &names, self.tongue) {
-                self.tongue = index;
-            }
-        }
         if self.kind == 2 && form.toggle(t("vr.on"), self.headset) {
             self.headset = !self.headset;
         }
@@ -256,11 +255,6 @@ impl Fresh {
         let name = if name.is_empty() { usual } else { name };
         ui.stop_typing();
         self.name.clear();
-        let template = if template == "start" {
-            TONGUES[self.tongue].1
-        } else {
-            template
-        };
         let mut wanted = json!({
             "window": WINDOWS[self.window].1, "quality": QUALITIES[self.quality],
             "light": LIGHTS[self.light],
@@ -281,7 +275,10 @@ mod tests {
 
     #[test]
     fn every_template_has_its_words_and_its_folder() {
-        for template in KINDS.iter().flat_map(|(_, list)| *list) {
+        for template in KINDS
+            .iter()
+            .flat_map(|(_, scenes, games)| scenes.iter().chain(*games))
+        {
             assert!(templates().join(template).is_dir(), "{template}");
             for end in ["", ".hint"] {
                 let key = format!("template.{template}{end}");

@@ -125,6 +125,15 @@ pub fn templates() -> PathBuf {
     editor_root().join("templates")
 }
 
+fn template_of(name: &str) -> PathBuf {
+    let own = templates().join(name);
+    if own.is_dir() {
+        own
+    } else {
+        editor_root().join("tests/templates").join(name)
+    }
+}
+
 fn copy(from: &Path, to: &Path) -> std::io::Result<()> {
     std::fs::create_dir_all(to)?;
     for entry in std::fs::read_dir(from)? {
@@ -175,10 +184,10 @@ impl Project {
         let failed = || Error::wrap("editor.template", template);
         if matches!(template, "sharp" | "lua") {
             for folder in ["assets", "scenes"] {
-                copy(&templates().join("start").join(folder), &root.join(folder)).map_err(failed())?;
+                copy(&template_of("start").join(folder), &root.join(folder)).map_err(failed())?;
             }
         }
-        copy(&templates().join(template), &root).map_err(failed())?;
+        copy(&template_of(template), &root).map_err(failed())?;
         for folder in ["assets", "materials", "prefabs", "scripts"] {
             std::fs::create_dir_all(root.join(folder)).map_err(Error::wrap("editor.write", folder))?;
         }
