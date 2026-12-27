@@ -28,7 +28,7 @@ impl Bench {
                 };
                 let block = tree::get(program, &place);
                 if let Some((slot, text)) =
-                    block.and_then(|block| Some((block.is.slots[number], plain(&block.slots[number])?)))
+                    block.and_then(|block| Some((block.slot(number), plain(&block.slots[number])?)))
                 {
                     let rows = ask::choices(slot, program, known);
                     let corner = [at[0] - 20.0, at[1] + 14.0];
@@ -92,7 +92,7 @@ impl Bench {
                     && let Some(block) = links::get(program, node)
                 {
                     self.net.picked = vec![node];
-                    if block.is.slots[slot].takes_blocks() {
+                    if block.slot(slot).takes_blocks() {
                         deeds.push(Deed::Value(slot));
                     }
                     deeds.push(Deed::Usual(slot));

@@ -167,7 +167,7 @@ impl Bench {
         let mut block = shelf::fresh(kind, program, known);
         shelf::ensure_variable(program, &mut block);
         let [wide, _] = Canvas::new(ui, [0.0; 2], 1.0).knowing(program).own_size(&block);
-        let mut slots = block.is.slots.iter().enumerate();
+        let mut slots = block.kinds().enumerate();
         let kind = pin
             .and_then(|pin| links::get(program, pin.seat()))
             .and_then(tree::value_kind);

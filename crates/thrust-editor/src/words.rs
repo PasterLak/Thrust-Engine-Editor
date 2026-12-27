@@ -3315,6 +3315,16 @@ const WORDS: &[(&str, &str, &str)] = &[
     ),
     ("hunt.old", "Scripts still name", "В скриптах ещё есть"),
     ("hunt.fix", "Ctrl+Shift+F replaces it", "Ctrl+Shift+F заменит"),
+    (
+        "tip.slot.inputs",
+        "Names of the inputs, with commas between them, such as steps, speed",
+        "Имена входов через запятую, например steps, speed",
+    ),
+    (
+        "tip.slot.input",
+        "An input of my block: click to choose which one",
+        "Вход моего блока: нажмите, чтобы выбрать какой",
+    ),
 ];
 
 static KNOWN: LazyLock<HashMap<&str, [&'static str; 3]>> = LazyLock::new(|| {

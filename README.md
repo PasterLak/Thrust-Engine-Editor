@@ -16,7 +16,7 @@ Blocks, Lua, Rust and C# · live code · a timeline that goes back · export wit
 
 - **Play in the scene.** Press F5, change values while the game runs, drag the timeline back and go on from there.
 - **Live code.** Save a script and the running game takes it without a restart.
-- **Four ways to script.** Blocks as in Scratch, whose shapes show what fits where, Lua, Rust, and C#. They work together in one project.
+- **Four ways to script.** Blocks as in Scratch, whose shapes show what fits where, with own blocks and named inputs, Lua, Rust, and C#. They work together in one project.
 - **Lua without a build.** Save the file, and a quarter of a second later the running game does something else.
 - **Keys you know from Blender.** `G X 2`, `R Z 45`, `Shift+D`, middle button to look around. F1 shows them all.
 - **Rendered pictures.** One button makes a picture of the scene by tracing its light, as in Blender, up to 8K.

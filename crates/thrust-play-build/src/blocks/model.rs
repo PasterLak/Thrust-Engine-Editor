@@ -1,5 +1,9 @@
-use super::catalog::{Kind, Type, find};
+use super::catalog::{Kind, Slot, Type, find};
 use serde_json::{Value, json};
+
+pub const MOST_INPUTS: usize = 8;
+const EXTRA: Slot = Slot::Number("0");
+const OLD: &str = "\0";
 
 #[derive(Clone, PartialEq, Debug)]
 pub enum Fill {
@@ -13,6 +17,7 @@ pub struct Block {
     pub slots: Vec<Fill>,
     pub arms: Vec<Vec<Block>>,
     pub seat: Seat,
+    pub names: Vec<String>,
 }
 
 #[derive(Clone, PartialEq, Debug, Default)]
@@ -92,6 +97,31 @@ impl Block {
                 _ => Vec::new(),
             },
             seat: Seat::default(),
+            names: Vec::new(),
+        }
+    }
+
+    pub fn slot(&self, index: usize) -> Slot {
+        self.is.slots.get(index).copied().unwrap_or(EXTRA)
+    }
+
+    pub fn kinds(&self) -> impl Iterator<Item = Slot> + Clone + use<> {
+        let extra = self.slots.len().saturating_sub(self.is.slots.len());
+        let own = self.is.slots.iter().copied();
+        own.chain(std::iter::repeat_n(EXTRA, extra))
+    }
+
+    pub fn piece(&self, index: usize) -> &str {
+        let own = self.is.slots.len();
+        let named = index.checked_sub(own).and_then(|index| self.names.get(index));
+        let words = || self.is.words.split('%').nth(index.min(own)).unwrap_or_default();
+        named.map_or_else(words, String::as_str).trim()
+    }
+
+    fn plain(&self, index: usize) -> &str {
+        match self.slots.get(index) {
+            Some(Fill::Plain(text)) => text,
+            _ => "",
         }
     }
 
@@ -124,9 +154,25 @@ impl Block {
             return Err("the blocks are nested too deeply".into());
         }
         let id = value.get("is").and_then(Value::as_str).unwrap_or_default();
+        let (id, old) = match id {
+            "do_with" => ("do", None),
+            "given_a" => ("given", Some("a")),
+            "given_b" => ("given", Some("b")),
+            _ => (id, None),
+        };
         let kind = find(id).ok_or_else(|| format!("there is no block `{id}`"))?;
         let mut block = Self::new(kind);
         let list = |name: &str| value.get(name).and_then(Value::as_array).into_iter().flatten();
+        if let Some(name) = old {
+            block.slots[0] = Fill::Plain(name.into());
+        }
+        if id == "define" {
+            block.slots[1] = Fill::Plain(OLD.into());
+        }
+        if id == "do" {
+            let extra = list("slots").count().saturating_sub(1).min(MOST_INPUTS);
+            block.slots.resize(1 + extra, Fill::Plain("0".into()));
+        }
         for (slot, value) in block.slots.iter_mut().zip(list("slots")) {
             *slot = match value {
                 Value::String(text) => Fill::Plain(text.clone()),
@@ -177,6 +223,34 @@ fn read_all(value: &Value, depth: usize) -> Result<Vec<Block>, String> {
     list.map(|value| Block::read(value, depth)).collect()
 }
 
+pub fn inputs_of(text: &str) -> Vec<String> {
+    let mut names: Vec<String> = Vec::new();
+    for name in text.split(',').map(str::trim).filter(|name| !name.is_empty()) {
+        if names.len() < MOST_INPUTS && !names.iter().any(|known| known == name) {
+            names.push(name.to_owned());
+        }
+    }
+    names
+}
+
+pub fn pairs(old: &[String], new: &[String]) -> Vec<Option<usize>> {
+    let mut found: Vec<_> = new
+        .iter()
+        .map(|name| old.iter().position(|known| known == name))
+        .collect();
+    let mut left = (0..old.len()).filter(|index| !new.contains(&old[*index]));
+    for place in &mut found {
+        if place.is_none() {
+            *place = left.next();
+        }
+    }
+    found
+}
+
+fn head_of(stack: &Stack) -> Option<&Block> {
+    stack.blocks.first().filter(|head| head.is.id == "define")
+}
+
 pub fn type_name(kind: Type) -> &'static str {
     match kind {
         Type::Number => "number",
@@ -220,11 +294,85 @@ impl Program {
                 paint: value.get("paint").and_then(Value::as_u64).unwrap_or(0) as u8,
             })
         });
-        Ok(Self {
+        let mut program = Self {
             notes: notes.collect(),
             variables: variables.filter(|variable| !variable.name.is_empty()).collect(),
             stacks: stacks.collect::<Result<_, String>>()?,
-        })
+        };
+        program.renew();
+        program.settle();
+        Ok(program)
+    }
+
+    fn renew(&mut self) {
+        let mut given = Vec::new();
+        self.blocks(|block| {
+            if block.is.id == "do" && block.slots.len() > 1 {
+                given.push(block.plain(0).to_owned());
+            }
+        });
+        for stack in &mut self.stacks {
+            let Some(head) = head_of(stack).filter(|head| head.plain(1) == OLD) else {
+                continue;
+            };
+            let mut used = given.iter().any(|name| name == head.plain(0));
+            for block in &stack.blocks {
+                block.walk(&mut |block| used |= block.is.id == "given");
+            }
+            let names = if used { "a, b" } else { "" };
+            stack.blocks[0].slots[1] = Fill::Plain(names.into());
+        }
+    }
+
+    pub fn settle(&mut self) {
+        let heads = self.stacks.iter().filter_map(head_of);
+        let known: Vec<_> = heads
+            .map(|head| (head.plain(0).to_owned(), inputs_of(head.plain(1))))
+            .collect();
+        for block in self.stacks.iter_mut().flat_map(|stack| &mut stack.blocks) {
+            block.walk_mut(&mut |block| {
+                if block.is.id != "do" {
+                    return;
+                }
+                let own = known.iter().find(|(name, _)| name == block.plain(0));
+                let Some((_, names)) = own else { return };
+                if block.names == *names && block.slots.len() == names.len() + 1 {
+                    return;
+                }
+                let mut old = block.slots.split_off(1);
+                block.names.resize(old.len(), String::new());
+                for place in pairs(&block.names, names) {
+                    let empty = Fill::Plain("0".into());
+                    let fill = place.map(|place| std::mem::replace(&mut old[place], empty.clone()));
+                    block.slots.push(fill.unwrap_or(empty));
+                }
+                block.names.clone_from(names);
+            });
+        }
+    }
+
+    pub fn placed(&self) -> Self {
+        let mut program = self.clone();
+        for stack in &mut program.stacks {
+            let Some(names) = head_of(stack).map(|head| inputs_of(head.plain(1))) else {
+                continue;
+            };
+            for block in &mut stack.blocks {
+                block.walk_mut(&mut |block| {
+                    let known = names.iter().position(|name| name == block.plain(0));
+                    if let Some(place) = known.filter(|_| block.is.id == "given") {
+                        block.slots.push(Fill::Plain(place.to_string()));
+                    }
+                });
+            }
+        }
+        program
+    }
+
+    pub fn inputs(&self, name: &str) -> Vec<String> {
+        let mut heads = self.stacks.iter().filter_map(head_of);
+        let head = heads.find(|head| head.plain(0) == name);
+        head.map(|head| inputs_of(head.plain(1))).unwrap_or_default()
     }
 
     pub fn show(&self) -> String {

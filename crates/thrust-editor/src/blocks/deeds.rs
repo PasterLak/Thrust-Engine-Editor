@@ -49,7 +49,7 @@ impl Bench {
                 let Some(block) = tree::get_mut(program, at) else {
                     return false;
                 };
-                let usual = Fill::Plain(block.is.slots[number].usual().into());
+                let usual = Fill::Plain(block.slot(number).usual().into());
                 let changed = block.slots[number] != usual;
                 block.slots[number] = usual;
                 changed
@@ -102,7 +102,7 @@ impl Bench {
         let Some(block) = tree::get_mut(program, at) else {
             return false;
         };
-        let text = match block.is.slots[number] {
+        let text = match block.slot(number) {
             Slot::Number(_) => {
                 let text = text.trim().replace(',', ".");
                 if text.parse::<f32>().is_err() {
@@ -112,6 +112,9 @@ impl Bench {
             }
             _ => text.to_owned(),
         };
+        if block.slot(number) == Slot::Inputs {
+            return tree::set_inputs(program, at, &text);
+        }
         let head = block.is.id == "define";
         let next = Fill::Plain(text.clone());
         if block.slots[number] == next || (head && text.trim().is_empty()) {
@@ -198,7 +201,7 @@ impl Bench {
         if let (thrust_play_build::blocks::Form::Value(kind), Some(owner)) =
             (block.is.form, tree::get(program, at))
         {
-            let mut slots = owner.is.slots.iter().zip(&owner.slots);
+            let mut slots = owner.kinds().zip(&owner.slots);
             let free = slots.position(|(slot, fill)| {
                 slot.takes_blocks() && slot.wants() == kind && matches!(fill, Fill::Plain(_))
             });

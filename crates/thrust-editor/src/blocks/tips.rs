@@ -20,6 +20,8 @@ pub fn of_slot(slot: Slot) -> &'static str {
         Slot::Color(_) => "tip.slot.color",
         Slot::Message(_) => "tip.slot.message",
         Slot::Own(_) => "tip.slot.own",
+        Slot::Inputs => "tip.slot.inputs",
+        Slot::Input => "tip.slot.input",
         slot if slot.takes_blocks() => "tip.slot.name",
         _ => "tip.slot.list",
     }

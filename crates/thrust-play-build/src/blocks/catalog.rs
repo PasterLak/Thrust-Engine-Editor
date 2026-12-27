@@ -44,6 +44,8 @@ pub enum Slot {
     Variable,
     List,
     Own(&'static str),
+    Inputs,
+    Input,
 }
 
 #[derive(Debug)]
@@ -97,6 +99,7 @@ impl Slot {
             | Self::Own(text) => text,
             Self::Pick(choices) => choices.first().copied().unwrap_or_default(),
             Self::Flag | Self::Picture | Self::Sound | Self::Scene | Self::Variable | Self::List => "",
+            Self::Inputs | Self::Input => "",
         }
     }
 
@@ -111,7 +114,13 @@ impl Slot {
     pub fn takes_blocks(self) -> bool {
         !matches!(
             self,
-            Self::Pick(_) | Self::Variable | Self::List | Self::Own(_) | Self::Color(_)
+            Self::Pick(_)
+                | Self::Variable
+                | Self::List
+                | Self::Own(_)
+                | Self::Color(_)
+                | Self::Inputs
+                | Self::Input
         )
     }
 }
@@ -307,11 +316,9 @@ kinds! {
     "list_count" Data NUMBER, "how long is %", [List], "({0}.len() as f32)";
     "list_has" Data YES, "% has %?", [List, Text("thing")], "blocks::holds(&{0}, {1})";
 
-    "define" Own Event, "my block %", [Slot::Own("dance")], "";
+    "define" Own Event, "my block % with %", [Slot::Own("dance"), Slot::Inputs], "";
     "do" Own Action, "do %", [Slot::Own("dance")], "";
-    "do_with" Own Action, "do % with a % b %", [Slot::Own("dance"), Number("1"), Number("1")], "";
-    "given_a" Own NUMBER, "a", [], "flow.given(0)";
-    "given_b" Own NUMBER, "b", [], "flow.given(1)";
+    "given" Own NUMBER, "%", [Slot::Input], "flow.given({0})";
     "back" Own End, "finish my block", [], "";
 }
 

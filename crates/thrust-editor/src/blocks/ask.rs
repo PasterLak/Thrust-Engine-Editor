@@ -2,7 +2,7 @@ use super::canvas::{ink_of, paint_of};
 use super::nodes::links::{self, Pin, Seated};
 use super::tree::{Ref, Spot, Step, lists};
 use super::{Bench, Known};
-use thrust_play_build::blocks::{Form, KINDS, Kind, Program, Slot};
+use thrust_play_build::blocks::{Form, KINDS, Kind, Program, Slot, inputs_of};
 use thrust_ui::{Color, Icon, Rect, Theme, Typed, Ui, id, with_alpha};
 
 const WIDE: f32 = 290.0;
@@ -110,8 +110,8 @@ pub fn choices(slot: Slot, program: &Program, known: &Known) -> Vec<String> {
     let used = |wanted: fn(Slot) -> bool| {
         let mut found: Vec<String> = Vec::new();
         program.blocks(|block| {
-            for (slot, fill) in block.is.slots.iter().zip(&block.slots) {
-                if let Some(text) = super::canvas::plain(fill).filter(|_| wanted(*slot))
+            for (slot, fill) in block.kinds().zip(&block.slots) {
+                if let Some(text) = super::canvas::plain(fill).filter(|_| wanted(slot))
                     && !text.is_empty()
                     && !found.iter().any(|known| known == text)
                 {
@@ -144,7 +144,19 @@ pub fn choices(slot: Slot, program: &Program, known: &Known) -> Vec<String> {
         Slot::List => lists(program).map(|known| known.name.clone()).collect(),
         Slot::Own(_) => used(|slot| matches!(slot, Slot::Own(_))),
         Slot::Color(_) => PAINTS.map(str::to_owned).into(),
-        Slot::Number(_) | Slot::Text(_) => Vec::new(),
+        Slot::Input => {
+            let heads = program.stacks.iter().filter_map(|stack| stack.blocks.first());
+            let mut names: Vec<String> = Vec::new();
+            for head in heads.filter(|head| head.is.id == "define") {
+                for name in inputs_of(super::canvas::plain(&head.slots[1]).unwrap_or_default()) {
+                    if !names.contains(&name) {
+                        names.push(name);
+                    }
+                }
+            }
+            names
+        }
+        Slot::Number(_) | Slot::Text(_) | Slot::Inputs => Vec::new(),
     }
 }
 
@@ -186,7 +198,7 @@ pub fn deeds_of(program: &Program, at: &Ref, slot: Option<usize>) -> Vec<Deed> {
     };
     let mut deeds = Vec::new();
     if let Some(number) = slot {
-        if block.is.slots[number].takes_blocks() {
+        if block.slot(number).takes_blocks() {
             deeds.push(Deed::Value(number));
         }
         deeds.push(Deed::Usual(number));
@@ -234,7 +246,10 @@ impl Ask {
             at,
             want: Want::Fill(place, number),
             rows: rows.collect(),
-            typed: !matches!(slot, Slot::Pick(_) | Slot::Flag | Slot::Variable | Slot::List),
+            typed: !matches!(
+                slot,
+                Slot::Pick(_) | Slot::Flag | Slot::Variable | Slot::List | Slot::Input
+            ),
             fresh: true,
             chosen: None,
             text: own.to_owned(),
@@ -273,7 +288,9 @@ impl Ask {
         let owner = links::get(program, pin.seat());
         let given = owner.and_then(super::tree::value_kind);
         let wanted = match pin {
-            Pin::Slot(_, slot) => owner.and_then(|block| Some(block.is.slots.get(slot)?.wants())),
+            Pin::Slot(_, slot) => {
+                owner.and_then(|block| (slot < block.slots.len()).then(|| block.slot(slot).wants()))
+            }
             _ => None,
         };
         let value = |kind: &Kind| matches!(kind.form, Form::Value(_));

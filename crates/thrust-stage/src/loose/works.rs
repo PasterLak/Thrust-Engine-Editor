@@ -418,8 +418,7 @@ pub fn work(id: &str) -> Option<Work> {
         "list_item" => |stand, given| Text(blocks::item(list(stand, given, 1), number(given, 0))),
         "list_count" => |stand, given| Number(list(stand, given, 0).len() as f32),
         "list_has" => |stand, given| Flag(blocks::holds(list(stand, given, 0), text(given, 1))),
-        "given_a" => |stand, _| Number(stand.flow.given(0)),
-        "given_b" => |stand, _| Number(stand.flow.given(1)),
+        "given" => |stand, given| Number(stand.flow.given(number(given, 0) as usize)),
         _ => return None,
     })
 }

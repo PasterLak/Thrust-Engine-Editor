@@ -49,8 +49,7 @@ fn best_pin(program: &Program, card: &Card, held: Pin) -> Option<Pin> {
     let pins: Vec<_> = card.pins().into_iter().filter(fits).collect();
     let likes = |pin: &&Pin| match **pin {
         Pin::Slot(_, slot) => {
-            Some(card.block.is.slots[slot].wants()) == kind.flatten()
-                && plain(&card.block.slots[slot]).is_some()
+            Some(card.block.slot(slot).wants()) == kind.flatten() && plain(&card.block.slots[slot]).is_some()
         }
         _ => true,
     };
@@ -161,7 +160,7 @@ fn tip(ui: &mut Ui, work: &Work, program: &Program, (place, hit): (Rect, Hit)) {
             let Some(block) = links::get(program, at) else {
                 return;
             };
-            work.t(tips::of_slot(block.is.slots[slot])).to_owned()
+            work.t(tips::of_slot(block.slot(slot))).to_owned()
         }
         Hit::Pin(pin) if pin.gives() => work.t("nodes.tip.out").to_owned(),
         Hit::Pin(_) => work.t("nodes.tip.in").to_owned(),
@@ -402,7 +401,7 @@ impl Bench {
             if let Hit::Slot(at, slot) = hit
                 && graph
                     .card(*at)
-                    .is_some_and(|card| card.block.is.slots[*slot].takes_blocks())
+                    .is_some_and(|card| card.block.slot(*slot).takes_blocks())
             {
                 self.slots.push((*place, Pin::Slot(*at, *slot)));
             }

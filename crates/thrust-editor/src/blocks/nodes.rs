@@ -71,8 +71,8 @@ fn title(block: &Block) -> String {
     }
 }
 
-fn label(block: &Block, slot: usize) -> &'static str {
-    let words = block.is.words.split('%').nth(slot).unwrap_or_default().trim();
+fn label(block: &Block, slot: usize) -> &str {
+    let words = block.piece(slot);
     if words.is_empty() { "value" } else { words }
 }
 
@@ -151,7 +151,7 @@ impl Card<'_> {
                 pins.push(Pin::Next(at));
             }
         }
-        let slots = block.is.slots.iter().enumerate();
+        let slots = block.kinds().enumerate();
         let open = slots.filter(|(_, slot)| slot.takes_blocks());
         pins.extend(open.map(|(index, _)| Pin::Slot(at, index)));
         pins.extend((0..block.arms.len()).map(|arm| Pin::Arm(at, arm)));
@@ -207,7 +207,7 @@ impl<'a> Graph<'a> {
             return Theme::text();
         };
         match pin {
-            Pin::Slot(_, slot) => ink_of_type(card.block.is.slots[slot].wants()),
+            Pin::Slot(_, slot) => ink_of_type(card.block.slot(slot).wants()),
             Pin::Value(_) => ink_of_type(kind_among(card.block, &canvas.kinds)),
             _ => Theme::text(),
         }
@@ -289,9 +289,9 @@ impl Canvas<'_> {
         if block.seat.folded {
             return [wide.max(112.0), HEAD];
         }
-        for (index, (slot, fill)) in block.is.slots.iter().zip(&block.slots).enumerate() {
+        for (index, (slot, fill)) in block.kinds().zip(&block.slots).enumerate() {
             let value = match fill {
-                Fill::Plain(text) => self.literal_width(*slot, text),
+                Fill::Plain(text) => self.literal_width(slot, text),
                 Fill::Block(_) => 20.0,
             };
             wide = wide.max(self.width(label(block, index)) + value + 44.0);
@@ -398,7 +398,7 @@ impl Canvas<'_> {
                 self.words(name, x + 14.0, middle, Theme::soft());
                 if let Fill::Plain(text) = fill {
                     let after = x + 14.0 + self.width(name) + 8.0;
-                    let place = self.literal(block.is.slots[index], text, after, middle, block.is.group);
+                    let place = self.literal(block.slot(index), text, after, middle, block.is.group);
                     hits.push((place, Hit::Slot(at, index)));
                 }
             }

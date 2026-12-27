@@ -565,9 +565,12 @@ A script can be put together from blocks, without typing code. New script, then 
 - Every block, hole and kind of block has a hint: rest the pointer on it. `+` below a stack adds the next block, and an empty hollow says `blocks go here`.
 - A right click on a block offers copy, duplicate, wrap into a loop or a condition, unwrap and delete. A right click on an empty place finds a block by name, pastes, or tidies up all stacks.
 - Dragging a block takes all below it along; with Ctrl only the block itself. Dropping it on the shelf deletes it: the shelf turns into a bin while you drag.
+- **My blocks** makes blocks of your own. `my block` gives the name and, behind `with`, the inputs with commas between them, such as `height, pause`. `do` then shows a named hole for each input, and inside your block the round block of the same group is the value that came in. New names for the block or its inputs reach every place that uses them. An input is a number, and a block has at most eight.
 - In Nodes, drag from a pin: onto another chain to join it, onto an empty place to choose the next node.
 - Nodes are moved by hand and keep their wires. Drag over an empty place to choose several, Shift adds more.
 - A right click offers frames with a title and a color, folding, lining up in a row or a column, and arranging the whole graph.
+
+![An own block with two inputs](pictures/own_block.jpg)
 
 ![A block script as nodes](pictures/nodes.jpg)
 

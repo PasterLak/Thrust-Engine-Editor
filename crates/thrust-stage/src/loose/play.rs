@@ -32,7 +32,7 @@ enum Deed {
     Stop,
     Gone,
     Back,
-    Call(u32, u32, [Ask; 2]),
+    Call(u32, u32, Vec<Ask>),
     Wait(Ask, u32),
     Waits,
     Glide([Ask; 3], usize, u32),
@@ -169,9 +169,13 @@ impl Stand<'_, '_> {
                 return Then::Rest;
             }
             Deed::Back => self.flow.back(),
-            Deed::Call(entry, after, [a, b]) => {
-                let given = [self.number(a), self.number(b)];
-                self.flow.call(*entry, *after, given);
+            Deed::Call(entry, after, asks) => {
+                let mut given = [0.0; blocks::MOST_INPUTS];
+                for (place, ask) in given.iter_mut().zip(asks) {
+                    *place = self.number(ask);
+                }
+                let count = asks.len().min(given.len());
+                self.flow.call(*entry, *after, &given[..count]);
             }
             Deed::Wait(ask, next) => {
                 self.flow.wait = self.number(ask);
@@ -276,6 +280,7 @@ impl Play for Player {
 
 impl Player {
     pub fn new(program: &Program, shared: &[String]) -> Self {
+        let program = &program.placed();
         let maker = Maker { program, shared };
         let lines = program.flows().map(|stack| Line {
             event: maker.filled(&stack.blocks[0]),
@@ -321,6 +326,13 @@ impl Maker<'_> {
                 let found = self.named(block, 0);
                 found.map_or(Ask::Known(Worth::Number(0.0)), |(_, home)| Ask::Variable(home))
             }
+            ("given", _) => match (block.slots.get(1), work("given")) {
+                (Some(Fill::Plain(place)), Some(work)) => {
+                    let place = Worth::Number(blocks::decimal_of(place));
+                    Ask::Work(work, vec![Ask::Known(place)])
+                }
+                _ => Ask::Known(Worth::Number(0.0)),
+            },
             ("function", Some(Fill::Plain(name))) => {
                 Ask::Work(function(name), vec![self.slot(block, 1, Type::Number)])
             }
@@ -413,7 +425,7 @@ impl Maker<'_> {
             Step::Call(entry, after, block) => Deed::Call(
                 entry as u32,
                 after as u32,
-                [1, 2].map(|place| number(block, place)),
+                (1..block.slots.len()).map(|place| number(block, place)).collect(),
             ),
             Step::Wait(block, place, next) => Deed::Wait(number(block, place), next as u32),
             Step::Waits => Deed::Waits,

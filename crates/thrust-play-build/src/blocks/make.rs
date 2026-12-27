@@ -107,6 +107,13 @@ impl<'a> Maker<'a> {
                 place
             };
         }
+        if id == "given" {
+            return match (self.plain, block.slots.get(1)) {
+                (true, _) => field(plain(0)),
+                (_, Some(Fill::Plain(place))) => format!("flow.given({place})"),
+                _ => "0.0f32".into(),
+            };
+        }
         if id == "function" {
             let mut value = self.slot(block, 1, Type::Number);
             if !self.plain && matches!(block.slots.get(1), Some(Fill::Plain(_))) {
@@ -236,11 +243,12 @@ impl<'a> Maker<'a> {
             Step::Gone => "me.gone = true;\nreturn;".into(),
             Step::Back => "flow.back();".into(),
             Step::Call(entry, after, block) => {
-                let [a, b] = [1, 2].map(|index| match block.slots.get(index) {
-                    Some(_) => self.slot(block, index, Type::Number),
-                    None => "0.0".into(),
-                });
-                format!("let given = [{a}, {b}];\nflow.call({entry}, {after}, given);")
+                let count = block.slots.len() - 1;
+                let given: Vec<_> = (1..=count)
+                    .map(|index| self.slot(block, index, Type::Number))
+                    .collect();
+                let given = given.join(", ");
+                format!("let given: [f32; {count}] = [{given}];\nflow.call({entry}, {after}, &given);")
             }
             Step::Wait(block, place, next) => {
                 let seconds = self.slot(block, *place, Type::Number);
@@ -318,7 +326,7 @@ impl<'a> Maker<'a> {
                 "stop" => "return;".into(),
                 "remove" => "me.remove();".into(),
                 "back" => "return;".into(),
-                "do" | "do_with" => {
+                "do" => {
                     let name = super::own_name(block);
                     let given: Vec<_> = (1..block.slots.len())
                         .map(|index| self.slot(block, index, Type::Number))

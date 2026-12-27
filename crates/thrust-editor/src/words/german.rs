@@ -2127,4 +2127,12 @@ pub const WORDS: &[(&str, &str)] = &[
     ("hunt.kept", "Seither geänderte Dateien blieben unberührt"),
     ("hunt.old", "Skripte nennen noch"),
     ("hunt.fix", "Ctrl+Umschalt+F ersetzt es"),
+    (
+        "tip.slot.inputs",
+        "Namen der Eingaben, mit Kommas getrennt, zum Beispiel steps, speed",
+    ),
+    (
+        "tip.slot.input",
+        "Eine Eingabe von meinem Block: klicken, um sie zu wählen",
+    ),
 ];

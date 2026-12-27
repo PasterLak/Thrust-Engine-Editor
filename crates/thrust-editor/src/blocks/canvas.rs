@@ -66,12 +66,16 @@ pub fn paint_of(text: &str) -> Color {
 }
 
 pub fn is_list(slot: Slot) -> bool {
-    !matches!(slot, Slot::Number(_) | Slot::Text(_) | Slot::Color(_))
+    !matches!(
+        slot,
+        Slot::Number(_) | Slot::Text(_) | Slot::Color(_) | Slot::Inputs
+    )
 }
 
 pub fn shown(slot: Slot, text: &str) -> String {
     let plain = match slot {
         Slot::Flag if text.is_empty() => "yes?",
+        Slot::Inputs if text.is_empty() => "+ inputs",
         _ if text.is_empty() && is_list(slot) => "choose",
         _ => text,
     };

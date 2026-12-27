@@ -399,4 +399,26 @@ mod tests {
         let wrong = json!({ "things": [{ "id": 1, "parts": { "Lamp": { "power": "much" } } }] });
         assert_eq!(load(&mut world, &registry, &wrong).unwrap().len(), 1);
     }
+
+    #[cfg(feature = "live")]
+    #[test]
+    fn a_value_taken_back_is_the_usual_one_again() {
+        let mut registry = Registry::default();
+        thrust_play::engine_types(&mut registry);
+        let mut world = World::new(thrust_ecs::WorldLimits::default());
+        thrust_play::begin(&mut world).unwrap();
+        let power = |world: &World| {
+            let entity = find(world, 1).unwrap();
+            world.get::<Lamp>(entity).unwrap().power
+        };
+        let scene = json!({ "things": [{ "id": 1, "parts": { "Lamp": {} } }] });
+        load(&mut world, &registry, &scene).unwrap();
+        let usual = power(&world);
+        let change = json!({ "id": 1, "parts": { "Lamp": { "power": usual + 5.0 } } });
+        set(&mut world, &registry, &change).unwrap();
+        assert_eq!(power(&world), usual + 5.0);
+        let back = json!({ "id": 1, "parts": { "Lamp": {} }, "gone": ["Lamp"] });
+        assert!(set(&mut world, &registry, &back).unwrap().is_empty());
+        assert_eq!(power(&world), usual);
+    }
 }

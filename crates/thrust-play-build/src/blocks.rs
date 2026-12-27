@@ -6,7 +6,9 @@ mod states;
 pub use catalog::{Form, Group, KEYS, KINDS, Kind, Slot, Type, find};
 use make::Maker;
 pub use make::{color, decimal_of, field, type_of};
-pub use model::{Block, Fill, Note, Program, Seat, Stack, Variable, type_name};
+pub use model::{
+    Block, Fill, MOST_INPUTS, Note, Program, Seat, Stack, Variable, inputs_of, pairs, type_name,
+};
 pub use states::{States, Step, Walk};
 use std::fmt::Write;
 
@@ -112,6 +114,7 @@ pub fn mark(program: &Program) -> u32 {
 }
 
 pub fn rust(name: &str, program: &Program) -> String {
+    let program = &program.placed();
     let own: Vec<_> = program
         .variables
         .iter()
@@ -174,7 +177,14 @@ pub fn pretty(program: &Program) -> String {
             continue;
         };
         let words = match head.is.id {
-            "define" => format!("fn {}(a, b)", own_name(head)),
+            "define" => {
+                let inputs = program.inputs(&match &head.slots[0] {
+                    Fill::Plain(name) => name.clone(),
+                    Fill::Block(_) => String::new(),
+                });
+                let inputs: Vec<_> = inputs.iter().map(|name| field(name)).collect();
+                format!("fn {}({})", own_name(head), inputs.join(", "))
+            }
             _ => format!("when {}", maker.event(head)),
         };
         let _ = writeln!(out, "\n{words} {{");
@@ -184,8 +194,6 @@ pub fn pretty(program: &Program) -> String {
     let mut text = out.trim_start().to_owned();
     for (long, short) in [
         ("::thrust_play::", ""),
-        ("flow.given(0)", "a"),
-        ("flow.given(1)", "b"),
         ("self.", ""),
         ("all.", ""),
         ("blocks::", ""),

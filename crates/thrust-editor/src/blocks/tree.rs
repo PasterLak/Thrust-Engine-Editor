@@ -1,4 +1,6 @@
-use thrust_play_build::blocks::{Block, Fill, Form, Program, Slot, Stack, Type, Variable, field};
+use thrust_play_build::blocks::{
+    Block, Fill, Form, Program, Slot, Stack, Type, Variable, field, inputs_of, pairs,
+};
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 pub enum Step {
@@ -132,9 +134,10 @@ pub fn take(program: &mut Program, at: &Ref, tail: bool) -> Vec<Block> {
         let Some(owner) = get_mut(program, &owner) else {
             return Vec::new();
         };
-        let Some(kind) = owner.is.slots.get(*slot) else {
+        if *slot >= owner.slots.len() {
             return Vec::new();
-        };
+        }
+        let kind = owner.slot(*slot);
         let plain = Fill::Plain(kind.usual().into());
         return match std::mem::replace(&mut owner.slots[*slot], plain) {
             Fill::Block(block) => vec![*block],
@@ -247,11 +250,38 @@ pub fn free_block(program: &Program, wanted: &str) -> String {
 pub fn rename_block(program: &mut Program, old: &str, new: &str) {
     for block in program.stacks.iter_mut().flat_map(|stack| &mut stack.blocks) {
         block.walk_mut(&mut |block| {
-            if matches!(block.is.id, "do" | "do_with") && block.slots[0] == Fill::Plain(old.to_owned()) {
+            if block.is.id == "do" && block.slots[0] == Fill::Plain(old.to_owned()) {
                 block.slots[0] = Fill::Plain(new.to_owned());
             }
         });
     }
+}
+
+pub fn set_inputs(program: &mut Program, at: &Ref, text: &str) -> bool {
+    let Some(stack) = program.stacks.get_mut(at.stack) else {
+        return false;
+    };
+    let Some(Fill::Plain(own)) = stack.blocks.first_mut().and_then(|head| head.slots.get_mut(1)) else {
+        return false;
+    };
+    let (old, new) = (inputs_of(own), inputs_of(text));
+    if old == new {
+        return false;
+    }
+    *own = new.join(", ");
+    let places = pairs(&old, &new);
+    for block in &mut stack.blocks {
+        block.walk_mut(&mut |block| {
+            if let ("given", Some(Fill::Plain(name))) = (block.is.id, block.slots.first_mut())
+                && let Some(place) = old.iter().position(|known| known == name)
+                && let Some(next) = places.iter().position(|from| *from == Some(place))
+            {
+                name.clone_from(&new[next]);
+            }
+        });
+    }
+    program.settle();
+    true
 }
 
 pub fn free_name(program: &Program, wanted: &str) -> String {
@@ -281,7 +311,7 @@ pub fn rename(program: &mut Program, old: &str, new: &str) -> bool {
     }
     for block in program.stacks.iter_mut().flat_map(|stack| &mut stack.blocks) {
         block.walk_mut(&mut |block| {
-            for (slot, fill) in block.is.slots.iter().zip(&mut block.slots) {
+            for (slot, fill) in block.kinds().zip(&mut block.slots) {
                 if let (Slot::Variable | Slot::List, Fill::Plain(name)) = (slot, fill)
                     && name == old
                 {
@@ -376,6 +406,36 @@ mod tests {
         assert!(unwrap(&mut program, &Ref::new(0, 1)));
         let ids: Vec<_> = program.stacks[0].blocks.iter().map(|block| block.is.id).collect();
         assert_eq!(ids, ["when_start", "jump", "show", "hide", "show", "stop"]);
+    }
+
+    #[test]
+    fn inputs_keep_their_values_when_they_get_new_names() {
+        let text = r#"{"stacks":[{"blocks":[{"is":"define","slots":["hop"]},
+            {"is":"change_y","slots":[{"is":"given_a"}]}]},
+            {"blocks":[{"is":"when_start"},{"is":"do_with","slots":["hop","3","4"]},{"is":"do","slots":["hop"]}]}]}"#;
+        let mut program = Program::read(text).unwrap();
+        let slots = |program: &Program, index: usize| -> Vec<String> {
+            let slots = program.stacks[1].blocks[index].slots.iter();
+            slots
+                .map(|fill| super::super::canvas::plain(fill).unwrap().to_owned())
+                .collect()
+        };
+        assert_eq!(program.inputs("hop"), ["a", "b"]);
+        assert_eq!(slots(&program, 1), ["hop", "3", "4"]);
+        assert_eq!(slots(&program, 2), ["hop", "0", "0"]);
+        let head = Ref::new(0, 0);
+        assert!(set_inputs(&mut program, &head, "b, height"));
+        assert_eq!(slots(&program, 1), ["hop", "4", "3"]);
+        let Fill::Block(given) = &program.stacks[0].blocks[1].slots[0] else {
+            panic!("the input is gone");
+        };
+        assert_eq!(given.slots[0], Fill::Plain("height".into()));
+        assert_eq!(program.stacks[1].blocks[1].piece(2), "height");
+        assert!(set_inputs(&mut program, &head, "height, height, "));
+        assert_eq!(slots(&program, 1), ["hop", "3"]);
+        assert!(set_inputs(&mut program, &head, ""));
+        assert_eq!(slots(&program, 1), ["hop"]);
+        assert_eq!(Program::read(&program.show()).unwrap(), program);
     }
 
     #[test]

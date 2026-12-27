@@ -31,7 +31,7 @@ See the reports of `tools/drive.sh`. The list in `docs/manual.md` holds only wha
 | Speed: the time of each script, memory of textures and models | `thrust-stage/src/laps.rs` measures the parts of a step; the engine's `Schedule` tells no times of single systems |
 | Saved games: written while the game runs on, `Entity` numbers inside own parts, what physics and animated people remember between steps | `thrust-stage/src/saves.rs` writes all parts as JSON in one step |
 | Long OGG music read while it plays | `sound.rs` unpacks the whole file into memory, `thrust-audio` has a `Stream` |
-| Blocks: own blocks with named and text inputs | `a` and `b` are numbers kept in the frame of the call, `thrust-play/src/blocks.rs` |
+| Blocks: text and yes/no as inputs of own blocks | inputs are numbers kept in the frame of the call, `thrust-play/src/blocks.rs` |
 | Particles that come back when the time is turned back; in 2D, sparks that stay behind a moving thing | `Sparks` has no state, its picture follows from the time alone, so it rewinds for free |
 | Other bodies and clothes for `Person` | The mannequin comes from `thrust-character` |
 | Ways: the walkable ground shown in the scene, sizes of walkers, jumps and ladders, a crowd that comes back when the time is turned back, 2D | `thrust-stage/src/paths.rs` has one mesh for all walkers |

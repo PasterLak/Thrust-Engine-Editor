@@ -11,7 +11,7 @@ use thrust_play_build::blocks::{Program, Slot};
 use thrust_ui::{Rect, Theme, Ui, id};
 
 pub fn give(ui: &mut Ui, work: &mut Work, program: &mut Program, place: Rect, slot: (&Ref, usize)) -> bool {
-    let known = tree::get(program, slot.0).map(|block| block.is.slots[slot.1]);
+    let known = tree::get(program, slot.0).map(|block| block.slot(slot.1));
     if !matches!(known, Some(Slot::Thing(_) | Slot::Text(_))) {
         return false;
     }
@@ -68,7 +68,7 @@ fn hover(canvas: &mut Canvas, program: &Program, (place, what): &(Rect, What), w
             let Some(block) = tree::get(program, at) else {
                 return;
             };
-            work.t(tips::of_slot(block.is.slots[*number])).to_owned()
+            work.t(tips::of_slot(block.slot(*number))).to_owned()
         }
         What::Block(at) => {
             let Some(block) = tree::get(program, at) else {
@@ -170,9 +170,9 @@ impl Bench {
             match &hit {
                 Some(What::Slot(own, number)) => {
                     let block = tree::get(program, own);
-                    if let Some((slot, text)) = block.and_then(|block| {
-                        Some((block.is.slots[*number], canvas::plain(&block.slots[*number])?))
-                    }) {
+                    if let Some((slot, text)) = block
+                        .and_then(|block| Some((block.slot(*number), canvas::plain(&block.slots[*number])?)))
+                    {
                         let rows = ask::choices(slot, program, known);
                         bench.ask = Some(Ask::fill(
                             [at[0] - 20.0, at[1] + 14.0],

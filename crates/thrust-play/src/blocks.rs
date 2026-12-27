@@ -55,14 +55,14 @@ impl Flow {
         }
     }
 
-    pub fn call(&mut self, block: u32, after: u32, given: [f32; 2]) {
+    pub fn call(&mut self, block: u32, after: u32, given: &[f32]) {
         if self.calls.len() >= DEEPEST * 2 {
             self.at = after;
             return;
         }
         self.calls.extend([after, self.base]);
         self.base = self.kept.len() as u32;
-        self.kept.extend(given);
+        self.kept.extend_from_slice(given);
         self.at = block;
     }
 
@@ -286,9 +286,9 @@ mod tests {
         flow.start();
         flow.keep(0, 7.0);
         assert_eq!(flow.given(0), 0.0);
-        flow.call(5, 2, [1.0, 2.0]);
+        flow.call(5, 2, &[1.0, 2.0]);
         flow.keep(2, 9.0);
-        flow.call(5, 6, [3.0, 4.0]);
+        flow.call(5, 6, &[3.0, 4.0]);
         assert_eq!([flow.at as f32, flow.given(0), flow.given(1)], [5.0, 3.0, 4.0]);
         flow.back();
         assert_eq!([flow.at as f32, flow.given(1), flow.kept(2)], [6.0, 2.0, 9.0]);
@@ -297,7 +297,7 @@ mod tests {
         flow.back();
         assert_eq!(flow.at, 0);
         for _ in 0..DEEPEST + 5 {
-            flow.call(5, 6, [0.0; 2]);
+            flow.call(5, 6, &[0.0; 2]);
         }
         assert_eq!([flow.calls.len(), flow.at as usize], [DEEPEST * 2, 6]);
     }

@@ -1,10 +1,12 @@
-use super::canvas::{Canvas, ink_of};
+use super::canvas::{Canvas, ink_of, plain};
 use super::stacks::{ELSE, EMPTY, FOOT};
 use super::tips;
 use super::tree::{Ref, free_block, free_name, lists, rename};
 use super::{Bench, Known, ask};
 use crate::words::{Language, find};
-use thrust_play_build::blocks::{Block, Fill, Form, Group, KINDS, Program, Slot, Type, Variable, type_name};
+use thrust_play_build::blocks::{
+    Block, Fill, Form, Group, KINDS, Program, Slot, Type, Variable, inputs_of, type_name,
+};
 use thrust_ui::{Icon, Rect, Theme, Tone, Ui, id, with_alpha};
 
 pub const STRIP: f32 = 66.0;
@@ -59,9 +61,19 @@ pub fn fresh(kind: &'static thrust_play_build::blocks::Kind, program: &Program, 
     let heads = program.stacks.iter().filter_map(|stack| stack.blocks.first());
     match kind.id {
         "define" => block.slots[0] = Fill::Plain(free_block(program, "dance")),
-        "do" | "do_with" => {
+        "do" => {
             if let Some(head) = heads.into_iter().find(|head| head.is.id == "define") {
                 block.slots[0] = head.slots[0].clone();
+                if let Some(text) = plain(&head.slots[1]) {
+                    block.names = inputs_of(text);
+                    let empty = Fill::Plain("0".into());
+                    block.slots.resize(1 + block.names.len(), empty);
+                }
+            }
+        }
+        "given" => {
+            if let Some(name) = ask::choices(Slot::Input, program, known).into_iter().next() {
+                block.slots[0] = Fill::Plain(name);
             }
         }
         _ => {}
@@ -70,7 +82,7 @@ pub fn fresh(kind: &'static thrust_play_build::blocks::Kind, program: &Program, 
 }
 
 pub fn ensure_variable(program: &mut Program, block: &mut Block) {
-    for (slot, fill) in block.is.slots.iter().zip(&mut block.slots) {
+    for (slot, fill) in block.kinds().zip(&mut block.slots) {
         if *fill != Fill::Plain(String::new()) {
             continue;
         }

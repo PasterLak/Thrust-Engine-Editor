@@ -78,6 +78,7 @@ fn variables() -> Vec<Variable> {
 fn mixed() -> Value {
     let number = |id: &str, one: Value, two: Value| json!({ "is": id, "slots": [one, two] });
     let given = |id: &str| json!({ "is": id });
+    let input = |name: &str| json!({ "is": "given", "slots": [name] });
     let count = json!({ "is": "variable", "slots": ["count"] });
     let set = |name: &str, value: Value| json!({ "is": "set", "slots": [name, value] });
     let more = |by: &str| json!({ "is": "change", "slots": ["count", by] });
@@ -107,6 +108,14 @@ fn mixed() -> Value {
                 { "is": "if", "slots": [number("more", given("given_a"), json!("1"))], "arms": [[
                     { "is": "do_with", "slots": ["add up", number("subtract", given("given_a"), json!("1")), "1"] }]] },
                 wait("0.02"), given("back"), more("1000")] },
+            { "blocks": [given("when_start"), { "is": "do", "slots": ["mix", "7", "2", count.clone()] },
+                { "is": "do", "slots": ["bare"] }] },
+            { "blocks": [{ "is": "define", "slots": ["mix", "How Many, size, type"] },
+                { "is": "repeat", "slots": [input("size")], "arms": [[
+                    { "is": "change", "slots": ["count", number("subtract", input("How Many"), input("type"))] },
+                    { "is": "do", "slots": ["add up", input("size"), input("How Many")] }]] },
+                { "is": "change", "slots": ["count", input("nobody")] }] },
+            { "blocks": [{ "is": "define", "slots": ["bare", ""] }, { "is": "repeat", "slots": ["2"], "arms": [[more("7")]] }] },
             { "blocks": [{ "is": "when_true", "slots": [number("more", count.clone(), json!("5"))] },
                 { "is": "send", "slots": ["go"] }, { "is": "forever", "arms": [[{ "is": "turn_right", "slots": ["3"] }]] }] },
             { "blocks": [{ "is": "when_hear", "slots": ["go"] }, { "is": "glide", "slots": ["0.5", "3", "4"] },

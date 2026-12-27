@@ -93,12 +93,17 @@ fn set_message(thing: &Thing) -> Value {
     message
 }
 
+fn loses(before: &Value, after: &Value) -> bool {
+    let mut fields = before.as_object().into_iter().flatten();
+    fields.any(|(field, _)| after.get(field).is_none())
+}
+
 fn change_message(old: &Thing, new: &Thing) -> Option<Value> {
     let mut parts = Map::new();
     for (name, value) in &new.parts {
         match (old.parts.get(name), value) {
             (Some(before), after) if before == after => {}
-            (Some(Value::Object(before)), Value::Object(after)) if before.len() == after.len() => {
+            (Some(Value::Object(before)), Value::Object(after)) if !loses(&old.parts[name], value) => {
                 let fields = after
                     .iter()
                     .filter(|(field, value)| before.get(*field) != Some(value));
@@ -112,11 +117,12 @@ fn change_message(old: &Thing, new: &Thing) -> Option<Value> {
             }
         }
     }
-    let gone: Vec<_> = old
-        .parts
-        .keys()
-        .filter(|name| !new.parts.contains_key(*name))
-        .collect();
+    let lost = |name: &&String| {
+        new.parts
+            .get(*name)
+            .is_none_or(|after| loses(&old.parts[*name], after))
+    };
+    let gone: Vec<_> = old.parts.keys().filter(lost).collect();
     if parts.is_empty() && gone.is_empty() && old.parent == new.parent {
         return None;
     }
@@ -165,6 +171,9 @@ pub fn differences(old: &State, new: &State) -> Vec<Value> {
     if !Arc::ptr_eq(&old.world, &new.world) {
         for (name, value) in new.world.iter() {
             if old.world.get(name) != Some(value) {
+                if old.world.get(name).is_some_and(|before| loses(before, value)) {
+                    messages.push(json!({ "do": "world", "name": name, "value": null }));
+                }
                 messages.push(json!({ "do": "world", "name": name, "value": value }));
             }
         }
@@ -522,6 +531,140 @@ impl Document {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[derive(Default)]
+    struct Mirror {
+        things: HashMap<u64, (Value, Map<String, Value>)>,
+        maps: [Map<String, Value>; 2],
+    }
+
+    impl Mirror {
+        fn hear(&mut self, messages: &[Value]) {
+            for message in messages {
+                let id = message["id"].as_u64().unwrap_or(0);
+                match message["do"].as_str().unwrap() {
+                    "remove" => assert!(self.things.remove(&id).is_some()),
+                    "set" => {
+                        let own = self.things.entry(id).or_default();
+                        own.0 = message["parent"].clone();
+                        for name in message["gone"].as_array().into_iter().flatten() {
+                            own.1.remove(name.as_str().unwrap());
+                        }
+                        for (name, part) in message["parts"].as_object().unwrap() {
+                            let known = own.1.entry(name.clone()).or_insert_with(|| json!({}));
+                            for (field, value) in part.as_object().unwrap() {
+                                known[field] = value.clone();
+                            }
+                        }
+                    }
+                    kind => {
+                        let map = &mut self.maps[usize::from(kind == "material")];
+                        let name = message["name"].as_str().unwrap();
+                        if kind == "material" || message["value"].is_null() {
+                            map.remove(name);
+                        }
+                        for (field, value) in message["value"].as_object().into_iter().flatten() {
+                            let known = map.entry(name).or_insert_with(|| json!({}));
+                            known[field] = value.clone();
+                        }
+                    }
+                }
+            }
+        }
+
+        fn agrees(&self, state: &State) {
+            assert_eq!(self.things.len(), state.things.len());
+            for thing in &state.things {
+                let (parent, parts) = &self.things[&u64::from(thing.id)];
+                assert_eq!(*parent, thing.parent);
+                for (name, part) in &thing.parts {
+                    for (field, value) in part.as_object().unwrap() {
+                        assert_eq!(parts[name][field], *value);
+                    }
+                    assert!(!loses(&parts[name], part), "{name} keeps an old field");
+                }
+                assert_eq!(parts.len(), thing.parts.len());
+            }
+            assert_eq!(self.maps, [(*state.world).clone(), (*state.materials).clone()]);
+        }
+    }
+
+    #[test]
+    fn the_running_scene_follows_every_edit_and_every_way_back() {
+        let mut seed = 77u32;
+        let mut dice = move |sides: u32| {
+            seed ^= seed << 13;
+            seed ^= seed >> 17;
+            seed ^= seed << 5;
+            seed % sides
+        };
+        for _ in 0..60 {
+            let mut document = Document::new(State::default());
+            let mut mirror = Mirror::default();
+            for step in 0..120 {
+                let messages = match dice(10) {
+                    0 | 1 => document.undo(),
+                    2 => document.redo(),
+                    3 => document.jump(dice(40) as usize),
+                    _ => {
+                        let fresh = document.fresh_id();
+                        let merge = ["", "drag"][dice(2) as usize];
+                        document.edit(merge, f64::from(step) * 0.2, |state| {
+                            for _ in 0..=dice(3) {
+                                random_edit(state, fresh, &mut dice);
+                            }
+                        })
+                    }
+                };
+                mirror.hear(&messages);
+                mirror.agrees(&document.state);
+                let read = State::read(&document.state.show()).unwrap();
+                assert_eq!(read.show(), document.state.show());
+            }
+        }
+    }
+
+    fn random_edit(state: &mut State, fresh: u32, dice: &mut impl FnMut(u32) -> u32) {
+        let count = state.things.len() as u32;
+        let place = dice(count.max(1)) as usize;
+        let (name, field) = (
+            ["Place", "Shape", "Fox"][dice(3) as usize],
+            ["x", "y", "z"][dice(3) as usize],
+        );
+        let value = dice(3);
+        match dice(9) {
+            0 | 1 if state.find(fresh).is_none() => state.things.push(Arc::new(Thing {
+                id: fresh,
+                parent: 0,
+                parts: json!({ name: { field: value } }).as_object().unwrap().clone(),
+                link: None,
+                order: Vec::new(),
+            })),
+            2 if count > 0 => {
+                state.things.remove(place);
+            }
+            3 if count > 0 => state.things.swap(0, place),
+            4 => {
+                Arc::make_mut(&mut state.world).insert(name.into(), json!({ field: value }));
+            }
+            5 => {
+                Arc::make_mut(&mut state.materials).remove(name);
+                Arc::make_mut(&mut state.world).remove(field);
+            }
+            6 => {
+                Arc::make_mut(&mut state.materials).insert(name.into(), json!({ field: value }));
+            }
+            _ if count > 0 => {
+                let thing = Arc::make_mut(&mut state.things[place]);
+                match value {
+                    0 => drop(thing.parts.remove(name)),
+                    1 => drop(thing.parts.insert(name.into(), json!({ field: dice(9) }))),
+                    _ => thing.parent = dice(4),
+                }
+            }
+            _ => {}
+        }
+    }
 
     fn thing(id: u32, parent: u32, x: f64) -> Arc<Thing> {
         let parts = json!({ "Place": { "position": [x, 0.0, 0.0], "scale": [1.0, 1.0, 1.0] } });

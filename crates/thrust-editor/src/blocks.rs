@@ -348,6 +348,7 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect) {
             page.travel(back, now);
             bench.chosen = None;
         } else if changed && !moving {
+            program.settle();
             page.rewrite(program, now);
         } else {
             page.give_program(unsettled.unwrap_or(program));

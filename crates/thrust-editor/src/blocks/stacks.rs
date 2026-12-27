@@ -22,18 +22,19 @@ impl Canvas<'_> {
         let mut wide = PAD * 2.0;
         let mut high = 22.0f32;
         let mut pieces = 0;
-        for (index, words) in block.is.words.split('%').enumerate() {
+        for index in 0..=block.slots.len() {
+            let words = block.piece(index);
             if index > 0 {
                 let [w, h] = match &block.slots[index - 1] {
-                    Fill::Plain(text) => [self.literal_width(block.is.slots[index - 1], text), 22.0],
+                    Fill::Plain(text) => [self.literal_width(block.slot(index - 1), text), 22.0],
                     Fill::Block(inner) => self.measure(inner),
                 };
                 wide += w;
                 high = high.max(h);
                 pieces += 1;
             }
-            if !words.trim().is_empty() {
-                wide += self.width(words.trim());
+            if !words.is_empty() {
+                wide += self.width(words);
                 pieces += 1;
             }
         }
@@ -98,10 +99,11 @@ impl Canvas<'_> {
         let middle = y + (head + hat) * 0.5;
         let lean = if shape == Shape::Point { 5.0 } else { 0.0 };
         let mut pen = x + PAD + lean;
-        for (index, words) in block.is.words.split('%').enumerate() {
+        for index in 0..=block.slots.len() {
+            let words = block.piece(index);
             if index > 0 {
                 let number = index - 1;
-                let slot = block.is.slots[number];
+                let slot = block.slot(number);
                 let place = match &block.slots[number] {
                     Fill::Plain(text) => {
                         let place = self.literal(slot, text, pen, middle, block.is.group);
@@ -127,10 +129,10 @@ impl Canvas<'_> {
                     });
                 }
             }
-            if !words.trim().is_empty() {
+            if !words.is_empty() {
                 let ink = self.tint(WHITE);
-                self.words(words.trim(), pen, middle, ink);
-                pen += self.width(words.trim()) + GAP;
+                self.words(words, pen, middle, ink);
+                pen += self.width(words) + GAP;
             }
         }
         self.fade = was;

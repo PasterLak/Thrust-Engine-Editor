@@ -42,7 +42,6 @@ fn waits(block: &Block) -> bool {
             | "stop"
             | "remove"
             | "do"
-            | "do_with"
             | "back"
     );
     own || block.arms.iter().flatten().any(waits)
@@ -61,7 +60,7 @@ impl<'a> Walk<'a> {
         walk.arm(blocks, first, Step::Stop);
         let mut done = 0;
         while let Some((name, entry)) = walk.calls.get(done).copied() {
-            walk.slots = 2;
+            walk.slots = program.inputs(name).len();
             walk.arm(program.defined(name).unwrap_or_default(), entry, Step::Back);
             done += 1;
         }
@@ -130,7 +129,7 @@ impl<'a> Walk<'a> {
             "stop" => Some(Step::Stop),
             "remove" => Some(Step::Gone),
             "back" => Some(Step::Back),
-            "do" | "do_with" => return Some(self.call(block, now)),
+            "do" => return Some(self.call(block, now)),
             _ => None,
         };
         if let Some(end) = end {
