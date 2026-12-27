@@ -1,4 +1,4 @@
-use crate::palette::{is_model, is_picture, is_sky, is_sound};
+use crate::palette::{is_model, is_picture, is_scan, is_sky, is_sound};
 use crate::tiled::{Chart, is_map};
 use serde_json::Value;
 use std::collections::HashSet;
@@ -13,6 +13,7 @@ pub enum Cargo {
     Texture(String),
     Sound(String),
     Sky(String),
+    Scan(String),
     Prefab(PathBuf),
     Set(String),
     Material(String),
@@ -154,7 +155,7 @@ fn import(file: &Path, assets: &Path, scripts: &Path, own: &str) -> Result<Optio
         };
         let useful = |path: &PathBuf| {
             let name = path.to_string_lossy();
-            path.is_dir() || is_picture(&name) || is_sound(&name) || is_sky(&name)
+            path.is_dir() || is_picture(&name) || is_sound(&name) || is_sky(&name) || is_scan(&name)
         };
         inner.retain(|path| useful(path) && !path.is_symlink());
         if inner.is_empty() {
@@ -190,6 +191,11 @@ fn import(file: &Path, assets: &Path, scripts: &Path, own: &str) -> Result<Optio
         put(file, &assets.join(&group).join(&*name))?;
         return Ok(Some(Cargo::Sound(format!("{group}/{name}"))));
     }
+    if is_scan(&name) {
+        let group = group("scans");
+        put(file, &assets.join(&group).join(&*name))?;
+        return Ok(Some(Cargo::Scan(format!("{group}/{name}"))));
+    }
     if is_sky(&name) {
         let group = group("skies");
         put(file, &assets.join(&group).join(&*name))?;
@@ -208,7 +214,7 @@ fn import(file: &Path, assets: &Path, scripts: &Path, own: &str) -> Result<Optio
     }
     Err(Error::new(
         "editor.import",
-        format!("{name}: glTF, PNG, JPEG, HDR, WAV, OGG, TMX, RS or CS"),
+        format!("{name}: glTF, PLY, SPLAT, PNG, JPEG, HDR, WAV, OGG, TMX, RS or CS"),
     ))
 }
 
@@ -320,6 +326,9 @@ mod tests {
         std::fs::write(from.join("dusk.HDR"), "x").unwrap();
         let cargo = import(&from.join("dusk.HDR"), &assets, &root, "").unwrap();
         assert_eq!(cargo, Some(Cargo::Sky("skies/dusk.HDR".into())));
+        std::fs::write(from.join("yard.ply"), "x").unwrap();
+        let cargo = import(&from.join("yard.ply"), &assets, &root, "").unwrap();
+        assert_eq!(cargo, Some(Cargo::Scan("scans/yard.ply".into())));
         assert!(import(&from.join("a.bin"), &assets, &root, "").is_err());
         let own = import(&from.join("lamp.gltf"), &assets, &root, "props/old").unwrap();
         assert_eq!(own, Some(Cargo::Model("props/old/lamp/lamp.gltf".into())));

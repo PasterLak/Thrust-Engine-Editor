@@ -192,6 +192,23 @@ Choose **World**: the group **Picture** holds what concerns the whole picture. E
 - **Subsurface light** in a material lets light through the edge of a shadow, as in skin, wax or leaves.
 - Traced light has its own shadows, corners, shafts and mirrors. Of this group it uses the sky, the exposure and the motion blur.
 
+### Scanned places
+
+![A garden made of splats with an ordinary ball in it](pictures/scan.jpg)
+
+A scan is a place or a thing made from photographs or a film with a training program for Gaussian splats, such as Brush, Postshot or Nerfstudio. Drop its `.ply` or `.splat` file on the window, then drag it from **Files** into the scene. It gets the part **Scan**.
+
+| Field | What |
+| --- | --- |
+| File | A binary `.ply` as training programs write it, or a `.splat` |
+| Opacity | From 0 to 1. At 0 it is not drawn |
+| Brightness | A scan keeps the light of its photographs. Make it fit the scene with this |
+
+- Scans mostly have their top downwards, so a new one is turned by 180° around X. Turn it back if it stands on its head.
+- Things in front of a scan cover it and the other way round. A scan throws no shadows, takes no light and has no body: put invisible things with a **Body** where the player should stand or stop.
+- Up to 16 scans with about 4 million spots together. Spots cost time of the graphics card: on the test laptop 100 000 add about 12 ms to a picture of 1280 × 720, a million about 76 ms. Cut away what is not needed in the training program.
+- Traced light, rendered pictures and mirrors do not show scans yet. Compressed files (`.spz`, packed `.ply`) are not read.
+
 ### Rendered pictures
 
 ![A rendered picture](pictures/render.jpg)

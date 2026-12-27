@@ -5,7 +5,7 @@ use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::thread;
 use thrust_asset::{
-    AssetStore, Backdrop, Detail, Model, TextureJob, TextureKind, load_model, load_rig, load_texture,
+    AssetStore, Backdrop, Detail, Model, Splats, TextureJob, TextureKind, load_model, load_rig, load_texture,
 };
 use thrust_core::{Error, Result};
 use thrust_gl::Material;
@@ -45,6 +45,7 @@ pub enum Wanted {
     Rig(String),
     Surfaces(Surfaces),
     Sky(String),
+    Scan(String),
 }
 
 pub enum Loaded {
@@ -52,6 +53,7 @@ pub enum Loaded {
     Rig(Arc<Body>),
     Surfaces,
     Sky(Arc<Backdrop>),
+    Scan(Splats),
 }
 
 pub struct Loader {
@@ -78,7 +80,7 @@ fn rests_on(wanted: &Wanted, touched: &[&str]) -> bool {
             };
             touched.iter().any(own)
         }
-        Wanted::Sky(path) => touched.contains(&path.as_str()),
+        Wanted::Sky(path) | Wanted::Scan(path) => touched.contains(&path.as_str()),
         Wanted::Surfaces(used) => {
             let mut maps = [&used.albedo, &used.normal, &used.arm].into_iter().flatten();
             maps.any(|map| touched.contains(&map.as_str()))
@@ -95,6 +97,7 @@ fn warm(store: &AssetStore, path: &Option<String>, kind: TextureKind) -> Result<
 
 fn load(store: &AssetStore, assets: &Path, wanted: &Wanted) -> Result<Loaded> {
     match wanted {
+        Wanted::Scan(path) => Ok(Loaded::Scan(Splats::load(&assets.join(path))?)),
         Wanted::Sky(path) => Ok(Loaded::Sky(Arc::new(Backdrop::load(&assets.join(path))?))),
         Wanted::Surfaces(surfaces) => {
             warm(store, &surfaces.albedo, TextureKind::Color)?;

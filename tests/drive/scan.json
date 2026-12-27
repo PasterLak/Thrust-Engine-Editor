@@ -1,0 +1,20 @@
+[
+  {"new": {"folder": "@ROOT@", "name": "Air", "template": "empty"}},
+  {"write": {"file": "@ROOT@/Air/assets/scans/yard.splat", "text": "\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000?\u0000\u0000\u0000?\u0000\u0000\u0000?\u007f\u0010\u0010\u007f\u0000\u007f\u007f\u007f\u0000\u0000\u0000\u0000\u0000\u0000\u0000@\u0000\u0000\u0000\u0000\u0000\u0000\u0000?\u0000\u0000\u0000?\u0000\u0000\u0000?\u0010\u007f\u0010\u007f\u0000\u007f\u007f\u007f\u0000\u0000\u0000@\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000?\u0000\u0000\u0000?\u0000\u0000\u0000?\u0010\u0010\u007f\u007f\u0000\u007f\u007f\u007f"}},
+  {"wait": {"at": "/pictures", "above": 0}, "seconds": 45},
+  {"frames": 30},
+  {"press": "Find", "after": "Terminal"},
+  {"type": "yard"},
+  {"frames": 30},
+  {"click": [60, 770]},
+  {"frames": 40},
+  {"see": "scans/yard.splat"},
+  {"see": "Brightness"},
+  {"shortcut": "z"},
+  {"frames": 10},
+  {"shortcut": "y"},
+  {"frames": 10},
+  {"act": "play"},
+  {"frames": 60},
+  {"expect": {"at": "/problems", "is": []}}
+]

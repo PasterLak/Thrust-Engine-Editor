@@ -83,6 +83,7 @@ impl Show {
     fn wear(&mut self, mut rays: Rays) -> Result<()> {
         rays.resize(self.light.size)?;
         let plain = std::mem::replace(&mut self.renderer, Painter::Rays(Box::new(rays)));
+        self.scans.forget();
         self.grounds = ground::Grounds::default();
         let dresses = self.dresses.clone();
         self.dresses.enter(&mut self.renderer);

@@ -3349,6 +3349,13 @@ const WORDS: &[(&str, &str, &str)] = &[
     ("mirrors.off", "Sky only", "Только небо"),
     ("mirrors.flat", "Flat mirrors", "Плоские зеркала"),
     ("mirrors.all", "Everything around", "Всё вокруг"),
+    ("part.Scan", "Scan", "Скан"),
+    (
+        "about.part.Scan",
+        "A place or thing scanned from photos (Gaussian splats).",
+        "Место или предмет, снятый на фото (гауссовы сплаты).",
+    ),
+    ("field.brightness", "Brightness", "Яркость"),
 ];
 
 static KNOWN: LazyLock<HashMap<&str, [&'static str; 3]>> = LazyLock::new(|| {

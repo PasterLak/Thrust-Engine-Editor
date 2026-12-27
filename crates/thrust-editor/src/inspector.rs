@@ -228,6 +228,7 @@ fn speed(field: &str) -> f64 {
         "power" | "speed" => 0.1,
         "tiles" => 0.01,
         "sky_turn" => 0.5,
+        "brightness" => 0.01,
         "contrast" | "saturation" | "exposure" | "warmth" | "tint" | "occlusion" | "softness" | "shafts"
         | "blur" | "subsurface" => 0.004,
         "roughness" | "metal" | "clouds" | "mist" | "rain" | "snow" | "wind" => 0.004,
@@ -331,7 +332,7 @@ fn control(
             if matches!(
                 (name.0, name.1),
                 ("Look", "model" | "texture" | "material")
-                    | ("Sound", "file")
+                    | ("Sound" | "Scan", "file")
                     | ("Picture", "sky")
                     | ("Sprite" | "Tiles", "picture")
                     | ("Material", "texture" | "normal" | "arm")
@@ -674,6 +675,7 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect) {
                 | "Camera"
                 | "Lamp"
                 | "Baked"
+                | "Scan"
                 | "Tracked"
                 | "Weather"
                 | "Picture"

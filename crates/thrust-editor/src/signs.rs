@@ -79,6 +79,7 @@ pub fn of_part(part: &str) -> Icon {
         "Camera" => Icon::Camera,
         "Lamp" => Icon::Lamp,
         "Baked" | "bakery" => Icon::Sun,
+        "Scan" => Icon::Eye,
         "Tracked" | "hands" | "vr" => Icon::Goggles,
         "Weather" => Icon::Sun,
         "Picture" => Icon::Paint,
@@ -114,6 +115,8 @@ pub fn of_thing(thing: &Thing) -> Icon {
         Icon::Camera
     } else if has("Lamp") && !has("Sprite") {
         Icon::Lamp
+    } else if has("Scan") {
+        Icon::Eye
     } else if has("Baked") {
         Icon::Sun
     } else if has("Person") {
@@ -228,6 +231,7 @@ fn of_cargo(cargo: &Cargo) -> Icon {
         Cargo::Texture(_) | Cargo::Set(_) => Icon::Picture,
         Cargo::Sound(_) => Icon::Sound,
         Cargo::Sky(_) => Icon::Sun,
+        Cargo::Scan(_) => Icon::Eye,
         Cargo::Chart(..) => Icon::Grid,
         Cargo::Prefab(_) => Icon::Keep,
         Cargo::Library(_) => Icon::Book,

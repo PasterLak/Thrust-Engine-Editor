@@ -53,6 +53,7 @@ pub fn fits_field(part: &str, field: &str, cargo: &Cargo) -> bool {
             matches!(cargo, Cargo::Texture(_))
         }
         ("Sound", "file") => matches!(cargo, Cargo::Sound(_)),
+        ("Scan", "file") => matches!(cargo, Cargo::Scan(_)),
         ("Picture", "sky") => matches!(cargo, Cargo::Sky(_)),
         _ if crate::refs::is_named(part, field) => matches!(cargo, Cargo::Thing(_)),
         ("Signals", field) if field.ends_with(".to") => matches!(cargo, Cargo::Thing(_)),
@@ -65,7 +66,11 @@ pub fn fits_field(part: &str, field: &str, cargo: &Cargo) -> bool {
 
 pub fn word_for_code(cargo: &Cargo) -> Option<String> {
     Some(match cargo {
-        Cargo::Model(path) | Cargo::Texture(path) | Cargo::Sound(path) | Cargo::Sky(path) => {
+        Cargo::Model(path)
+        | Cargo::Texture(path)
+        | Cargo::Sound(path)
+        | Cargo::Sky(path)
+        | Cargo::Scan(path) => {
             format!("{path:?}")
         }
         Cargo::Material(name) | Cargo::Scene(name) => format!("{name:?}"),
@@ -78,7 +83,7 @@ pub fn word_for_code(cargo: &Cargo) -> Option<String> {
 impl Work {
     pub fn fits_thing(&self, cargo: &Cargo) -> bool {
         match cargo {
-            Cargo::Library(_) | Cargo::Files(_) | Cargo::Model(_) | Cargo::Prefab(_) => true,
+            Cargo::Library(_) | Cargo::Files(_) | Cargo::Model(_) | Cargo::Prefab(_) | Cargo::Scan(_) => true,
             Cargo::Texture(_) | Cargo::Set(_) | Cargo::Material(_) => true,
             Cargo::Sound(_) | Cargo::Part(_) | Cargo::Limb(..) | Cargo::Color(_) | Cargo::Wire(..) => true,
             Cargo::Sky(_) | Cargo::Scene(_) | Cargo::Thing(_) | Cargo::Folder(_) | Cargo::Chart(..) => false,
@@ -88,7 +93,7 @@ impl Work {
     pub fn give_thing(&mut self, id: u32, cargo: Cargo) {
         match cargo {
             Cargo::Library(_) | Cargo::Files(_) => self.fetch(cargo, Aim::Thing(id)),
-            Cargo::Model(_) | Cargo::Prefab(_) => {
+            Cargo::Model(_) | Cargo::Prefab(_) | Cargo::Scan(_) => {
                 self.put_cargo(cargo, Some(thrust_core::math::Vec3::ZERO));
                 let fresh = self.chosen();
                 self.put_inside(&fresh, id);
@@ -155,7 +160,11 @@ impl Work {
             }
             Cargo::Set(name) if part == "Material" => format!("textures/{name}/albedo.jpg").into(),
             Cargo::Set(_) => return self.put_cargo(cargo, None),
-            Cargo::Model(path) | Cargo::Texture(path) | Cargo::Sound(path) | Cargo::Sky(path) => path.into(),
+            Cargo::Model(path)
+            | Cargo::Texture(path)
+            | Cargo::Sound(path)
+            | Cargo::Sky(path)
+            | Cargo::Scan(path) => path.into(),
             Cargo::Material(name) | Cargo::Scene(name) => name.into(),
             Cargo::Color(color) => json!(color),
             Cargo::Thing(id) => return self.point_at(part, field, id),

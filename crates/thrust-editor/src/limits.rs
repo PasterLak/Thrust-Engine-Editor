@@ -28,6 +28,8 @@ fn range(part: &str, field: &str) -> Option<[f64; 2]> {
         ("Chase", "lag") => above,
         ("Sound", "volume" | "pace" | "reach") => above,
         ("Baked", "cell") => above,
+        ("Scan", "opacity") => share,
+        ("Scan", "brightness") => [0.0, 16.0],
         ("Space", "light") => share,
         ("Sprite" | "Sparks" | "Effect" | "Tiles", "opacity" | "last_opacity") => share,
         ("Sprite", "pace" | "border") | ("Text", "size") => above,

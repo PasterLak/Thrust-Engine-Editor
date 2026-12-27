@@ -158,6 +158,17 @@ resource!(Weather {
     wind: 0.3
 });
 
+pub struct Scan {
+    pub file: String,
+    pub opacity: f32,
+    pub brightness: f32,
+}
+part!(Scan {
+    file: String::new(),
+    opacity: 1.0,
+    brightness: 1.0
+});
+
 pub struct Picture {
     pub sky: String,
     pub sky_turn: f32,

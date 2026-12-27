@@ -97,6 +97,11 @@ pub fn is_picture(path: &str) -> bool {
     [".png", ".jpg", ".jpeg"].iter().any(|end| path.ends_with(end))
 }
 
+pub fn is_scan(path: &str) -> bool {
+    let path = path.to_lowercase();
+    path.ends_with(".ply") || path.ends_with(".splat")
+}
+
 pub fn is_sky(path: &str) -> bool {
     path.to_lowercase().ends_with(".hdr")
 }
@@ -399,6 +404,7 @@ pub fn entries(work: &Work, mode: &Mode, wanted: &str) -> Vec<Entry> {
         Mode::File(part, field) => {
             let fits = match field.as_str() {
                 "model" => is_model,
+                "file" if part == "Scan" => is_scan,
                 "file" => is_sound,
                 "sky" => is_sky,
                 _ => is_picture,

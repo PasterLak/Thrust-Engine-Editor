@@ -2158,4 +2158,7 @@ pub const WORDS: &[(&str, &str)] = &[
     ("mirrors.off", "Nur Himmel"),
     ("mirrors.flat", "Flache Spiegel"),
     ("mirrors.all", "Alles ringsum"),
+    ("part.Scan", "Scan"),
+    ("about.part.Scan", "Ein Ort oder Ding aus Fotos (Gauß-Splats)."),
+    ("field.brightness", "Helligkeit"),
 ];

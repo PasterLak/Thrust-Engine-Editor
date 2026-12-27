@@ -1,7 +1,7 @@
 use crate::{
     Actor, Answers, Backdrop, Baked, Bar, Binds, Body, Camera, Car, Chase, Clock, Controls, Effect, Field,
     Gravity, Joint, Lamp, Land, Level, Look, Menu, Mix, Name, Person, Picture, Place, Press, Radio, Saves,
-    Signals, Sound, Space, Sparks, Speech, Sprite, Text, Thing, Tiles, Touches, Track, Tracked, Walker,
+    Scan, Signals, Sound, Space, Sparks, Speech, Sprite, Text, Thing, Tiles, Touches, Track, Tracked, Walker,
     Weather, Wheel,
 };
 use thrust_core::{EventLog, Result};
@@ -19,6 +19,7 @@ pub fn engine_types(registry: &mut Registry) {
         .component::<Camera>()
         .component::<Lamp>()
         .component::<Baked>()
+        .component::<Scan>()
         .component::<Body>()
         .component::<Joint>()
         .component::<Car>()

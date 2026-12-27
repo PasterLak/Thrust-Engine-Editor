@@ -231,6 +231,13 @@ impl Work {
                     self.set_field(self.selection, "Place", "rotation", turn, "");
                 }
             }
+            Cargo::Scan(path) => {
+                let mut scan = self.blank("Scan");
+                scan["file"] = path.clone().into();
+                self.add(&title(&path), one("Scan", scan), at, 1.0);
+                let turned = crate::work::triple(Vec3::X * 180.0);
+                self.set_field(self.selection, "Place", "rotation", turned, "");
+            }
             Cargo::Sky(path) => {
                 self.select(0);
                 self.change("Picture", "sky", path.into(), false);

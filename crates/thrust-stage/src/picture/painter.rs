@@ -42,6 +42,14 @@ macro_rules! both {
 }
 
 impl Painter {
+    pub fn simple(&mut self) -> Option<&mut Renderer> {
+        match self {
+            Self::Plain(painter) => Some(painter),
+            #[cfg(any(feature = "rays", feature = "live"))]
+            _ => None,
+        }
+    }
+
     pub fn load_scene(&mut self, desc: &SceneDesc, store: &Arc<AssetStore>) -> Result<()> {
         both!(self, painter => painter.load_scene(desc, store).map(|_| ()), draft => { draft.load_scene(desc); Ok(()) })
     }
