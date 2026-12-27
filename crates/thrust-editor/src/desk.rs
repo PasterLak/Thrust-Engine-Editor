@@ -1,7 +1,7 @@
 mod float;
-mod ink;
+pub mod ink;
 mod mind;
-mod text;
+pub mod text;
 mod think;
 mod view;
 

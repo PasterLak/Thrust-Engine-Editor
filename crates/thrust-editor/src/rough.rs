@@ -1,5 +1,9 @@
+use crate::desk::ink::paint_all;
+use crate::desk::text::{Text, Way};
 use crate::document::State;
 use crate::shades::{Graph, start, wrapped};
+use crate::shell::screen::Screen;
+use crate::tongue::Tongue;
 use serde_json::{Value, json};
 use thrust_play_build::blocks::Program;
 
@@ -214,5 +218,162 @@ fn damaged_messages_never_stop_the_editor() {
         bytes.truncate(1 + dice.roll(bytes.len() * 2));
         let mut input = bytes.as_slice();
         while thrust_wire::read(&mut input, &mut Vec::new()).is_ok() {}
+    }
+}
+
+#[test]
+fn any_order_of_edits_keeps_the_text_whole() {
+    let pieces = [
+        "a",
+        "é",
+        "🙂",
+        "\n",
+        "{",
+        "}",
+        "(",
+        "\"",
+        "    ",
+        "\t",
+        "/* ",
+        "*/",
+        "--[[",
+        "]]",
+        "'",
+        "r#\"",
+        "// Мост",
+        "",
+    ];
+    let mut dice = Dice(71);
+    let tongues = [
+        Tongue::Rust,
+        Tongue::Sharp,
+        Tongue::Lua,
+        Tongue::Shader,
+        Tongue::Blocks,
+    ];
+    for round in 0..300 {
+        let mut text = Text::new("fn a() {\n    \"é\" // 🙂\n}\n".into());
+        let mut now = 0.0;
+        for _ in 0..80 {
+            now += [0.01, 5.0][dice.roll(2)];
+            let ways = [
+                Way::Left,
+                Way::Right,
+                Way::Up(1 + dice.roll(20)),
+                Way::Down(1 + dice.roll(20)),
+                Way::WordLeft,
+                Way::WordRight,
+                Way::Home,
+                Way::End,
+                Way::Top,
+                Way::Bottom,
+            ];
+            let way = ways[dice.roll(ways.len())];
+            let piece = pieces[dice.roll(pieces.len())];
+            match dice.roll(15) {
+                0 | 1 => text.put(piece, now),
+                2 | 3 => piece.chars().for_each(|letter| text.type_letter(letter, now)),
+                4 => text.enter(now),
+                5 | 6 => text.erase(way, now),
+                7 | 8 => text.go(way, dice.roll(2) == 0),
+                9 => text.indent(dice.roll(2) == 0, now),
+                10 => text.comment(now, ["//", "--"][dice.roll(2)]),
+                11 => text.double(now),
+                12 => text.travel(dice.roll(2) == 0),
+                13 => text.whole_line(),
+                _ => drop(text.find(piece, dice.roll(2) == 0)),
+            }
+            let [from, to] = text.range();
+            assert!(text.text.is_char_boundary(from) && text.text.is_char_boundary(to));
+            assert_eq!(text.lines(), text.text.split('\n').count());
+            let _ = text.word_at(text.caret);
+        }
+        let painted = paint_all(text.text.split('\n'), tongues[round % 5]);
+        for (line, pieces) in text.text.split('\n').zip(painted) {
+            let mut end = 0;
+            for (from, to, _) in pieces {
+                assert!(
+                    from >= end && line.get(from..to).is_some(),
+                    "{line:?} {from} {to}"
+                );
+                end = to;
+            }
+        }
+        for _ in 0..200 {
+            text.travel(false);
+        }
+        let last = text.text.clone();
+        for _ in 0..200 {
+            text.travel(true);
+        }
+        for _ in 0..200 {
+            text.travel(false);
+        }
+        assert_eq!(text.text, last);
+    }
+}
+
+#[test]
+fn any_bytes_keep_the_terminal_whole() {
+    let parts = [
+        "\x1b[",
+        "\x1b]0;",
+        "\x1b",
+        "\x07",
+        "9999999999",
+        "0",
+        "3",
+        ";",
+        "H",
+        "J",
+        "K",
+        "L",
+        "M",
+        "P",
+        "@",
+        "X",
+        "S",
+        "T",
+        "r",
+        "m",
+        "38;5;",
+        "48;2;1;2;",
+        "?1049h",
+        "?1049l",
+        "?7l",
+        "\r",
+        "\n",
+        "\x08",
+        "\t",
+        "漢字",
+        "é",
+        "🙂",
+        "abc",
+        "A",
+        "B",
+        "C",
+        "D",
+        "G",
+        "d",
+        "\x1b7",
+        "\x1b8",
+        "\x1bM",
+        "\x1b(0",
+        "u",
+        "s",
+    ];
+    let mut dice = Dice(97);
+    for _ in 0..400 {
+        let mut screen = Screen::new([1 + dice.roll(40), 1 + dice.roll(12)]);
+        for _ in 0..200 {
+            match dice.roll(12) {
+                0 => screen.resize([dice.roll(60), dice.roll(20)]),
+                1 => screen.feed(&[dice.roll(256) as u8]),
+                _ => screen.feed(parts[dice.roll(parts.len())].as_bytes()),
+            }
+        }
+        for line in 0..=screen.count() {
+            let _ = screen.words(line, dice.roll(50), dice.roll(50));
+        }
     }
 }

@@ -4,7 +4,8 @@ use thrust_ui::Rect;
 
 pub const STRIP: f32 = 30.0;
 const GAP: f32 = 4.0;
-const LEAST: f32 = 90.0;
+const LEAST: [f32; 2] = [140.0, 90.0];
+const GRASP: f32 = 120.0;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Pane {
@@ -84,6 +85,7 @@ pub struct Edge {
     pub rect: Rect,
     pub down: bool,
     pub room: f32,
+    pub share: f32,
 }
 
 #[derive(Default)]
@@ -212,7 +214,34 @@ impl Node {
     fn is_folded(&self) -> bool {
         match self {
             Self::Tabs(tabs) => tabs.folded,
-            Self::Split { down, parts, .. } => !down && parts.iter().all(Self::is_folded),
+            Self::Split { .. } => false,
+        }
+    }
+
+    fn least(&self, down: bool) -> f32 {
+        match self {
+            Self::Tabs(tabs) if down && tabs.folded => STRIP,
+            Self::Tabs(tabs) if !down => match tabs.pane() {
+                Some(Pane::View) => 220.0,
+                Some(Pane::Code) => 280.0,
+                _ => LEAST[0],
+            },
+            Self::Tabs(_) => LEAST[1],
+            Self::Split { down: own, parts, .. } => {
+                let [one, two] = [0, 1].map(|index| parts[index].least(down));
+                if *own == down {
+                    one + GAP + two
+                } else {
+                    one.max(two)
+                }
+            }
+        }
+    }
+
+    fn settle(&mut self, may_fold: bool) {
+        match self {
+            Self::Tabs(tabs) => tabs.folded &= may_fold,
+            Self::Split { down, parts, .. } => parts.iter_mut().for_each(|part| part.settle(*down)),
         }
     }
 
@@ -227,12 +256,14 @@ impl Node {
             Self::Split { down, share, parts } => (*down, *share, parts),
         };
         let room = (if down { rect.h } else { rect.w }) - GAP;
-        let least = LEAST.min(room * 0.5);
+        let least = [0, 1].map(|index| parts[index].least(down));
+        let squeeze = (room / (least[0] + least[1])).min(1.0);
+        let least = least.map(|least| least * squeeze);
         let folded = [down && parts[0].is_folded(), down && parts[1].is_folded()];
         let first = match folded {
             [_, true] => room - STRIP,
             [true, false] => STRIP,
-            _ => (room * share).clamp(least, room - least),
+            _ => (room * share).min(room - least[1]).max(least[0]),
         };
         let mut rest = rect;
         let [one, edge] = if down {
@@ -245,12 +276,13 @@ impl Node {
                 path: path.clone(),
                 rect: edge,
                 down,
+                share: first / room.max(1.0),
                 room,
             });
         }
         for (index, place) in [one, rest].into_iter().enumerate() {
             path.push(index);
-            parts[index].lay(place, path, down || may_fold, out);
+            parts[index].lay(place, path, down, out);
             path.pop();
         }
     }
@@ -284,6 +316,12 @@ impl Node {
     }
 }
 
+pub fn within(area: Rect, rect: Rect) -> Rect {
+    let x = rect.x.min(area.right() - GRASP).max(area.x + GRASP - rect.w);
+    let y = rect.y.min(area.bottom() - STRIP).max(area.y);
+    Rect::new(x, y, rect.w, rect.h)
+}
+
 impl Default for Dock {
     fn default() -> Self {
         let drawers = PANES.iter().map(|(pane, _)| *pane).skip(4).collect::<Vec<_>>();
@@ -311,6 +349,8 @@ impl Dock {
                 rect: Rect::new(x, y, w, h),
             })
         });
+        let mut root = root;
+        root.settle(false);
         let mut dock = Self {
             root,
             floats: floats.collect(),
@@ -353,14 +393,14 @@ impl Dock {
         out
     }
 
-    pub fn resize(&mut self, path: &[usize], moved: f32) {
+    pub fn resize(&mut self, path: &[usize], wanted: f32) {
         let mut node = &mut self.root;
         for index in path {
             let Node::Split { parts, .. } = node else { return };
             node = &mut parts[*index];
         }
         if let Node::Split { share, .. } = node {
-            *share = (*share + moved).clamp(0.02, 0.98);
+            *share = wanted.clamp(0.02, 0.98);
         }
     }
 
@@ -374,6 +414,7 @@ impl Dock {
         self.floats.retain(|float| !float.tabs.panes.is_empty());
         let root = std::mem::replace(&mut self.root, Node::Tabs(Tabs::new(&[])));
         self.root = root.without(pane).unwrap_or_else(|| Node::Tabs(Tabs::new(&[])));
+        self.root.settle(false);
     }
 
     pub fn send(&mut self, pane: Pane, target: Target) {
@@ -425,6 +466,7 @@ impl Dock {
                 rect,
             }),
         }
+        self.root.settle(false);
     }
 
     pub fn reveal(&mut self, pane: Pane) {

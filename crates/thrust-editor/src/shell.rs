@@ -1,6 +1,6 @@
 mod keys;
 mod link;
-mod screen;
+pub mod screen;
 
 use crate::menu::{Menu, item};
 use crate::terminal::spot;

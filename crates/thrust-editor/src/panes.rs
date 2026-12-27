@@ -53,18 +53,27 @@ fn strip(ui: &mut Ui, work: &Work, bar: Rect, tabs: &Tabs, dock: &Dock, wishes: 
         .map(|pane| ui.draw.width(title(work, *pane), 13.0) + 54.0)
         .collect();
     let brief = widths.iter().sum::<f32>() > rest.w;
+    let others = tabs.panes.len().saturating_sub(1).max(1) as f32;
+    let own = widths.get(tabs.shown).copied().unwrap_or(0.0);
+    let named = !brief || rest.w - own > others * 16.0;
+    let thin = if named {
+        (rest.w - own) / others
+    } else {
+        rest.w / (others + 1.0)
+    };
+    let thin = thin.min(32.0);
     let mut places = Vec::new();
     for (index, pane) in tabs.panes.iter().enumerate() {
         let own = index == tabs.shown && !tabs.folded;
-        let wide = if brief && index != tabs.shown {
-            32.0
+        let wide = if brief && (index != tabs.shown || !named) {
+            thin
         } else {
             widths[index]
         };
         let place = rest.take_left(wide.min(rest.w));
         places.push(place);
         let mut inner = place.inset(9.0, 0.0);
-        let shut = *pane != Pane::View && !(brief && index != tabs.shown);
+        let shut = *pane != Pane::View && !(brief && index != tabs.shown) && named;
         let cross = inner.take_right(if shut { 12.0 } else { 0.0 });
         let over = ui.over(place);
         if shut && ui.touch(id(("pane-close", pane_id(*pane))), cross).clicked {
@@ -96,7 +105,7 @@ fn strip(ui: &mut Ui, work: &Work, bar: Rect, tabs: &Tabs, dock: &Dock, wishes: 
         let mark = inner.take_left(13.0);
         let ink = if own { Theme::accent() } else { Theme::soft() };
         ui.icon(signs::of_pane(*pane), mark.center(), 12.0, ink);
-        if brief && index != tabs.shown {
+        if brief && (index != tabs.shown || !named) {
             hint(ui, work, held, place, *pane);
             continue;
         }
@@ -260,6 +269,7 @@ impl Shell {
             floats.clear();
         }
         for float in &mut floats {
+            float.rect = crate::dock::within(area, float.rect);
             if float.tabs.folded {
                 float.rect.h = STRIP;
             }
@@ -271,7 +281,7 @@ impl Shell {
             let way = ui.splitter(("dock-edge", &edge.path), edge.rect);
             let step = way[usize::from(edge.down)] / edge.room.max(1.0);
             if step != 0.0 {
-                moved = Some((edge.path.clone(), step));
+                moved = Some((edge.path.clone(), edge.share + step));
             }
         }
         for (rect, tabs, foldable) in layout.groups {

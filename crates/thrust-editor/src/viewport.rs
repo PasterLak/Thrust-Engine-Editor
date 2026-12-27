@@ -226,43 +226,54 @@ fn transport(ui: &mut Ui, work: &mut Work, rect: Rect) {
         work.act(Act::Stop);
     }
     let tip = format!("{}  Shift+F6", work.t("act.here"));
-    if ui.icon_button(
-        "here",
-        rest.take_left(34.0),
-        Icon::Flag,
-        thrust_ui::Tone::Quiet,
-        &tip,
-    ) {
+    if rect.w >= 176.0
+        && ui.icon_button(
+            "here",
+            rest.take_left(34.0),
+            Icon::Flag,
+            thrust_ui::Tone::Quiet,
+            &tip,
+        )
+    {
         work.act(Act::PlayHere);
     }
-    let camera = rest.take_right(34.0);
     let tone = if work.through_game {
         thrust_ui::Tone::Plain
     } else {
         thrust_ui::Tone::Quiet
     };
     let tip = format!("{}  F6", work.t("act.game"));
-    if ui.icon_button("game", camera, Icon::Camera, tone, &tip) {
-        work.act(Act::Game);
+    if rect.w >= 214.0 {
+        if ui.icon_button("game", rest.take_right(34.0), Icon::Camera, tone, &tip) {
+            work.act(Act::Game);
+        }
+        rest.take_right(4.0);
     }
-    rest.take_right(4.0);
-    let place = rest.take_right(34.0);
-    let tone = if work.is_board() {
-        thrust_ui::Tone::Main
-    } else {
-        thrust_ui::Tone::Quiet
-    };
-    if ui.icon_button("board", place, Icon::Button, tone, work.t("board.open")) {
-        work.act(Act::Board(board::Craft::Toggle));
+    if rect.w >= 252.0 {
+        let tone = if work.is_board() {
+            thrust_ui::Tone::Main
+        } else {
+            thrust_ui::Tone::Quiet
+        };
+        let place = rest.take_right(34.0);
+        if ui.icon_button("board", place, Icon::Button, tone, work.t("board.open")) {
+            work.act(Act::Board(board::Craft::Toggle));
+        }
+        rest.take_right(4.0);
     }
-    rest.take_right(4.0);
-    speeds(ui, work, rest.take_right(40.0));
-    let time = number(&work.status, "step") / 60.0;
-    let text = format!("{:02}:{:05.2}", (time / 60.0) as u32, time % 60.0);
-    rest.take_right(8.0);
-    ui.draw
-        .label(rest.take_right(72.0), &text, Theme::SIZE, Theme::soft(), 1.0);
-    timeline(ui, work, rest.inset(14.0, 0.0));
+    if rect.w >= 294.0 {
+        speeds(ui, work, rest.take_right(40.0));
+        rest.take_right(8.0);
+    }
+    if rect.w >= 376.0 {
+        let time = number(&work.status, "step") / 60.0;
+        let text = format!("{:02}:{:05.2}", (time / 60.0) as u32, time % 60.0);
+        ui.draw
+            .label(rest.take_right(72.0), &text, Theme::SIZE, Theme::soft(), 1.0);
+    }
+    if rest.w >= 80.0 {
+        timeline(ui, work, rest.inset(14.0, 0.0));
+    }
 }
 
 fn pick(ui: &Ui, work: &mut Work, lens: &Lens, why: &str) {

@@ -479,7 +479,7 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect, tab: Tab, filter: &mut Str
     }
     let mut head = inner.take_top(28.0);
     inner.take_top(8.0);
-    let field = head.take_left(200f32.min(head.w));
+    let field = head.take_left((head.w * 0.36).clamp(90.0, 200.0).min(head.w));
     let (hint, clear) = (work.t("drawer.find"), work.t("find.clear"));
     let wanted = ui.search_field("drawer-find", field, filter, hint, clear);
     head.take_left(12.0);
