@@ -23,10 +23,105 @@
           "arms": [
             [
               {
-                "is": "run_jump",
+                "is": "set_speed",
                 "slots": [
-                  "5",
-                  "9.5"
+                  {
+                    "is": "multiply",
+                    "slots": [
+                      {
+                        "is": "keys_way",
+                        "slots": [
+                          "sideways"
+                        ]
+                      },
+                      "5"
+                    ]
+                  },
+                  {
+                    "is": "speed_y"
+                  }
+                ]
+              },
+              {
+                "is": "if",
+                "slots": [
+                  {
+                    "is": "more",
+                    "slots": [
+                      {
+                        "is": "speed_x"
+                      },
+                      "0"
+                    ]
+                  }
+                ],
+                "arms": [
+                  [
+                    {
+                      "is": "look_side",
+                      "slots": [
+                        "right"
+                      ]
+                    }
+                  ]
+                ]
+              },
+              {
+                "is": "if",
+                "slots": [
+                  {
+                    "is": "less",
+                    "slots": [
+                      {
+                        "is": "speed_x"
+                      },
+                      "0"
+                    ]
+                  }
+                ],
+                "arms": [
+                  [
+                    {
+                      "is": "look_side",
+                      "slots": [
+                        "left"
+                      ]
+                    }
+                  ]
+                ]
+              },
+              {
+                "is": "if",
+                "slots": [
+                  {
+                    "is": "or",
+                    "slots": [
+                      {
+                        "is": "key_down",
+                        "slots": [
+                          "space",
+                          "pressed"
+                        ]
+                      },
+                      {
+                        "is": "key_down",
+                        "slots": [
+                          "up",
+                          "pressed"
+                        ]
+                      }
+                    ]
+                  }
+                ],
+                "arms": [
+                  [
+                    {
+                      "is": "jump",
+                      "slots": [
+                        "9.5"
+                      ]
+                    }
+                  ]
                 ]
               },
               {

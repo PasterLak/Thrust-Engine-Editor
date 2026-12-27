@@ -288,6 +288,24 @@ mod tests {
     }
 
     #[test]
+    fn a_person_of_a_template_is_moved_by_a_script_of_the_project() {
+        for template in KINDS
+            .iter()
+            .flat_map(|(_, scenes, games)| scenes.iter().chain(*games))
+        {
+            let root = templates().join(template);
+            for scene in std::fs::read_dir(root.join("scenes")).unwrap().flatten() {
+                let scene = crate::home::read(&scene.path()).unwrap();
+                let things = scene["things"].as_array().unwrap().iter();
+                for person in things.filter_map(|thing| thing["parts"].get("Person")) {
+                    assert_eq!(person["keys"], false, "{template}");
+                    assert!(root.join("scripts/player.lua").is_file(), "{template}");
+                }
+            }
+        }
+    }
+
+    #[test]
     fn a_free_name_is_offered() {
         let root = std::env::temp_dir().join(format!("thrust-names-{}", std::process::id()));
         std::fs::create_dir_all(root.join("Game")).unwrap();

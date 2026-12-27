@@ -70,7 +70,9 @@
      "motion": "Free",
      "density": 1.0
     },
-    "Person": {},
+    "Person": {
+     "keys": false
+    },
     "Sound": {
      "file": "sounds/step.wav",
      "volume": 0.35
@@ -79,7 +81,8 @@
      "over": "Bar",
      "force": 4.5,
      "up": 2.0
-    }
+    },
+    "Player": {}
    }
   },
   {

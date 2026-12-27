@@ -665,6 +665,7 @@ A script can be put together from blocks, without typing code. New script, then 
 `Create`, `Person` puts a walking person into a 3D scene; the part is `Person`, together with `Body`. The motion is computed from the engine crate `thrust-character`: steps follow the ground, falls are a ragdoll that stands up again.
 
 - WASD walks, Shift runs, Space jumps, the mouse turns the view. The first active `Camera` without a parent follows; walls push it closer, loose things do not. `Moved by keys` and `Camera follows` switch that off for a person that belongs to the game.
+- With `Moved by keys` off a script moves the person: each step it writes `Person.way` (sideways and ahead, from -1 to 1), `Person.view` (degrees to turn the view), `Person.hurry` and `Person.leap`. The examples do so in `scripts/player.lua`: keys, speeds and jump are there to change.
 - `Person.fall(push)` in Rust and the block `a person falls over` knock it down, so does a landing faster than `Falls over from`. `Person.fallen` tells that it lies.
 - A `Sound` on the same thing plays at every step.
 - Rewinding, live reload and export keep the state in `Person.memory`. A rewind into a fall goes on falling.

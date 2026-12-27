@@ -66,7 +66,12 @@ fn settings(person: &Person) -> Settings {
 
 fn input(person: &Person, controls: Option<&Controls>) -> Input {
     let Some(controls) = controls.filter(|_| person.keys) else {
-        return Input::default();
+        return Input {
+            walk: vec2(person.way.x, -person.way.z).clamp_length_max(1.0),
+            look: person.view * std::f32::consts::PI / 180.0,
+            run: person.hurry,
+            jump: person.leap,
+        };
     };
     let way = controls.walk();
     Input {
@@ -273,6 +278,8 @@ impl People {
             place.position = feet;
             if let Some(mut person) = world.get_mut::<Person>(entity) {
                 person.knock = Vec3::ZERO;
+                (person.way, person.view) = (Vec3::ZERO, Vec2::ZERO);
+                (person.hurry, person.leap) = (false, false);
                 one.remember(&mut place, &mut person);
             }
             if let Some(mut own) = world.get_mut::<Place>(entity) {

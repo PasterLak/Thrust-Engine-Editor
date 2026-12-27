@@ -1,5 +1,5 @@
 use crate::part;
-use thrust_core::math::Vec3;
+use thrust_core::math::{Vec2, Vec3};
 
 pub struct Person {
     pub walk: f32,
@@ -15,6 +15,10 @@ pub struct Person {
     pub lie: f32,
     pub fallen: bool,
     pub knock: Vec3,
+    pub way: Vec3,
+    pub view: Vec2,
+    pub hurry: bool,
+    pub leap: bool,
     pub memory: Vec<u8>,
 }
 part!(Person {
@@ -31,6 +35,10 @@ part!(Person {
     lie: 2.0,
     fallen: false,
     knock: Vec3::ZERO,
+    way: Vec3::ZERO,
+    view: Vec2::ZERO,
+    hurry: false,
+    leap: false,
     memory: Vec::new(),
 });
 

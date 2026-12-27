@@ -83,6 +83,31 @@ fn a_person_stands_still_and_walks_ahead() {
 }
 
 #[test]
+fn a_script_moves_and_turns_a_person_without_keys() {
+    let mut trial = Trial::new(0.0);
+    let own = trial.own;
+    trial.world.get_mut::<Person>(own).unwrap().keys = false;
+    trial.hold(&[Button::Forward]);
+    trial.run(60);
+    assert!(trial.feet().length() < 0.02, "{}", trial.feet());
+    let mut far = Vec::new();
+    for hurry in [false, true] {
+        let from = trial.feet();
+        for _ in 0..120 {
+            let mut person = trial.world.get_mut::<Person>(own).unwrap();
+            (person.way, person.hurry) = (Vec3::NEG_Z, hurry);
+            trial.run(1);
+        }
+        far.push(from.z - trial.feet().z);
+    }
+    assert!(far[0] > 2.0 && far[1] > far[0] * 1.5, "{far:?}");
+    trial.run(120);
+    trial.world.get_mut::<Person>(own).unwrap().leap = true;
+    trial.run(12);
+    assert!(trial.feet().y > 0.2, "{}", trial.feet());
+}
+
+#[test]
 fn a_person_climbs_steps_and_stops_at_walls() {
     let mut trial = Trial::new(0.0);
     for step in 0..5 {

@@ -123,7 +123,7 @@
           "gravity": 12.5,
           "hard_landing": 11.0,
           "jump": 4.6,
-          "keys": true,
+          "keys": false,
           "knock": [
             0.0,
             0.0,
@@ -155,7 +155,8 @@
         },
         "Stumble": {
           "up": 1.0
-        }
+        },
+        "Player": {}
       }
     },
     {
