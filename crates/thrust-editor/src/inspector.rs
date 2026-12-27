@@ -716,6 +716,7 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect) {
                 | "Gravity"
                 | "Material"
                 | "Sprite"
+                | "Polygon"
                 | "Text"
                 | "Tiles"
                 | "Press"

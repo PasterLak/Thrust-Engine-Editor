@@ -1,0 +1,15 @@
+[
+  {"new": {"folder": "@ROOT@", "name": "Cave", "template": "empty"}},
+  {"wait": {"at": "/pictures", "above": 0}, "seconds": 45},
+  {"write": {"file": "@ROOT@/Cave/scenes/main.scene.json", "text": "{\"version\": 1, \"world\": {\"Space\": {\"flat\": true, \"back\": [0.16, 0.18, 0.26], \"crisp\": false, \"light\": 0.25, \"shadows\": true}, \"Gravity\": {\"pull\": [0, 0, 0]}}, \"things\": [{\"id\": 1, \"parent\": 0, \"parts\": {\"Name\": {\"text\": \"Camera\"}, \"Place\": {\"position\": [0, 0, 10], \"rotation\": [0, 0, 0], \"scale\": [1, 1, 1]}, \"Camera\": {\"height\": 10.0}}}, {\"id\": 2, \"parent\": 0, \"parts\": {\"Name\": {\"text\": \"Floor\"}, \"Place\": {\"position\": [0, 0, 0], \"rotation\": [0, 0, 0], \"scale\": [18, 10, 1]}, \"Sprite\": {\"color\": [0.55, 0.5, 0.42], \"layer\": -5}}}, {\"id\": 3, \"parent\": 0, \"parts\": {\"Name\": {\"text\": \"Rock\"}, \"Place\": {\"position\": [0, 0, 0], \"rotation\": [0, 0, 0], \"scale\": [3, 3, 1]}, \"Polygon\": {\"points\": [[-0.5, -0.4], [0.1, -0.5], [0.5, -0.1], [0.2, 0.1], [0.4, 0.5], [-0.3, 0.4]], \"filled\": true, \"color\": [0.45, 0.62, 0.38]}, \"Body\": {\"motion\": \"Fixed\"}}}, {\"id\": 4, \"parent\": 0, \"parts\": {\"Name\": {\"text\": \"Lamp\"}, \"Place\": {\"position\": [-3.5, 1.5, 0], \"rotation\": [0, 0, 0], \"scale\": [1, 1, 1]}, \"Lamp\": {\"reach\": 14.0}}}, {\"id\": 5, \"parent\": 0, \"parts\": {\"Name\": {\"text\": \"Goal\"}, \"Place\": {\"position\": [5, 0, 0], \"rotation\": [0, 0, 0], \"scale\": [0.5, 0.5, 1]}, \"Sprite\": {\"figure\": \"Circle\", \"color\": [1, 0.8, 0.2]}}}, {\"id\": 6, \"parent\": 0, \"parts\": {\"Name\": {\"text\": \"Scout\"}, \"Place\": {\"position\": [-5, 0, 0], \"rotation\": [0, 0, 0], \"scale\": [0.7, 0.7, 1]}, \"Sprite\": {\"figure\": \"Circle\", \"color\": [0.95, 0.4, 0.25], \"layer\": 1}, \"Walker\": {\"follow\": \"Goal\", \"speed\": 4.0}}}]}"}},
+  {"frames": 90},
+  {"press": "Rock"},
+  {"frames": 20},
+  {"see": "Polygon"},
+  {"see": "Corners"},
+  {"shot": "@ROOT@/polygon.png"},
+  {"act": "play"},
+  {"frames": 240},
+  {"expect": {"at": "/problems", "is": []}},
+  {"shot": "@ROOT@/walk.png"}
+]

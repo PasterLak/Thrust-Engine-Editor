@@ -1,5 +1,6 @@
 #![allow(unsafe_code)]
 use super::letters::SIDE;
+use super::umbra::ANGLES;
 use glow::HasContext;
 use thrust_core::bytemuck::{self, Pod, Zeroable};
 use thrust_core::{Error, Result};
@@ -14,6 +15,7 @@ pub struct Mood {
     pub light: f32,
     pub places: Vec<[f32; 4]>,
     pub colors: Vec<[f32; 4]>,
+    pub shade: Vec<f32>,
 }
 
 #[repr(C)]
@@ -41,6 +43,7 @@ pub struct Gpu {
     array: glow::VertexArray,
     buffer: glow::Buffer,
     letters: glow::Texture,
+    shade: glow::Texture,
     view: Option<glow::UniformLocation>,
     mood: [Option<glow::UniformLocation>; 3],
     target: Option<Target>,
@@ -85,7 +88,7 @@ impl Gpu {
             gl.pixel_store_i32(glow::UNPACK_ALIGNMENT, 1);
             gl.pixel_store_i32(glow::PACK_ALIGNMENT, 1);
             gl.use_program(Some(program));
-            for (unit, name) in ["picture", "letters"].into_iter().enumerate() {
+            for (unit, name) in ["picture", "letters", "shade"].into_iter().enumerate() {
                 let place = gl.get_uniform_location(program, name);
                 gl.uniform_1_i32(place.as_ref(), unit as i32);
             }
@@ -123,6 +126,10 @@ impl Gpu {
                 glow::PixelUnpackData::Slice(Some(&vec![0; SIDE * SIDE])),
             );
             filter(&gl, false, false);
+            let shade = gl.create_texture().map_err(failed)?;
+            gl.bind_texture(glow::TEXTURE_2D, Some(shade));
+            gl.tex_storage_2d(glow::TEXTURE_2D, 1, glow::R32F, ANGLES as i32, LAMPS as i32);
+            filter(&gl, true, false);
             gl.bind_vertex_array(layout);
             Ok(Self {
                 gl,
@@ -131,6 +138,7 @@ impl Gpu {
                 array,
                 buffer,
                 letters,
+                shade,
                 view,
                 mood,
                 target: None,
@@ -300,6 +308,21 @@ impl Gpu {
             if !mood.places.is_empty() {
                 gl.uniform_4_f32_slice(self.mood[1].as_ref(), mood.places.as_flattened());
                 gl.uniform_4_f32_slice(self.mood[2].as_ref(), mood.colors.as_flattened());
+            }
+            gl.active_texture(glow::TEXTURE2);
+            gl.bind_texture(glow::TEXTURE_2D, Some(self.shade));
+            if !mood.shade.is_empty() {
+                gl.tex_sub_image_2d(
+                    glow::TEXTURE_2D,
+                    0,
+                    0,
+                    0,
+                    ANGLES as i32,
+                    (mood.shade.len() / ANGLES) as i32,
+                    glow::RED,
+                    glow::FLOAT,
+                    glow::PixelUnpackData::Slice(Some(bytemuck::cast_slice(&mood.shade))),
+                );
             }
             gl.active_texture(glow::TEXTURE1);
             gl.bind_texture(glow::TEXTURE_2D, Some(self.letters));

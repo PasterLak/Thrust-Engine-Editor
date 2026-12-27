@@ -34,7 +34,7 @@ fn range(part: &str, field: &str) -> Option<[f64; 2]> {
         ("Screen", "at") => above,
         ("Scan", "brightness") => [0.0, 16.0],
         ("Space", "light") => share,
-        ("Sprite" | "Sparks" | "Effect" | "Tiles", "opacity" | "last_opacity") => share,
+        ("Sprite" | "Polygon" | "Sparks" | "Effect" | "Tiles", "opacity" | "last_opacity") => share,
         ("Sprite", "pace" | "border") | ("Text", "size") => above,
         ("Sparks" | "Effect", "rate" | "life" | "size" | "last_size" | "burst_at" | "radius" | "glow") => {
             above

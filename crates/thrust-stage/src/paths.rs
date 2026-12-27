@@ -1,4 +1,5 @@
 use crate::eye::{matrix_of, places};
+use crate::flat_ways::Plane;
 use crate::physics::Physics;
 use crate::shapes;
 use std::collections::HashMap;
@@ -8,7 +9,9 @@ use thrust_ecs::{Entity, World};
 use thrust_navigation::{
     Builder, Crowd, GROUND, Gait, ItemId, Mesh, Obstacle, Scenery, Shape as Size, State, WalkerId,
 };
-use thrust_play::{Actor, Body, Land, Look, Motion, Name, Person, Place, Shape, Thing, Walker, is_meant};
+use thrust_play::{
+    Actor, Body, Land, Look, Motion, Name, Person, Place, Shape, Space, Thing, Walker, is_meant,
+};
 
 const MOST_TILES: usize = 16_384;
 const MOST_WALKERS: usize = 512;
@@ -158,7 +161,12 @@ impl Paths {
     }
 }
 
-fn goal_of(world: &mut World, places: &HashMap<u32, Entity>, name: &str, from: Vec3) -> Result<Option<Vec3>> {
+pub fn goal_of(
+    world: &mut World,
+    places: &HashMap<u32, Entity>,
+    name: &str,
+    from: Vec3,
+) -> Result<Option<Vec3>> {
     let mut query = world.query::<(Entity, &Name), ()>()?;
     let found = query.on(world)?;
     let named: Vec<_> = found.iter().map(|(entity, _)| entity).collect();
@@ -171,11 +179,15 @@ fn goal_of(world: &mut World, places: &HashMap<u32, Entity>, name: &str, from: V
 }
 
 #[derive(Default)]
-pub struct Ways(Option<Box<Paths>>);
+pub struct Ways {
+    paths: Option<Box<Paths>>,
+    plane: Option<Box<Plane>>,
+    round: u32,
+}
 
 impl Ways {
     pub fn clear(&mut self) {
-        self.0 = None;
+        *self = Self::default();
     }
 
     pub fn step(&mut self, world: &mut World, physics: &Physics, delta: f32) -> Result<()> {
@@ -185,11 +197,17 @@ impl Ways {
             self.clear();
             return Ok(());
         }
-        let first = self.0.is_none();
-        if first {
-            self.0 = Some(Box::new(Paths::new()?));
+        if world.resource::<Space>().is_some_and(|space| space.flat) {
+            let plane = self.plane.get_or_insert_default();
+            let round = self.round;
+            self.round = round.wrapping_add(1);
+            return plane.step(world, &entities, round, delta);
         }
-        let Some(paths) = &mut self.0 else {
+        let first = self.paths.is_none();
+        if first {
+            self.paths = Some(Box::new(Paths::new()?));
+        }
+        let Some(paths) = &mut self.paths else {
             return Ok(());
         };
         let places = places(world)?;
@@ -235,7 +253,7 @@ fn aim(
             return Ok(None);
         };
         let moved = std::mem::take(&mut walker.wish);
-        walker.stroll(position, number, delta);
+        walker.stroll(position, number, delta, false);
         let gait = Gait {
             radius: walker.radius.clamp(0.1, WIDEST),
             speed: walker.speed.max(0.0),

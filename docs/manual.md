@@ -407,7 +407,8 @@ The part `Finds its way` (`Walker` in scripts) walks around walls, other walkers
 - Ground and walls are all things with a body that is `Fixed`. The way is found again when they move, so a door can close.
 - Together with `Moves of the model`, the character walks and runs by itself. With a loose body, it is pushed by its speed and can fall. A `Person` with `Moved by keys` off walks too.
 - Rust: `walker.go(place)`, `walker.walk_to("Door")`, `walker.stop()`, `walker.arrived`, `walker.lost`. Blocks: `walk around things to %`, `stop walking`, `have I arrived?`.
-- Only in 3D. Walkers are 0.3 m wide to each side and 1.8 m high when the way is searched, whatever their own size is. Steps up to 0.35 m are climbed.
+- In 2D scenes the same part goes around fixed bodies, tile maps and polygons in the plane.
+- In 3D, walkers are 0.3 m wide to each side and 1.8 m high when the way is searched, whatever their own size is. Steps up to 0.35 m are climbed.
 
 ## Particles
 
@@ -693,7 +694,11 @@ World properties, `2D`: `2D scene` turns the scene flat, with a background color
 
   ![The menu of a tile](pictures/tile-kinds.jpg)
 
-- Light: with `Daylight` below 1 in the world properties the scene gets dark and each `Lamp` lights its surroundings, up to 32 of the nearest. Things fixed on screen stay bright.
+- Light: with `Daylight` below 1 in the world properties the scene gets dark and each `Lamp` lights its surroundings, up to 32 of the nearest. Things fixed on screen stay bright. `Shadows of lamps` beside it lets things with a body stop that light.
+- The part `Polygon` is a flat shape with up to 256 corners; a `Body` on it is solid in the same shape. Its corners are a list of points, set in a script for now: `polygon.points`.
+
+  ![A walker goes around a polygon that throws a shadow](pictures/polygon.jpg)
+
 - `Endless background` on a sprite repeats it without an end across, up and down or both. It can follow the camera, which makes it look far away, and drift by itself like clouds.
 - `Frame` of a sprite, in pixels of its picture, keeps the edges whole when it is stretched: for panels and buttons.
 - `Sort by height` in the world properties puts what stands lower in front, for games seen from above.

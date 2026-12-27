@@ -115,6 +115,10 @@ pub const WORDS: &[(&str, &str)] = &[
         "Objekte, die schon in Szenen stehen, behalten ihre Größe.",
     ),
     ("part.Backdrop", "Endloser Hintergrund"),
+    ("part.Polygon", "Vieleck"),
+    ("field.points", "Ecken"),
+    ("field.filled", "Gefüllt"),
+    ("field.shadows", "Schatten der Lampen"),
     ("field.across", "Endlos seitwärts"),
     ("field.upward", "Endlos nach oben und unten"),
     ("field.depth", "Folgt der Kamera"),
@@ -1453,6 +1457,10 @@ pub const WORDS: &[(&str, &str)] = &[
     (
         "about.problems",
         "Alles, was Spiel, Skripte und Bau melden. Ein Klick auf eine Zeile öffnet die Stelle im Code.",
+    ),
+    (
+        "about.part.Polygon",
+        "Eine flache Form mit beliebigen Ecken. Ein Körper darauf bekommt dieselbe Form.",
     ),
     (
         "about.part.Backdrop",

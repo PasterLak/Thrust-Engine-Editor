@@ -12,6 +12,7 @@ pub mod lua;
 mod part;
 mod parts;
 mod person;
+mod polygon;
 mod refer;
 mod saves;
 mod setup;
@@ -39,6 +40,7 @@ pub use parts::{
     Shape, Sound, Thing, Touch, Touches, Weather,
 };
 pub use person::Person;
+pub use polygon::{MOST_CORNERS, Polygon, holds as inside_of, triangles};
 pub use refer::{is_exactly, is_meant, reference, split_reference};
 pub use saves::{Saves, slot};
 pub use setup::{begin, engine_types};

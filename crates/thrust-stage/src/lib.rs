@@ -4,6 +4,7 @@ mod eye;
 mod films;
 mod finish;
 mod flat;
+mod flat_ways;
 #[cfg(feature = "vr")]
 mod headset;
 #[cfg(feature = "live")]
@@ -31,6 +32,7 @@ mod session;
 mod settings;
 mod shapes;
 mod shipped;
+mod solids;
 mod sound;
 mod strands;
 #[cfg(feature = "trial")]

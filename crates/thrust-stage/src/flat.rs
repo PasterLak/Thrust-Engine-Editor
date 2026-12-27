@@ -3,12 +3,15 @@ mod gpu;
 mod letters;
 mod lists;
 mod pictures;
+mod polygon;
 mod scenery;
 mod sheets;
 mod sparks;
 mod strands;
+mod umbra;
 
 use crate::eye::{Eye, camera_height, matrix_of};
+use crate::solids::Solids;
 use gpu::{Gpu, Mood, Quad};
 use letters::Letters;
 use pictures::{Pictures, Shown};
@@ -19,8 +22,8 @@ use thrust_core::math::{Affine3A, Vec2, Vec3};
 use thrust_ecs::{Entity, World};
 use thrust_platform::GlContext;
 use thrust_play::{
-    Align, Answers, Backdrop, Bar, Clock, Field, Figure, Laid, Menu, Press, Rows, SCREEN, Space, Sparks,
-    Speech, Sprite, Text, Tiles, Widget, anchored,
+    Align, Answers, Backdrop, Bar, Clock, Field, Figure, Laid, Menu, Polygon, Press, Rows, SCREEN, Space,
+    Sparks, Speech, Sprite, Text, Tiles, Widget, anchored, inside_of,
 };
 
 const TOP: i32 = i32::MAX;
@@ -48,6 +51,7 @@ struct Item {
     high: Vec2,
     layer: i32,
     cells: Option<String>,
+    corners: Vec<Vec2>,
 }
 
 pub struct Flat {
@@ -56,6 +60,7 @@ pub struct Flat {
     pictures: Pictures,
     pieces: Vec<Piece>,
     mood: Mood,
+    solids: Solids,
     items: Vec<Item>,
     quads: Vec<Quad>,
     runs: usize,
@@ -130,7 +135,9 @@ impl Flat {
                 light: 1.0,
                 places: Vec::new(),
                 colors: Vec::new(),
+                shade: Vec::new(),
             },
+            solids: Solids::default(),
             items: Vec::new(),
             quads: Vec::new(),
             runs: 0,
@@ -368,11 +375,15 @@ impl Flat {
             Option<&Tiles>,
             Option<&Speech>,
             Option<&Sparks>,
+            Option<&Polygon>,
         ), ()>()?;
         let found = query.on(world)?;
-        let found = found.iter().filter(|(_, sprite, text, tiles, speech, sparks)| {
-            sprite.is_some() || text.is_some() || tiles.is_some() || speech.is_some() || sparks.is_some()
-        });
+        let found = found
+            .iter()
+            .filter(|(_, sprite, text, tiles, speech, sparks, polygon)| {
+                let still = sprite.is_some() || text.is_some() || tiles.is_some() || polygon.is_some();
+                still || speech.is_some() || sparks.is_some()
+            });
         let entities: Vec<_> = found.map(|(entity, ..)| entity).collect();
         let clock = world.resource::<Clock>().map_or(0, |clock| clock.step);
         let mut menus = world.query::<(Entity, &Menu), ()>()?;
@@ -429,6 +440,20 @@ impl Flat {
                     high,
                     layer: tiles.layer,
                     cells: Some(tiles.map.clone()),
+                    corners: Vec::new(),
+                });
+            }
+            if let Some(polygon) = world.get::<Polygon>(entity).filter(|_| !frame.only_screen) {
+                self.polygon(&matrix, polygon);
+                let [low, high] = polygon.bounds();
+                self.items.push(Item {
+                    entity,
+                    matrix,
+                    low,
+                    high,
+                    layer: polygon.layer,
+                    cells: None,
+                    corners: polygon.points.clone(),
                 });
             }
             if let Some(sparks) = world.get::<Sparks>(entity).filter(|_| !frame.only_screen) {
@@ -474,6 +499,7 @@ impl Flat {
                     high: Vec2::splat(0.5),
                     layer: sprite.layer,
                     cells: None,
+                    corners: Vec::new(),
                 });
                 self.settle(from, foot, sprite.on_screen);
                 from = self.pieces.len();
@@ -522,6 +548,7 @@ impl Flat {
                         high,
                         layer: text.layer,
                         cells: None,
+                        corners: Vec::new(),
                     });
                 }
             }
@@ -589,7 +616,8 @@ impl Flat {
             let own = item.matrix.inverse().transform_point3(point).truncate();
             let inside = own.cmpge(item.low).all() && own.cmple(item.high).all();
             let solid = |map: &String| Tiles::holds(map, own);
-            inside && fits(item.entity) && item.cells.as_ref().is_none_or(solid)
+            let whole = item.corners.is_empty() || inside_of(&item.corners, own);
+            inside && whole && fits(item.entity) && item.cells.as_ref().is_none_or(solid)
         };
         let mut best: Option<&Item> = None;
         for item in self.items.iter().filter(holds) {

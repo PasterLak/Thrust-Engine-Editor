@@ -20,7 +20,7 @@ See the reports of `tools/drive.sh`. The list in `docs/manual.md` holds only wha
 | Shader compiler for traced light | It is not downloaded. Without `tools/setup-sdk.sh` the view stays with OpenGL |
 | Traced light in exported games | `Painter::Rays` is built only with the feature `rays`, which `live` turns on. A game needs compiled shaders in its data (`AssetStore` packs), a Vulkan window and the flat layer over it |
 | Animation: several animations per thing, `Track` in C# | `Track` moves places, any numbers and the world, `thrust-play/src/track.rs` |
-| Characters: layers (wave while walking), sounds at steps, feet on slopes, things held in a hand | `Actor` plays one move at a time, `thrust-stage/src/picture/cast.rs`. `thrust-animation` has masks, cues and limbs |
+| Characters: sounds at steps, feet on slopes, things held in a hand | `Actor` plays one move and one on top of it, `thrust-stage/src/picture/cast.rs`. `thrust-animation` has masks, cues and limbs |
 | Pictures inside GLB files, plain colors of glTF materials | `MaterialSource` in `thrust-asset` has neither; an import could write the pictures out |
 | Joints: limits of a ball joint, ropes that touch things | `thrust-stage/src/physics/joints.rs`; ropes are one distance and only drawn as a curve, `thrust-stage/src/strands.rs`. `thrust-physics` has ropes, but for its own world of bodies |
 | Interfaces: half a line while scrolling, blocks that ask `touching mouse?` of a piece in a list | `thrust-play/src/layout.rs` shows whole lines; `under_mouse` in `blocks/sense.rs` does not know the layout |
@@ -33,7 +33,7 @@ See the reports of `tools/drive.sh`. The list in `docs/manual.md` holds only wha
 | Blocks: text and yes/no as inputs of own blocks | inputs are numbers kept in the frame of the call, `thrust-play/src/blocks.rs` |
 | Particles that come back when the time is turned back; in 2D, sparks that stay behind a moving thing | `Sparks` has no state, its picture follows from the time alone, so it rewinds for free |
 | Other bodies and clothes for `Person` | The mannequin comes from `thrust-character` |
-| Ways: the walkable ground shown in the scene, sizes of walkers, jumps and ladders, a crowd that comes back when the time is turned back, 2D | `thrust-stage/src/paths.rs` has one mesh for all walkers |
+| Ways: the walkable ground shown in the scene, sizes of walkers, jumps and ladders, a crowd that comes back when the time is turned back | `thrust-stage/src/paths.rs` has one mesh for all walkers |
 | Landscape: own textures for the coats, finer and larger grounds with less detail far away, holes, wind in the grass, copies scattered without one thing each | `thrust-stage/src/picture/ground.rs`; the grass is one mesh per patch, so `Motion::Grass` cannot bend single blades |
 | Shaders: for sprites, for the whole screen, textures of their own; quick changes with traced light | The engine adds surface shaders to a running OpenGL renderer but has only 32 places and never frees one, so the stage starts a new renderer when they are full. The traced renderer compiles all of them again for each change. Effects for the whole screen exist only in the traced renderer |
 | Terminal on Windows with full-screen programs | `thrust-editor/src/shell/link.rs` talks to `cmd` through pipes; a pseudo console needs `unsafe` calls |
@@ -43,7 +43,7 @@ See the reports of `tools/drive.sh`. The list in `docs/manual.md` holds only wha
 | Buffers: the real targets of the renderer, shadow maps, the traced renderer | The engine does not hand out its targets. `thrust-stage/src/picture/cover.rs` draws the scene again with covering shaders instead, so custom vertex motion stays but the numbers are those of the cover |
 | Rendered films of cut scenes, particles in rendered pictures | `Renderer::render_still` makes one picture and leaves particles out |
 | Tile maps: polygons, templates, own properties, isometric and hexagonal maps of Tiled, zstd packing, layers that move at their own pace, taking a changed Tiled file over again | `thrust-editor/src/tiled.rs` reads a map once and makes a thing of each layer |
-| 2D: steps of a walker that keep to a slope downhill, shadows of lamps, a flat camera in the engine | `thrust-stage/src/flat` draws by itself, the engine has no orthographic camera |
+| 2D: steps of a walker that keep to a slope downhill, corners of a `Polygon` dragged in the scene, a flat camera in the engine | `thrust-stage/src/flat` draws by itself, the engine has no orthographic camera |
 | Filter, mipmaps and size of one 3D texture | The engine has only `texture_side` and `anisotropy` for all of them. The size of one picture works in exported games, where the file itself is made smaller |
 | An icon in Windows programs exported from Linux | `builder/badge.rs` writes a `.res` file, which the mingw linker does not take |
 | VR: a run in a real headset, menus in the world, joints of bare hands, ground markers for jumps, Linux | The loop is checked with simulated headsets only. The engine draws no overlay for two eyes and takes OpenGL for headsets only on Windows |

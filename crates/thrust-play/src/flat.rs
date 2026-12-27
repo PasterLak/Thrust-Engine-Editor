@@ -13,6 +13,7 @@ pub struct Space {
     pub crisp: bool,
     pub light: f32,
     pub by_height: bool,
+    pub shadows: bool,
 }
 resource!(Space {
     flat: false,
@@ -20,6 +21,7 @@ resource!(Space {
     crisp: false,
     light: 1.0,
     by_height: false,
+    shadows: false,
 });
 
 pub struct Backdrop {

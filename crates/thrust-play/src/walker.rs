@@ -60,7 +60,7 @@ impl Walker {
         self.wander = 0.0;
     }
 
-    pub fn stroll(&mut self, position: Vec3, number: u32, delta: f32) {
+    pub fn stroll(&mut self, position: Vec3, number: u32, delta: f32, flat: bool) {
         if self.wander <= 0.0 || !self.follow.is_empty() {
             return;
         }
@@ -83,7 +83,12 @@ impl Walker {
             * (0.35 + 0.65 * chance(78.233));
         self.rest = PAUSES * chance(37.719);
         let home = self.home[0];
-        self.go(home + Vec3::new(way.x, 0.0, way.y));
+        let way = if flat {
+            way.extend(0.0)
+        } else {
+            Vec3::new(way.x, 0.0, way.y)
+        };
+        self.go(home + way);
     }
 }
 
@@ -99,13 +104,13 @@ mod tests {
         };
         let home = Vec3::new(3.0, 0.0, -2.0);
         for _ in 0..50 {
-            walker.stroll(home, 7, 10.0);
+            walker.stroll(home, 7, 10.0, false);
             assert!(walker.going && walker.goal.distance(home) <= 5.0);
             walker.arrived = true;
         }
         assert_eq!(walker.walks, 50);
         walker.stop();
-        walker.stroll(home, 7, 10.0);
+        walker.stroll(home, 7, 10.0, false);
         assert!(!walker.going);
     }
 }

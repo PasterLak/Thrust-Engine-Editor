@@ -29,6 +29,7 @@ pub fn engine_types(registry: &mut Registry) {
         .component::<Sound>()
         .component::<Sprite>()
         .component::<Backdrop>()
+        .component::<crate::Polygon>()
         .component::<crate::Dock>()
         .component::<crate::Rows>()
         .component::<crate::Style>()

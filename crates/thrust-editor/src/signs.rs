@@ -74,6 +74,7 @@ pub fn of_part(part: &str) -> Icon {
         "Effect" => Icon::Spark,
         "Space" => Icon::Plane,
         "Backdrop" => Icon::Picture,
+        "Polygon" => Icon::Plane,
         "Shader" => Icon::Ball,
         "Look" => Icon::Paint,
         "Camera" => Icon::Camera,

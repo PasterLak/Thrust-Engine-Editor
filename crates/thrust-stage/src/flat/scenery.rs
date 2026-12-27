@@ -133,9 +133,13 @@ impl Flat {
             light: 1.0,
             places: Vec::new(),
             colors: Vec::new(),
+            shade: Vec::new(),
         };
-        let space = world.resource::<Space>().map(|space| (space.light, space.back));
-        let Some((light, back)) = space.filter(|(light, _)| *light < 1.0 && !frame.only_screen) else {
+        let space = world
+            .resource::<Space>()
+            .map(|space| (space.light, space.back, space.shadows));
+        let Some((light, back, shadows)) = space.filter(|(light, ..)| *light < 1.0 && !frame.only_screen)
+        else {
             return Ok(mood);
         };
         mood.light = light.max(0.0);
@@ -149,9 +153,13 @@ impl Flat {
             let place = matrix_of(world, places, entity).translation;
             let away = (Vec2::new(place.x, place.y) - frame.middle).abs() - frame.half;
             if reach > 0.0 && away.max_element() < reach && mood.places.len() < LAMPS {
-                mood.places.push([place.x, place.y, reach, 0.0]);
+                mood.places.push([place.x, place.y, reach, f32::from(shadows)]);
                 mood.colors.push([color.x, color.y, color.z, 0.0]);
             }
+        }
+        if shadows && !mood.places.is_empty() {
+            let shapes = self.solids.shapes(world, places, false)?;
+            mood.shade = super::umbra::lines(&mood.places, &shapes);
         }
         let matrix = Affine3A::from_translation(frame.middle.extend(0.0));
         let color = [back.x, back.y, back.z, 1.0];

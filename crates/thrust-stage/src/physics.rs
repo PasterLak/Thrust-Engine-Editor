@@ -16,8 +16,8 @@ use thrust_core::Result;
 use thrust_core::math::{Affine3A, Quat, Vec3};
 use thrust_ecs::{Entity, World};
 use thrust_play::{
-    Body, Car, Figure, Gravity, Land, Look, Motion, Person, Place, Relief, Shape, Space, Sprite, Text, Thing,
-    TileKind, Tiles, Touch, Touches,
+    Body, Car, Figure, Gravity, Land, Look, Motion, Person, Place, Polygon, Relief, Shape, Space, Sprite,
+    Text, Thing, TileKind, Tiles, Touch, Touches,
 };
 
 const THICK: f32 = 0.05;
@@ -38,6 +38,7 @@ pub struct Solid {
 enum Form {
     Solid(Shape),
     Flat(Figure),
+    Polygon,
     Tiles,
     Person,
     Land(f32, u32),
@@ -98,7 +99,10 @@ pub struct Physics {
 
 impl Form {
     fn is_flat(self) -> bool {
-        matches!(self, Self::Flat(_) | Self::Tiles | Self::Chassis(_, true))
+        matches!(
+            self,
+            Self::Flat(_) | Self::Polygon | Self::Tiles | Self::Chassis(_, true)
+        )
     }
 }
 
@@ -152,6 +156,32 @@ fn slope(corners: [thrust_core::math::Vec2; 4], scale: Vec3) -> Option<SharedSha
     SharedShape::convex_hull(&points)
 }
 
+fn polygon(key: &Key) -> Option<ColliderBuilder> {
+    let numbers: Vec<f32> = key
+        .model
+        .split(' ')
+        .filter_map(|word| word.parse().ok())
+        .collect();
+    let points: Vec<_> = numbers
+        .as_chunks::<2>()
+        .0
+        .iter()
+        .map(|point| (*point).into())
+        .collect();
+    let pieces = thrust_play::triangles(&points).into_iter().filter_map(|corners| {
+        let points: Vec<_> = corners
+            .iter()
+            .flat_map(|corner| [-FLAT, FLAT].map(|z| vector((*corner * key.size.truncate()).extend(z))))
+            .collect();
+        Some((
+            pose((Vec3::ZERO, Quat::IDENTITY)),
+            SharedShape::convex_hull(&points)?,
+        ))
+    });
+    let pieces: Vec<_> = pieces.collect();
+    (!pieces.is_empty()).then(|| ColliderBuilder::compound(pieces))
+}
+
 fn tiles(key: &Key, wanted: TileKind) -> Option<ColliderBuilder> {
     let scale = key.size.abs().max(Vec3::splat(SMALLEST));
     let blocks = Tiles::blocks_of(&key.model, |cell| TileKind::of(&key.kinds, cell) == wanted);
@@ -190,6 +220,7 @@ fn shape(key: &Key, solid: Option<&Solid>) -> Option<ColliderBuilder> {
     let shape = match key.form {
         Form::Solid(shape) => shape,
         Form::Flat(figure) => return flat(figure, half),
+        Form::Polygon => return polygon(key),
         Form::Tiles => return tiles(key, TileKind::Solid),
         Form::Land(wide, cells) => return land(key, wide, cells),
         Form::Chassis(own, flat) => {
@@ -335,10 +366,25 @@ impl Physics {
             .iter()
             .filter(|(_, _, look, sprite)| look.is_none() && sprite.is_none());
         let cars: HashMap<_, _> = bare.map(|(entity, car, ..)| (entity, car.size)).collect();
+        let mut query = world.query::<(Entity, &Polygon), ()>()?;
+        let polygons = query.on(world)?;
+        let polygons = polygons.iter().map(|(entity, polygon)| {
+            let points = polygon
+                .points
+                .iter()
+                .map(|point| format!("{} {}", point.x, point.y));
+            (entity, points.collect::<Vec<_>>().join(" "))
+        });
+        let mut polygons: HashMap<_, _> = polygons.collect();
         let mut query = world.query::<(Entity, &Land), ()>()?;
         let lands = query.on(world)?;
         let lands: HashMap<_, _> = lands.iter().collect();
         for found in &mut found {
+            if found.key.form != Form::Person
+                && let Some(points) = polygons.remove(&found.entity)
+            {
+                (found.key.form, found.key.model) = (Form::Polygon, points);
+            }
             if let Some(size) = cars.get(&found.entity) {
                 found.key.form = Form::Chassis(*size, flat);
             }

@@ -217,6 +217,10 @@ const WORDS: &[(&str, &str, &str)] = &[
         "Уже стоящие в сценах вещи не меняются.",
     ),
     ("part.Backdrop", "Endless background", "Бесконечный фон"),
+    ("part.Polygon", "Polygon", "Многоугольник"),
+    ("field.points", "Corners", "Углы"),
+    ("field.filled", "Filled", "Заливка"),
+    ("field.shadows", "Shadows of lamps", "Тени от ламп"),
     ("field.across", "Endless across", "Без конца по ширине"),
     ("field.upward", "Endless up and down", "Без конца по высоте"),
     ("field.depth", "Follows the camera", "Следует за камерой"),
@@ -2311,6 +2315,11 @@ const WORDS: &[(&str, &str, &str)] = &[
         "about.problems",
         "Everything the game, the scripts and the build say. A click on a line opens its place in the code.",
         "Всё, что сообщают игра, скрипты и сборка. Щелчок по строке открывает место в коде.",
+    ),
+    (
+        "about.part.Polygon",
+        "A flat shape with any corners. A body on it gets the same shape.",
+        "Плоская фигура с любыми углами. Тело на ней получает ту же форму.",
     ),
     (
         "about.part.Backdrop",
