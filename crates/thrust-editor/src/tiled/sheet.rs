@@ -9,6 +9,7 @@ use thrust_play::{MOST_TILES, TileKind, Tiles};
 pub const ACROSS: u8 = 4;
 pub const DOWN: u8 = 2;
 pub const TURNED: u8 = 1;
+const WIDEST: u32 = 8192;
 const LONGEST: usize = 35;
 
 pub type Slot = (u32, u8);
@@ -158,6 +159,11 @@ impl Set {
             (read(&file)?, inside)
         };
         let size = ["tilewidth", "tileheight"].map(|name| whole(&own, name).max(1));
+        let lengths = ["margin", "spacing", "columns"].map(|name| whole(&own, name));
+        if size.iter().chain(&lengths).any(|length| *length > WIDEST) || size[0] * lengths[2] > 4 * WIDEST {
+            let name = word(&own, "name");
+            return Err(wrong(format!("{name}: the sizes of the tile set are too large")));
+        }
         let tiles = list(&own, "tiles").iter();
         let tiles: HashMap<_, _> = tiles.map(|tile| (whole(tile, "id"), tile.clone())).collect();
         let pictures = tiles.iter().filter_map(|(id, tile)| {
@@ -175,9 +181,9 @@ impl Set {
             image: (!image.is_empty()).then(|| folder.join(image)),
             own: own_pictures,
             count: whole(&own, "tilecount"),
-            columns: whole(&own, "columns"),
-            margin: whole(&own, "margin"),
-            spacing: whole(&own, "spacing"),
+            columns: lengths[2],
+            margin: lengths[0],
+            spacing: lengths[1],
             clear,
             tiles,
         })

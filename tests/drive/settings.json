@@ -1,0 +1,14 @@
+[
+  {"new": {"folder": "@ROOT@", "name": "Settings", "template": "empty"}},
+  {"frames": 10},
+  {"shortcut": ","},
+  {"frames": 10},
+  {"point": [800, 500]},
+  {"scroll": -60},
+  {"frames": 30},
+  {"wait": {"at": "/rooms/known", "is": true}, "seconds": 20},
+  {"frames": 10},
+  {"press": "Clean"},
+  {"frames": 5},
+  {"see": "Really clean?"}
+]

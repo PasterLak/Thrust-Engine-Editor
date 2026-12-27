@@ -80,6 +80,12 @@ The editor speaks English, German and Russian. The language is chosen in `Editor
 
 The same page has eight themes: dark, graphite, midnight, ocean, coffee, light, paper and one with high contrast. Each goes with any of eight accent colors. The size of the interface goes from 75% to 250%, also with Ctrl+= and Ctrl+-. The button with the brush on the first screen takes the next theme. The choice counts for all projects and changes nothing in your games.
 
+## Space on the disk
+
+![How much the files of the editor take](pictures/space.jpg)
+
+The end of `Editor settings` shows how much room the build files of exports, the prepared pictures and models and the work files of the compiler take. `Clean` asks once more and then removes them. All of them are made again when they are needed, so the next export or start takes longer. Projects, finished exports and downloaded tools stay. While a build uses the files, nothing is removed.
+
 ## Animation
 
 The *Animation* window moves things without code: doors, lifts, platforms, coins.

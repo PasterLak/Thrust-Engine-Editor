@@ -9,9 +9,8 @@ See the reports of `tools/drive.sh`. The list in `docs/manual.md` holds only wha
 | What | Why, and what it needs |
 | --- | --- |
 | Checks on a server for Linux, Windows and macOS | No workflow yet. It needs the engine beside the editor at a fixed commit and a software renderer |
-| Random input for the readers of scenes, blocks, messages and Tiled maps | Reading damaged files is tested with a few examples only |
 | Migrations of old projects | `thrust.json` holds `format`, and newer formats are refused. There is no second format yet. `code/` is written once and not renewed when the glue changes |
-| Folder of the user for `sdk/`, its size and a button to clean it | `sdk.rs` keeps it beside the program, which fails in read-only folders |
+| Folder of the user for `sdk/` | `sdk.rs` keeps it beside the program, which fails in read-only folders |
 | Saved games through `thrust_platform::Saves` | `thrust-stage/src/saves.rs` has no backup and no upgrade of old versions |
 | One measure for the size of text | `size_of_words` in `thrust-play/src/layout.rs` is an estimate, so frames do not fit wide words exactly |
 | One table of what the editor knows about a part | Limits, icons, words and hints lie in four files. A test names a part without a hint |

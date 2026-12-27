@@ -338,6 +338,7 @@ pub fn show(ui: &mut Ui, work: &mut Work) {
             form.rest = Rect::new(view.x, view.y - offset, view.w - 12.0, 4000.0);
             let top = form.rest.y;
             editor(&mut form, work);
+            crate::rooms::section(&mut form, work);
             let used = form.rest.y - top;
             form.ui.draw.pop_clip();
             form.ui.scroll_to("settings-tall", used);

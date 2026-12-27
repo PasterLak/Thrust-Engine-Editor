@@ -2088,4 +2088,19 @@ pub const WORDS: &[(&str, &str)] = &[
     ("shader.magma", "Knoten: Magma"),
     ("shader.hologram", "Knoten: Hologramm"),
     ("shades.glsl", "GLSL"),
+    ("rooms.title", "Platz auf der Platte"),
+    ("rooms.exports", "Baudateien der Exporte"),
+    ("rooms.assets", "Vorbereitete Bilder und Modelle"),
+    ("rooms.compiler", "Arbeitsdateien des Compilers"),
+    ("rooms.clean", "Leeren"),
+    ("rooms.sure", "Wirklich leeren?"),
+    ("rooms.freed", "Freigegeben"),
+    (
+        "rooms.busy",
+        "Ein Bau nutzt diese Dateien. Danach noch einmal versuchen",
+    ),
+    (
+        "rooms.note",
+        "Entsteht bei Bedarf neu, der nächste Export oder Start dauert dann länger. Projekte bleiben unberührt.",
+    ),
 ];

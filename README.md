@@ -35,6 +35,7 @@ Blocks, Lua, Rust and C# · live code · a timeline that goes back · export wit
 - **Point at things.** A field of a part, a script or a block can mean one certain thing of the scene: pick it in the list or in the picture. Renaming and copying keep it right.
 - **Colors your way.** Square or wheel, eyedropper, palettes and harmonies, numbers as 0–255, 0–1, HSV or hex.
 - **A drawer you can sort.** Folders in colors, prefabs with a picture of what is inside, filters, cards or a list.
+- **Room on your disk.** The settings show what the build files take, and clean them with a button.
 - **Versions built in.** Save a version, see what changed, go back, make branches, send them to a server. Git does the work.
 - **Your work is safe.** Nothing is written over a file that changed outside, and a frozen game can be started again.
 - **Menus without code.** Buttons, sliders, bars, text fields and a ready pause menu, by mouse, keys or gamepad. Lists, grids and edges fit them to every screen.
@@ -134,7 +135,7 @@ On Linux the engine also needs the ALSA and udev headers:
 
 ## Export
 
-The editor holds nothing for export, so it stays small and a new game plays at once. The first export for a system prepares what that system needs in `sdk/export/<system>`. Delete that folder to get the space back.
+The editor holds nothing for export, so it stays small and a new game plays at once. The first export for a system prepares what that system needs in `sdk/export/<system>`. The editor settings show how much room it takes and clean it.
 
 | From | For | First export |
 | --- | --- | --- |

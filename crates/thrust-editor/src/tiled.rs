@@ -96,7 +96,13 @@ fn cells(layer: &Value) -> Result<Vec<([i32; 2], u32)>> {
         let tiles = numbers(data, encoding, packing)?.into_iter().enumerate();
         found.extend(tiles.filter(|(_, gid)| *gid != 0).map(|(index, gid)| {
             let at = [index % wide, index / wide].map(|side| side as i32);
-            ([corner.x as i32 + at[0], corner.y as i32 + at[1]], gid)
+            (
+                [
+                    (corner.x as i32).saturating_add(at[0]),
+                    (corner.y as i32).saturating_add(at[1]),
+                ],
+                gid,
+            )
         }));
     }
     Ok(found)

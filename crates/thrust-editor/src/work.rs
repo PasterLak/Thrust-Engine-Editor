@@ -239,6 +239,7 @@ pub struct Work {
     pub desk: Desk,
     pub bench: crate::blocks::Bench,
     pub easel: crate::shades::Easel,
+    pub rooms: crate::rooms::Rooms,
     pub board: Option<crate::board::Board>,
     pub graphs: Vec<Graph>,
     pub rows: Option<Rows>,
@@ -498,6 +499,7 @@ impl Work {
             flat: false,
             bench: crate::blocks::Bench::default(),
             easel: crate::shades::Easel::default(),
+            rooms: crate::rooms::Rooms::default(),
             brush: None,
             bricks: None,
             tiling: crate::tiling::Tiling::default(),
@@ -682,6 +684,7 @@ impl Work {
         self.poll_versions();
         let ended = self.t("shell.ended");
         let busy = self.easel.wakes(now)
+            | self.poll_rooms()
             | self.shells.poll(ended)
             | self.poll_stage()
             | self.poll_library()
@@ -749,6 +752,7 @@ impl Work {
         state["shell"] = self.shells.describe();
         state["easel"] = self.easel.describe();
         state["buffer"] = self.buffer.into();
+        state["rooms"] = self.rooms.describe();
         state["board"] = self.is_board().into();
         state["folders"] = json!(self.project.settings.get("folders"));
         state["picker"] = json!(self.picker.as_ref().map(crate::colors::Picker::color));

@@ -51,6 +51,9 @@ mod question;
 mod reel;
 mod refs;
 mod rendering;
+mod rooms;
+#[cfg(test)]
+mod rough;
 mod rows;
 mod saver;
 mod sdk;

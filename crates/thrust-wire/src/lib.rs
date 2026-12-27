@@ -80,7 +80,8 @@ pub fn read(input: &mut impl Read, spare: &mut Vec<Vec<u8>>) -> io::Result<Messa
     let bytes = length
         .checked_sub(36)
         .ok_or_else(|| damaged("the picture is too short"))?;
-    if size[0] as usize * size[1] as usize * 4 != bytes {
+    let wanted = u64::from(size[0]) * u64::from(size[1]);
+    if wanted.checked_mul(4) != Some(bytes as u64) {
         return Err(damaged("the picture has another size"));
     }
     let mut rgba = spare.pop().unwrap_or_default();

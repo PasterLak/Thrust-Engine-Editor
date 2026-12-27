@@ -3251,6 +3251,31 @@ const WORDS: &[(&str, &str, &str)] = &[
     ("shader.magma", "Nodes: magma", "Узлы: магма"),
     ("shader.hologram", "Nodes: hologram", "Узлы: голограмма"),
     ("shades.glsl", "GLSL", "GLSL"),
+    ("rooms.title", "Space on the disk", "Место на диске"),
+    ("rooms.exports", "Build files of exports", "Файлы сборки экспорта"),
+    (
+        "rooms.assets",
+        "Prepared pictures and models",
+        "Готовые картинки и модели",
+    ),
+    (
+        "rooms.compiler",
+        "Work files of the compiler",
+        "Рабочие файлы компилятора",
+    ),
+    ("rooms.clean", "Clean", "Очистить"),
+    ("rooms.sure", "Really clean?", "Точно очистить?"),
+    ("rooms.freed", "Freed", "Освобождено"),
+    (
+        "rooms.busy",
+        "A build is using these files. Try again when it is done",
+        "Эти файлы сейчас нужны сборке. Попробуйте, когда она закончится",
+    ),
+    (
+        "rooms.note",
+        "Made again when needed, the next export or start then takes longer. Projects are not touched.",
+        "Создаётся заново, когда понадобится: следующий экспорт или запуск займёт дольше. Проекты не затрагиваются.",
+    ),
 ];
 
 static KNOWN: LazyLock<HashMap<&str, [&'static str; 3]>> = LazyLock::new(|| {
