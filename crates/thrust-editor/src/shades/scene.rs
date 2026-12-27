@@ -76,7 +76,13 @@ impl Easel {
         let clip = pen.ui.draw.clip();
         for (node, card) in self.graph.nodes.iter().zip(cards) {
             if meets(pen.rect(card.rect), clip) {
-                pen.card(&self.graph, node, card, self.cells.get(&node.id).copied(), &mood);
+                pen.card(
+                    &self.graph,
+                    node,
+                    card,
+                    self.cells.get(&node.id).copied().filter(|_| self.ready),
+                    &mood,
+                );
             }
         }
         match &self.hold {

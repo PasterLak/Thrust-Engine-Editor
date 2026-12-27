@@ -94,7 +94,10 @@ impl Easel {
                     self.flaws.push((0, first.to_owned()));
                 }
             }
-            Baked::Fresh => self.flaws.clear(),
+            Baked::Fresh => {
+                self.flaws.clear();
+                self.ready = true;
+            }
             _ => {}
         }
         self.baked = baked;
@@ -117,6 +120,7 @@ impl Easel {
         self.wanted.clear();
         self.tiles.clear();
         self.baked = Baked::Nothing;
+        self.ready = false;
     }
 }
 
@@ -125,7 +129,8 @@ pub fn place_of(easel: &Easel, rest: Rect) -> Option<Rect> {
         return None;
     }
     let side: f32 = if easel.big { 440.0 } else { 220.0 };
-    let side = side.min(rest.w * 0.5).min(rest.h - 70.0);
+    let share = if easel.big { 0.5 } else { 0.3 };
+    let side = side.min((rest.w * share).max(130.0)).min(rest.h - 70.0);
     Some(Rect::new(
         rest.right() - side - 12.0,
         rest.y + 12.0,
@@ -188,11 +193,10 @@ pub fn show(ui: &mut Ui, work: &Work, easel: &mut Easel, place: Rect) {
         ui.draw.label(label, name, Theme::SMALL, Theme::accent(), 0.5);
     }
     let picture = rest.inset(1.0, 0.0);
-    ui.draw.baked(
-        Rect::new(picture.x, picture.y, picture.w, picture.h - 1.0),
-        7.0,
-        RESULT,
-    );
+    if easel.ready {
+        let place = Rect::new(picture.x, picture.y, picture.w, picture.h - 1.0);
+        ui.draw.baked(place, 7.0, RESULT);
+    }
     if let Some((node, flaw)) = easel.flaws.first() {
         let mut bar = picture;
         let bar = bar.take_bottom(24.0);
@@ -204,7 +208,7 @@ pub fn show(ui: &mut Ui, work: &Work, easel: &mut Easel, place: Rect) {
         let text = format!("{}{flaw}", name.unwrap_or_default());
         ui.draw
             .label(bar.inset(8.0, 0.0), &text, Theme::SMALL, Theme::text(), 0.0);
-    } else if easel.baked == Baked::Nothing {
+    } else if !easel.ready {
         let text = socket_word(work.language, "shades.waiting");
         ui.draw.label(picture, text, Theme::SMALL, Theme::faint(), 0.5);
     }

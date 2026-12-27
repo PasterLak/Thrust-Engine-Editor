@@ -66,6 +66,7 @@ pub struct Easel {
     tiles: Vec<Tile>,
     cells: HashMap<u32, [u32; 4]>,
     baked: Baked,
+    ready: bool,
     flaws: Vec<(u32, String)>,
     rest: Rect,
 }
@@ -110,6 +111,7 @@ impl Default for Easel {
             tiles: Vec::new(),
             cells: HashMap::new(),
             baked: Baked::Nothing,
+            ready: false,
             flaws: Vec::new(),
             rest: Rect::default(),
         }
@@ -129,7 +131,7 @@ impl Easel {
         let room = free.map_or(rest.w, |place| place.x).max(rest.w * 0.5);
         let zoom = ((room - 50.0) / bounds.w.max(1.0))
             .min((rest.h - 50.0) / bounds.h.max(1.0))
-            .clamp(0.45, 1.0);
+            .clamp(0.3, 1.0);
         let left = ((room - bounds.w * zoom) * 0.5).max(25.0);
         let top = ((rest.h - bounds.h * zoom) * 0.5).max(25.0);
         ([left - bounds.x * zoom, top - bounds.y * zoom], zoom)
