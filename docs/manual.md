@@ -420,7 +420,7 @@ Every window has a tab with its name.
 
 - Drag the tab: onto a row of tabs, onto a square in the middle of another window (inside it or beside it), onto a square at the edge of the screen, or anywhere else to let it float.
 - Drag the line between windows, or the edges and corners of a floating one, to resize. Every window keeps a useful width, and the title of a floating one always stays in reach.
-- Click the shown tab to fold the window to its strip, click again to open it. Double click fills the screen.
+- Click the shown tab to fold a window that lies above or below another to its strip, click again to open it. Double click fills the screen.
 - The cross closes a window; the View menu opens it again and has the usual layout. The layout is kept between starts.
 
 Settings, copies in rows, graphs and the color picker move by their head too.
