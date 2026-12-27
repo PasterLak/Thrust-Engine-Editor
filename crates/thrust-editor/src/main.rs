@@ -5,6 +5,7 @@ mod baking;
 mod binding;
 mod blocks;
 mod board;
+mod bow;
 mod bricks;
 mod builder;
 mod carry;

@@ -353,6 +353,7 @@ kinds! {
     "say" Looks Action, "say %", [Text("Hello!")], "me.say({0}, None);";
     "act" Looks Action, "play the move %", [Text("Walk")], "me.act({0});";
     "act_once" Looks Action, "play the move % once", [Text("Wave")], "me.act_once({0});";
+    "act_over" Looks Action, "play the move % on top", [Text("Wave")], "me.act_over_once({0});";
     "acted" Looks YES, "is my move over?", [], "me.has_acted()";
     "write" Looks Action, "write %", [Text("Score: 0")], "me.write({0});";
     "color" Looks Action, "set color to %", [Color("#ff7a30")], "me.color({0});";

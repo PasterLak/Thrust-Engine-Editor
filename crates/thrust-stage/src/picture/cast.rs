@@ -3,12 +3,12 @@ use super::painter::Painter;
 use crate::actors::Moves;
 use std::collections::HashMap;
 use std::sync::Arc;
-use thrust_animation::Pose;
+use thrust_animation::{Mask, Pose, joint_named};
 use thrust_asset::{Channel, Rig};
 use thrust_core::math::{Affine3A, Vec3};
 use thrust_ecs::Entity;
 use thrust_gl::{Instance, Material, Motion, SceneDesc, SceneMesh, Skin, Visibility};
-use thrust_play::{Actor, Look};
+use thrust_play::{Actor, Look, soft};
 
 const AWAY: Vec3 = Vec3::new(0.0, -5000.0, 0.0);
 
@@ -18,14 +18,23 @@ pub struct Body {
     root: Option<usize>,
 }
 
+struct Blend {
+    clip: (String, f32),
+    beside: (String, f32),
+    share: f32,
+}
+
 pub struct Playing {
     pub entity: Entity,
     pub matrix: Affine3A,
     pub key: Key,
     #[cfg(feature = "live")]
     pub model: String,
-    clips: [(String, f32); 2],
+    now: Blend,
+    before: Blend,
     share: f32,
+    over: Blend,
+    gesture_from: String,
     in_place: bool,
 }
 
@@ -37,7 +46,8 @@ struct Group {
     room: usize,
     first: usize,
     before: usize,
-    poses: [Pose; 2],
+    poses: [Pose; 3],
+    masks: HashMap<String, Mask>,
 }
 
 #[derive(Default)]
@@ -58,7 +68,30 @@ impl Body {
 
     pub fn moves(&self) -> Moves {
         let clips = self.rig.clips.iter();
-        clips.map(|clip| (clip.name.clone(), clip.duration)).collect()
+        Moves {
+            clips: clips.map(|clip| (clip.name.clone(), clip.duration)).collect(),
+            #[cfg(feature = "live")]
+            joints: {
+                let joints = self.rig.skeleton.joints.iter();
+                joints.map(|joint| joint.name.clone()).collect()
+            },
+        }
+    }
+
+    fn mask(&self, from: &str) -> Mask {
+        let skeleton = &self.rig.skeleton;
+        match joint_named(skeleton, from) {
+            Some(joint) => Mask::below(skeleton, joint, 1),
+            None => Mask::whole(skeleton),
+        }
+    }
+
+    fn mix(&self, pose: &mut Pose, spare: &mut Pose, blend: &Blend, in_place: bool) {
+        self.show(pose, &blend.clip, in_place);
+        if blend.share > 0.0 {
+            self.show(spare, &blend.beside, in_place);
+            pose.blend(spare, blend.share);
+        }
     }
 
     fn show(&self, pose: &mut Pose, (clip, at): &(String, f32), in_place: bool) {
@@ -85,21 +118,39 @@ impl Playing {
             key: Key::of(look, edition),
             #[cfg(feature = "live")]
             model: look.model.clone(),
-            clips: [
-                (actor.shown.clone(), actor.at),
-                (actor.before.clone(), actor.before_at),
-            ],
+            now: Blend {
+                clip: (actor.shown.clone(), actor.at),
+                beside: (actor.beside.clone(), actor.beside_at),
+                share: actor.beside_share,
+            },
+            before: Blend {
+                clip: (actor.before.clone(), actor.before_at),
+                beside: (actor.before_beside.clone(), actor.before_beside_at),
+                share: actor.before_share,
+            },
             share: actor.share(),
+            over: Blend {
+                clip: (actor.gesture_shown.clone(), actor.gesture_at),
+                beside: Default::default(),
+                share: soft(actor.gesture_share),
+            },
+            gesture_from: actor.gesture_from.clone(),
             in_place: actor.in_place,
         }
     }
 
-    pub fn preview(&mut self, clip: &str, time: f32, body: &Body) {
-        let known = body.names.get(clip).and_then(|clip| body.rig.clips.get(*clip));
-        let length = known.map_or(0.0, |clip| clip.duration);
-        let at = if length > 0.0 { time % length } else { 0.0 };
-        self.clips[0] = (clip.to_owned(), at);
+    pub fn preview(&mut self, actor: &Actor, time: f32, body: &Body) {
+        let still = |clip: &str| {
+            let known = body.names.get(clip).and_then(|clip| body.rig.clips.get(*clip));
+            let length = known.map_or(0.0, |clip| clip.duration);
+            let at = if length > 0.0 { time % length } else { 0.0 };
+            (clip.to_owned(), at)
+        };
+        self.now.clip = still(actor.first());
+        self.now.share = 0.0;
         self.share = 1.0;
+        self.over.clip = still(&actor.gesture);
+        self.over.share = f32::from(!actor.gesture.is_empty());
     }
 }
 
@@ -136,7 +187,8 @@ impl Cast {
             room: 0,
             first: 0,
             before: 0,
-            poses: [pose.clone(), pose],
+            poses: [pose.clone(), pose.clone(), pose],
+            masks: HashMap::new(),
         };
         self.groups.insert(key, group);
     }
@@ -194,11 +246,21 @@ impl Cast {
             for playing in self.playing.iter().filter(|playing| playing.key == *key) {
                 let slot = group.first + count;
                 count += 1;
-                let [pose, other] = &mut group.poses;
-                group.body.show(pose, &playing.clips[0], playing.in_place);
+                let [pose, other, spare] = &mut group.poses;
+                group.body.mix(pose, spare, &playing.now, playing.in_place);
                 if playing.share < 1.0 {
-                    group.body.show(other, &playing.clips[1], playing.in_place);
+                    group.body.mix(other, spare, &playing.before, playing.in_place);
                     pose.blend(other, 1.0 - playing.share);
+                }
+                if playing.over.share > 0.0 {
+                    if !group.masks.contains_key(&playing.gesture_from) {
+                        let mask = group.body.mask(&playing.gesture_from);
+                        group.masks.insert(playing.gesture_from.clone(), mask);
+                    }
+                    group.body.show(other, &playing.over.clip, playing.in_place);
+                    if let Some(mask) = group.masks.get(&playing.gesture_from) {
+                        pose.blend_masked(other, mask, playing.over.share);
+                    }
                 }
                 renderer.guide(slot, Some(playing.matrix));
                 if let Some(actor) = renderer.actor(slot) {

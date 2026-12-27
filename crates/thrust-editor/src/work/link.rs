@@ -21,7 +21,12 @@ impl Work {
                 let names = message.get("names").and_then(Value::as_array);
                 let names = names.into_iter().flatten().filter_map(Value::as_str);
                 let names = names.map(str::to_owned).collect();
-                self.moves.insert(text(&message, "model").to_owned(), names);
+                let model = text(&message, "model").to_owned();
+                let joints = message.get("joints").and_then(Value::as_array);
+                let joints = joints.into_iter().flatten().filter_map(Value::as_str);
+                let joints = joints.map(str::to_owned).collect();
+                self.joints.insert(model.clone(), joints);
+                self.moves.insert(model, names);
             }
             "level" => {
                 let name = text(&message, "name").to_owned();

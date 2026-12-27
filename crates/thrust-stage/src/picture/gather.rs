@@ -56,7 +56,7 @@ impl Show {
                     0.0
                 };
                 self.previews |= moves;
-                playing.preview(actor.first(), time * actor.pace.max(0.0), &body);
+                playing.preview(actor, time * actor.pace.max(0.0), &body);
             }
             self.cast.playing.push(playing);
         }

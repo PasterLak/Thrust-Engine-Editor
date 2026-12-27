@@ -45,9 +45,9 @@ Blocks, Lua, Rust and C# · live code · a timeline that goes back · export wit
 - **Menus without code.** Buttons, sliders, bars, text fields and a ready pause menu, by mouse, keys or gamepad. Lists, grids and edges fit them to every screen.
 - **A list you can read.** Fifteen equal crates take one row, groups are folders, every kind has its color.
 - **Animation without code.** Drag the time, move the thing: a door, a lift or a platform is done.
-- **Characters that walk.** A model with a skeleton stands, walks and runs by its own speed, with soft changes.
+- **Characters that walk.** A model with a skeleton stands, walks and runs by its own speed, with a smooth mix between them, and waves on the way.
 - **Code that helps.** Rust scripts get checked hints, the values of a function, and a jump to where a name comes from.
-- **Animate anything.** Press the diamond beside a color, a number, a switch or the hour of the day. Keys have curves and can send messages to blocks and scripts.
+- **Animate anything.** Press the diamond beside a color, a number, a switch or the hour of the day. Keys have curves, ready ones or drawn by hand, and can send messages to blocks and scripts.
 - **See what is slow.** A graph of every step; click a peak and the game goes back to that moment.
 - **Saved games.** The pause menu saves and loads the whole game, without a script.
 - **Landscapes.** Raise hills, paint earth, sand and snow, scatter trees with a brush. Grass grows by itself.

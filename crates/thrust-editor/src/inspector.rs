@@ -13,7 +13,23 @@ const LABEL: f32 = 104.0;
 const GAP: f32 = 4.0;
 
 const WALKER_STATE: [&str; 5] = ["going", "wish", "rest", "walks", "home"];
-const ACTOR_STATE: [&str; 7] = ["shown", "at", "before", "before_at", "faded", "speed", "trail"];
+const ACTOR_SHOWN: [&str; 15] = [
+    "playing",
+    "clip",
+    "repeat",
+    "pace",
+    "fade",
+    "standing",
+    "walking",
+    "running",
+    "walk_speed",
+    "run_speed",
+    "smooth",
+    "falling",
+    "in_place",
+    "gesture",
+    "gesture_from",
+];
 
 #[derive(Clone, Debug, PartialEq)]
 enum Kind {
@@ -166,7 +182,7 @@ fn cards(work: &Work) -> Vec<Card> {
                     && field != "memory"
                     && !(name == "Bar" && field == "changed")
                     && !(name == "Walker" && WALKER_STATE.contains(&field.as_str()))
-                    && !(name == "Actor" && ACTOR_STATE.contains(&field.as_str()))
+                    && !(name == "Actor" && !ACTOR_SHOWN.contains(&field.as_str()))
                     && !(name == "Field" && field == "done")
                     && !(name == "Joint" && !joints::shows(&value, field))
                     && cars::shows(work.flat, name, &value, field)
@@ -183,10 +199,19 @@ fn cards(work: &Work) -> Vec<Card> {
                 let model = look.as_ref().map(|look| text(look, "model")).unwrap_or_default();
                 let moves = work.moves.get(model).into_iter().flatten().cloned();
                 let moves: Vec<_> = std::iter::once(String::new()).chain(moves).collect();
-                let clips = ["clip", "standing", "walking", "running"];
+                let joints = work.joints.get(model).into_iter().flatten().cloned();
+                let joints: Vec<_> = std::iter::once(String::new()).chain(joints).collect();
+                let clips = ["clip", "standing", "walking", "running", "falling", "gesture"];
                 let fields = card.fields.iter_mut();
                 for (_, kind, _) in fields.filter(|(field, ..)| clips.contains(&field.as_str())) {
                     *kind = Kind::Choice(moves.clone());
+                }
+                for (_, kind, _) in card
+                    .fields
+                    .iter_mut()
+                    .filter(|(field, ..)| field == "gesture_from")
+                {
+                    *kind = Kind::Choice(joints.clone());
                 }
             }
             if name == signals::PART {

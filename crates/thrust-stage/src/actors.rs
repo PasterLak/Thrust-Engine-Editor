@@ -3,9 +3,13 @@ use crate::session::{STEP, Session};
 use std::collections::HashMap;
 use thrust_core::Result;
 use thrust_ecs::Entity;
-use thrust_play::{Actor, Look};
+use thrust_play::{Actor, Body, Look};
 
-pub type Moves = Vec<(String, f32)>;
+pub struct Moves {
+    pub clips: Vec<(String, f32)>,
+    #[cfg(feature = "live")]
+    pub joints: Vec<String>,
+}
 
 #[derive(Default)]
 pub struct Actors {
@@ -14,7 +18,7 @@ pub struct Actors {
 
 impl Actors {
     pub fn learn(&mut self, model: String, moves: Moves) {
-        self.known.insert(model, moves.into_iter().collect());
+        self.known.insert(model, moves.clips.into_iter().collect());
     }
 }
 
@@ -34,8 +38,9 @@ impl Session {
             let position = matrix_of(&self.world, &places, entity).translation.into();
             let model = self.world.get::<Look>(entity).map(|look| look.model.as_str());
             let known = model.and_then(|model| self.actors.known.get(model));
+            let aloft = self.world.get::<Body>(entity).is_some_and(|body| !body.grounded);
             if let Some(mut actor) = self.world.get_mut::<Actor>(entity) {
-                actor.advance(STEP, position, |clip| known?.get(clip).copied());
+                actor.advance(STEP, position, aloft, |clip| known?.get(clip).copied());
             }
         }
         Ok(())

@@ -58,7 +58,7 @@ pub fn rows(work: &Work, value: &Value) -> Vec<(String, Row, Value)> {
         }
         put(
             "does",
-            kinds("Switch Show Hide Remove Copy Animate Halt Sound Tell Set Push Scene Open Quit"),
+            kinds("Switch Show Hide Remove Copy Animate Gesture Halt Sound Tell Set Push Scene Open Quit"),
         );
         if !matches!(does, "Tell" | "Scene" | "Quit") {
             let first: &[&str] = if matches!(when, "Touch" | "Leave") {
@@ -77,7 +77,7 @@ pub fn rows(work: &Work, value: &Value) -> Vec<(String, Row, Value)> {
         }
         match does {
             "Scene" => put("what", pick(&[""], work.scenes.clone())),
-            "Tell" | "Set" | "Push" | "Sound" | "Animate" => put("what", Row::Words),
+            "Tell" | "Set" | "Push" | "Sound" | "Animate" | "Gesture" => put("what", Row::Words),
             _ => {}
         }
         put("wait", Row::Number);

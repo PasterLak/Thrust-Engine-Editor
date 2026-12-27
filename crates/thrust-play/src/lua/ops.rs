@@ -193,6 +193,8 @@ impl<'r> Desk<'r> {
             "play_sound" => me.sound(&given.text(0)?),
             "act" => me.act(&given.text(0)?),
             "act_once" => me.act_once(&given.text(0)?),
+            "act_over" => me.act_over(&given.text_or(0)),
+            "act_over_once" => me.act_over_once(&given.text(0)?),
             "has_acted" => return flag(me.has_acted()),
             "start_track" => me.start_track(),
             "stop_track" => me.stop_track(),

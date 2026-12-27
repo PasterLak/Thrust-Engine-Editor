@@ -164,6 +164,7 @@ fn on_target(world: &mut World, registry: &Registry, own: Entity, target: Entity
                 me.act_once(what);
             }
         }
+        Deed::Gesture => me.act_over_once(what),
         Deed::Halt => {
             me.stop_track();
             me.quiet();

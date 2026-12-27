@@ -293,6 +293,10 @@ pub fn work(id: &str) -> Option<Work> {
             stand.me.act_once(text(given, 0));
             Nothing
         },
+        "act_over" => |stand, given| {
+            stand.me.act_over_once(text(given, 0));
+            Nothing
+        },
         "acted" => |stand, _| Flag(stand.me.has_acted()),
         "write" => |stand, given| {
             stand.me.write(text(given, 0));

@@ -846,6 +846,8 @@ const WORDS: &[(&str, &str, &str)] = &[
     ("signal.Hide", "Hide", "Спрятать"),
     ("signal.Remove", "Remove", "Убрать"),
     ("signal.Copy", "Make a copy here", "Создать копию здесь"),
+    ("signal.what.Gesture", "Move", "Движение"),
+    ("signal.Gesture", "Play a move on top", "Движение поверх"),
     ("signal.Animate", "Play its animation", "Запустить анимацию"),
     (
         "signal.Halt",
@@ -1298,6 +1300,7 @@ const WORDS: &[(&str, &str, &str)] = &[
     ("curve.End", "Slow end", "Медленный конец"),
     ("curve.Jump", "Jump", "Скачок"),
     ("curve.Spring", "Spring", "Пружина"),
+    ("curve.Hand", "By hand", "От руки"),
     ("curve.Bounce", "Bounce", "Отскок"),
     (
         "set.hints",
@@ -1435,6 +1438,10 @@ const WORDS: &[(&str, &str, &str)] = &[
     ("field.standing", "Move: stands", "Движение: стоит"),
     ("field.walking", "Move: walks", "Движение: идёт"),
     ("field.running", "Move: runs", "Движение: бежит"),
+    ("field.falling", "Move: in the air", "Движение: в воздухе"),
+    ("field.smooth", "Mix by speed", "Смешивать по скорости"),
+    ("field.gesture", "Move on top", "Движение поверх"),
+    ("field.gesture_from", "On top from joint", "Поверх от сустава"),
     ("field.walk_speed", "Speed of the walk", "Скорость ходьбы"),
     ("field.run_speed", "Speed of the run", "Скорость бега"),
     ("field.in_place", "Stays in its place", "Остаётся на месте"),

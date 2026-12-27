@@ -517,6 +517,14 @@ impl<'w> Me<'w> {
         self.change::<Actor>(|actor| actor.play_once(clip));
     }
 
+    pub fn act_over(&mut self, clip: &str) {
+        self.change::<Actor>(|actor| actor.play_over(clip));
+    }
+
+    pub fn act_over_once(&mut self, clip: &str) {
+        self.change::<Actor>(|actor| actor.play_over_once(clip));
+    }
+
     pub fn has_acted(&self) -> bool {
         self.world.get::<Actor>(self.own).is_some_and(|actor| actor.ended)
     }

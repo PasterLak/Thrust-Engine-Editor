@@ -62,12 +62,20 @@ fn show_place(place: &Place) -> Value {
     })
 }
 
+fn put_hand(shown: &mut Value, curve: Curve, hand: [f32; 4]) {
+    if curve == Curve::Hand {
+        shown["hand"] = json!(hand.map(|side| (f64::from(side) * 100.0).round() / 100.0));
+    }
+}
+
 fn show_frame(frame: &Frame) -> Value {
     let at = (f64::from(frame.at) * 1000.0).round() / 1000.0;
-    json!({
+    let mut shown = json!({
         "at": at, "position": triple(frame.position), "rotation": triple(frame.rotation),
         "scale": triple(frame.scale), "curve": format!("{:?}", frame.curve),
-    })
+    });
+    put_hand(&mut shown, frame.curve, frame.hand);
+    shown
 }
 
 pub fn show_frames(frames: &[Frame]) -> Value {
@@ -150,9 +158,16 @@ impl Work {
         };
         let time = self.reel.time;
         let near = track.frame(time).map_or(Vec3::ZERO, |frame| frame.rotation);
-        let curve = track.frame(time).map(|frame| frame.curve).unwrap_or(Curve::Usual);
+        let own: Frame = track.frame(time).unwrap_or_default();
         let frame = offset(&home, &place_of(place), near, time);
-        put(&mut track.frames, Frame { curve, ..frame });
+        put(
+            &mut track.frames,
+            Frame {
+                curve: own.curve,
+                hand: own.hand,
+                ..frame
+            },
+        );
         if self.is_posed(id) {
             self.reel.posed.insert(id, place.clone());
             self.say(json!({ "do": "set", "id": id, "parts": { "Place": place } }));

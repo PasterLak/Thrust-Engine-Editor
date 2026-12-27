@@ -515,9 +515,10 @@ impl Server {
                     self.session.films.learn(file, seconds);
                 }
                 for (model, moves) in std::mem::take(&mut self.show.moves) {
-                    let names: Vec<_> = moves.iter().map(|(name, _)| name).collect();
-                    self.link
-                        .say(json!({ "say": "moves", "model": model, "names": names }));
+                    let names: Vec<_> = moves.clips.iter().map(|(name, _)| name).collect();
+                    self.link.say(json!({
+                        "say": "moves", "model": model, "names": names, "joints": moves.joints,
+                    }));
                     self.session.actors.learn(model, moves);
                 }
             }

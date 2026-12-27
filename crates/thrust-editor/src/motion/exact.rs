@@ -1,27 +1,29 @@
-use crate::menu::Menu;
+use crate::bow::{Bent, Bow};
 use crate::reel::{NEAR, Row, show_frames, values_of};
-use crate::work::{Act, Work};
+use crate::work::Work;
 use serde_json::json;
-use thrust_play::{Curve, Track};
+use thrust_play::Track;
 use thrust_ui::{Color, Icon, Rect, Theme, Tone, Ui, id};
 
 const BUTTON: f32 = 138.0;
+const FINE: u32 = 28;
 
-pub fn draw_curve(ui: &mut Ui, place: Rect, curve: Curve, smooth: bool, ink: Color) {
+pub fn draw_curve(ui: &mut Ui, place: Rect, bent: &Bent, ink: Color) {
     let point = |index: u32| {
-        let part = index as f32 / 16.0;
-        let high = if index == 16 {
+        let part = index as f32 / FINE as f32;
+        let high = if index == FINE {
             1.0
         } else {
-            curve.bend(part, smooth)
+            bent.curve.along(part, bent.smooth, bent.hand)
         };
         [place.x + part * place.w, place.bottom() - high * place.h]
     };
-    let points: Vec<_> = (0..=16).map(point).collect();
+    let points: Vec<_> = (0..=FINE).map(point).collect();
     ui.draw.path(&points, 1.5, ink);
 }
 
-fn curve_button(ui: &mut Ui, work: &mut Work, place: Rect, curve: Curve, smooth: bool) {
+fn curve_button(ui: &mut Ui, work: &mut Work, place: Rect, bent: &Bent) {
+    let curve = bent.curve;
     let held = ui.touch(id("motion-curve"), place);
     let ground = if held.over {
         Theme::hover()
@@ -31,17 +33,13 @@ fn curve_button(ui: &mut Ui, work: &mut Work, place: Rect, curve: Curve, smooth:
     ui.draw.fill(place, Theme::RADIUS, ground);
     let mut inner = place.inset(8.0, 0.0);
     let graph = inner.take_left(24.0);
-    draw_curve(ui, graph.inset(0.0, 7.0), curve, smooth, Theme::accent());
+    draw_curve(ui, graph.inset(0.0, 7.0), bent, Theme::accent());
     inner.take_left(8.0);
     let name = work.word("curve", &format!("{curve:?}"));
     ui.draw.label(inner, &name, 12.0, Theme::text(), 0.0);
     ui.tooltip(held, place, work.t("motion.curve"));
     if held.clicked {
-        let rows = Curve::ALL.map(|own| {
-            let name = work.word("curve", &format!("{own:?}"));
-            (name, Act::Curve(own), own == curve)
-        });
-        work.menu = Some(Menu::choices(place, rows.into()));
+        work.bow = Some(Bow::near(place));
     }
 }
 
@@ -71,7 +69,12 @@ fn numbers(
 fn pose(ui: &mut Ui, work: &mut Work, mut row: Rect, track: &Track, index: usize) {
     let own = work.selection;
     let mut frames = track.frames.clone();
-    curve_button(ui, work, row.take_right(BUTTON), frames[index].curve, track.ease);
+    let bent = Bent {
+        curve: frames[index].curve,
+        hand: frames[index].hand,
+        smooth: track.ease,
+    };
+    curve_button(ui, work, row.take_right(BUTTON), &bent);
     row.take_right(8.0);
     let wide = ((row.w - 30.0) / 3.0).min(280.0);
     let mut changed = false;
@@ -106,13 +109,12 @@ fn pose(ui: &mut Ui, work: &mut Work, mut row: Rect, track: &Track, index: usize
 fn line(ui: &mut Ui, work: &mut Work, mut row: Rect, track: &Track, [line, index]: [usize; 2]) {
     let own = work.selection;
     let mut lines = track.lines.clone();
-    curve_button(
-        ui,
-        work,
-        row.take_right(BUTTON),
-        lines[line].marks[index].curve,
-        track.ease,
-    );
+    let bent = Bent {
+        curve: lines[line].marks[index].curve,
+        hand: lines[line].marks[index].hand,
+        smooth: track.ease,
+    };
+    curve_button(ui, work, row.take_right(BUTTON), &bent);
     row.take_right(8.0);
     let field = lines[line].field.clone();
     let name = work.word("field", &field);

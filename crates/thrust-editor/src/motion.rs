@@ -4,9 +4,9 @@ mod strip;
 use crate::menu::Menu;
 use crate::reel::track_of;
 use crate::work::{Act, Work};
+pub use exact::draw_curve;
 use serde_json::json;
 use thrust_ui::{Icon, Rect, Theme, Tone, Ui, id, with_alpha};
-use thrust_wire::text;
 
 const NAMES: f32 = 190.0;
 const ROW: f32 = 24.0;
@@ -61,7 +61,7 @@ fn options(ui: &mut Ui, work: &mut Work, head: &mut Rect) {
     let Some(value) = work.part(work.selection, "Track") else {
         return;
     };
-    let own = text(&value, "repeat").to_owned();
+    let own = format!("{:?}", track_of(&value).repeat);
     let place = head.take_left(150f32.min(head.w));
     head.take_left(6.0);
     let shown = work.word("add", &own);

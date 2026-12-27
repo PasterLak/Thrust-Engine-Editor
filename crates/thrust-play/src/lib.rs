@@ -22,7 +22,7 @@ mod tracked;
 mod ui;
 mod walker;
 
-pub use actor::Actor;
+pub use actor::{Actor, soft};
 pub use binds::{ALL_BACK, Bind, Binds, KEYS, PADS, USUAL};
 pub use car::{Car, Chase, Wheel};
 pub use controls::{Button, Controls, Stroke};
@@ -47,7 +47,7 @@ pub use thrust_core as core;
 pub use thrust_ecs as ecs;
 pub use thrust_reflect as reflect;
 pub use thrust_reload as reload;
-pub use track::{Cue, Curve, Frame, Line, Mark, Repeat, Track, play_tracks, shaped};
+pub use track::{Cue, Curve, Frame, HAND, Line, Mark, Repeat, Track, play_tracks, shaped};
 pub use tracked::{Follows, Tracked};
 pub use ui::{Answers, BACK, Bar, Field, Menu, Mix, Press, Tunes, Widget, Widgets, asked};
 pub use walker::Walker;

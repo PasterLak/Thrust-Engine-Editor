@@ -1,10 +1,10 @@
-use super::{NEAR, put, show_frames};
+use super::{NEAR, put, put_hand, show_frames};
 use crate::dock::Pane;
 use crate::drawer::Tab;
 use crate::work::{Mood, Work};
 use serde_json::{Map, Value, json};
 use std::collections::HashMap;
-use thrust_play::{Cue, Curve, Line, Mark, Track, shaped};
+use thrust_play::{Cue, Curve, HAND, Line, Mark, Track, shaped};
 use thrust_wire::text;
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
@@ -32,7 +32,10 @@ fn rounded(value: f32) -> f64 {
 pub fn show_lines(lines: &[Line]) -> Value {
     let mark = |mark: &Mark| {
         let value: Vec<_> = mark.value.iter().copied().map(rounded).collect();
-        json!({ "at": rounded(mark.at), "value": value, "curve": format!("{:?}", mark.curve) })
+        let mut shown =
+            json!({ "at": rounded(mark.at), "value": value, "curve": format!("{:?}", mark.curve) });
+        put_hand(&mut shown, mark.curve, mark.hand);
+        shown
     };
     let lines = lines.iter().map(|line| {
         let marks: Vec<_> = line.marks.iter().map(mark).collect();
@@ -63,11 +66,15 @@ fn put_mark(line: &mut Line, at: f32, value: Vec<f32>) {
         Some(mark) => mark.value = value,
         None => {
             let before = line.marks.iter().filter(|mark| mark.at < at);
-            let curve = before.max_by(|a, b| a.at.total_cmp(&b.at)).map(|mark| mark.curve);
+            let curve = before
+                .max_by(|a, b| a.at.total_cmp(&b.at))
+                .map(|mark| (mark.curve, mark.hand));
+            let (curve, hand) = curve.unwrap_or((Curve::Usual, HAND));
             line.marks.push(Mark {
                 at,
                 value,
-                curve: curve.unwrap_or(Curve::Usual),
+                curve,
+                hand,
             });
         }
     }
@@ -408,7 +415,7 @@ impl Work {
         true
     }
 
-    pub fn bend(&mut self, curve: Curve) {
+    pub fn bend(&mut self, curve: Curve, hand: Option<[f32; 4]>, merge: &str) {
         let (id, time) = (self.selection, self.reel.time);
         let Some(mut track) = self.track(id) else { return };
         let row = self.active_row(&track);
@@ -417,15 +424,17 @@ impl Work {
                 let mut frames = track.frames.iter_mut();
                 if let Some(mut frame) = frames.find(|frame| (frame.at - time).abs() < NEAR).copied() {
                     frame.curve = curve;
+                    frame.hand = hand.unwrap_or(frame.hand);
                     put(&mut track.frames, frame);
-                    self.set_field(id, "Track", "frames", show_frames(&track.frames), "");
+                    self.set_field(id, "Track", "frames", show_frames(&track.frames), merge);
                 }
             }
             Row::Line(index) => {
                 let mut marks = track.lines[index].marks.iter_mut();
                 if let Some(mark) = marks.find(|mark| (mark.at - time).abs() < NEAR) {
                     mark.curve = curve;
-                    self.put_lines(id, &track.lines, "");
+                    mark.hand = hand.unwrap_or(mark.hand);
+                    self.put_lines(id, &track.lines, merge);
                 }
             }
             Row::Cues => {}

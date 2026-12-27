@@ -4,6 +4,9 @@ use thrust_core::Result;
 use thrust_ecs::{Entity, World};
 use thrust_reflect::{Registry, Value, reflect};
 
+pub const HAND: [f32; 4] = [0.33, 0.0, 0.67, 1.0];
+const HALVES: u32 = 18;
+
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 pub enum Curve {
     Usual,
@@ -14,6 +17,7 @@ pub enum Curve {
     Jump,
     Spring,
     Bounce,
+    Hand,
 }
 reflect!(
     enum Curve {
@@ -25,6 +29,7 @@ reflect!(
         Jump,
         Spring,
         Bounce,
+        Hand,
     }
 );
 
@@ -33,11 +38,13 @@ pub struct Mark {
     pub at: f32,
     pub value: Vec<f32>,
     pub curve: Curve,
+    pub hand: [f32; 4],
 }
 described!(Mark {
     at: 0.0,
     value: Vec::new(),
-    curve: Curve::Usual
+    curve: Curve::Usual,
+    hand: HAND
 });
 
 #[derive(Clone, PartialEq, Debug)]
@@ -72,8 +79,31 @@ fn bounce(part: f32) -> f32 {
     }
 }
 
+fn drawn([ax, ay, bx, by]: [f32; 4], part: f32) -> f32 {
+    let part = part.clamp(0.0, 1.0);
+    let [ax, bx] = [ax.clamp(0.0, 1.0), bx.clamp(0.0, 1.0)];
+    let along = |time: f32, a: f32, b: f32| {
+        let left = 1.0 - time;
+        3.0 * left * left * time * a + 3.0 * left * time * time * b + time * time * time
+    };
+    let (mut low, mut high) = (0.0_f32, 1.0_f32);
+    for _ in 0..HALVES {
+        let middle = (low + high) * 0.5;
+        if along(middle, ax, bx) < part {
+            low = middle;
+        } else {
+            high = middle;
+        }
+    }
+    match part {
+        0.0 => 0.0,
+        1.0 => 1.0,
+        _ => along((low + high) * 0.5, ay, by),
+    }
+}
+
 impl Curve {
-    pub const ALL: [Self; 8] = [
+    pub const ALL: [Self; 9] = [
         Self::Usual,
         Self::Straight,
         Self::Smooth,
@@ -82,6 +112,7 @@ impl Curve {
         Self::Jump,
         Self::Spring,
         Self::Bounce,
+        Self::Hand,
     ];
 
     pub fn bend(self, part: f32, smooth: bool) -> f32 {
@@ -95,6 +126,28 @@ impl Curve {
             Self::Jump => 0.0,
             Self::Spring => 1.0 - left * left * (3.5 * left - 2.5),
             Self::Bounce => bounce(part),
+            Self::Hand => drawn(HAND, part),
+        }
+    }
+
+    pub fn along(self, part: f32, smooth: bool, hand: [f32; 4]) -> f32 {
+        if self == Self::Hand {
+            drawn(hand, part)
+        } else {
+            self.bend(part, smooth)
+        }
+    }
+
+    pub fn handles(self, smooth: bool) -> [f32; 4] {
+        match self {
+            Self::Usual if smooth => Self::Smooth.handles(smooth),
+            Self::Usual | Self::Straight => [0.33, 0.33, 0.67, 0.67],
+            Self::Smooth => [0.33, 0.0, 0.67, 1.0],
+            Self::Start => [0.67, 0.0, 0.99, 0.95],
+            Self::End => [0.01, 0.05, 0.33, 1.0],
+            Self::Jump => [1.0, 0.0, 1.0, 0.0],
+            Self::Spring => [0.2, 1.5, 0.6, 1.0],
+            Self::Bounce | Self::Hand => HAND,
         }
     }
 }
@@ -114,7 +167,9 @@ impl Line {
             (Some(from), Some(to)) => (from, to),
             (before, after) => return before.or(after).map(|mark| mark.value.clone()),
         };
-        let part = from.curve.bend((at - from.at) / (to.at - from.at), smooth);
+        let part = from
+            .curve
+            .along((at - from.at) / (to.at - from.at), smooth, from.hand);
         let pairs = from.value.iter().zip(&to.value);
         Some(pairs.map(|(from, to)| from + (to - from) * part).collect())
     }
@@ -185,6 +240,18 @@ mod tests {
         }
         assert!(Curve::Spring.bend(0.6, false) > 1.0);
         assert!(Curve::Start.bend(0.5, false) < 0.2 && Curve::End.bend(0.5, false) > 0.8);
+    }
+
+    #[test]
+    fn a_drawn_curve_follows_its_handles() {
+        let bend = |part: f32, hand: [f32; 4]| Curve::Hand.along(part, false, hand);
+        for step in 0..=20 {
+            let part = step as f32 / 20.0;
+            assert!((bend(part, [0.3, 0.3, 0.7, 0.7]) - part).abs() < 1e-3, "{part}");
+            assert!((bend(part, HAND) - Curve::Smooth.bend(part, false)).abs() < 0.02);
+        }
+        assert!(bend(0.5, [0.2, 1.8, 0.6, 1.0]) > 1.0 && bend(0.1, [0.3, -1.0, 0.7, 1.0]) < 0.0);
+        assert_eq!([bend(0.0, [1.0; 4]), bend(1.0, [0.0; 4])], [0.0, 1.0]);
     }
 
     #[test]

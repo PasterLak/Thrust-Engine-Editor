@@ -109,6 +109,10 @@ The *Animation* window moves things without code: doors, lifts, platforms, coins
 - While the *Animation* window is open, a small diamond stands beside every number, color and switch in the properties. Click it to set a key; change the value at another time, and the next key is set by itself. A second click deletes the key. A filled diamond means a key at this time. This works for parts of your own scripts too.
 - The world can move as well: select *World* and use the diamonds of the hour, the clouds or the rain. Such keys are kept by a thing with an animation, the one that was selected last.
 - Each value gets its own row under the selected thing. Click the name of a row to add and delete keys only there.
+- The button with the small graph shows how the value gets from this key to the next. It opens nine ready curves and a graph with two handles: drag them to draw your own, also above and below the ends.
+
+![A curve drawn by hand](pictures/curve.jpg)
+
 - The flag sends a message at the time of the line. Blocks hear it with *when I receive*, scripts with `radio.heard("ring")`.
 - Switches change when the time passes their key, numbers and colors follow all the time and win over scripts that change the same value.
 
@@ -117,10 +121,13 @@ The *Animation* window moves things without code: doors, lifts, platforms, coins
 A glTF model with a skeleton and animations plays them with the part `Moves of the model` (`Actor` in scripts).
 
 - `Move` is played all the time, with `Repeat` off once. With `Move` empty, the thing chooses between standing, walking and running by its speed over the ground; a change fades over `Transition`. The fields offer the names found in the model.
+- `Mix by speed` blends standing, walking and running for every speed between them, with the feet in step. Without it the moves switch at a certain speed.
+- `Move: in the air` is shown while a body has no ground under it.
+- `Move on top` plays over the others: a robot waves while it walks. `On top from joint` says where it begins; with the shoulder chosen, only that arm waves. Without a joint it covers the whole body.
 - `Speed of the walk` and `Speed of the run` tell for which speed the moves were made. Feet then keep up with the ground.
 - `Stays in its place` takes out the way that some files put into their moves.
 - A selected character shows its move in the scene without starting the game.
-- Rust: `actor.play("Walk")`, `actor.play_once("Wave")`, `actor.ended`. Blocks: `play the move %`, `play the move % once`, `is my move over?`. After a move played once, standing, walking and running go on by themselves.
+- Rust: `actor.play("Walk")`, `actor.play_once("Wave")`, `actor.ended`. On top of others: `actor.play_over("Aim")`, `actor.play_over_once("Wave")`. Blocks: `play the move %`, `play the move % once`, `play the move % on top`, `is my move over?`. A connection can *Play a move on top* too. After a move played once, standing, walking and running go on by themselves.
 - Textures have to be files beside the model; pictures packed into a GLB and plain material colors are not read.
 - The playground has two robots with `Idle`, `Walk`, `Run`, `Wave` and `Jump`, made by `tools/robot.py`.
 
@@ -843,7 +850,7 @@ What `self` has besides its own values: `x`, `y`, `z`, `direction`, `size`, `wor
 | Body | `velocity()`, `set_velocity(x, y, z)`, `push(x, y, z)`, `jump_up(speed)`, `grounded()`, `walk(speed)`, `run_and_jump(speed, jump)`, `hold_still(yes)`, `fall_over(x, y)`, `bounce()`, `stay_on_screen()` |
 | Player | `steer()` is the way of the keys, `holds("shift")`, `pressed("space")`, `released("K")`, `clicked()`, `mouse_at()`. Keys: `up`, `down`, `left`, `right`, `space`, `shift`, `E`, `enter`, `mouse`, `right mouse` |
 | Look | `paint(red, green, blue)`, `see_through(percent)`, `grow(percent)`, `hide()`, `show()`, `set_picture(file)`, `set_figure(name)`, `set_frame(number)`, `next_frame()`, `animate(first, last, pace)`, `mirror(yes)`, `set_layer(number)`, `set_sparks(rate)`, `burst(count)`, `write(words)`, `say(words, seconds)`, `camera_height(height)` |
-| Animation | `act(clip)`, `act_once(clip)`, `has_acted()`, `start_track()`, `stop_track()` |
+| Animation | `act(clip)`, `act_once(clip)`, `act_over(clip)`, `act_over_once(clip)`, `has_acted()`, `start_track()`, `stop_track()` |
 | Sound | `play_sound()` its own, `play_sound(file)`, `set_volume(percent)`, `stop_sounds()`, `tune("music", percent)` |
 | Films | `start_film()`, `start_film(seconds)`, `stop_film()`, `film_time()` |
 | Others | `touches(name)`, `distance_to(name)`, `count_of(name)`, `send(message)`, `heard(message)`, `copy()`, `copy(name)`, `remove()` |

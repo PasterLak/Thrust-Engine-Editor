@@ -363,6 +363,7 @@ impl App {
             || work.palette.is_some()
             || work.menu.is_some()
             || work.picker.is_some()
+            || work.bow.is_some()
             || work.settings.is_some()
             || work.rows.is_some()
             || work.desk.focused
@@ -497,6 +498,7 @@ impl App {
         top::bar(ui, work, bar);
         top::status(ui, work, status);
         colors::show(ui, work);
+        crate::bow::show(ui, work);
         palette::show(ui, work);
         settings::show(ui, work);
         menu::show(ui, work);

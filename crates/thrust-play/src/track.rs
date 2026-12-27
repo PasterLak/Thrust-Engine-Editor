@@ -6,7 +6,7 @@ use thrust_core::math::{EulerRot, Quat, Vec3};
 use thrust_ecs::{Entity, World};
 use thrust_reflect::{Registry, reflect};
 
-pub use line::{Cue, Curve, Line, Mark, shaped};
+pub use line::{Cue, Curve, HAND, Line, Mark, shaped};
 use line::{Touch, around};
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
@@ -30,13 +30,15 @@ pub struct Frame {
     pub rotation: Vec3,
     pub scale: Vec3,
     pub curve: Curve,
+    pub hand: [f32; 4],
 }
 described!(Frame {
     at: 0.0,
     position: Vec3::ZERO,
     rotation: Vec3::ZERO,
     scale: Vec3::ONE,
-    curve: Curve::Usual
+    curve: Curve::Usual,
+    hand: HAND
 });
 
 pub struct Track {
@@ -113,13 +115,16 @@ impl Track {
             (Some(from), Some(to)) => (from, to),
             (before, after) => return before.or(after).copied(),
         };
-        let part = from.curve.bend((at - from.at) / (to.at - from.at), self.ease);
+        let part = from
+            .curve
+            .along((at - from.at) / (to.at - from.at), self.ease, from.hand);
         Some(Frame {
             at,
             position: from.position.lerp(to.position, part),
             rotation: from.rotation.lerp(to.rotation, part),
             scale: from.scale.lerp(to.scale, part),
             curve: from.curve,
+            hand: from.hand,
         })
     }
 
@@ -311,6 +316,7 @@ mod tests {
                     at,
                     value: value.to_vec(),
                     curve: Curve::Straight,
+                    hand: HAND,
                 })
                 .collect(),
         };
