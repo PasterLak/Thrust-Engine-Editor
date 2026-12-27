@@ -238,8 +238,7 @@
     "Camera": {
      "angle": 75.0,
      "active": true
-    },
-    "Eyes": {}
+    }
    }
   },
   {
@@ -546,8 +545,7 @@
      "motion": "Free",
      "density": 1.0,
      "bounce": 0.2
-    },
-    "Handy": {}
+    }
    }
   },
   {
@@ -582,8 +580,7 @@
      "motion": "Free",
      "density": 1.0,
      "bounce": 0.2
-    },
-    "Handy": {}
+    }
    }
   },
   {
@@ -618,8 +615,7 @@
      "motion": "Free",
      "density": 1.0,
      "bounce": 0.2
-    },
-    "Handy": {}
+    }
    }
   },
   {
@@ -654,8 +650,7 @@
      "motion": "Free",
      "density": 1.0,
      "bounce": 0.6
-    },
-    "Handy": {}
+    }
    }
   },
   {
@@ -690,8 +685,7 @@
      "motion": "Free",
      "density": 1.0,
      "bounce": 0.6
-    },
-    "Handy": {}
+    }
    }
   },
   {
@@ -726,8 +720,7 @@
      "motion": "Free",
      "density": 1.0,
      "bounce": 0.6
-    },
-    "Handy": {}
+    }
    }
   },
   {
@@ -795,8 +788,7 @@
      "motion": "Free",
      "density": 0.6,
      "bounce": 0.2
-    },
-    "Handy": {}
+    }
    }
   },
   {
@@ -831,8 +823,7 @@
      "motion": "Free",
      "density": 0.6,
      "bounce": 0.2
-    },
-    "Handy": {}
+    }
    }
   },
   {
@@ -867,8 +858,7 @@
      "motion": "Free",
      "density": 0.6,
      "bounce": 0.2
-    },
-    "Handy": {}
+    }
    }
   },
   {
@@ -903,8 +893,7 @@
      "motion": "Free",
      "density": 0.6,
      "bounce": 0.2
-    },
-    "Handy": {}
+    }
    }
   }
  ]

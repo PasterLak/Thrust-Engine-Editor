@@ -163,9 +163,25 @@ impl<'r> Desk<'r> {
             "hold_still" => me.hold_still(given.flag_or(0, true)),
             "bounce" => me.bounce(),
             "stay_on_screen" => me.stay_on_screen(),
-            _ => return self.show(lua, me, name, given),
+            _ => return self.handle(lua, me, name, given),
         }
         done
+    }
+
+    fn handle(&self, lua: &Lua, me: &mut Me, name: &str, given: &Given) -> Result<Value, String> {
+        let flag = |flag: bool| Ok(Value::Boolean(flag));
+        let place = |own: Vec3| spot(lua, own).map_err(|error| error.to_string());
+        let id = || given.number(0).map(|id| id.max(0.0) as u32);
+        match name {
+            "nearest_body" => Ok(number(me.nearest_body(given.number(0)?, &given.text_or(1)) as f32)),
+            "body_ahead" => Ok(number(me.body_ahead(given.number(0)?, &given.text_or(1)) as f32)),
+            "body_position" => me.body_position(id()?).map_or(Ok(Value::Nil), place),
+            "pull_body" => flag(me.pull_body(id()?, given.way(1)?, given.number_or(2, 12.0)?)),
+            "throw_body" => flag(me.throw_body(id()?, given.way(1)?)),
+            "from_own" => place(me.from_own(given.spot()?)),
+            "into_own" => place(me.into_own(given.spot()?)),
+            _ => self.show(lua, me, name, given),
+        }
     }
 
     fn show(&self, lua: &Lua, me: &mut Me, name: &str, given: &Given) -> Result<Value, String> {

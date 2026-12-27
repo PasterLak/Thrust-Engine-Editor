@@ -87,6 +87,7 @@ for name in ([[
     stop_sounds start_film stop_film film_time set_volume send random go_to_scene restart copy remove camera_height touches
     distance_to count_of mouse_at clicked holds pressed released rotate look_at turn_towards heard grounded velocity position open_menu
     close_menu tune save_game load_game has_save remember recall quit
+    nearest_body body_ahead body_position pull_body throw_body from_own into_own
 ]]):gmatch("%S+") do
     methods[name] = function(own, ...)
         if type(own) ~= "table" then

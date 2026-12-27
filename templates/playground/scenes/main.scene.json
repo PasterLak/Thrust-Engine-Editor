@@ -1719,7 +1719,6 @@
           "angle": 72.0,
           "active": true
         },
-        "Eyes": {},
         "Hands": {}
       }
     },
@@ -4668,6 +4667,48 @@
           "speed": 3.0,
           "near": 2.4
         }
+      }
+    },
+    {
+      "id": 133,
+      "parent": 0,
+      "parts": {
+        "Name": {
+          "text": "Shot"
+        },
+        "Place": {
+          "position": [
+            0,
+            -40,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            0.25,
+            0.25,
+            0.25
+          ]
+        },
+        "Look": {
+          "shape": "Ball",
+          "color": [
+            1.0,
+            0.35,
+            0.08
+          ],
+          "roughness": 0.3,
+          "glow": 1.5
+        },
+        "Body": {
+          "motion": "Fixed",
+          "density": 45.0,
+          "bounce": 0.5
+        },
+        "Shot": {}
       }
     }
   ]

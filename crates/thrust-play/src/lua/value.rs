@@ -247,6 +247,12 @@ impl Given {
         all.join(" ")
     }
 
+    pub fn way(&self, place: usize) -> Result<Vec3, String> {
+        let axes = axes(self.any(place));
+        let axes = axes.ok_or_else(|| format!("value {} has to be vec(x, y, z)", place + 1))?;
+        Ok(Vec3::new(axes[0], axes[1], axes.get(2).copied().unwrap_or(0.0)))
+    }
+
     pub fn spot(&self) -> Result<Vec3, String> {
         if let Some(axes) = axes(self.any(0)) {
             return Ok(Vec3::new(axes[0], axes[1], axes.get(2).copied().unwrap_or(0.0)));

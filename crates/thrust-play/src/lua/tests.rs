@@ -161,6 +161,46 @@ end",
 }
 
 #[test]
+fn a_thing_takes_and_throws_the_body_in_front_of_it() {
+    let mut world = world_with(1);
+    let crates = [
+        (7, "Crate", -2.0),
+        (8, "Player", -1.0),
+        (9, "Crate", 1.5),
+        (10, "Crate", -3.5),
+    ];
+    for (id, name, z) in crates {
+        let name = crate::Name { text: name.into() };
+        let thing = crate::Thing { id, parent: 0 };
+        let place = Place::at(Vec3::new(0.0, 0.0, z));
+        world.spawn((thing, name, place, Body::default())).unwrap();
+    }
+    let kit = kit_of(
+        "function Hero:update()
+  self.seen = self:body_ahead(4, \"Player\") .. \" \" .. self:nearest_body(1.8, \"Player\")
+    .. \" \" .. self:body_ahead(4) .. \" \" .. self:body_ahead(0.5)
+  self:pull_body(7, self:from_own(0, 0, -1), 2)
+  self:throw_body(9, vec(0, 3, 0))
+  self.speed = self:pull_body(99, vec(0, 0, 0)) and 1 or 0
+  self.aim = self:into_own(self:body_position(10))
+end",
+        false,
+        "",
+    );
+    run::<Hero>(&mut world, kit).unwrap();
+    let (speed, seen, aim, _) = heroes(&mut world).remove(0);
+    assert_eq!((speed, seen.as_str()), (0.0, "7 9 8 0"));
+    assert_eq!(aim, Vec3::new(0.0, 0.0, -3.5));
+    let mut bodies = world.query::<(&crate::Thing, &Body), ()>().unwrap();
+    let bodies = bodies.on(&mut world).unwrap();
+    let speeds: Vec<_> = bodies
+        .iter()
+        .map(|(thing, body)| (thing.id, body.velocity))
+        .collect();
+    assert!(speeds.contains(&(7, Vec3::new(0.0, 0.0, 2.0))) && speeds.contains(&(9, Vec3::Y * 3.0)));
+}
+
+#[test]
 fn copies_begin_with_their_own_call_and_things_can_go() {
     let mut world = world_with(1);
     let kit = kit_of(
