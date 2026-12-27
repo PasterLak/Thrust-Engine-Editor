@@ -1,32 +1,35 @@
-use lewton::inside_ogg::OggStreamReader;
 use std::collections::HashMap;
-use std::io::Cursor;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::thread;
-use thrust_audio::{Clip, Frame, Output, Playhead, Source};
+use thrust_audio::{Frame, Output, Source};
 use thrust_core::math::Vec3;
 use thrust_core::{Error, Result};
 use thrust_ecs::{Entity, World};
 use thrust_play::{Mix, Place, Sound};
 
+use tape::Tape;
+use wave::Wave;
+
+mod tape;
+mod wave;
+
+const JUMP: f32 = 0.5;
 const MOST_VOICES: usize = 64;
 const SMOOTH: f32 = 0.004;
 
 enum Order {
-    Start(Entity, Arc<Clip>, f32, bool),
-    Tune(Entity, Frame),
+    Start(Entity, Box<Tape>),
+    Tune(Entity, Frame, f32),
     Stop(Entity),
     Silence,
 }
 
 struct Voice {
     owner: Entity,
-    clip: Arc<Clip>,
-    head: Playhead,
+    tape: Box<Tape>,
     pace: f32,
-    again: bool,
     ending: bool,
     wanted: Frame,
     level: Frame,
@@ -38,8 +41,8 @@ struct Mixer {
 }
 
 enum Slot {
-    Loading(Receiver<Result<Clip>>),
-    Ready(Arc<Clip>),
+    Loading(Receiver<Result<Wave>>),
+    Ready(Arc<Wave>),
     Broken,
 }
 
@@ -47,6 +50,16 @@ struct Playing {
     at: f32,
     file: String,
     level: Frame,
+    pace: f32,
+}
+
+impl Playing {
+    fn goes_on(&self, sound: &Sound, seconds: f32) -> bool {
+        let most = JUMP * sound.pace.max(1.0);
+        let ahead = (0.0..=most).contains(&(sound.at - self.at));
+        let around = sound.again && self.at + most >= seconds && sound.at <= most;
+        self.file == sound.file && (ahead || around)
+    }
 }
 
 pub struct Sounds {
@@ -66,26 +79,22 @@ pub struct Ear {
 impl Mixer {
     fn obey(&mut self, order: Order) {
         match order {
-            Order::Start(owner, clip, pace, again) => {
+            Order::Start(owner, tape) => {
                 self.voices.retain(|voice| voice.owner != owner);
                 if self.voices.len() < MOST_VOICES {
-                    let mut head = Playhead::default();
-                    head.start(pace);
                     self.voices.push(Voice {
                         owner,
-                        clip,
-                        head,
-                        pace,
-                        again,
+                        tape,
+                        pace: 1.0,
                         ending: false,
                         wanted: [0.0; 2],
                         level: [0.0; 2],
                     });
                 }
             }
-            Order::Tune(owner, level) => {
+            Order::Tune(owner, level, pace) => {
                 if let Some(voice) = self.voices.iter_mut().find(|voice| voice.owner == owner) {
-                    voice.wanted = level;
+                    (voice.wanted, voice.pace) = (level, pace);
                 }
             }
             Order::Stop(owner) => self
@@ -108,57 +117,19 @@ impl Source for Mixer {
         self.voices.retain_mut(|voice| {
             let wanted = if voice.ending { [0.0; 2] } else { voice.wanted };
             for frame in frames.iter_mut() {
-                if voice.head.stopped() && voice.again {
-                    voice.head.start(voice.pace);
-                }
-                let sample = voice.head.sample(&voice.clip, rate);
+                let sample = voice.tape.sample(voice.pace, rate);
                 for side in 0..2 {
                     voice.level[side] += (wanted[side] - voice.level[side]) * follow;
-                    frame[side] += sample * voice.level[side];
+                    frame[side] += sample[side] * voice.level[side];
                 }
             }
             let quiet = voice.level[0].max(voice.level[1]) < 1e-4;
-            !(voice.ending && quiet) && !voice.head.stopped()
+            !(voice.ending && quiet) && !voice.tape.ended
         });
         for frame in frames {
             *frame = frame.map(f32::tanh);
         }
     }
-}
-
-fn read(bytes: &[u8]) -> Result<Clip> {
-    if !bytes.starts_with(b"OggS") {
-        return Clip::from_wav(bytes);
-    }
-    let broken = |error| Error::new("stage.sound", format!("{error}"));
-    let mut reader = OggStreamReader::new(Cursor::new(bytes)).map_err(broken)?;
-    let (rate, channels) = (
-        reader.ident_hdr.audio_sample_rate,
-        reader.ident_hdr.audio_channels,
-    );
-    let mut samples = Vec::new();
-    while let Some(packet) = reader.read_dec_packet_itl().map_err(broken)? {
-        samples.extend(packet);
-    }
-    Clip::from_wav(&wave(&samples, rate, channels))
-}
-
-fn wave(samples: &[i16], rate: u32, channels: u8) -> Vec<u8> {
-    let size = samples.len() as u32 * 2;
-    let line = u16::from(channels) * 2;
-    let mut bytes = Vec::with_capacity(samples.len() * 2 + 44);
-    bytes.extend(b"RIFF");
-    bytes.extend((size + 36).to_le_bytes());
-    bytes.extend(b"WAVEfmt \x10\0\0\0\x01\0");
-    bytes.extend(u16::from(channels).to_le_bytes());
-    bytes.extend(rate.to_le_bytes());
-    bytes.extend((rate * u32::from(line)).to_le_bytes());
-    bytes.extend(line.to_le_bytes());
-    bytes.extend([16, 0]);
-    bytes.extend(b"data");
-    bytes.extend(size.to_le_bytes());
-    bytes.extend(samples.iter().flat_map(|sample| sample.to_le_bytes()));
-    bytes
 }
 
 fn heard(sound: &Sound, place: Option<Vec3>, ear: &Ear, mix: &Mix) -> Frame {
@@ -188,13 +159,13 @@ impl Sounds {
         }
     }
 
-    fn clip(&mut self, file: &str) -> Option<Arc<Clip>> {
+    fn clip(&mut self, file: &str) -> Option<Arc<Wave>> {
         if !self.clips.contains_key(file) {
             let (deliver, loading) = channel();
             let (path, name) = (self.folder.join(file), file.to_owned());
             thread::spawn(move || {
                 let bytes = std::fs::read(path).map_err(Error::wrap("stage.sound", &name));
-                let _ = deliver.send(bytes.and_then(|bytes| read(&bytes)));
+                let _ = deliver.send(bytes.and_then(Wave::read));
             });
             self.clips.insert(file.to_owned(), Slot::Loading(loading));
         }
@@ -226,9 +197,9 @@ impl Sounds {
                 return;
             };
             sound.at += delta * sound.pace.max(0.01);
-            if sound.at >= clip.seconds() {
+            if sound.at >= clip.seconds {
                 sound.playing = sound.again;
-                sound.at = 0.0;
+                sound.at = if sound.again { sound.at % clip.seconds } else { 0.0 };
             }
         });
         Ok(())
@@ -280,17 +251,18 @@ impl Sounds {
                 continue;
             }
             let level = heard(sound, place.map(|place| place.position), ear, &mix);
+            let Some(clip) = self.clip(&sound.file) else {
+                continue;
+            };
+            let pace = sound.pace.max(0.01);
             let known = self.playing.get(&entity);
-            let goes_on =
-                known.is_some_and(|known| known.file == sound.file && (sound.again || sound.at >= known.at));
-            if !goes_on {
-                let Some(clip) = self.clip(&sound.file) else {
-                    continue;
-                };
-                orders.push(Order::Start(entity, clip, sound.pace.max(0.01), sound.again));
+            let known = known.filter(|known| known.goes_on(sound, clip.seconds));
+            if known.is_none() {
+                let tape = Tape::new(clip, sound.at, sound.again);
+                orders.push(Order::Start(entity, Box::new(tape)));
             }
-            if !goes_on || known_level(self.playing.get(&entity)) != level {
-                orders.push(Order::Tune(entity, level));
+            if known.is_none_or(|known| (known.level, known.pace) != (level, pace)) {
+                orders.push(Order::Tune(entity, level, pace));
             }
             now.insert(
                 entity,
@@ -298,6 +270,7 @@ impl Sounds {
                     at: sound.at,
                     file: sound.file.clone(),
                     level,
+                    pace,
                 },
             );
         }
@@ -307,10 +280,6 @@ impl Sounds {
         orders.into_iter().for_each(|order| self.order(order));
         Ok(())
     }
-}
-
-fn known_level(playing: Option<&Playing>) -> Frame {
-    playing.map_or([-1.0; 2], |playing| playing.level)
 }
 
 #[cfg(test)]
@@ -327,9 +296,11 @@ mod tests {
             orders,
             voices: Vec::new(),
         };
-        let clip = Arc::new(read(&wave(&[16_000; 500], 1000, 1)).unwrap());
-        sender.send(Order::Start(owner, clip, 1.0, true)).unwrap();
-        sender.send(Order::Tune(owner, [1.0, 0.0])).unwrap();
+        let data = [16_000i16; 500].map(i16::to_le_bytes).concat();
+        let clip = Arc::new(Wave::read(wave::tests::wav(1, 16, 1, 1000, &data)).unwrap());
+        let tape = Box::new(Tape::new(clip, 0.0, true));
+        sender.send(Order::Start(owner, tape)).unwrap();
+        sender.send(Order::Tune(owner, [1.0, 0.0], 1.0)).unwrap();
         let mut frames = [[0.0; 2]; 400];
         mixer.fill(&mut frames, 1000.0);
         assert!(frames[399][0] > 0.3 && frames[399][1] == 0.0);
@@ -338,6 +309,25 @@ mod tests {
         sender.send(Order::Stop(owner)).unwrap();
         mixer.fill(&mut frames, 1000.0);
         assert!(frames[399][0] < 0.01 && mixer.voices.is_empty());
+    }
+
+    #[test]
+    fn a_sound_starts_anew_only_after_a_jump() {
+        let known = Playing {
+            at: 9.9,
+            file: "a.ogg".into(),
+            level: [1.0; 2],
+            pace: 1.0,
+        };
+        let at = |at, again| Sound {
+            file: "a.ogg".into(),
+            at,
+            again,
+            ..Sound::default()
+        };
+        assert!(known.goes_on(&at(9.95, false), 10.0) && known.goes_on(&at(0.02, true), 10.0));
+        assert!(!known.goes_on(&at(0.02, false), 10.0) && !known.goes_on(&at(4.0, true), 10.0));
+        assert!(!known.goes_on(&at(0.02, true), 60.0));
     }
 
     #[test]

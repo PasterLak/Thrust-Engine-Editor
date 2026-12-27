@@ -1,6 +1,6 @@
 use super::{Deed, OTHER, Signal, Signals, name_of};
 use crate::blocks::Me;
-use crate::{Body, Level, Look, Menu, Place, Sound, Sprite, Text, Thing, Track, Walker};
+use crate::{Body, Level, Look, Menu, Place, Screen, Sound, Sprite, Text, Thing, Track, Walker};
 use thrust_core::EventLog;
 use thrust_core::math::Vec3;
 use thrust_ecs::{Entity, World};
@@ -157,6 +157,8 @@ fn on_target(world: &mut World, registry: &Registry, own: Entity, target: Entity
         Deed::Animate => {
             if let Some(mut track) = world.get_mut::<Track>(target) {
                 track.start();
+            } else if world.get::<Screen>(target).is_some() {
+                Me::new(world, target, &[], [false; 2]).start_film();
             } else if !what.is_empty() {
                 me = Me::new(world, target, &[], [false; 2]);
                 me.act_once(what);
@@ -165,6 +167,7 @@ fn on_target(world: &mut World, registry: &Registry, own: Entity, target: Entity
         Deed::Halt => {
             me.stop_track();
             me.quiet();
+            me.stop_film();
         }
         Deed::Sound if what.is_empty() => {
             if let Some(mut sound) = world.get_mut::<Sound>(target) {

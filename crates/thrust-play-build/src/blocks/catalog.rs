@@ -255,6 +255,11 @@ kinds! {
     "stop_sound" SOUND Action, "stop my sound", [], "me.quiet();";
     "volume" SOUND Action, "set volume to % percent", [Number("100")], "me.volume({0});";
 
+    "start_film" SOUND Action, "play my film from the start", [], "me.start_film();";
+    "stop_film" SOUND Action, "stop my film", [], "me.stop_film();";
+    "film_to" SOUND Action, "play my film from % seconds", [Number("0")], "me.film_to({0});";
+    "film_time" SOUND NUMBER, "seconds of my film", [], "me.film_time()";
+
     "tune" SOUND Action, "set the % of the game to % percent", [Pick(TUNES), Number("50")], "me.tune({0}, {1});";
 
     "wait" Control Action, "wait % seconds", [Number("1")], "";

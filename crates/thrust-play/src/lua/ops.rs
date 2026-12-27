@@ -197,6 +197,9 @@ impl<'r> Desk<'r> {
             "start_track" => me.start_track(),
             "stop_track" => me.stop_track(),
             "stop_sounds" => me.quiet(),
+            "start_film" => me.film_to(given.number_or(0, 0.0)?),
+            "stop_film" => me.stop_film(),
+            "film_time" => return Ok(number(me.film_time())),
             "set_volume" => me.volume(any(0)?),
             "send" => me.send(&given.text(0)?),
             "luck" => {

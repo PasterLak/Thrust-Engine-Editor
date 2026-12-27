@@ -208,7 +208,7 @@ Choose **World**: the group **Picture** holds what concerns the whole picture. E
 
 - Drop an `.mp4`, `.mov`, `.mkv`, `.webm`, `.avi` or `.m4v` file on the window. The editor turns it into an AV1 film (`.ivf`, at most 1280 pixels wide) and puts its sound beside it. This needs [FFmpeg](https://ffmpeg.org) on your computer, the finished game does not. A film that is already `.ivf` is copied as it is.
 - The front of a screen looks along the blue axis. A screen glows by itself and throws no light on other things.
-- The picture and the sound are two parts, **Screen** and **Sound**. Stop and start both together.
+- The picture and the sound are two parts, **Screen** and **Sound**. The blocks `play my film` and `stop my film`, the same calls in Lua and the deeds **Animate** and **Stop** of a connection move both together when their files have the same name.
 - Up to 32 screens with about 8 million pixels together. With several cameras each picture of the game renews one of them, so they run slower. A camera costs time of the graphics card like a second, smaller view: 360 rows are enough for a monitor in a room.
 - Pictures of cameras need the ordinary renderer: with traced light such a screen shows its film or stays dark, and a headset does not show cameras either.
 
@@ -842,6 +842,7 @@ What `self` has besides its own values: `x`, `y`, `z`, `direction`, `size`, `wor
 | Look | `paint(red, green, blue)`, `see_through(percent)`, `grow(percent)`, `hide()`, `show()`, `set_picture(file)`, `set_figure(name)`, `set_frame(number)`, `next_frame()`, `animate(first, last, pace)`, `mirror(yes)`, `set_layer(number)`, `set_sparks(rate)`, `burst(count)`, `write(words)`, `say(words, seconds)`, `camera_height(height)` |
 | Animation | `act(clip)`, `act_once(clip)`, `has_acted()`, `start_track()`, `stop_track()` |
 | Sound | `play_sound()` its own, `play_sound(file)`, `set_volume(percent)`, `stop_sounds()`, `tune("music", percent)` |
+| Films | `start_film()`, `start_film(seconds)`, `stop_film()`, `film_time()` |
 | Others | `touches(name)`, `distance_to(name)`, `count_of(name)`, `send(message)`, `heard(message)`, `copy()`, `copy(name)`, `remove()` |
 | Game | `go_to_scene(name)`, `restart()`, `open_menu(name)`, `close_menu(name)`, `save_game(name)`, `load_game(name)`, `has_save(name)`, `remember(name, number)`, `recall(name)`, `quit()` |
 | Everything else | `get("Body.friction")`, `set("Look.glow", 2)`, `get("Player.Place.position")`, `set("Weather.rain", 1)`: any value of a part of this thing, of a named thing, or of the world |

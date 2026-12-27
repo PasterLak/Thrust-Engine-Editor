@@ -30,7 +30,6 @@ See the reports of `tools/drive.sh`. The list in `docs/manual.md` holds only wha
 | Layouts and lists inside games, a picture and a date for each saved game | `thrust-stage/src/widgets.rs`; each piece is placed by hand |
 | Speed: the time of each script, memory of textures and models | `thrust-stage/src/laps.rs` measures the parts of a step; the engine's `Schedule` tells no times of single systems |
 | Saved games: written while the game runs on, `Entity` numbers inside own parts, what physics and animated people remember between steps | `thrust-stage/src/saves.rs` writes all parts as JSON in one step |
-| Long OGG music read while it plays | `sound.rs` unpacks the whole file into memory, `thrust-audio` has a `Stream` |
 | Blocks: text and yes/no as inputs of own blocks | inputs are numbers kept in the frame of the call, `thrust-play/src/blocks.rs` |
 | Particles that come back when the time is turned back; in 2D, sparks that stay behind a moving thing | `Sparks` has no state, its picture follows from the time alone, so it rewinds for free |
 | Other bodies and clothes for `Person` | The mannequin comes from `thrust-character` |
@@ -63,5 +62,4 @@ See the reports of `tools/drive.sh`. The list in `docs/manual.md` holds only wha
 | Glare around lamps in traced light, spots and panels, choosing lamp shadows | The engine draws glare only for `SceneDesc::lights`; the editor uses `lamps`, which can move without loading the scene again |
 | Code editor: renaming a name everywhere, checked hints for C# | `desk/mind.rs` speaks to rust-analyzer; C# needs a server of its own |
 | Sounds in the library; moves given to a dropped model by themselves | `library.rs` lists models and textures; `Actor` is added by hand |
-| Two programs that cook the same asset at once | `write_atomically` in `thrust-asset` uses one name for the unfinished file, so the second rename fails. The stage tries again, `loader.rs` |
 | File dialogs, waking the window from a thread | Missing in `thrust-platform` |

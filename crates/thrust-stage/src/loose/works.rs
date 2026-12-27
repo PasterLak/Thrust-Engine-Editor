@@ -341,6 +341,19 @@ pub fn work(id: &str) -> Option<Work> {
             stand.me.volume(number(given, 0));
             Nothing
         },
+        "start_film" => |stand, _| {
+            stand.me.start_film();
+            Nothing
+        },
+        "stop_film" => |stand, _| {
+            stand.me.stop_film();
+            Nothing
+        },
+        "film_to" => |stand, given| {
+            stand.me.film_to(number(given, 0));
+            Nothing
+        },
+        "film_time" => |stand, _| Number(stand.me.film_time()),
         "tune" => |stand, given| {
             stand.me.tune(text(given, 0), number(given, 1));
             Nothing

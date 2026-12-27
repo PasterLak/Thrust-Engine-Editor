@@ -9,7 +9,7 @@ const OWN: [&str; 7] = ["seen", "words", "items", "count", "told", "sure", "all"
 
 fn scene(parts: &[String]) -> Value {
     let place = |at: f64| json!({ "position": [at, 3.0, 0.0] });
-    let around = json!({ "Text": { "words": "a" }, "Sprite": {}, "Body": { "motion": "Free" }, "Bar": {} });
+    let around = json!({ "Text": { "words": "a" }, "Sprite": {}, "Body": { "motion": "Free" }, "Bar": {}, "Screen": {} });
     let own = parts.iter().enumerate().map(|(index, name)| {
         let mut all = around.as_object().cloned().unwrap();
         all.insert("Name".into(), json!({ "text": name }));

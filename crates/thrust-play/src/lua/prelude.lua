@@ -84,7 +84,7 @@ for name in ([[
     run_and_jump push set_velocity jump_up fall_over hold_still bounce stay_on_screen paint
     see_through grow hide show set_picture set_figure set_frame next_frame animate mirror
     set_layer set_sparks burst write say play_sound act act_once has_acted start_track stop_track
-    stop_sounds set_volume send random go_to_scene restart copy remove camera_height touches
+    stop_sounds start_film stop_film film_time set_volume send random go_to_scene restart copy remove camera_height touches
     distance_to count_of mouse_at clicked holds pressed heard grounded velocity position open_menu
     close_menu tune save_game load_game has_save remember recall quit
 ]]):gmatch("%S+") do
