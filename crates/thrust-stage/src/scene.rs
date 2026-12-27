@@ -1,5 +1,7 @@
 use serde_json::{Map, Value, json};
 #[cfg(feature = "live")]
+use std::cell::RefCell;
+#[cfg(feature = "live")]
 use std::collections::{HashMap, HashSet};
 #[cfg(feature = "live")]
 use thrust_core::Error;
@@ -11,20 +13,33 @@ use thrust_play::Thing;
 use thrust_play::lua::slots::{find_part, is_loose, part_name};
 #[cfg(feature = "live")]
 use thrust_play::{Body, Motion};
-use thrust_reflect::{ComponentType, Registry};
+use thrust_reflect::Registry;
 
 fn id_of(value: &Value) -> u32 {
     value.get("id").and_then(Value::as_u64).unwrap_or(0) as u32
 }
 
 #[cfg(feature = "live")]
-pub fn find(world: &World, id: u32) -> Option<Entity> {
-    let same = |entity: &Entity| world.get::<Thing>(*entity).is_some_and(|thing| thing.id == id);
-    world.entities().find(same)
+thread_local! {
+    static FOUND: RefCell<HashMap<u32, Entity>> = RefCell::new(HashMap::new());
 }
 
-fn without_old_fields(kind: &ComponentType, value: &Value) -> Result<Value> {
-    let known = (kind.adapt)(&json!({}))?;
+#[cfg(feature = "live")]
+pub fn find(world: &World, id: u32) -> Option<Entity> {
+    let same = |entity: &Entity| world.get::<Thing>(*entity).is_some_and(|thing| thing.id == id);
+    FOUND.with_borrow_mut(|found| {
+        if let Some(entity) = found.get(&id).filter(|entity| same(entity)) {
+            return Some(*entity);
+        }
+        found.clear();
+        let known = world.entities();
+        found.extend(known.filter_map(|entity| Some((world.get::<Thing>(entity)?.id, entity))));
+        found.get(&id).copied()
+    })
+}
+
+fn without_old_fields(adapt: fn(&Value) -> Result<Value>, value: &Value) -> Result<Value> {
+    let known = adapt(&json!({}))?;
     let mut value = value.clone();
     if let (Value::Object(fields), Value::Object(known)) = (&mut value, known) {
         fields.retain(|name, _| known.contains_key(name));
@@ -44,7 +59,7 @@ fn put_parts(
     };
     for (name, value) in parts {
         let outcome = find_part(registry, name)
-            .and_then(|kind| (kind.patch)(world, entity, &without_old_fields(kind, value)?));
+            .and_then(|kind| (kind.patch)(world, entity, &without_old_fields(kind.adapt, value)?));
         if let Err(error) = outcome {
             problems.push(format!("{name}: {}", error.message));
         }
@@ -73,7 +88,8 @@ pub fn load(world: &mut World, registry: &Registry, scene: &Value) -> Result<Vec
     for kind in registry.resources() {
         (kind.patch)(world, &(kind.adapt)(&json!({}))?)?;
         if let Some(value) = given.and_then(|given| given.get(kind.name))
-            && let Err(error) = (kind.patch)(world, value)
+            && let Err(error) =
+                without_old_fields(kind.adapt, value).and_then(|value| (kind.patch)(world, &value))
         {
             problems.push(format!("{}: {}", kind.name, error.message));
         }
@@ -130,7 +146,11 @@ pub fn set_world(world: &mut World, registry: &Registry, change: &Value) -> Resu
     let value = change
         .get("value")
         .ok_or_else(|| Error::new("stage.message", "the value is missing"))?;
-    (registry.find_resource(name)?.patch)(world, value)
+    let kind = registry.find_resource(name)?;
+    if value.is_null() {
+        return (kind.patch)(world, &(kind.adapt)(&json!({}))?);
+    }
+    (kind.patch)(world, value)
 }
 
 pub fn parts_of(world: &World, registry: &Registry, entity: Entity) -> Value {

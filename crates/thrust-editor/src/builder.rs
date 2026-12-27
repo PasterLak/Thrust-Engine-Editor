@@ -12,8 +12,10 @@ pub use ship::export;
 use std::cell::RefCell;
 use std::io::{BufRead, BufReader, Read};
 use std::path::{Component, Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::{Child, Command, Stdio};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, Sender, channel};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::thread;
 use thrust_core::{Error, Result};
 
@@ -42,6 +44,7 @@ impl std::fmt::Display for Job {
 }
 
 pub enum News {
+    Stopped,
     Swapped,
     Began(Job),
     Compiled(String),
@@ -49,12 +52,38 @@ pub enum News {
     Exported(Result<PathBuf>),
 }
 
+#[derive(Clone, Default)]
+pub struct Brake {
+    child: Arc<Mutex<Option<Child>>>,
+    pulled: Arc<AtomicBool>,
+    live: Arc<AtomicBool>,
+}
+
+impl Brake {
+    fn held(&self) -> MutexGuard<'_, Option<Child>> {
+        self.child.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    fn pull(&self) {
+        if let Some(child) = &mut *self.held() {
+            self.pulled.store(true, Ordering::Relaxed);
+            let _ = child.kill();
+        }
+    }
+
+    fn take(&self) -> bool {
+        self.pulled.swap(false, Ordering::Relaxed)
+    }
+}
+
 pub struct Builder {
+    brake: Brake,
     orders: Sender<Job>,
     pub news: Receiver<News>,
 }
 
 struct Shop {
+    brake: Brake,
     root: PathBuf,
     slug: String,
     name: String,
@@ -182,6 +211,7 @@ fn plain(text: String) -> Problem {
 pub fn compile(
     command: &mut Command,
     root: &Path,
+    brake: &Brake,
     mut tell: impl FnMut(String),
 ) -> (bool, Vec<Problem>, Vec<PathBuf>) {
     command
@@ -200,12 +230,9 @@ pub fn compile(
         })
     });
     let (mut problems, mut programs) = (Vec::new(), Vec::new());
-    for line in child
-        .stdout
-        .take()
-        .into_iter()
-        .flat_map(|pipe| BufReader::new(pipe).lines())
-    {
+    let pipe = child.stdout.take();
+    *brake.held() = Some(child);
+    for line in pipe.into_iter().flat_map(|pipe| BufReader::new(pipe).lines()) {
         let Some(message) = line
             .ok()
             .and_then(|line| serde_json::from_str::<Value>(&line).ok())
@@ -238,7 +265,8 @@ pub fn compile(
             _ => {}
         }
     }
-    let good = child.wait().is_ok_and(|status| status.success());
+    let child = brake.held().take();
+    let good = child.is_some_and(|mut child| child.wait().is_ok_and(|status| status.success()));
     let text = errors.and_then(|thread| thread.join().ok()).unwrap_or_default();
     if !good {
         problems.extend(text.lines().filter_map(sharp_problem));
@@ -340,13 +368,18 @@ impl Shop {
                 .outfit(&mut tell)
                 .and_then(|()| self.export_command(system, &mut tell)),
         };
+        self.brake.live.store(job == Job::Live, Ordering::Relaxed);
         let (good, problems) = match command {
             Ok(mut command) => {
-                let (good, problems, _) = compile(&mut command, &self.root, tell);
+                let (good, problems, _) = compile(&mut command, &self.root, &self.brake, tell);
                 (good, problems)
             }
             Err(error) => (false, vec![plain(error.message)]),
         };
+        if self.brake.take() && !good {
+            let _ = self.news.send(News::Stopped);
+            return false;
+        }
         if good && job == Job::Live {
             sdk::note_built(&self.root, began);
             let mut own = own;
@@ -383,22 +416,37 @@ impl Builder {
     pub fn new(root: &Path, slug: &str, name: &str) -> Result<Self> {
         let (orders, waiting) = channel();
         let (sender, news) = channel();
+        let brake = Brake::default();
         let shop = Shop {
             root: root.to_owned(),
             slug: slug.to_owned(),
             name: name.to_owned(),
             news: sender,
             known: RefCell::new(None),
+            brake: brake.clone(),
         };
         thread::Builder::new()
             .name("build".into())
             .spawn(move || shop.work(&waiting))
             .map_err(Error::wrap("editor.thread", "build"))?;
-        Ok(Self { orders, news })
+        Ok(Self { brake, orders, news })
     }
 
     pub fn order(&self, job: Job) {
+        if job == Job::Live && self.brake.live.load(Ordering::Relaxed) {
+            self.brake.pull();
+        }
         let _ = self.orders.send(job);
+    }
+
+    pub fn stop(&self) {
+        self.brake.pull();
+    }
+}
+
+impl Drop for Builder {
+    fn drop(&mut self) {
+        self.brake.pull();
     }
 }
 

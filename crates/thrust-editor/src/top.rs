@@ -59,7 +59,8 @@ pub fn bar(ui: &mut Ui, work: &mut Work, rect: Rect) {
     ui.icon(Icon::Film, mark.center(), 13.0, Theme::accent());
     inner.take_left(7.0);
     ui.draw.label(inner, &scene, Theme::SIZE, Theme::text(), 0.0);
-    if held.clicked {
+    ui.tooltip(held, place, work.t("hint.scene"));
+    if held.clicked || (held.over && ui.right_clicked()) {
         work.menu = Some(menu::scenes(work, [place.x, place.bottom() + 5.0]));
     }
     rest.take_left(10.0);
@@ -104,14 +105,19 @@ pub fn bar(ui: &mut Ui, work: &mut Work, rect: Rect) {
     }
     let export = format!("{} {}", work.t("act.export"), system_name());
     let wide = ui.sign_width(&export);
-    if ui.sign_button(
-        "export",
-        rest.take_right(wide),
-        Icon::Export,
-        &export,
-        Tone::Quiet,
-    ) {
+    let place = rest.take_right(wide);
+    if ui.sign_button("export", place, Icon::Export, &export, Tone::Quiet) {
         work.act(Act::Export(std::env::consts::OS));
+    }
+    let held = ui.touch(id("export"), place);
+    ui.tooltip(held, place, work.t("hint.export"));
+    if held.over && ui.right_clicked() {
+        let own = |(system, title): &(&'static str, &str)| ((*title).to_owned(), Act::Export(system), false);
+        let under = Rect::new(place.right() - 220.0, place.y, 220.0, place.h);
+        work.menu = Some(menu::Menu::choices(
+            under,
+            palette::TARGETS.iter().map(own).collect(),
+        ));
     }
     rest.take_right(8.0);
     let middle = rest.take_right(210f32.min(rest.w));
@@ -160,8 +166,12 @@ pub fn status(ui: &mut Ui, work: &mut Work, rect: Rect) {
     words.take_left(16.0);
     let color = if held.over { Theme::text() } else { Theme::soft() };
     ui.draw.label(words, &text, Theme::SMALL, color, 0.0);
+    ui.tooltip(held, chip, work.t("hint.status"));
     if held.clicked {
         work.act(Act::Log);
+    }
+    if ui.over(rect) && ui.right_clicked() {
+        work.menu = Some(crate::offers::status(work, ui.pointer.at));
     }
     let value = |name: &str| number(&work.status, name);
     let numbers = format!(
@@ -174,8 +184,14 @@ pub fn status(ui: &mut Ui, work: &mut Work, rect: Rect) {
     );
     if work.has_stage() {
         let wide = ui.draw.width(&numbers, Theme::SMALL) + 16.0;
-        ui.draw
-            .label(rest.take_right(wide), &numbers, Theme::SMALL, Theme::faint(), 1.0);
+        let place = rest.take_right(wide);
+        let held = ui.touch(id("status-numbers"), place);
+        let ink = if held.over { Theme::soft() } else { Theme::faint() };
+        ui.draw.label(place, &numbers, Theme::SMALL, ink, 1.0);
+        ui.tooltip(held, place, work.t("hint.numbers"));
+        if held.clicked {
+            work.act(Act::Open(crate::drawer::Tab::Speed));
+        }
     }
     let hint = if work.captured {
         work.t("hint.captured")

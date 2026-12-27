@@ -63,18 +63,16 @@ fn rename(from: &Path, to: &Path) -> Result<()> {
     std::fs::rename(from, to).map_err(failed())
 }
 
-fn mend_file(path: &Path, swap: &Swap) -> Result<()> {
+fn mend_file(path: &Path, swap: &Swap) -> Result<Option<(PathBuf, String)>> {
     let failed = || Error::wrap("editor.rename", path.display());
     let text = std::fs::read_to_string(path).map_err(failed())?;
     if !text.contains(swap.old()) {
-        return Ok(());
+        return Ok(None);
     }
     let mut value: Value =
         serde_json::from_str(&text).map_err(Error::wrap("editor.rename", path.display()))?;
-    if swap.mend(&mut value) {
-        crate::home::write(path, format!("{value:#}\n").as_bytes())?;
-    }
-    Ok(())
+    let changed = swap.mend(&mut value);
+    Ok(changed.then(|| (path.to_owned(), format!("{value:#}\n"))))
 }
 
 impl Work {
@@ -101,14 +99,15 @@ impl Work {
         }
     }
 
-    pub(super) fn calm(&mut self) -> Result<()> {
+    pub(crate) fn calm(&mut self) -> Result<()> {
         self.desk.save()?;
         self.save_now();
         self.saver.settle();
-        while let Ok(outcome) = self.saver.done.try_recv() {
-            self.saved = outcome?;
+        match self.poll_saver() {
+            Some(error) => Err(error),
+            None if self.clash => Err(Error::new("editor.clash", self.t("clash.title"))),
+            None => Ok(()),
         }
-        Ok(())
     }
 
     pub(super) fn deed(&mut self, deed: Deed, spot: Spot) {
@@ -227,7 +226,8 @@ impl Work {
         if self.scene == old {
             new.clone_into(&mut self.scene);
             let materials = self.document.state.materials.clone();
-            self.saver = Saver::new(to.clone(), &self.project.root, materials)?;
+            let seen = crate::saver::print_of(&to);
+            self.saver = Saver::new(to.clone(), seen, &self.project.root, materials)?;
         }
         if self.project.scene == from {
             self.project.scene = to;
@@ -318,10 +318,13 @@ impl Work {
         self.calm()?;
         let scenes = self.scenes.iter().filter(|name| **name != self.scene);
         let scenes = scenes.map(|name| self.project.scene_path(name));
-        for path in scenes.chain(self.prefabs.iter().cloned()) {
-            if path.is_file() {
-                mend_file(&path, swap)?;
-            }
+        let paths = scenes.chain(self.prefabs.iter().cloned());
+        let mut mended = Vec::new();
+        for path in paths.filter(|path| path.is_file()) {
+            mended.extend(mend_file(&path, swap)?);
+        }
+        for (path, text) in mended {
+            crate::home::write(&path, text.as_bytes())?;
         }
         if let Swap::Asset(old, new) = swap {
             let mut settings = self.project.settings.clone();

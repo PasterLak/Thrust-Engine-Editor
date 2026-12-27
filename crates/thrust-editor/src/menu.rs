@@ -295,6 +295,7 @@ pub fn top(work: &Work, index: usize, at: [f32; 2]) -> Menu {
                 own("act.undo", "Ctrl+Z", Act::Undo),
                 own("act.redo", "Ctrl+Y", Act::Redo),
                 own("drawer.history", "", Act::Open(Tab::History)),
+                own("drawer.versions", "", Act::Open(Tab::Versions)),
             ],
             vec![
                 own("act.copy", "Ctrl+C", Act::Copy),
@@ -318,7 +319,18 @@ pub fn top(work: &Work, index: usize, at: [f32; 2]) -> Menu {
                 own("side.top", "", Act::LookFrom(0.0, -1.55)),
                 own("side.front", "", Act::LookFrom(0.0, 0.0)),
                 own("side.right", "", Act::LookFrom(std::f32::consts::FRAC_PI_2, 0.0)),
-                marked("act.game", "F6", Act::Game, work.through_game),
+                marked(
+                    "act.game",
+                    "F6",
+                    Act::Game,
+                    work.through_game && work.board.is_none(),
+                ),
+                marked(
+                    "board.open",
+                    "",
+                    Act::Board(crate::board::Craft::Toggle),
+                    work.board.is_some(),
+                ),
                 own("act.camera", "", Act::Camera),
                 own("act.here", "Shift+F6", Act::PlayHere),
             ],

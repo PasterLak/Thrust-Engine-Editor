@@ -1,4 +1,5 @@
 use crate::arrange::Order;
+use crate::board::Craft;
 use crate::dock::Pane;
 use crate::document::{Kind, Thing};
 use crate::drawer::Tab;
@@ -6,6 +7,7 @@ use crate::library::Cargo;
 use crate::palette::Mode;
 use crate::settings::Page;
 use crate::tongue::Tongue;
+use crate::versions::Deed as Past;
 use crate::work::{Act, Bond, Deed};
 use serde_json::Value;
 use thrust_ui::{Color, Icon, Theme};
@@ -22,6 +24,9 @@ pub fn of_kind(kind: &str) -> Icon {
         "grid" => Icon::Grid,
         "corner" => Icon::Pin,
         "field" => Icon::Tag,
+        "label" => Icon::Pen,
+        "image" => Icon::Picture,
+        "panel" => Icon::Plane,
         "menu" => Icon::Stack,
         "sparks" | "fire" | "smoke" | "fountain" => Icon::Spark,
         "Cylinder" | "Capsule" => Icon::Cylinder,
@@ -151,6 +156,7 @@ pub fn of_tab(tab: Tab) -> Icon {
         Tab::Motion => Icon::Key,
         Tab::History => Icon::Clock,
         Tab::Speed => Icon::Chart,
+        Tab::Versions => Icon::Link,
         Tab::Problems => Icon::Warning,
     }
 }
@@ -165,6 +171,7 @@ pub fn word_of_tab(tab: Tab) -> &'static str {
         Tab::Motion => "drawer.motion",
         Tab::History => "drawer.history",
         Tab::Speed => "drawer.speed",
+        Tab::Versions => "drawer.versions",
         Tab::Problems => "act.log",
     }
 }
@@ -233,6 +240,25 @@ pub fn of_act(act: &Act) -> Option<Icon> {
         Act::Stop => Icon::Stop,
         Act::Step => Icon::Step,
         Act::Rewind(_) | Act::Speed(_) => Icon::Clock,
+        Act::Board(craft) => match craft {
+            Craft::Toggle => Icon::Button,
+            Craft::Screen(_) => return None,
+            Craft::Line(edge) => crate::board::sign(*edge),
+            Craft::Front => Icon::Front,
+            Craft::Back => Icon::Behind,
+            Craft::Words => Icon::Pen,
+            Craft::Stick | Craft::Free => Icon::Pin,
+        },
+        Act::Answer(_) => return None,
+        Act::Versions(deed) => match deed {
+            Past::Restore(_) | Past::Discard(_) | Past::Ask(_) => Icon::Undo,
+            Past::Show(_) => Icon::Eye,
+            Past::Branch(_) | Past::AskBranch => Icon::Plus,
+            Past::Look => Icon::Redo,
+            _ => Icon::Link,
+        },
+        Act::Restart => Icon::Redo,
+        Act::StopBuild => Icon::Stop,
         Act::Undo => Icon::Undo,
         Act::Redo => Icon::Redo,
         Act::Delete | Act::DeleteMaterial(_) | Act::ForgetViews => Icon::Trash,

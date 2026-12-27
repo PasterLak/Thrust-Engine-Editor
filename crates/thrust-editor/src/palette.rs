@@ -195,6 +195,7 @@ fn commands(work: &Work, out: &mut Vec<Entry>) {
         (work.t("act.rename"), "F2", Act::Rename),
         (work.t("act.focus"), "F", Act::Focus),
         (work.t("act.game"), "F6", Act::Game),
+        (work.t("board.open"), "", Act::Board(crate::board::Craft::Toggle)),
         (work.t("act.camera"), "", Act::Camera),
         (work.t("act.parent"), "", Act::Ask(Mode::Parent)),
         (work.t("act.unparent"), "", Act::SetParent(0)),
@@ -238,6 +239,9 @@ fn commands(work: &Work, out: &mut Vec<Entry>) {
         (work.t("act.unkey"), "Alt+I", Act::Unkey),
         (work.t("drawer.speed"), "", Act::Open(Tab::Speed)),
         (work.t("drawer.history"), "", Act::Open(Tab::History)),
+        (work.t("drawer.versions"), "", Act::Open(Tab::Versions)),
+        (work.t("act.restart"), "", Act::Restart),
+        (work.t("act.stop.build"), "", Act::StopBuild),
         (work.t("pane.usual"), "", Act::UsualLayout),
         (work.t("act.language"), "", Act::Language),
         (work.t("act.close"), "", Act::Close),
@@ -526,6 +530,8 @@ pub fn open_button(ui: &mut Ui, work: &mut Work, rect: Rect) {
     if ui.sign_button("open-palette", rect, Icon::Search, &text, Tone::Plain) {
         work.act(Act::Ask(Mode::All));
     }
+    let held = ui.touch(thrust_ui::id("open-palette"), rect);
+    ui.tooltip(held, rect, work.t("hint.palette"));
 }
 
 #[cfg(test)]

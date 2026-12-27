@@ -16,7 +16,7 @@ Blocks, Lua, Rust and C# · live code · a timeline that goes back · export wit
 
 - **Play in the scene.** Press F5, change values while the game runs, drag the timeline back and go on from there.
 - **Live code.** Save a script and the running game takes it without a restart.
-- **Four ways to script.** Blocks as in Scratch, Lua, Rust, and C#. They work together in one project.
+- **Four ways to script.** Blocks as in Scratch, whose shapes show what fits where, Lua, Rust, and C#. They work together in one project.
 - **Lua without a build.** Save the file, and a quarter of a second later the running game does something else.
 - **Keys you know from Blender.** `G X 2`, `R Z 45`, `Shift+D`, middle button to look around. F1 shows them all.
 - **Rendered pictures.** One button makes a picture of the scene by tracing its light, as in Blender, up to 8K.
@@ -27,6 +27,9 @@ Blocks, Lua, Rust and C# · live code · a timeline that goes back · export wit
 - **Shaders at hand.** Written in the editor, seen in less than a second, with a slider in the material for each value.
 - **Pictures as you need them.** Filter, size and mipmaps for each picture; small ones join in one sheet by themselves, so a whole 2D level is drawn in one step.
 - **A whole game to look into.** Lantern Isle has a title, two levels, a win and a loss, and scripts in all four languages that share their values.
+- **An editor for interfaces.** Drag buttons and texts over the real picture of the game, pull handles, catch on neighbours, and see it on a phone or a wide screen.
+- **Versions built in.** Save a version, see what changed, go back, make branches, send them to a server. Git does the work.
+- **Your work is safe.** Nothing is written over a file that changed outside, and a frozen game can be started again.
 - **Menus without code.** Buttons, sliders, bars, text fields and a ready pause menu, by mouse, keys or gamepad. Lists, grids and edges fit them to every screen.
 - **A list you can read.** Fifteen equal crates take one row, groups are folders, every kind has its color.
 - **Animation without code.** Drag the time, move the thing: a door, a lift or a platform is done.
@@ -64,6 +67,8 @@ Blocks, Lua, Rust and C# · live code · a timeline that goes back · export wit
 | **Lua.** The game runs on while its script is replaced | **Light.** Rays traced in the editor view |
 | ![Lantern Isle running in the editor](docs/pictures/isle.jpg) | ![A text of the game is placed by hand](docs/pictures/pieces.jpg) |
 | **Lantern Isle.** A whole game, made only here, as a template | **Interface.** Texts and buttons are dragged where they belong |
+| ![An interface is built over the game](docs/pictures/board.jpg) | ![Saved versions of a project](docs/pictures/versions.jpg) |
+| **Interface editor.** Drag, resize, line up, try other screens | **Versions.** Kept by Git, seen and brought back in the editor |
 | ![A platformer at night with lamps](docs/pictures/night.jpg) | ![The import settings of a picture](docs/pictures/import.jpg) |
 | **Light in 2D.** Lamps, a dark world and clouds without an end | **Import settings.** Filter, size and sheets for each picture |
 | ![A lava shader beside its picture](docs/pictures/shaders.jpg) | ![Ground painted with the smart brush](docs/pictures/tiles.jpg) |

@@ -731,6 +731,18 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect) {
             Theme::soft(),
             0.0,
         );
+        let held = ui.touch(id(("part-head", &card.name)), head);
+        let title = work.word("part", &card.name);
+        let about = if known {
+            work.word("about.part", &card.name)
+        } else {
+            work.t("about.script").to_owned()
+        };
+        ui.tooltip(held, head, &format!("{title}\n{about}"));
+        if ui.over(head) && ui.right_clicked() {
+            let menu = crate::offers::part(work, ui.pointer.at, &card.name, card.removable);
+            work.menu = Some(menu).filter(|menu| !menu.groups.is_empty());
+        }
         for (field, kind, value) in &card.fields {
             let mut line = Rect::new(rest.x, y, rest.w - 6.0, Theme::ROW);
             y += Theme::ROW + GAP;

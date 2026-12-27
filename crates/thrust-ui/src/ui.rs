@@ -64,6 +64,7 @@ pub struct Ui {
     next_modal: Option<Rect>,
     inside_modal: bool,
     pub tip: Option<(Rect, String)>,
+    pub(crate) resting: Option<(u64, f64)>,
 }
 
 impl Ui {
@@ -89,6 +90,7 @@ impl Ui {
             next_modal: None,
             inside_modal: false,
             tip: None,
+            resting: None,
         })
     }
 

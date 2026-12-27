@@ -1,4 +1,6 @@
 use super::canvas::{Canvas, ink_of};
+use super::stacks::{ELSE, EMPTY, FOOT};
+use super::tips;
 use super::tree::{Ref, free_block, free_name, lists, rename};
 use super::{Bench, Known, ask};
 use crate::words::{Language, find};
@@ -6,9 +8,10 @@ use thrust_play_build::blocks::{Block, Fill, Form, Group, KINDS, Program, Slot, 
 use thrust_ui::{Icon, Rect, Theme, Tone, Ui, id, with_alpha};
 
 pub const STRIP: f32 = 66.0;
-pub const LIST: f32 = 250.0;
-const HEAD: f32 = 30.0;
-const ROW: f32 = 40.0;
+pub const LIST: f32 = 264.0;
+const HEAD: f32 = 32.0;
+const ROW: f32 = 45.0;
+const SMALL: f32 = 0.94;
 const VARIABLE: f32 = 70.0;
 
 enum Line {
@@ -23,8 +26,12 @@ impl Line {
         match self {
             Self::Head(_) => HEAD,
             Self::Block(block) => match block.is.form {
-                Form::Wrap(arms) => ROW + arms.len() as f32 * 48.0 - 8.0,
-                Form::Event => ROW + 8.0,
+                Form::Wrap(arms) => {
+                    let more = arms.len() as f32 * (EMPTY + ELSE) - ELSE + FOOT;
+                    ROW + more * SMALL
+                }
+                Form::Event => ROW + 11.0,
+                Form::Value(_) => ROW - 6.0,
                 _ => ROW,
             },
             Self::Add => 38.0,
@@ -85,6 +92,25 @@ pub fn ensure_variable(program: &mut Program, block: &mut Block) {
             }
             *fill = Fill::Plain(program.variables[0].name.clone());
         }
+    }
+}
+
+fn title(language: Language, group: Group) -> &'static str {
+    find(language, about(group)).map_or(group.title(), |words| words.split(':').next().unwrap_or(words))
+}
+
+fn about(group: Group) -> &'static str {
+    match group {
+        Group::Events => "shelf.events",
+        Group::Motion => "shelf.motion",
+        Group::Physics => "shelf.physics",
+        Group::Looks => "shelf.looks",
+        Group::Sound => "shelf.sound",
+        Group::Control => "shelf.control",
+        Group::Sensing => "shelf.sensing",
+        Group::Math => "shelf.math",
+        Group::Data => "shelf.data",
+        Group::Own => "shelf.own",
     }
 }
 
@@ -204,6 +230,18 @@ impl Bench {
         let edge = Rect::new(strip.right() - 1.0, strip.y, 1.0, strip.h);
         ui.draw.fill(edge, 0.0, Theme::edge());
         let all = lines(program, known, &self.wanted);
+        let t = |key: &'static str| find(language, key).unwrap_or(key);
+        let seen = ui.scrolled("bench-shelf") + 4.0;
+        let mut top = 0.0;
+        let mut now = None;
+        for line in &all {
+            if let Line::Head(group) = line
+                && top <= seen
+            {
+                now = Some(*group);
+            }
+            top += line.high();
+        }
         strip.take_top(4.0);
         for group in Group::ALL {
             let place = strip.take_top(46.0);
@@ -214,7 +252,14 @@ impl Bench {
             let [x, y] = place.center();
             ui.draw.dot([x, y - 8.0], 8.0, ink_of(group));
             let name = Rect::new(place.x, y + 3.0, place.w, 14.0);
-            ui.draw.label(name, group.title(), 11.0, Theme::soft(), 0.5);
+            let own = now == Some(group);
+            if own {
+                ui.draw
+                    .fill(Rect::new(place.x, place.y + 4.0, 3.0, 38.0), 1.5, ink_of(group));
+            }
+            let ink = if own { Theme::text() } else { Theme::soft() };
+            ui.draw.label(name, title(language, group), 11.0, ink, 0.5);
+            ui.tooltip(held, place, t(about(group)));
             if held.clicked {
                 let before = all
                     .iter()
@@ -255,9 +300,10 @@ impl Bench {
                 continue;
             }
             match line {
-                Line::Head(group) => ui
-                    .draw
-                    .label(place, group.title(), Theme::SMALL, Theme::soft(), 0.0),
+                Line::Head(group) => {
+                    ui.draw
+                        .label(place, title(language, *group), Theme::SMALL, Theme::soft(), 0.0)
+                }
                 Line::Add => {
                     let button = Rect::new(place.x, place.y + 2.0, place.w, 30.0);
                     let title = find(language, "blocks.variable").unwrap_or_default();
@@ -275,9 +321,22 @@ impl Bench {
                     let own = id(("bench-shelf-block", block.is.id));
                     let held = ui.touch(own, place);
                     let corner = [place.x, place.y + 3.0];
-                    let mut canvas = Canvas::new(ui, corner, 0.94);
+                    if held.over {
+                        let glow = with_alpha(Theme::text(), 16);
+                        ui.draw.fill(place.inset(-4.0, 0.0), 6.0, glow);
+                    }
+                    let mut canvas = Canvas::new(ui, corner, SMALL).knowing(program);
+                    canvas.ground = Theme::panel();
                     canvas.block(block, [0.0, 0.0], &Ref::new(0, 0));
-                    let grip = [ui.pointer.at[0] - corner[0], ui.pointer.at[1] - corner[1]];
+                    let tip = format!(
+                        "{}\n{}\n{}",
+                        ask::title(block.is),
+                        t(tips::of_form(block.is.form)),
+                        t("bench.take")
+                    );
+                    ui.tooltip(held, place, &tip);
+                    let [x, y] = ui.pressed_place();
+                    let grip = [x - corner[0], y - corner[1]];
                     if held.down && ui.travelled() && self.drag.is_none() {
                         taken = Some((block.clone(), grip, true));
                     } else if held.clicked && !ui.travelled() {

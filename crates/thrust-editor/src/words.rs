@@ -1701,6 +1701,830 @@ const WORDS: &[(&str, &str, &str)] = &[
     ("pane.close", "Close the window", "Закрыть окно"),
     ("log.copy", "Copy everything", "Скопировать всё"),
     ("log.clear", "Clear the list", "Очистить список"),
+    (
+        "tip.event",
+        "Starts a stack. Put blocks under it: they run from top to bottom.",
+        "Начинает стопку. Ставьте блоки под ним: они выполняются сверху вниз.",
+    ),
+    (
+        "tip.action",
+        "Does something. Goes under another block or inside an orange one.",
+        "Делает что-то. Ставится под другой блок или внутрь оранжевого.",
+    ),
+    (
+        "tip.end",
+        "Ends a stack. Nothing can stand below it.",
+        "Завершает стопку. Ниже ничего поставить нельзя.",
+    ),
+    (
+        "tip.wrap",
+        "Holds other blocks. Drop them into its mouth.",
+        "Держит в себе другие блоки. Кладите их в его проём.",
+    ),
+    (
+        "tip.number",
+        "A number. Goes into round holes.",
+        "Число. Вставляется в круглые отверстия.",
+    ),
+    (
+        "tip.flag",
+        "Yes or no. Goes into pointed holes, as after “if”.",
+        "Да или нет. Вставляется в заострённые отверстия, например после «if».",
+    ),
+    (
+        "tip.words",
+        "A text. Goes into square holes.",
+        "Текст. Вставляется в квадратные отверстия.",
+    ),
+    (
+        "tip.slot.number",
+        "A number. Click to type it, or drop a round block here.",
+        "Число. Щёлкните, чтобы ввести, или бросьте сюда круглый блок.",
+    ),
+    (
+        "tip.slot.words",
+        "A text. Click to type it, or drop a block with a value here.",
+        "Текст. Щёлкните, чтобы ввести, или бросьте сюда блок со значением.",
+    ),
+    (
+        "tip.slot.flag",
+        "A question. Drop a pointed block here, or click for yes or no.",
+        "Условие. Бросьте сюда заострённый блок или щёлкните: да или нет.",
+    ),
+    (
+        "tip.slot.color",
+        "Click to choose a color.",
+        "Щёлкните, чтобы выбрать цвет.",
+    ),
+    (
+        "tip.slot.message",
+        "A message. Blocks “when I hear” with the same word answer it.",
+        "Сообщение. На него отвечают блоки «when I hear» с тем же словом.",
+    ),
+    (
+        "tip.slot.own",
+        "The name of your own block.",
+        "Имя вашего собственного блока.",
+    ),
+    (
+        "tip.slot.name",
+        "Click to choose or type a name, or drop a block with a text here.",
+        "Щёлкните, чтобы выбрать или ввести имя, или бросьте сюда блок с текстом.",
+    ),
+    (
+        "tip.slot.list",
+        "Click to choose from the list.",
+        "Щёлкните, чтобы выбрать из списка.",
+    ),
+    (
+        "bench.take",
+        "Drag it into the program, or click to add it.",
+        "Перетащите в программу или щёлкните, чтобы добавить.",
+    ),
+    ("bench.hollow", "blocks go here", "блоки ставятся сюда"),
+    (
+        "bench.pin",
+        "Drag a wire from here to another block.",
+        "Протяните отсюда провод к другому блоку.",
+    ),
+    ("bench.below", "Add a block here", "Добавить блок сюда"),
+    (
+        "bench.value",
+        "Put a block with a value here",
+        "Вставить сюда блок со значением",
+    ),
+    (
+        "bench.usual",
+        "Back to the usual value",
+        "Вернуть обычное значение",
+    ),
+    (
+        "bench.unwrap",
+        "Take the inner blocks out",
+        "Достать внутренние блоки",
+    ),
+    ("bench.cut", "Cut", "Вырезать"),
+    ("bench.add", "Add a block", "Добавить блок"),
+    ("bench.tidy", "Tidy up the stacks", "Навести порядок"),
+    (
+        "bench.nothing",
+        "No block with these words",
+        "Нет блока с такими словами",
+    ),
+    ("bench.bin", "Release to delete", "Отпустите, чтобы удалить"),
+    (
+        "bench.fill",
+        "Release to put it into the hole",
+        "Отпустите, чтобы вставить в отверстие",
+    ),
+    (
+        "bench.join",
+        "Release to attach it here",
+        "Отпустите, чтобы присоединить здесь",
+    ),
+    (
+        "bench.number",
+        "A number fits the bright round holes",
+        "Число подходит в яркие круглые отверстия",
+    ),
+    (
+        "bench.flag",
+        "Yes or no fits the bright pointed holes",
+        "Да или нет подходит в яркие заострённые отверстия",
+    ),
+    (
+        "bench.words",
+        "A text fits the bright square holes",
+        "Текст подходит в яркие квадратные отверстия",
+    ),
+    (
+        "bench.event",
+        "This block starts a stack of its own",
+        "Этот блок начинает собственную стопку",
+    ),
+    (
+        "bench.free",
+        "Bring it to a bright line to attach it",
+        "Поднесите к светлой линии, чтобы присоединить",
+    ),
+    (
+        "shelf.events",
+        "Events: when a stack begins",
+        "События: когда начинается стопка",
+    ),
+    (
+        "shelf.motion",
+        "Motion: go, turn, follow",
+        "Движение: идти, поворачивать, следовать",
+    ),
+    (
+        "shelf.physics",
+        "Physics: push, jump, fall",
+        "Физика: толкать, прыгать, падать",
+    ),
+    (
+        "shelf.looks",
+        "Looks: say, color, size, pictures",
+        "Вид: сказать, цвет, размер, картинки",
+    ),
+    (
+        "shelf.sound",
+        "Sound: play sounds, set the volume",
+        "Звук: играть звуки, менять громкость",
+    ),
+    (
+        "shelf.control",
+        "Control: wait, repeat, if, copies",
+        "Управление: ждать, повторять, если, копии",
+    ),
+    (
+        "shelf.sensing",
+        "Sensing: touching, keys, mouse, distance",
+        "Сенсоры: касания, клавиши, мышь, расстояние",
+    ),
+    (
+        "shelf.math",
+        "Math: count, compare, chance",
+        "Расчёты: считать, сравнивать, случай",
+    ),
+    (
+        "shelf.data",
+        "Variables: remember values and lists",
+        "Данные: помнить значения и списки",
+    ),
+    (
+        "shelf.own",
+        "My blocks: blocks of your own",
+        "Мои блоки: собственные блоки",
+    ),
+    ("add.label", "Text on the screen", "Надпись"),
+    ("add.image", "Picture", "Картинка"),
+    ("add.panel", "Panel", "Панель"),
+    ("board.open", "Edit the interface", "Редактор интерфейса"),
+    (
+        "board.close",
+        "Close the interface editor",
+        "Закрыть редактор интерфейса",
+    ),
+    ("board.done", "Done", "Готово"),
+    ("board.pieces", "Pieces", "Элементы"),
+    (
+        "board.take",
+        "Drag it onto the screen, or click to put it in the middle.",
+        "Перетащите на экран или щёлкните, чтобы поставить в середину.",
+    ),
+    (
+        "board.empty",
+        "Drag a piece from the left, or click with the right button",
+        "Перетащите элемент слева или щёлкните правой кнопкой",
+    ),
+    (
+        "board.hint",
+        "Click a piece to move it, double click to change its words",
+        "Щелчок выбирает элемент, двойной щелчок меняет надпись",
+    ),
+    ("board.window", "As the window", "Как окно"),
+    (
+        "board.screen",
+        "Shape of the screen: see how it looks elsewhere",
+        "Форма экрана: посмотрите, как выглядит на других",
+    ),
+    (
+        "board.snap",
+        "Catch on edges and neighbours. Ctrl turns it round for a moment.",
+        "Прилипать к краям и соседям. Ctrl временно меняет наоборот.",
+    ),
+    ("board.left", "Line up on the left", "Выровнять по левому краю"),
+    (
+        "board.center",
+        "Centre from side to side",
+        "По центру по горизонтали",
+    ),
+    ("board.right", "Line up on the right", "Выровнять по правому краю"),
+    ("board.top", "Line up at the top", "Выровнять по верху"),
+    (
+        "board.middle",
+        "Centre from top to bottom",
+        "По центру по вертикали",
+    ),
+    ("board.bottom", "Line up at the bottom", "Выровнять по низу"),
+    ("board.front", "Bring to the front", "На передний план"),
+    ("board.back", "Send to the back", "На задний план"),
+    ("board.words", "Change the words", "Изменить надпись"),
+    (
+        "board.stick",
+        "Stick to the nearest edge",
+        "Закрепить у ближайшего края",
+    ),
+    ("board.free", "Let go of the edge", "Открепить от края"),
+    (
+        "piece.button",
+        "Can be pressed: opens a scene, sends a message, opens a menu.",
+        "Можно нажать: открывает сцену, шлёт сообщение, открывает меню.",
+    ),
+    (
+        "piece.label",
+        "Words. {coins} shows a value of the game.",
+        "Текст. {coins} показывает значение из игры.",
+    ),
+    (
+        "piece.image",
+        "A picture. Drag a file onto the screen to get one at once.",
+        "Картинка. Можно сразу перетащить файл на экран.",
+    ),
+    (
+        "piece.panel",
+        "A ground behind other pieces.",
+        "Подложка под другими элементами.",
+    ),
+    (
+        "piece.bar",
+        "Shows a number: health, loading.",
+        "Показывает число: здоровье, загрузку.",
+    ),
+    (
+        "piece.slider",
+        "A bar the player can drag: volume, speed.",
+        "Полоска, которую двигает игрок: громкость, скорость.",
+    ),
+    (
+        "piece.field",
+        "The player types a text here.",
+        "Сюда игрок вводит текст.",
+    ),
+    (
+        "piece.list",
+        "Puts what lies inside into a column.",
+        "Ставит содержимое в столбец.",
+    ),
+    (
+        "piece.grid",
+        "Cells in rows that scroll: bag, shop.",
+        "Ячейки рядами с прокруткой: сумка, магазин.",
+    ),
+    (
+        "piece.corner",
+        "A counter that stays in its corner on every screen.",
+        "Счётчик, который держится в углу на любом экране.",
+    ),
+    (
+        "piece.menu",
+        "A ready pause menu. Escape opens it.",
+        "Готовое меню паузы. Открывается по Escape.",
+    ),
+    (
+        "clash.title",
+        "The scene was changed outside the editor",
+        "Сцена изменена вне редактора",
+    ),
+    (
+        "clash.text",
+        "The files on the disk are newer than what the editor read, and you have changes here as well. Nothing is written until you choose.",
+        "Файлы на диске новее, чем то, что прочитал редактор, и здесь тоже есть ваши изменения. Пока вы не выберете, ничего не записывается.",
+    ),
+    (
+        "clash.both",
+        "Keep both: put mine into a copy",
+        "Оставить обе: мою сохранить копией",
+    ),
+    ("clash.theirs", "Take the one from the disk", "Взять с диска"),
+    (
+        "clash.mine",
+        "Keep mine and write over the disk",
+        "Оставить мою и перезаписать диск",
+    ),
+    (
+        "clash.taken",
+        "The scene was read again from the disk. Undo brings yours back.",
+        "Сцена перечитана с диска. Отмена вернёт вашу.",
+    ),
+    (
+        "clash.copied",
+        "Your scene is kept as",
+        "Ваша сцена сохранена как",
+    ),
+    (
+        "unsaved.title",
+        "The scene could not be saved",
+        "Сцену не удалось сохранить",
+    ),
+    (
+        "unsaved.text",
+        "The disk may be full or the file may be locked. Your changes are still here in the editor.",
+        "Возможно, диск полон или файл занят. Ваши изменения пока остаются в редакторе.",
+    ),
+    (
+        "unsaved.again",
+        "Try again and close",
+        "Попробовать снова и закрыть",
+    ),
+    (
+        "unsaved.leave",
+        "Close and lose the changes",
+        "Закрыть и потерять изменения",
+    ),
+    ("unsaved.stay", "Stay in the editor", "Остаться в редакторе"),
+    ("hung.title", "The game does not answer", "Игра не отвечает"),
+    (
+        "hung.text",
+        "A script may be in a loop that never ends. Starting the game again keeps your scene.",
+        "Возможно, скрипт попал в бесконечный цикл. Перезапуск игры не тронет вашу сцену.",
+    ),
+    ("hung.restart", "Start the game again", "Перезапустить игру"),
+    ("hung.wait", "Wait a little", "Подождать"),
+    (
+        "trust.title",
+        "This project contains programs",
+        "В этом проекте есть программы",
+    ),
+    (
+        "trust.text",
+        "Its scripts are built and run on your computer with your rights. Open it fully only if you trust the person who made it.",
+        "Его скрипты собираются и выполняются на вашем компьютере с вашими правами. Открывайте полностью, только если доверяете автору.",
+    ),
+    (
+        "trust.look",
+        "Look around without running anything",
+        "Посмотреть, ничего не запуская",
+    ),
+    ("trust.open", "I trust it", "Доверяю"),
+    (
+        "material.broken",
+        "A material cannot be read and was left out",
+        "Материал не читается и пропущен",
+    ),
+    ("state.stopped", "The build was stopped", "Сборка остановлена"),
+    (
+        "act.restart",
+        "Start the game process again",
+        "Перезапустить процесс игры",
+    ),
+    ("act.stop.build", "Stop the build", "Остановить сборку"),
+    ("drawer.versions", "Versions", "Версии"),
+    (
+        "versions.trust",
+        "Git is off here until you trust this project: it can carry its own programs.",
+        "Git здесь выключен, пока вы не доверяете проекту: в нём могут быть свои программы.",
+    ),
+    ("versions.looking", "Looking…", "Смотрю…"),
+    (
+        "versions.missing",
+        "Git is not installed. With it the editor keeps versions of your game.",
+        "Git не установлен. С ним редактор хранит версии игры.",
+    ),
+    (
+        "versions.absent",
+        "Keep versions of the game: go back at any time, and share it with others.",
+        "Храните версии игры: можно вернуться в любой момент и делиться с другими.",
+    ),
+    (
+        "versions.start",
+        "Start keeping versions",
+        "Начать хранить версии",
+    ),
+    (
+        "versions.started",
+        "Versions are kept in this project now",
+        "Теперь проект хранит версии",
+    ),
+    ("versions.kept", "The version is saved", "Версия сохранена"),
+    (
+        "versions.restored",
+        "The project looks as it did then. Save a version to keep it so.",
+        "Проект выглядит как тогда. Сохраните версию, чтобы так и оставить.",
+    ),
+    ("versions.pushed", "Sent", "Отправлено"),
+    ("versions.pulled", "Fetched", "Получено"),
+    (
+        "versions.discard",
+        "Undo the changes of this file",
+        "Отменить изменения файла",
+    ),
+    (
+        "versions.discard.text",
+        "The file goes back to the last saved version. Its changes since then are lost.",
+        "Файл вернётся к последней сохранённой версии. Изменения после неё пропадут.",
+    ),
+    (
+        "versions.restore",
+        "Go back to this version",
+        "Вернуться к этой версии",
+    ),
+    (
+        "versions.restore.text",
+        "All files of the project become as they were. What you have now is saved as a version first, so nothing is lost.",
+        "Все файлы проекта станут такими, как были. То, что есть сейчас, сначала сохранится отдельной версией, ничего не пропадёт.",
+    ),
+    ("versions.cancel", "Cancel", "Отмена"),
+    ("versions.ok", "OK", "Готово"),
+    ("versions.branch.new", "New branch…", "Новая ветка…"),
+    (
+        "versions.branch.name",
+        "Name of the new branch",
+        "Имя новой ветки",
+    ),
+    (
+        "versions.branch.tip",
+        "Branch: a separate line of versions to try things in",
+        "Ветка: отдельная линия версий для проб",
+    ),
+    ("versions.home", "Connect a server", "Подключить сервер"),
+    (
+        "versions.home.change",
+        "Change the address of the server",
+        "Изменить адрес сервера",
+    ),
+    (
+        "versions.home.address",
+        "Address of the repository on GitHub, GitLab or another server",
+        "Адрес репозитория на GitHub, GitLab или другом сервере",
+    ),
+    (
+        "versions.push",
+        "Send versions to the server",
+        "Отправить версии на сервер",
+    ),
+    (
+        "versions.pull",
+        "Fetch versions from the server",
+        "Получить версии с сервера",
+    ),
+    (
+        "versions.person",
+        "Git signs every version. Who are you?",
+        "Git подписывает каждую версию. Кто вы?",
+    ),
+    ("versions.person.name", "Name", "Имя"),
+    ("versions.person.mail", "E-mail", "Почта"),
+    (
+        "versions.person.keep",
+        "Use for this project",
+        "Использовать в этом проекте",
+    ),
+    ("versions.message", "What changed?", "Что изменилось?"),
+    ("versions.keep", "Save version", "Сохранить версию"),
+    (
+        "versions.keep.tip",
+        "Saves all changes below as one version. Write what changed first.",
+        "Сохраняет все изменения ниже одной версией. Сначала напишите, что изменилось.",
+    ),
+    ("versions.show", "Show the changes", "Показать изменения"),
+    (
+        "versions.clean",
+        "Nothing changed since the last version",
+        "С последней версии ничего не изменилось",
+    ),
+    ("versions.list", "Saved versions", "Сохранённые версии"),
+    (
+        "versions.none",
+        "None yet. Write what you made and save the first one.",
+        "Пока нет. Напишите, что сделали, и сохраните первую.",
+    ),
+    (
+        "versions.pick",
+        "Click a file or a version to see what changed",
+        "Щёлкните файл или версию, чтобы увидеть изменения",
+    ),
+    ("versions.refresh", "Look again", "Обновить"),
+    ("versions.mark.A", "New file", "Новый файл"),
+    ("versions.mark.M", "Changed", "Изменён"),
+    ("versions.mark.D", "Deleted", "Удалён"),
+    ("versions.mark.R", "Renamed", "Переименован"),
+    (
+        "versions.mark.U",
+        "Changed on both sides",
+        "Изменён с обеих сторон",
+    ),
+    (
+        "about.view",
+        "The world of your game. Right click for actions, the wheel zooms.",
+        "Мир вашей игры. Правый щелчок открывает действия, колесо приближает.",
+    ),
+    (
+        "about.things",
+        "Everything in this scene. Drag one onto another to make it a child.",
+        "Всё, что есть в сцене. Перетащите одно на другое, чтобы вложить.",
+    ),
+    (
+        "about.inspector",
+        "The parts and values of what is selected.",
+        "Части и значения выбранного.",
+    ),
+    (
+        "about.code",
+        "Scripts: Rust, C#, Lua and blocks.",
+        "Скрипты: Rust, C#, Lua и блоки.",
+    ),
+    (
+        "about.files",
+        "Models, pictures and sounds of the project. Drag them into the scene.",
+        "Модели, картинки и звуки проекта. Перетащите их в сцену.",
+    ),
+    (
+        "about.scenes",
+        "The scenes of the game: levels, menus, title.",
+        "Сцены игры: уровни, меню, заставка.",
+    ),
+    (
+        "about.materials",
+        "Surfaces for things. Drag one onto a thing.",
+        "Поверхности для вещей. Перетащите на вещь.",
+    ),
+    (
+        "about.scripts",
+        "All scripts of the project.",
+        "Все скрипты проекта.",
+    ),
+    (
+        "about.library",
+        "Ready models and pictures to take from.",
+        "Готовые модели и картинки.",
+    ),
+    (
+        "about.motion",
+        "Move things over time with keys.",
+        "Движение вещей во времени по ключам.",
+    ),
+    (
+        "about.history",
+        "Every change of this session. Click one to go back to it.",
+        "Все изменения с открытия. Щёлкните, чтобы вернуться.",
+    ),
+    (
+        "about.versions",
+        "Saved versions of the whole project, kept by Git.",
+        "Сохранённые версии всего проекта, хранит Git.",
+    ),
+    (
+        "about.speed",
+        "How much time each part of the game takes.",
+        "Сколько времени занимает каждая часть игры.",
+    ),
+    (
+        "about.problems",
+        "Mistakes in scripts and messages of the game.",
+        "Ошибки в скриптах и сообщения игры.",
+    ),
+    (
+        "about.part.Backdrop",
+        "Repeats a picture without end behind the scene.",
+        "Бесконечно повторяет картинку за сценой.",
+    ),
+    (
+        "about.part.Shader",
+        "Draws the surface with your own shader.",
+        "Рисует поверхность вашим шейдером.",
+    ),
+    (
+        "about.part.Material",
+        "Colour, roughness and pictures of the surface.",
+        "Цвет, шероховатость и картинки поверхности.",
+    ),
+    (
+        "about.part.Everyone",
+        "Variables that all scripts and scenes share.",
+        "Переменные, общие для всех скриптов и сцен.",
+    ),
+    (
+        "about.part.Body",
+        "Lets physics move it: falling, pushing, stopping.",
+        "Подключает физику: падает, толкает, останавливает.",
+    ),
+    (
+        "about.part.Sound",
+        "Plays a sound here. It gets quieter with distance.",
+        "Играет звук отсюда. Чем дальше, тем тише.",
+    ),
+    (
+        "about.part.Gravity",
+        "How strongly and where to things fall.",
+        "Как сильно и куда падают вещи.",
+    ),
+    (
+        "about.part.Sprite",
+        "A flat picture, in the world or on the screen.",
+        "Плоская картинка, в мире или на экране.",
+    ),
+    (
+        "about.part.Text",
+        "Words, in the world or on the screen. {name} shows a value.",
+        "Текст, в мире или на экране. {имя} показывает значение.",
+    ),
+    (
+        "about.part.Person",
+        "Walks and jumps as the player wants, and does not fall over.",
+        "Ходит и прыгает по командам игрока и не падает набок.",
+    ),
+    (
+        "about.part.Press",
+        "Makes it a button that can be clicked.",
+        "Делает кнопкой, на которую можно нажать.",
+    ),
+    (
+        "about.part.Sparks",
+        "Small flat particles: dust, coins, confetti.",
+        "Мелкие плоские частицы: пыль, монеты, конфетти.",
+    ),
+    (
+        "about.part.Tiles",
+        "A level drawn from cells of a picture.",
+        "Уровень, собранный из клеток картинки.",
+    ),
+    (
+        "about.part.Space",
+        "Whether the scene is flat, and what lies behind it.",
+        "Плоская ли сцена и что у неё на фоне.",
+    ),
+    (
+        "about.part.Place",
+        "Where it is, how it is turned and how large it is.",
+        "Где находится, как повёрнуто и какого размера.",
+    ),
+    (
+        "about.part.Look",
+        "The shape or model and how it looks.",
+        "Форма или модель и её вид.",
+    ),
+    (
+        "about.part.Camera",
+        "The game is seen from here.",
+        "Игра видна отсюда.",
+    ),
+    (
+        "about.part.Lamp",
+        "Gives light around it.",
+        "Освещает всё вокруг.",
+    ),
+    (
+        "about.part.Name",
+        "The name you and scripts find it by.",
+        "Имя, по которому находите вы и скрипты.",
+    ),
+    (
+        "about.part.Weather",
+        "Sky, sun, fog and rain.",
+        "Небо, солнце, туман и дождь.",
+    ),
+    (
+        "about.part.Signals",
+        "Connects things without a script: when this happens, do that.",
+        "Связывает вещи без скрипта: когда случится это, сделать то.",
+    ),
+    (
+        "about.part.Rows",
+        "Puts what lies inside into rows or a grid by itself.",
+        "Само раскладывает содержимое рядами или сеткой.",
+    ),
+    (
+        "about.part.Dock",
+        "Keeps it at an edge of the screen, whatever its shape.",
+        "Держит у края экрана любой формы.",
+    ),
+    (
+        "about.part.Style",
+        "Usual colours and corners of the interface.",
+        "Общие цвета и скругления интерфейса.",
+    ),
+    (
+        "about.part.Car",
+        "Drives on wheels: put things with Wheel inside.",
+        "Едет на колёсах: вложите вещи с частью «Колесо».",
+    ),
+    (
+        "about.part.Wheel",
+        "A wheel of the car it lies in.",
+        "Колесо машины, в которую вложено.",
+    ),
+    (
+        "about.part.Chase",
+        "Follows another thing smoothly, as a camera does.",
+        "Плавно следует за другой вещью, как камера.",
+    ),
+    (
+        "about.part.Joint",
+        "Holds two bodies together: hinge, rope, spring.",
+        "Соединяет два тела: петля, верёвка, пружина.",
+    ),
+    (
+        "about.part.Tracked",
+        "Moves with the head or a hand of the player in VR.",
+        "Движется с головой или рукой игрока в VR.",
+    ),
+    (
+        "about.part.Baked",
+        "Light computed beforehand, so that it costs nothing in the game.",
+        "Свет, посчитанный заранее: в игре ничего не стоит.",
+    ),
+    (
+        "about.part.Land",
+        "A landscape you shape and paint with brushes.",
+        "Ландшафт, который лепят и красят кистями.",
+    ),
+    (
+        "about.part.Walker",
+        "Walks to a target by itself and goes round obstacles.",
+        "Само идёт к цели и обходит препятствия.",
+    ),
+    (
+        "about.part.Effect",
+        "Fire, smoke, snow and other particles.",
+        "Огонь, дым, снег и другие частицы.",
+    ),
+    (
+        "about.part.Actor",
+        "Plays the moves that come with the model.",
+        "Играет движения, которые есть в модели.",
+    ),
+    (
+        "about.part.Bar",
+        "Shows a number as a length: health, loading, volume.",
+        "Показывает число длиной: здоровье, загрузка, громкость.",
+    ),
+    (
+        "about.part.Field",
+        "The player can type a text here.",
+        "Сюда игрок может ввести текст.",
+    ),
+    (
+        "about.part.Menu",
+        "A page of buttons that opens and closes.",
+        "Страница кнопок, которая открывается и закрывается.",
+    ),
+    (
+        "about.part.Track",
+        "Moves recorded with keys on the time line.",
+        "Движение, записанное ключами на шкале времени.",
+    ),
+    (
+        "about.script",
+        "Your own part, made by a script.",
+        "Ваша часть, созданная скриптом.",
+    ),
+    (
+        "hint.scene",
+        "Scenes of the project: open another or make a new one",
+        "Сцены проекта: откройте другую или создайте новую",
+    ),
+    (
+        "hint.export",
+        "Makes a program that runs without the editor. Right click for other systems.",
+        "Делает программу, которая работает без редактора. Правый щелчок: другие системы.",
+    ),
+    (
+        "hint.status",
+        "Click to see problems and messages",
+        "Щёлкните, чтобы увидеть проблемы и сообщения",
+    ),
+    (
+        "hint.numbers",
+        "Things · step of the game · frame · graphics card · triangles. Click for details.",
+        "Вещи · шаг игры · кадр · видеокарта · треугольники. Щёлкните для подробностей.",
+    ),
+    (
+        "hint.palette",
+        "Find any command, thing or file by typing",
+        "Любая команда, вещь или файл: просто начните печатать",
+    ),
 ];
 
 static KNOWN: LazyLock<HashMap<&str, [&'static str; 3]>> = LazyLock::new(|| {
@@ -1756,7 +2580,24 @@ mod tests {
             let own = find(Language::German, key).unwrap();
             assert!(!own.is_empty() && holes(own) == holes(english) && holes(russian) == holes(english));
         }
+        let parts = keys.iter().filter_map(|key| key.strip_prefix("part."));
+        let panes = crate::dock::PANES.iter().map(|(_, name)| (*name).to_owned());
+        for name in panes.chain(parts.map(|part| format!("part.{part}"))) {
+            assert!(
+                keys.contains(format!("about.{name}").as_str()),
+                "{name} has no hint"
+            );
+        }
         let sources = [
+            include_str!("question.rs"),
+            include_str!("versions.rs"),
+            include_str!("versions/git.rs"),
+            include_str!("versions/panel.rs"),
+            include_str!("work/safe.rs"),
+            include_str!("board.rs"),
+            include_str!("board/craft.rs"),
+            include_str!("board/tools.rs"),
+            include_str!("offers.rs"),
             include_str!("start.rs"),
             include_str!("start/fresh.rs"),
             include_str!("top.rs"),

@@ -7,6 +7,8 @@ use crate::session::{STEP, Session};
 use crate::{scene, settings};
 use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::mpsc::{RecvTimeoutError, TryRecvError};
 use std::time::{Duration, Instant};
 use thrust_core::math::{Affine3A, Vec3};
@@ -19,6 +21,7 @@ use thrust_wire::{Link, Message, Picture, number, numbers, text};
 
 const IDLE: Duration = Duration::from_millis(25);
 const BUSY: Duration = Duration::from_micros(500);
+const PULSE: Duration = Duration::from_millis(500);
 const REPORT: Duration = Duration::from_millis(66);
 const CREDITS: u32 = 2;
 const MOST_STEPS: u32 = 5;
@@ -463,8 +466,9 @@ impl Server {
         }
     }
 
-    fn run(&mut self) -> Result<()> {
+    fn run(&mut self, beat: &AtomicU64) -> Result<()> {
         loop {
+            beat.fetch_add(1, Ordering::Relaxed);
             loop {
                 match self.link.incoming.try_recv() {
                     Ok(Message::Text(message)) => {
@@ -632,5 +636,12 @@ pub fn run(address: &str, token: &str, cache: &Path) -> Result<()> {
     };
     server.link.say(json!({ "say": "ready" }));
     server.catalogue();
-    server.run()
+    let beat = Arc::new(AtomicU64::new(1));
+    let (own, voice) = (beat.clone(), server.link.voice());
+    std::thread::spawn(move || {
+        while voice.say(json!({ "say": "alive", "beat": own.load(Ordering::Relaxed) })) {
+            std::thread::sleep(PULSE);
+        }
+    });
+    server.run(&beat)
 }

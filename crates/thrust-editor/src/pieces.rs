@@ -31,7 +31,7 @@ impl Work {
             .any(|part| is_fixed(self.part(id, part).as_ref()))
     }
 
-    fn menu_of(&self, id: u32) -> Option<u32> {
+    pub fn menu_of(&self, id: u32) -> Option<u32> {
         let mut own = id;
         for _ in 0..64 {
             if self.part(own, "Menu").is_some() {
@@ -42,7 +42,7 @@ impl Work {
         None
     }
 
-    fn piece_box(&self, id: u32, rect: Rect) -> Option<Rect> {
+    pub fn piece_box(&self, id: u32, rect: Rect) -> Option<Rect> {
         let laid = self.laid.get(&id);
         let (place, shrink, free) = match laid {
             Some(Laid::Out) => return None,
@@ -82,8 +82,20 @@ impl Work {
         ))
     }
 
-    fn piece_at(&self, at: [f32; 2], rect: Rect) -> Option<(u32, Rect)> {
+    pub fn seen_pieces(&self, rect: Rect) -> Vec<(u32, Rect)> {
         let open = self.menu_of(self.selection);
+        let things = self.document.state.things.iter();
+        things
+            .filter(|thing| self.is_piece(thing.id))
+            .filter(|thing| {
+                let menu = self.menu_of(thing.id);
+                menu.is_none() || menu == open
+            })
+            .filter_map(|thing| Some((thing.id, self.piece_box(thing.id, rect)?)))
+            .collect()
+    }
+
+    pub fn piece_at(&self, at: [f32; 2], rect: Rect) -> Option<(u32, Rect)> {
         let layer = |id| {
             let of = |part| {
                 self.part(id, part)
@@ -91,23 +103,14 @@ impl Work {
             };
             of("Sprite").max(of("Text"))
         };
-        self.document
-            .state
-            .things
-            .iter()
-            .filter(|thing| self.is_piece(thing.id))
-            .filter(|thing| {
-                let menu = self.menu_of(thing.id);
-                menu.is_none() || menu == open
-            })
-            .filter_map(|thing| Some((thing.id, self.piece_box(thing.id, rect)?)))
+        self.seen_pieces(rect)
+            .into_iter()
             .filter(|(_, place)| place.contains(at) && place.w < rect.w * 0.98)
             .max_by(|one, other| layer(one.0).total_cmp(&layer(other.0)))
     }
 
-    fn haul(&mut self, id: u32, to: Vec2, rect: Rect, fine: bool) {
+    pub fn haul(&mut self, id: u32, to: Vec2, rect: Rect, step: f32, merge: &str) {
         let half = rect.w * 0.5 / (rect.h / SCREEN);
-        let step = if fine { 100.0 } else { 10.0 };
         if let Some(list) = self.list_around(id) {
             self.slip(id, list, to);
             return;
@@ -138,7 +141,7 @@ impl Work {
                 tidy(old[1] + f64::from(away.y)),
                 old[2]
             ]);
-            self.set_field(id, "Place", "position", new, "haul");
+            self.set_field(id, "Place", "position", new, merge);
         }
     }
 }
@@ -168,7 +171,8 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect, usable: bool) -> bool {
         let unit = rect.h / SCREEN;
         let to = Vec2::new(at[0] + offset[0] - middle[0], middle[1] - at[1] - offset[1]);
         work.hauled = Some((id, offset, [f32::MIN; 2]));
-        work.haul(id, to / unit, rect, ui.pointer.modifiers.control);
+        let step = if ui.pointer.modifiers.control { 100.0 } else { 10.0 };
+        work.haul(id, to / unit, rect, step, "haul");
     }
     if let Some((_, place)) = found.filter(|(id, _)| *id != work.selection) {
         ui.draw.frame(place.inset(-3.0, -3.0), 3.0, 1.0, Theme::hover());

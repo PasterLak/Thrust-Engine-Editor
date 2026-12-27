@@ -93,6 +93,7 @@ pub fn export(root: &Path, system: &'static str) -> Result<PathBuf> {
     let project = crate::project::Project::open(root)?;
     let (news, told) = channel();
     let shop = Shop {
+        brake: super::Brake::default(),
         root: project.root.clone(),
         slug: project.slug.clone(),
         name: project.name.clone(),

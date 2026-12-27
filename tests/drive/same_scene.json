@@ -1,0 +1,14 @@
+[
+  {"new": {"folder": "@ROOT@", "name": "Same", "template": "blocks"}},
+  {"wait": {"at": "/pictures", "above": 0}, "seconds": 30},
+  {"set": {"id": 1, "part": "Name", "field": "text", "value": "Kept"}},
+  {"scene": "main"},
+  {"frames": 10},
+  {"expect": {"at": "/names/0", "is": "Kept"}},
+  {"expect": {"at": "/history/1", "above": 0}},
+  {"wait": {"at": "/unsaved", "is": false}, "seconds": 12},
+  {"act": "undo"},
+  {"frames": 5},
+  {"open": "@ROOT@/Same"},
+  {"wait": {"at": "/pictures", "above": 0}, "seconds": 30}
+]

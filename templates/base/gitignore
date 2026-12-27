@@ -1,3 +1,5 @@
 /.thrust
+/Cargo.toml
 /dist
 /target
+*.draft-*

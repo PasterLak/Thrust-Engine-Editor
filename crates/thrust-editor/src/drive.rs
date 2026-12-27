@@ -59,6 +59,8 @@ fn named(name: &str) -> Option<Act> {
         "exporting" => Act::Settings(crate::settings::Page::Export),
         "speed" => Act::Open(crate::drawer::Tab::Speed),
         "history" => Act::Open(crate::drawer::Tab::History),
+        "versions" => Act::Open(crate::drawer::Tab::Versions),
+        "restart" => Act::Restart,
         "here" => Act::PlayHere,
         "drop" => Act::Drop,
         "bake" => Act::Bake,
@@ -315,7 +317,26 @@ impl Driver {
                     text(value, "name"),
                     value.get("template").and_then(Value::as_str).unwrap_or("start"),
                 );
+                if value.get("foreign").is_none()
+                    && let Ok(project) = &project
+                {
+                    self.app.home.trusted.push(project.root.clone());
+                }
                 self.app.open(project, now);
+            }
+            "block" | "unblock" => {
+                let path = Path::new(word);
+                let mut rights = std::fs::metadata(path)
+                    .map_err(Error::wrap("drive", word))?
+                    .permissions();
+                rights.set_readonly(name == "block");
+                std::fs::set_permissions(path, rights).map_err(Error::wrap("drive", word))?;
+            }
+            "freeze" => {
+                let pid = self.work()?.stage.as_ref().map_or(0, crate::stage::Stage::pid);
+                let mut order = std::process::Command::new("kill");
+                order.args(["-STOP", &pid.to_string()]);
+                order.status().map_err(Error::wrap("drive", "kill"))?;
             }
             "open" => self.app.open_folder(Path::new(word), now),
             "code" => self.code(value)?,

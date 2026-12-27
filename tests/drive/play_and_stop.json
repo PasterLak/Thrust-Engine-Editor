@@ -1,0 +1,10 @@
+[
+  {"new": {"folder": "@ROOT@", "name": "Play", "template": "blocks"}},
+  {"wait": {"at": "/pictures", "above": 0}, "seconds": 30},
+  {"act": "play"},
+  {"wait": {"at": "/status/step", "above": 20}, "seconds": 12},
+  {"act": "stop"},
+  {"wait": {"at": "/running", "is": false}, "seconds": 12},
+  {"expect": {"at": "/failed", "is": false}},
+  {"expect": {"at": "/problems", "is": []}}
+]

@@ -1,4 +1,5 @@
-use super::canvas::{Canvas, What, ink_of, ink_of_type, kind_of};
+use super::canvas::{Canvas, What, ink_of, ink_of_type, kind_among};
+use super::shapes::Shape;
 use super::tree::{Ref, Spot, Step, is_value};
 use thrust_play_build::blocks::{Block, Fill, Form, Program};
 use thrust_ui::{Color, Theme, with_alpha};
@@ -84,19 +85,21 @@ impl Canvas<'_> {
         self.rect(x - 9.0, y - 9.0, 18.0, 18.0)
     }
 
-    fn node(&mut self, program: &Program, block: &Block, [x, y]: [f32; 2], at: &Ref, ends: bool) -> [f32; 3] {
+    fn node(&mut self, block: &Block, [x, y]: [f32; 2], at: &Ref, ends: bool) -> [f32; 3] {
         let [values, values_high] = self.values_size(block);
         let left = if values > 0.0 { x + values + APART } else { x };
         let [wide, high] = self.own_size(block);
         let rect = self.rect(left, y, wide, high);
         let seen = self.seen(self.rect(x, y, wide + values + APART, high.max(values_high)));
-        let ink = ink_of(block.is.group);
+        let was = self.fade;
+        self.fade |= self.is_ghost(at);
+        let ink = self.tint(ink_of(block.is.group));
         if seen {
             self.ui.draw.shadow(rect, 8.0 * self.zoom, 8.0 * self.zoom);
             self.ui.draw.fill(rect, 8.0 * self.zoom, Theme::raised());
             let head = self.rect(left, y, wide, HEAD);
             self.ui.draw.fill(head, 8.0 * self.zoom, ink);
-            self.glow(rect, 8.0 * self.zoom, block);
+            self.glow(rect, Shape::Soft, block);
             let edge = if self.chosen.as_ref() == Some(at) {
                 Theme::text()
             } else {
@@ -124,8 +127,8 @@ impl Canvas<'_> {
                 }
                 Fill::Block(inner) => {
                     let next = at.inside(Step::Slot(index));
-                    let [_, inner_wide, inner_high] = self.node(program, inner, [x, value_y], &next, false);
-                    let ink = ink_of_type(kind_of(inner, program));
+                    let [_, inner_wide, inner_high] = self.node(inner, [x, value_y], &next, false);
+                    let ink = ink_of_type(kind_among(inner, &self.kinds));
                     self.curve([x + inner_wide, value_y + HEAD * 0.5], [left, middle], ink, 2.0);
                     value_y += inner_high + 12.0;
                 }
@@ -134,12 +137,13 @@ impl Canvas<'_> {
                 let ink = ink_of_type(slot.wants());
                 let pin = self.pin(left, middle, ink, matches!(fill, Fill::Block(_)));
                 self.hits.push((pin, What::Pin(spot.clone())));
-                self.sockets.push(super::canvas::Socket { place, spot });
+                let slot = Some(slot);
+                self.sockets.push(super::canvas::Socket { place, spot, slot });
             }
         }
         let middle = y + HEAD * 0.5;
         if is_value(block) {
-            let ink = ink_of_type(kind_of(block, program));
+            let ink = ink_of_type(kind_among(block, &self.kinds));
             self.pin(left + wide, middle, ink, !at.steps.is_empty());
         } else {
             if block.is.form != Form::Event {
@@ -150,17 +154,18 @@ impl Canvas<'_> {
                 self.hits.push((pin, What::Pin(Spot::Before(at.moved(1)))));
             }
         }
+        self.fade = was;
         [left - x, left - x + wide, high.max(values_high)]
     }
 
-    pub fn flow(&mut self, program: &Program, blocks: &[Block], [x, y]: [f32; 2], first: &Ref) -> [f32; 2] {
+    pub fn flow(&mut self, blocks: &[Block], [x, y]: [f32; 2], first: &Ref) -> [f32; 2] {
         let (mut pen, mut low) = (x, y);
         let mut before: Option<[f32; 2]> = None;
         self.socket(x - 8.0, y + HEAD * 0.5, 16.0, Spot::Before(first.clone()));
         for (index, block) in blocks.iter().enumerate() {
             let at = first.moved(index);
             let ends = index + 1 == blocks.len();
-            let [left, right, high] = self.node(program, block, [pen, y], &at, ends);
+            let [left, right, high] = self.node(block, [pen, y], &at, ends);
             let middle = y + HEAD * 0.5;
             if let Some(from) = before {
                 self.curve(from, [pen + left, middle], Theme::text(), 2.5);
@@ -186,7 +191,7 @@ impl Canvas<'_> {
                 let [values, _] = self.values_size(&inner[0]);
                 let shift = if values > 0.0 { values + APART } else { 0.0 };
                 self.curve(from, [begin[0] + shift, top + HEAD * 0.5], Theme::text(), 2.5);
-                let [end, bottom] = self.flow(program, inner, begin, &start);
+                let [end, bottom] = self.flow(inner, begin, &start);
                 edge = edge.max(end);
                 low = low.max(bottom);
                 top = bottom + UNDER;
@@ -205,7 +210,7 @@ impl Canvas<'_> {
         for number in order {
             let stack = &program.stacks[number];
             let top = stack.at[1].max(free);
-            let [_, low] = self.flow(program, &stack.blocks, [stack.at[0], top], &Ref::new(number, 0));
+            let [_, low] = self.flow(&stack.blocks, [stack.at[0], top], &Ref::new(number, 0));
             free = low + 40.0;
         }
     }

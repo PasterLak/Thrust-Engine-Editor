@@ -72,7 +72,9 @@ impl Work {
                 self.listed.shown = 0;
                 self.rename = Some(self.selection);
             }
+            Act::Board(craft) => self.craft(craft),
             Act::Game => {
+                self.board = None;
                 self.through_game = !self.through_game;
                 self.captured = false;
             }
@@ -167,9 +169,16 @@ impl Work {
             }
             Act::Build => {
                 self.save_code();
-                self.builder.order(Job::Live);
+                self.order(Job::Live);
             }
             Act::Close => self.closing = true,
+            Act::Answer(answer) => self.answered(answer),
+            Act::Restart => {
+                self.through_game = false;
+                self.start_stage();
+            }
+            Act::StopBuild => self.builder.stop(),
+            Act::Versions(deed) => self.version(deed),
             Act::Language => self.speak = Some(self.language.other()),
             Act::Pane(Pane::Code) if !self.desk.visible => self.open_scripts(),
             Act::Pane(pane) => self.reveals.push((pane, true)),
@@ -188,7 +197,7 @@ impl Work {
                     }
                     self.save_code();
                     self.save_now();
-                    self.builder.order(Job::Export(system));
+                    self.order(Job::Export(system));
                 } else {
                     let reason = self.word("target", system);
                     self.tell(reason, Mood::Bad);

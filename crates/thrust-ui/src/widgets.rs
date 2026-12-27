@@ -19,6 +19,10 @@ fn slice(text: &str, letters: usize) -> usize {
         .map_or(text.len(), |(index, _)| index)
 }
 
+const TIP_WAIT: f64 = 0.35;
+const TIP_WIDE: f32 = 300.0;
+const TIP_LINE: f32 = 17.0;
+
 impl Ui {
     pub fn tooltip(&mut self, held: Held, rect: Rect, text: &str) {
         if held.over && !held.down && !text.is_empty() {
@@ -26,24 +30,75 @@ impl Ui {
         }
     }
 
+    pub fn waits(&self) -> bool {
+        self.resting
+            .is_some_and(|(_, since)| self.now() - since < TIP_WAIT + 0.1)
+    }
+
+    fn wrapped(&mut self, text: &str) -> Vec<String> {
+        let mut lines = Vec::new();
+        for part in text.split('\n').filter(|part| !part.is_empty()) {
+            let mut line = String::new();
+            for word in part.split(' ') {
+                let longer = if line.is_empty() {
+                    word.to_owned()
+                } else {
+                    format!("{line} {word}")
+                };
+                if !line.is_empty() && self.draw.width(&longer, Theme::SMALL) > TIP_WIDE {
+                    lines.push(std::mem::replace(&mut line, word.to_owned()));
+                } else {
+                    line = longer;
+                }
+            }
+            lines.push(line);
+        }
+        lines
+    }
+
     pub fn draw_tip(&mut self) {
         let Some((rect, text)) = self.tip.take() else {
+            self.resting = None;
             return;
         };
+        let own = id(&text);
+        let since = match self.resting {
+            Some((known, since)) if known == own => since,
+            Some((_, since)) if self.now() - since > TIP_WAIT => since,
+            _ => self.now(),
+        };
+        self.resting = Some((own, since));
+        if self.now() - since < TIP_WAIT || self.blocked() {
+            return;
+        }
+        let lines = self.wrapped(&text);
+        let widths = lines.iter().map(|line| self.draw.width(line, Theme::SMALL));
+        let width = widths.fold(0.0, f32::max) + 20.0;
+        let high = lines.len() as f32 * TIP_LINE + 8.0;
         let was = self.draw.lift(true);
         self.draw.push_clip(self.screen);
-        let width = self.draw.width(&text, Theme::SMALL) + 16.0;
         let below = rect.bottom() + 6.0;
-        let top = if below + 24.0 > self.screen.h {
-            rect.y - 30.0
+        let top = if below + high > self.screen.h {
+            (rect.y - high - 6.0).max(4.0)
         } else {
             below
         };
         let left = (rect.center()[0] - width * 0.5).clamp(4.0, (self.screen.w - width - 4.0).max(4.0));
-        let place = Rect::new(left, top, width, 24.0);
-        self.draw.fill(place, 5.0, with_alpha(Theme::field(), 250));
-        self.draw.frame(place, 5.0, 1.0, Theme::edge());
-        self.draw.label(place, &text, Theme::SMALL, Theme::text(), 0.5);
+        let place = Rect::new(left, top, width, high);
+        self.draw.shadow(place, 6.0, 8.0);
+        self.draw.fill(place, 6.0, Theme::field());
+        self.draw.frame(place, 6.0, 1.0, Theme::edge());
+        let mut rest = place.inset(10.0, 4.0);
+        let titled = text.contains('\n');
+        for (index, line) in lines.iter().enumerate() {
+            let ink = if titled && index > 0 {
+                Theme::soft()
+            } else {
+                Theme::text()
+            };
+            self.draw
+                .label(rest.take_top(TIP_LINE), line, Theme::SMALL, ink, 0.0);
+        }
         self.draw.pop_clip();
         self.draw.lift(was);
     }

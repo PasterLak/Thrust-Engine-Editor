@@ -148,9 +148,10 @@ impl Work {
                 self.add(&title, one("Text", text), at, 0.0);
                 self.through_game |= !self.flat;
             }
-            "button" | "bar" | "slider" | "field" | "menu" | "list" | "grid" | "corner" => {
+            "button" | "label" | "image" | "panel" | "bar" | "slider" | "field" | "menu" | "list"
+            | "grid" | "corner" => {
                 self.add_gui(kind);
-                self.through_game |= !self.flat;
+                self.open_board();
             }
             "fire" | "smoke" | "fountain" => {
                 let effect = crate::effects::preset(kind, self.blank("Effect"));

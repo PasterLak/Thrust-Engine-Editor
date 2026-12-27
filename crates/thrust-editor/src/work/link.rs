@@ -13,6 +13,7 @@ impl Work {
                     self.send_scene();
                 }
             }
+            "alive" => self.hear_pulse(&message),
             "light" => text(&message, "state").clone_into(&mut self.light),
             "baked" => self.hear_baked(&message),
             "still" => self.hear_still(&message),
@@ -170,6 +171,10 @@ impl Work {
                         self.start_stage();
                     }
                 }
+                News::Stopped => {
+                    self.building.job = None;
+                    self.event(false, self.t("state.stopped").to_owned());
+                }
                 News::Swapped => {
                     let text = self.t("state.reloaded");
                     self.tell(text, Mood::Good);
@@ -190,7 +195,7 @@ impl Work {
             if let Some(scripts) = changes.scripts {
                 self.desk.refresh();
                 if self.watching {
-                    self.builder.order(Job::Live);
+                    self.order(Job::Live);
                 }
                 let marked = |path: &PathBuf| {
                     let text = std::fs::read_to_string(path).unwrap_or_default();
@@ -206,6 +211,14 @@ impl Work {
             }
             if let Some(shaders) = changes.shaders {
                 self.meet_shaders(shaders);
+            }
+            if changes.materials || changes.scenes.is_some() {
+                self.versions.look();
+                self.poll_saver();
+                self.meet_outside();
+            }
+            if changes.settings {
+                self.meet_settings();
             }
             if let Some(scenes) = changes.scenes {
                 self.scenes = scenes;
@@ -227,12 +240,7 @@ impl Work {
                 self.say(json!({ "do": "assets", "touched": changes.touched }));
             }
         }
-        while let Ok(outcome) = self.saver.done.try_recv() {
-            match outcome {
-                Ok(number) => self.saved = number,
-                Err(error) => self.tell(error.message, Mood::Bad),
-            }
-        }
+        self.poll_saver();
     }
 
     pub(super) fn poll_stage(&mut self) -> bool {

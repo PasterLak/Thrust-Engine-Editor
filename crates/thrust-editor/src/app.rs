@@ -12,7 +12,7 @@ use crate::stage::{Spare, Stage};
 use crate::start::{Preparing, Start, Wish};
 use crate::viewport::{self, Flying};
 use crate::work::{Act, Work};
-use crate::{carry, code_view, colors, desk, drawer, inspector, keys, menu, things, top};
+use crate::{carry, code_view, colors, desk, drawer, inspector, keys, menu, question, things, top};
 use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::Receiver;
@@ -51,7 +51,7 @@ pub struct Moment {
 
 pub struct App {
     pub ui: Ui,
-    home: Home,
+    pub(crate) home: Home,
     start: Start,
     pub work: Option<Work>,
     pub code: Option<Code>,
@@ -202,6 +202,8 @@ impl App {
 
     pub fn open(&mut self, project: Result<Project>, now: f64) {
         let root = project.as_ref().ok().map(|project| project.root.clone());
+        let known = |root: &PathBuf| self.home.trusted.contains(root);
+        let trusted = root.as_ref().is_some_and(known);
         let opened = project.and_then(|project| {
             Work::open(
                 project,
@@ -210,6 +212,7 @@ impl App {
                 self.home.prefs.clone(),
                 now,
                 self.spare.take(),
+                trusted,
             )
         });
         match opened {
@@ -350,6 +353,7 @@ impl App {
             || work.rows.is_some()
             || work.desk.focused
             || work.helping
+            || work.question.is_some()
         {
             return;
         }
@@ -407,10 +411,11 @@ impl App {
             let wish = self.start.show(ui, &mut self.home);
             match wish {
                 Some(Wish::Create(folder, name, template, wanted)) => {
-                    self.open(
-                        Project::create_with(&folder, &name, template, &wanted),
-                        moment.now,
-                    );
+                    let project = Project::create_with(&folder, &name, template, &wanted);
+                    if let Ok(project) = &project {
+                        self.home.trusted.push(project.root.clone());
+                    }
+                    self.open(project, moment.now);
                 }
                 Some(Wish::Theme) => {
                     let names: Vec<_> = Theme::names().collect();
@@ -478,6 +483,7 @@ impl App {
         settings::show(ui, work);
         menu::show(ui, work);
         keys::show(ui, work);
+        question::show(ui, work);
         work.settle_reel(delta);
         ui.draw_tip();
         let typing = ui.is_typing() || work.grasp.is_some() || work.palette.is_some() || work.desk.focused;
@@ -508,7 +514,7 @@ impl App {
             .map_or(0.016, |last| (moment.now - last.now) as f32);
         self.dress(&moment);
         self.last = Some(moment.clone());
-        if self.quiet > 2 {
+        if self.quiet > 2 && !self.ui.waits() {
             return false;
         }
         self.ui
@@ -556,6 +562,15 @@ impl App {
             if let Err(error) = self.home.save() {
                 eprintln!("{error}");
             }
+        }
+        if work.trusted && !self.home.trusted.contains(&work.project.root) {
+            self.home.trusted.push(work.project.root.clone());
+            if let Err(error) = self.home.save() {
+                eprintln!("{error}");
+            }
+        }
+        if work.closing && !work.may_close() {
+            work.closing = false;
         }
         if work.closing {
             work.finish();

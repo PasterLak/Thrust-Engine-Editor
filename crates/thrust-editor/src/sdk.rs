@@ -1,4 +1,4 @@
-use crate::builder::{Problem, compile};
+use crate::builder::{Brake, Problem, compile};
 use crate::home::{read, write};
 use crate::project::{Project, slug_of, templates};
 use crate::tongue::Tongue;
@@ -336,6 +336,9 @@ fn stamp() -> std::io::Result<String> {
     }
     files(&templates().join("base"), &mut found)?;
     found.push(editor_root().join("Cargo.lock"));
+    let engine = editor_root().with_file_name("ThrustEngine");
+    files(&engine.join("crates"), &mut found)?;
+    found.push(engine.join("Cargo.toml"));
     found.sort();
     for path in found {
         hash = hash.write(&std::fs::read(path)?);
@@ -380,7 +383,7 @@ fn build(tell: &mut dyn FnMut(String)) -> Result<()> {
         std::fs::remove_dir_all(&root).map_err(failed)?;
     }
     Project::create(&sdk(), WARM, "empty")?;
-    let (good, problems, _) = compile(&mut cargo(&root, &[]), &root, &mut *tell);
+    let (good, problems, _) = compile(&mut cargo(&root, &[]), &root, &Brake::default(), &mut *tell);
     if !good {
         return Err(trouble(&problems));
     }

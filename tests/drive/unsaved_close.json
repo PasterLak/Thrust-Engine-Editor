@@ -1,0 +1,13 @@
+[
+  {"new": {"folder": "@ROOT@", "name": "Full", "template": "blocks"}},
+  {"wait": {"at": "/pictures", "above": 0}, "seconds": 30},
+  {"write": {"file": "@ROOT@/Full/keep", "text": ""}},
+  {"block": "@ROOT@/Full/scenes"},
+  {"set": {"id": 1, "part": "Name", "field": "text", "value": "Mine"}},
+  {"act": "close"},
+  {"wait": {"at": "/question", "is": "Unsaved"}, "seconds": 12},
+  {"expect": {"at": "/names/0", "is": "Mine"}},
+  {"unblock": "@ROOT@/Full/scenes"},
+  {"press": "Try again and close"},
+  {"wait": {"at": "/start", "is": true}, "seconds": 12}
+]

@@ -101,6 +101,10 @@ fn of_tab(work: &Work, tab: Tab) -> Groups {
         ],
         Tab::Library => vec![show(work.library.folder.clone())],
         Tab::Speed => Vec::new(),
+        Tab::Versions => vec![vec![own(
+            "versions.refresh",
+            Act::Versions(crate::versions::Deed::Look),
+        )]],
         Tab::Motion => vec![vec![own("act.key", Act::Key), own("act.unkey", Act::Unkey)]],
         Tab::History => vec![vec![own("act.undo", Act::Undo), own("act.redo", Act::Redo)]],
         Tab::Problems => vec![vec![
@@ -112,6 +116,69 @@ fn of_tab(work: &Work, tab: Tab) -> Groups {
 
 pub fn ground(work: &Work, at: [f32; 2], tab: Tab) -> Menu {
     Menu::new(at, WIDTH, of_tab(work, tab))
+}
+
+pub fn game(work: &Work, at: [f32; 2]) -> Menu {
+    let own = |key: &'static str, keys: &'static str, act: Act| item(work.t(key), keys, act);
+    let play = if work.playing { "act.pause" } else { "act.play" };
+    let mut first = vec![own(play, "F5", Act::Play), own("act.step", "F10", Act::Step)];
+    if work.running {
+        first.push(own("act.stop", "Shift+F5", Act::Stop));
+    } else {
+        first.push(own("act.here", "Shift+F6", Act::PlayHere));
+    }
+    let views = vec![
+        Item {
+            marked: work.through_game,
+            ..own("act.game", "F6", Act::Game)
+        },
+        Item {
+            marked: work.is_board(),
+            ..own("board.open", "", Act::Board(crate::board::Craft::Toggle))
+        },
+    ];
+    let last = vec![
+        own("drawer.speed", "", Act::Open(Tab::Speed)),
+        own("act.restart", "", Act::Restart),
+    ];
+    Menu::new(at, WIDTH, vec![first, views, last])
+}
+
+pub fn status(work: &Work, at: [f32; 2]) -> Menu {
+    let own = |key: &'static str, act: Act| item(work.t(key), "", act);
+    let build = if work.building.job.is_some() {
+        own("act.stop.build", Act::StopBuild)
+    } else {
+        own("act.build", Act::Build)
+    };
+    let last = vec![own("log.copy", Act::CopyLog), own("log.clear", Act::ClearLog)];
+    Menu::new(
+        at,
+        WIDTH,
+        vec![
+            vec![own("act.log", Act::Log)],
+            vec![build, own("act.restart", Act::Restart)],
+            last,
+        ],
+    )
+}
+
+pub fn part(work: &Work, at: [f32; 2], name: &str, removable: bool) -> Menu {
+    let own = |key: &'static str, act: Act| item(work.t(key), "", act);
+    let mut rows = Vec::new();
+    if let Some(path) = work.script_of(name) {
+        rows.push(own("inspector.script", Act::OpenFile(path, 1)));
+    }
+    if removable {
+        rows.push(own("inspector.remove", Act::RemovePart(name.to_owned())));
+    }
+    let add = vec![own("inspector.add", Act::Ask(Mode::Part))];
+    let add = if work.selected().is_some() {
+        add
+    } else {
+        Vec::new()
+    };
+    Menu::new(at, WIDTH, vec![rows, add])
 }
 
 pub fn head(work: &Work, at: [f32; 2], pane: Pane, wide: bool) -> Menu {

@@ -41,6 +41,8 @@ pub const RECIPES: [&str; 5] = ["part", "mover", "trigger", "spawner", "door"];
 pub const SHADERS: [&str; 5] = ["plain", "lava", "shield", "marble", "rust"];
 pub const SCENE_END: &str = ".scene.json";
 
+const FORMAT: u64 = 1;
+
 pub struct Project {
     pub root: PathBuf,
     pub name: String,
@@ -86,17 +88,25 @@ pub fn scene_name(path: &Path) -> String {
     file.strip_suffix(SCENE_END).unwrap_or(&file).to_owned()
 }
 
-pub fn read_materials(root: &Path) -> Vec<(String, Value)> {
+pub fn read_materials(root: &Path) -> (Vec<(String, Value)>, Vec<String>) {
     let files = std::fs::read_dir(root.join("materials"))
         .into_iter()
         .flatten()
         .flatten();
-    let found = files.filter_map(|file| {
-        let path = file.path();
-        let name = path.file_name()?.to_str()?.strip_suffix(".json")?.to_owned();
-        Some((name, read(&path).ok()?))
-    });
-    found.collect()
+    let (mut found, mut broken) = (Vec::new(), Vec::new());
+    for path in files.map(|file| file.path()) {
+        let name = path
+            .file_name()
+            .and_then(|name| name.to_str()?.strip_suffix(".json"));
+        let Some(name) = name.map(str::to_owned) else {
+            continue;
+        };
+        match read(&path) {
+            Ok(value) => found.push((name, value)),
+            Err(_) => broken.push(name),
+        }
+    }
+    (found, broken)
 }
 
 pub fn file_name(name: &str) -> String {
@@ -178,7 +188,7 @@ impl Project {
             "scenes/main.scene.json"
         };
         let mut settings = json!({
-            "name": name, "slug": slug, "scene": first,
+            "format": FORMAT, "name": name, "slug": slug, "scene": first,
             "window": [1280, 720], "vsync": true, "quality": "high",
         });
         if matches!(template, "vr" | "bare") {
@@ -196,8 +206,12 @@ impl Project {
         Self::open(&root)
     }
 
-    fn adopt(root: &Path) -> Result<()> {
+    fn adopt(root: &Path, slug: &str) -> Result<()> {
         crate::sdk::ensure()?;
+        for (name, text) in FILES.iter().filter(|(name, _)| !root.join(name).exists()) {
+            let text = text.replace("@CRATES@", &crates_text()).replace("@SLUG@", slug);
+            write(&root.join(name), text.as_bytes())?;
+        }
         let path = root.join("Cargo.toml");
         let text = std::fs::read_to_string(&path).map_err(Error::wrap("editor.project", path.display()))?;
         let place = crates_text();
@@ -219,12 +233,17 @@ impl Project {
 
     pub fn open(root: &Path) -> Result<Self> {
         let settings = read(&root.join("thrust.json"))?;
+        let format = settings.get("format").and_then(Value::as_u64).unwrap_or(1);
+        if format > FORMAT {
+            let text = "this project was made with a newer editor, please update";
+            return Err(Error::new("editor.newer", text));
+        }
         let field = |name: &str| {
             let value = settings.get(name).and_then(Value::as_str).map(str::to_owned);
             value.ok_or_else(|| Error::new("editor.project", format!("thrust.json has no {name}")))
         };
         let (name, slug, scene) = (field("name")?, field("slug")?, root.join(field("scene")?));
-        Self::adopt(root)?;
+        Self::adopt(root, &slug)?;
         Ok(Self {
             root: root.to_owned(),
             name,

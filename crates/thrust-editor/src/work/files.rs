@@ -56,15 +56,21 @@ impl Work {
     }
 
     pub fn open_scene(&mut self, name: &str) {
+        if name == self.scene {
+            return;
+        }
+        if !self.may_close() {
+            return;
+        }
         let path = self.project.scene_path(name);
+        let seen = crate::saver::print_of(&path);
         let mut document = match Document::open(&path) {
             Ok(document) => document,
             Err(error) => return self.tell(error.message, Mood::Bad),
         };
         self.stop();
-        self.save_now();
         document.state.materials = self.document.state.materials.clone();
-        match Saver::new(path, &self.project.root, document.state.materials.clone()) {
+        match Saver::new(path, seen, &self.project.root, document.state.materials.clone()) {
             Ok(saver) => self.saver = saver,
             Err(error) => return self.tell(error.message, Mood::Bad),
         }
@@ -298,12 +304,9 @@ impl Work {
         }
     }
 
-    pub(super) fn first_materials(project: &Project) -> Arc<serde_json::Map<String, Value>> {
-        let known = read_materials(&project.root).into_iter();
-        Arc::new(
-            known
-                .map(|(name, value)| (name, merged(blank_material(), &value)))
-                .collect(),
-        )
+    pub(super) fn materials_of(project: &Project) -> (Arc<Map<String, Value>>, Vec<String>) {
+        let (known, broken) = read_materials(&project.root);
+        let whole = |(name, value)| (name, merged(blank_material(), &value));
+        (Arc::new(known.into_iter().map(whole).collect()), broken)
     }
 }

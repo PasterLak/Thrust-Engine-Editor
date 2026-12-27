@@ -2734,6 +2734,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "thrust-same"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+ "thrust-play",
+ "thrust-play-build",
+ "thrust-stage",
+]
+
+[[package]]
 name = "thrust-scene"
 version = "0.1.0"
 dependencies = [

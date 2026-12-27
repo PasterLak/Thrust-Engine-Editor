@@ -6,7 +6,7 @@ use thrust_ui::{Icon, Rect, Theme, Tone, Ui, with_alpha};
 
 pub fn fitted(ui: &mut Ui, program: &Program, nodes: bool, rect: Rect) -> ([f32; 2], f32) {
     ui.draw.push_clip(Rect::new(rect.x, rect.y, 0.0, 0.0));
-    let mut canvas = Canvas::new(ui, [0.0; 2], 1.0);
+    let mut canvas = Canvas::new(ui, [0.0; 2], 1.0).knowing(program);
     if nodes {
         canvas.nodes(program);
     } else {

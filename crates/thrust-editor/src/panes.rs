@@ -1,7 +1,7 @@
 use crate::dock::{Dock, Pane, STRIP, Side, Tabs, Target};
 use crate::signs;
 use crate::work::{Act, Work};
-use thrust_ui::{Icon, Rect, Theme, Tone, Typed, Ui, id, with_alpha};
+use thrust_ui::{Held, Icon, Rect, Theme, Tone, Typed, Ui, id, with_alpha};
 
 const GUIDE: f32 = 34.0;
 const LEAST: [f32; 2] = [200.0, 110.0];
@@ -97,9 +97,10 @@ fn strip(ui: &mut Ui, work: &Work, bar: Rect, tabs: &Tabs, dock: &Dock, wishes: 
         let ink = if own { Theme::accent() } else { Theme::soft() };
         ui.icon(signs::of_pane(*pane), mark.center(), 12.0, ink);
         if brief && index != tabs.shown {
-            ui.tooltip(held, place, title(work, *pane));
+            hint(ui, work, held, place, *pane);
             continue;
         }
+        hint(ui, work, held, place, *pane);
         inner.take_left(7.0);
         let ink = if own { Theme::text() } else { Theme::soft() };
         ui.draw.label(inner, title(work, *pane), 13.0, ink, 0.0);
@@ -108,6 +109,11 @@ fn strip(ui: &mut Ui, work: &Work, bar: Rect, tabs: &Tabs, dock: &Dock, wishes: 
         }
     }
     places
+}
+
+fn hint(ui: &mut Ui, work: &Work, held: Held, place: Rect, pane: Pane) {
+    let about = work.word("about", pane_id(pane));
+    ui.tooltip(held, place, &format!("{}\n{about}", title(work, pane)));
 }
 
 fn pane_id(pane: Pane) -> &'static str {

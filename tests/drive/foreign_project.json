@@ -1,0 +1,12 @@
+[
+  {"new": {"folder": "@ROOT@", "name": "Foreign", "template": "start", "foreign": true}},
+  {"wait": {"at": "/question", "is": "Trust"}, "seconds": 12},
+  {"press": "Look around without running anything"},
+  {"frames": 60},
+  {"expect": {"at": "/question", "is": null}},
+  {"expect": {"at": "/building", "is": false}},
+  {"expect": {"at": "/stage", "is": null}},
+  {"act": "restart"},
+  {"wait": {"at": "/question", "is": "Trust"}, "seconds": 5},
+  {"expect": {"at": "/stage", "is": null}}
+]

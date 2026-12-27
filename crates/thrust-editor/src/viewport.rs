@@ -3,7 +3,9 @@ use crate::document::Thing;
 use crate::menu::Menu;
 use crate::view::Lens;
 use crate::work::{Act, Mood, Work};
-use crate::{carry, gizmo, graphs, grasp, ground, joints, menu, pieces, plane, rows, sight, signals, tiling};
+use crate::{
+    board, carry, gizmo, graphs, grasp, ground, joints, menu, pieces, plane, rows, sight, signals, tiling,
+};
 use serde_json::{Value, json};
 use thrust_core::math::Vec3;
 use thrust_ui::{Icon, Rect, Theme, Ui, id, mix, with_alpha};
@@ -183,6 +185,9 @@ fn timeline(ui: &mut Ui, work: &mut Work, rect: Rect) {
 
 fn transport(ui: &mut Ui, work: &mut Work, rect: Rect) {
     ui.draw.fill(rect, 0.0, Theme::panel());
+    if ui.over(rect) && ui.right_clicked() {
+        work.menu = Some(crate::offers::game(work, ui.pointer.at));
+    }
     let mut rest = rect.inset(10.0, 7.0);
     let play = rest.take_left(44.0);
     let (icon, tip) = if work.playing {
@@ -239,6 +244,16 @@ fn transport(ui: &mut Ui, work: &mut Work, rect: Rect) {
     let tip = format!("{}  F6", work.t("act.game"));
     if ui.icon_button("game", camera, Icon::Camera, tone, &tip) {
         work.act(Act::Game);
+    }
+    rest.take_right(4.0);
+    let place = rest.take_right(34.0);
+    let tone = if work.is_board() {
+        thrust_ui::Tone::Main
+    } else {
+        thrust_ui::Tone::Quiet
+    };
+    if ui.icon_button("board", place, Icon::Button, tone, work.t("board.open")) {
+        work.act(Act::Board(board::Craft::Toggle));
     }
     rest.take_right(4.0);
     speeds(ui, work, rest.take_right(40.0));
@@ -344,11 +359,16 @@ fn tools(ui: &mut Ui, work: &mut Work, rect: Rect) -> bool {
 
 pub fn show(ui: &mut Ui, work: &mut Work, mut rect: Rect, flying: &Flying, delta: f32) {
     let bar = rect.take_bottom(44.0);
+    let whole = rect;
     plane::settle(work);
     let part = |at: f32, from: f32, size: f32| ((at - from) / size.max(1.0)).clamp(0.0, 1.0);
     let [x, y] = ui.pointer.at;
     work.over_game = ui.over(rect);
     work.mouse = [part(x, rect.x, rect.w), part(y, rect.y, rect.h)];
+    let boarded = work.is_board();
+    if boarded {
+        rect = board::frame(ui, work, rect);
+    }
     let scale = ui.draw.scale;
     work.size = [rect.w, rect.h].map(|side| ((side * scale).round() as u32).max(64));
     let Some(view) = work.shown else {
@@ -359,6 +379,16 @@ pub fn show(ui: &mut Ui, work: &mut Work, mut rect: Rect, flying: &Flying, delta
     };
     ui.draw.push_clip(rect);
     ui.draw.picture(rect);
+    if boarded {
+        ui.draw.pop_clip();
+        ui.draw.frame(rect.inset(-1.0, -1.0), 0.0, 1.0, Theme::edge());
+        ui.draw.push_clip(whole);
+        board::show(ui, work, rect);
+        notice(ui, work, rect);
+        ui.draw.pop_clip();
+        transport(ui, work, bar);
+        return;
+    }
     let graphs = graphs::show(ui, work, rect);
     let tools = graphs | (!work.through_game && tools(ui, work, rect));
     let tools = tools | rows::show(ui, work, rect);
@@ -430,6 +460,9 @@ pub fn show(ui: &mut Ui, work: &mut Work, mut rect: Rect, flying: &Flying, delta
     if over && ui.right_clicked() && !hushed && !work.through_game {
         work.menu_at = ui.pointer.at;
         pick(ui, work, &lens, "menu");
+    }
+    if over && ui.right_clicked() && work.through_game && !work.playing && !work.captured {
+        work.menu = Some(crate::offers::game(work, ui.pointer.at));
     }
     if let Some(cargo) = carry::accept(ui, work, rect, |_| true) {
         work.drop_at(cargo, lens.ray(ui.pointer.at));

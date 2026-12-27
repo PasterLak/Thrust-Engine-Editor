@@ -1,6 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
+for tree in . ../ThrustEngine; do
+    if [ -n "$(git -C "$tree" status --porcelain)" ]; then
+        echo "$tree has uncommitted changes, commit them before packing" >&2
+        exit 1
+    fi
+done
 place=$PWD/target/windows-package
 triple=x86_64-pc-windows-gnu
 folder=$place/pack/ThrustEditor
@@ -19,7 +25,7 @@ for program in thrust-editor thrust-ready-stage thrust-ready-game; do
 done
 rm -rf "$place/pack"
 mkdir -p "$folder/ThrustEditor" "$folder/ThrustEngine"
-git ls-files -co --exclude-standard | grep -v "^docs/pictures/" | tar c -T - | tar x -C "$folder/ThrustEditor"
+git archive HEAD -- . ":!docs/pictures" | tar x -C "$folder/ThrustEditor"
 git -C ../ThrustEngine archive HEAD -- . ":!docs/media" | tar x -C "$folder/ThrustEngine"
 cp "$place/$triple/release/thrust-editor.exe" "$folder/"
 mkdir -p "$folder/ThrustEditor/ready"

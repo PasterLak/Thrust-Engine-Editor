@@ -4,8 +4,11 @@ use serde_json::{Map, Value, json};
 use std::collections::HashSet;
 use std::sync::Arc;
 
-pub const KINDS: [&str; 5] = ["button", "bar", "slider", "field", "menu"];
+pub const KINDS: [&str; 8] = [
+    "button", "label", "image", "panel", "bar", "slider", "field", "menu",
+];
 pub const LAYER: i32 = 50;
+const IN_MENU: i64 = 152;
 const ORANGE: [f64; 3] = [1.0, 0.55, 0.25];
 pub const DARK: [f64; 3] = [0.13, 0.14, 0.18];
 
@@ -88,6 +91,21 @@ impl Work {
                 vec![self.piece(id, 0, &name, [0.0, 0.0], [5.0, 0.9], parts)]
             }
             "menu" => self.pause(id, &name),
+            "label" => {
+                let parts =
+                    Parts::from_iter([("Text".into(), self.label(self.t("add.words"), 0.7, LAYER + 1))]);
+                vec![self.piece(id, 0, &name, [0.0, 0.0], [1.0, 1.0], parts)]
+            }
+            "panel" | "image" => {
+                let panel = kind == "panel";
+                let mut sheet = self.sheet(if panel { DARK } else { [1.0; 3] }, LAYER - i32::from(panel));
+                if !panel {
+                    sheet["figure"] = "Square".into();
+                }
+                let size = if panel { [6.0, 4.0] } else { [2.0, 2.0] };
+                let parts = Parts::from_iter([("Sprite".into(), sheet)]);
+                vec![self.piece(id, 0, &name, [0.0, 0.0], size, parts)]
+            }
             _ => {
                 let slides = kind == "slider";
                 let high = if slides { 0.35 } else { 0.5 };
@@ -106,6 +124,20 @@ impl Work {
             things[0].parent = list;
             things[0].parts.remove("Dock");
             things[0].parts["Place"]["position"] = json!([count, 0.0, 0.0]);
+        }
+        let menu = self.menu_of(self.selection).filter(|_| kind != "menu");
+        if let Some(menu) = menu {
+            for thing in &mut things {
+                if thing.parent == 0 {
+                    thing.parent = menu;
+                }
+                for name in ["Sprite", "Text"] {
+                    if let Some(part) = thing.parts.get_mut(name) {
+                        let layer = part["layer"].as_i64().unwrap_or(0);
+                        part["layer"] = (layer + IN_MENU).into();
+                    }
+                }
+            }
         }
         self.edit("", |state| state.things.extend(things.into_iter().map(Arc::new)));
         self.select(id);

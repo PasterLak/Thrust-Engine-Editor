@@ -1,0 +1,13 @@
+[
+  {"new": {"folder": "@ROOT@", "name": "Hung", "template": "blocks"}},
+  {"wait": {"at": "/pictures", "above": 0}, "seconds": 30},
+  {"act": "play"},
+  {"wait": {"at": "/status/step", "above": 5}, "seconds": 12},
+  {"freeze": true},
+  {"wait": {"at": "/question", "is": "Hung"}, "seconds": 20},
+  {"press": "Start the game again"},
+  {"wait": {"at": "/status/playing", "is": false}, "seconds": 30},
+  {"expect": {"at": "/running", "is": false}},
+  {"act": "play"},
+  {"wait": {"at": "/status/step", "above": 5}, "seconds": 30}
+]

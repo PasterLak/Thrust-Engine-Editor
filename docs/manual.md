@@ -362,6 +362,27 @@ Windows also exports for Linux, and Linux for Windows. A game with C# gets the .
 - A file counts as used when a scene, a material, a prefab or a script names its whole path in quotes. A path that a script puts together from pieces is not found: leave the switch off then.
 - Without a window: `thrust-editor --export linux <folder of the project>`.
 
+## Versions
+
+![Saved versions of a project](pictures/versions.jpg)
+
+The tab `Versions` keeps versions of the whole project with Git, which must be installed. `Edit`, then `Versions`.
+
+- `Start keeping versions` once. Then write what you did and press `Save version`.
+- The left list shows what changed since the last version. A click shows the change, a right click undoes the changes of one file.
+- The arrow on a version goes back to it. What you have at that moment is saved as a version first, so nothing is lost. The scene reads itself again, and Ctrl+Z brings the old one back.
+- The first button shows the branch, changes it or makes a new one.
+- `Connect a server` takes the address of an empty repository, for example on GitHub. Then two arrows fetch and send, with the number of versions that wait. If both sides changed the same place, nothing is changed and the message of Git is shown. The editor never asks for a password: sign in once with Git or use a key.
+- `Cargo.toml` of a new project is not kept in versions, because it holds a path of this PC. The editor writes it again when the project is opened.
+
+## When something goes wrong
+
+- **A file changed outside.** If the scene has no unsaved changes, it is read again. If both changed, the editor writes nothing and asks: keep both, take the one from the disk, or keep yours.
+- **Saving failed.** The editor tries again every few seconds. It does not close a project with unsaved changes without asking. If the window is closed anyway, a copy goes to `.thrust/rescued` in your user folder.
+- **The game does not answer.** After six seconds without a sign of life the editor offers to start the game again. The scene is kept. `Start the game process again` is also in the list of commands.
+- **A project from someone else.** Rust and C# scripts run with your rights. The editor asks before it builds a project it does not know. You can look around without running anything.
+- **A build takes too long.** Right click on the status bar, then `Stop the build`. A newer change stops an older build by itself.
+
 ## Without a build
 
 - Projects without scripts or with only blocks and Lua scripts (up to 64 files) need no build: they run in the engine that comes with the editor. New parts, variables and fields appear while the game runs.
@@ -452,8 +473,11 @@ Another program can be named in the editor settings.
 A script can be put together from blocks, without typing code. New script, then a recipe marked `Blocks`.
 
 - One program, three views: **Blocks** (stacks, as in Scratch), **Nodes** (the same program as a graph with wires) and **Code** (what it means, to read only). A change in one is a change in all.
-- Drag a block from the shelf, or click it to add it below the chosen one. A right click on an empty place finds a block by name.
-- Dragging a block takes all below it along; with Ctrl only the block itself. Dropping it on the shelf deletes it.
+- The shape tells what fits where. Blocks that do something have a tooth below and a notch above. Round blocks are values, pointed ones answer yes or no, and they go into holes of the same shape.
+- Drag a block from the shelf, or click it to add it below the chosen one. While you drag, a pale copy shows where it will land, fitting holes light up, and a line beside the pointer says what happens on release.
+- Every block, hole and kind of block has a hint: rest the pointer on it. `+` below a stack adds the next block, and an empty hollow says `blocks go here`.
+- A right click on a block offers copy, duplicate, wrap into a loop or a condition, unwrap and delete. A right click on an empty place finds a block by name, pastes, or tidies up all stacks.
+- Dragging a block takes all below it along; with Ctrl only the block itself. Dropping it on the shelf deletes it: the shelf turns into a bin while you drag.
 - In Nodes, drag from a pin: onto another chain to join it, onto an empty place to choose the next node.
 - Round slots take values and value blocks of any kind: numbers, text and yes/no turn into each other, so a program always compiles.
 - Every script is a part, given to things like any other. Its variables are fields in the properties. A variable with the globe is shared by all scripts of the game, in every language, and keeps its value in the next scene. Starting the same scene again resets it.
@@ -545,6 +569,20 @@ World properties, `2D`: `2D scene` turns the scene flat, with a background color
 - With two pieces or more on the screen, arrows and W A S D choose one, Enter or Space presses it, left and right move a slider. A gamepad does the same with its stick and buttons.
 - Blocks: `set my bar to %`, `my bar`, `my text`, `open menu %`, `close menu %`, `set the % of the game to % percent`, `end the game`. Scripts read `Bar.value`, `Bar.changed`, `Press.clicked`, `Field.done`.
 - `Is music` in a `Sound` puts it under the music volume, everything else is effects. Sounds are 16-bit WAV or OGG Vorbis.
+
+### The interface editor
+
+![A menu is built over the picture of the game](pictures/board.jpg)
+
+`View`, then `Edit the interface`, or the button below the scene. You work on the real picture of the game. Adding a piece opens it by itself.
+
+- Drag a piece from the shelf on the left to its place, or click it to put it in the middle. A picture file can be dropped on the screen as well.
+- Click chooses, Shift adds, dragging over an empty place chooses all inside. Drag to move, pull a handle to resize. With Shift the shape stays.
+- Pieces catch on the edges and the middle of the screen and on their neighbours, a line shows where. Ctrl turns this off for a moment, the magnet for good.
+- Double click changes the words in place. Arrows move by 0.1, with Shift by 1.
+- The buttons above line up one piece with the screen, or several with each other, bring to the front or the back, and hold a piece at the nearest edge.
+- The first button changes the shape of the screen: 16 : 9, 4 : 3, 21 : 9 or a phone. So you see what a player with another screen sees.
+- Right click on a piece or on an empty place for everything else.
 
 ### Rows, grids and edges
 

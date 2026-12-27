@@ -1,6 +1,7 @@
 use crate::dock::Dock;
 use crate::words::Language;
 use serde_json::{Map, Value, json};
+use std::io::Write;
 use std::path::{Path, PathBuf};
 use thrust_core::{Error, Result};
 
@@ -65,6 +66,7 @@ pub struct Home {
     pub projects: PathBuf,
     pub recent: Vec<PathBuf>,
     pub hidden: Vec<PathBuf>,
+    pub trusted: Vec<PathBuf>,
     pub language: Language,
     pub code: Map<String, Value>,
     pub views: Map<String, Value>,
@@ -87,9 +89,34 @@ pub fn write(path: &Path, bytes: &[u8]) -> Result<()> {
     if let Some(folder) = path.parent() {
         std::fs::create_dir_all(folder).map_err(wrap())?;
     }
-    let draft = path.with_extension("draft");
+    let draft = draft_of(path);
     std::fs::write(&draft, bytes).map_err(wrap())?;
     std::fs::rename(&draft, path).map_err(wrap())
+}
+
+fn draft_of(path: &Path) -> PathBuf {
+    path.with_extension(format!("draft-{}", std::process::id()))
+}
+
+pub fn write_through(path: &Path, bytes: &[u8]) -> Result<()> {
+    let wrap = || Error::wrap::<std::io::Error>("editor.write", path.display());
+    if let Some(folder) = path.parent() {
+        std::fs::create_dir_all(folder).map_err(wrap())?;
+    }
+    let draft = draft_of(path);
+    let kept = std::fs::File::create(&draft).and_then(|mut file| {
+        file.write_all(bytes)?;
+        file.sync_all()
+    });
+    let kept = kept.and_then(|()| std::fs::rename(&draft, path));
+    if kept.is_err() {
+        let _ = std::fs::remove_file(&draft);
+    }
+    kept.map_err(wrap())
+}
+
+pub fn folder() -> PathBuf {
+    std::env::var_os("THRUST_EDITOR_HOME").map_or_else(|| user_folder().join(".thrust"), PathBuf::from)
 }
 
 pub fn read(path: &Path) -> Result<Value> {
@@ -99,10 +126,15 @@ pub fn read(path: &Path) -> Result<Value> {
 
 impl Home {
     pub fn load() -> Self {
-        let folder = std::env::var_os("THRUST_EDITOR_HOME")
-            .map_or_else(|| user_folder().join(".thrust"), PathBuf::from);
-        let file = folder.join("editor.json");
+        let file = folder().join("editor.json");
         let saved = read(&file).unwrap_or(Value::Null);
+        if saved.is_null() && file.is_file() {
+            let aside = file.with_file_name("editor.damaged.json");
+            eprintln!("the settings are damaged, they are kept in {}", aside.display());
+            let _ = std::fs::rename(&file, aside);
+        }
+        let trusted = saved.get("trusted").or(saved.get("recent"));
+        let trusted = trusted.and_then(Value::as_array);
         let path = |value: &Value| value.as_str().map(PathBuf::from);
         let recent = saved.get("recent").and_then(Value::as_array);
         let hidden = saved.get("hidden").and_then(Value::as_array);
@@ -130,12 +162,13 @@ impl Home {
                 .unwrap_or_else(|| crate::sdk::editor_root().with_file_name("AssetLibrary")),
             prefs: Prefs::read(saved.get("prefs").unwrap_or(&Value::Null)),
             dock: Dock::read(saved.get("dock")),
+            trusted: trusted.into_iter().flatten().filter_map(path).collect(),
             file,
         }
     }
 
     pub fn save(&self) -> Result<()> {
-        let value = json!({ "projects": self.projects, "recent": self.recent, "hidden": self.hidden, "words": self.language.tag(), "code": self.code, "views": self.views, "library": self.library, "dock": self.dock.save(), "prefs": self.prefs.show() });
+        let value = json!({ "projects": self.projects, "recent": self.recent, "hidden": self.hidden, "trusted": self.trusted, "words": self.language.tag(), "code": self.code, "views": self.views, "library": self.library, "dock": self.dock.save(), "prefs": self.prefs.show() });
         write(&self.file, format!("{value:#}\n").as_bytes())
     }
 

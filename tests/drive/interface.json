@@ -1,0 +1,15 @@
+[
+  {"new": {"folder": "@ROOT@", "name": "Board", "template": "blocks"}},
+  {"wait": {"at": "/pictures", "above": 0}, "seconds": 30},
+  {"press": "View"},
+  {"press": "Edit the interface"},
+  {"frames": 10},
+  {"expect": {"at": "/board", "is": true}},
+  {"press": "Button"},
+  {"frames": 5},
+  {"expect": {"at": "/selected/Sprite/on_screen", "is": true}},
+  {"press": "View"},
+  {"press": "Edit the interface"},
+  {"frames": 5},
+  {"expect": {"at": "/board", "is": false}}
+]

@@ -8,16 +8,14 @@ use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::mpsc::{Receiver, channel};
 use std::thread;
-use std::time::{Duration, Instant};
+use std::time::Instant;
 use thrust_core::{Error, Result};
-use thrust_wire::{ADDRESS, Link, Message, TOKEN, listen, text};
-
-const PATIENCE: Duration = Duration::from_secs(20);
+use thrust_wire::{ADDRESS, Link, Message, TOKEN, listen};
 
 pub type Spare = Receiver<Result<Stage>>;
 
 pub struct Stage {
-    child: Child,
+    child: Option<Child>,
     program: PathBuf,
     ready: bool,
     pub loose: bool,
@@ -88,16 +86,17 @@ impl Stage {
         let (deliver, links) = channel();
         thread::spawn(move || {
             for stream in listener.incoming().flatten() {
-                let Ok(link) = Link::new(stream) else { continue };
-                let first = link.incoming.recv_timeout(PATIENCE);
-                if matches!(first, Ok(Message::Text(hello)) if text(&hello, "token") == secret) {
-                    let _ = deliver.send(link);
-                    break;
+                match Link::meet(stream, &secret) {
+                    Ok(link) => {
+                        let _ = deliver.send(link);
+                        break;
+                    }
+                    Err(error) => eprintln!("{error}"),
                 }
             }
         });
         Ok(Self {
-            child,
+            child: Some(child),
             program,
             ready,
             loose: false,
@@ -157,19 +156,26 @@ impl Stage {
     }
 
     pub fn ended(&mut self) -> bool {
-        !matches!(self.child.try_wait(), Ok(None))
+        let child = self.child.as_mut();
+        !child.is_some_and(|child| matches!(child.try_wait(), Ok(None)))
     }
 
     pub fn pid(&self) -> u32 {
-        self.child.id()
+        self.child.as_ref().map_or(0, Child::id)
     }
 }
 
 impl Drop for Stage {
     fn drop(&mut self) {
-        let _ = self.child.kill();
-        let _ = self.child.wait();
-        let _ = std::fs::remove_file(&self.program);
+        let Some(mut child) = self.child.take() else {
+            return;
+        };
+        let _ = child.kill();
+        let program = std::mem::take(&mut self.program);
+        thread::spawn(move || {
+            let _ = child.wait();
+            let _ = std::fs::remove_file(program);
+        });
     }
 }
 

@@ -1,0 +1,14 @@
+[
+  {"new": {"folder": "@ROOT@", "name": "Clash", "template": "blocks"}},
+  {"wait": {"at": "/pictures", "above": 0}, "seconds": 30},
+  {"set": {"id": 1, "part": "Name", "field": "text", "value": "First"}},
+  {"wait": {"at": "/unsaved", "is": false}, "seconds": 12},
+  {"set": {"id": 1, "part": "Name", "field": "text", "value": "Mine"}},
+  {"write": {"file": "@ROOT@/Clash/scenes/main.scene.json", "swap": "\"First\"", "text": "\"Theirs\""}},
+  {"wait": {"at": "/question", "is": "Clash"}, "seconds": 12},
+  {"press": "Keep both: put mine into a copy"},
+  {"wait": {"at": "/names/0", "is": "Theirs"}, "seconds": 12},
+  {"expect": {"at": "/scenes", "has": "main_2"}},
+  {"scene": "main_2"},
+  {"wait": {"at": "/names/0", "is": "Mine"}, "seconds": 12}
+]

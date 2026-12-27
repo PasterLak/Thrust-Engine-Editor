@@ -164,6 +164,9 @@ pub fn differences(old: &State, new: &State) -> Vec<Value> {
                 messages.push(json!({ "do": "world", "name": name, "value": value }));
             }
         }
+        for name in old.world.keys().filter(|name| !new.world.contains_key(*name)) {
+            messages.push(json!({ "do": "world", "name": name, "value": null }));
+        }
     }
     if !Arc::ptr_eq(&old.materials, &new.materials) {
         for (name, value) in new.materials.iter() {
@@ -379,6 +382,8 @@ impl Document {
         self.redo.clear();
         self.changes += 1;
         self.edition = fresh_edition();
+        let most = self.state.things.iter().map(|thing| thing.id).max();
+        self.next = self.next.max(most.unwrap_or(0) + 1);
         messages
     }
 

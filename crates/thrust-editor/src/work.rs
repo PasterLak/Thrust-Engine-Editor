@@ -4,6 +4,7 @@ mod disk;
 mod extra;
 mod files;
 mod link;
+mod safe;
 mod scene;
 mod shades;
 mod swap;
@@ -52,6 +53,7 @@ const MOST_EVENTS: usize = 300;
 const COVER_WAIT: f64 = 6.0;
 const COVER_PAUSE: f64 = 30.0;
 const SAVE_PAUSE: f64 = 0.4;
+const SAVE_AGAIN: f64 = 5.0;
 const NOTICE: f64 = 4.0;
 const YOUNG: f32 = 3.0;
 
@@ -132,6 +134,11 @@ pub enum Act {
     Pane(Pane),
     UsualLayout,
     SetParent(u32),
+    Board(crate::board::Craft),
+    Answer(crate::question::Answer),
+    Restart,
+    StopBuild,
+    Versions(crate::versions::Deed),
     Camera,
     Export(&'static str),
     Add(&'static str),
@@ -170,6 +177,8 @@ pub struct Building {
     pub since: f64,
     pub failed: bool,
 }
+
+type Planned = ((u64, u32), HashMap<u32, thrust_play::Laid>);
 
 pub struct Work {
     pub project: Project,
@@ -226,6 +235,7 @@ pub struct Work {
     pub prefs: Prefs,
     pub desk: Desk,
     pub bench: crate::blocks::Bench,
+    pub board: Option<crate::board::Board>,
     pub graphs: Vec<Graph>,
     pub rows: Option<Rows>,
     pub views: Map<String, Value>,
@@ -273,6 +283,14 @@ pub struct Work {
     pub circling: Option<Vec3>,
     pub rename: Option<u32>,
     pub closing: bool,
+    pub question: Option<crate::question::Question>,
+    pub versions: crate::versions::Versions,
+    clash: bool,
+    abandoned: bool,
+    pub trusted: bool,
+    pub looking: bool,
+    pulse: safe::Pulse,
+    pub(crate) planned: Option<Planned>,
     pub speak: Option<Language>,
     pub now: f64,
     pub pictures: u64,
@@ -315,17 +333,20 @@ impl Work {
         prefs: Prefs,
         now: f64,
         spare: Option<Spare>,
+        trusted: bool,
     ) -> Result<Self> {
+        let seen = crate::saver::print_of(&project.scene);
         let mut document = Document::open(&project.scene)?;
-        document.state.materials = Self::first_materials(&project);
+        document.state.materials = Self::materials_of(&project).0;
         let project_scene = project.scene_name();
         let builder = Builder::new(&project.root, &project.slug, &project.name)?;
-        builder.order(Job::Live);
+        let versions = crate::versions::Versions::new(&project.root)?;
         let built = crate::sdk::is_built(&project.root, &project.slug);
         let desk = Desk::new(&project.root, prefs.autosave, prefs.letters);
         let mut work = Self {
             saver: Saver::new(
                 project.scene.clone(),
+                seen,
                 &project.root,
                 document.state.materials.clone(),
             )?,
@@ -361,6 +382,7 @@ impl Work {
             },
             flight: Flight::default(),
             through_game: false,
+            board: None,
             captured: false,
             typed: String::new(),
             playing: false,
@@ -432,6 +454,14 @@ impl Work {
             circling: None,
             rename: None,
             closing: false,
+            question: None,
+            versions,
+            clash: false,
+            abandoned: false,
+            trusted,
+            looking: false,
+            pulse: safe::Pulse::default(),
+            planned: None,
             speak: None,
             now,
             pictures: 0,
@@ -449,9 +479,11 @@ impl Work {
             ground: crate::ground::Brush::default(),
             stroke: None,
         };
-        if built {
+        work.order(Job::Live);
+        if built && !work.is_foreign() {
             work.start_stage();
         }
+        work.flag_materials();
         Ok(work)
     }
 
@@ -502,6 +534,9 @@ impl Work {
     }
 
     fn start_stage(&mut self) {
+        if self.is_foreign() {
+            return self.ask_trust();
+        }
         self.stage = None;
         self.playing = false;
         self.running = false;
@@ -580,17 +615,6 @@ impl Work {
         self.commit(messages);
     }
 
-    fn save_now(&mut self) {
-        if self.ordered != self.document.changes {
-            self.ordered = self.document.changes;
-            self.saver.save(self.ordered, &self.document.state);
-        }
-    }
-
-    pub fn unsaved(&self) -> bool {
-        self.saved != self.document.changes
-    }
-
     pub fn script_of(&self, part: &str) -> Option<PathBuf> {
         if part == "Shader" {
             return self.shader_worn().map(|(shader, _)| shader.path.clone());
@@ -634,6 +658,8 @@ impl Work {
         self.poll_build();
         self.poll_files();
         self.poll_start();
+        self.check_pulse();
+        self.poll_versions();
         let busy = self.poll_stage() | self.poll_library() | self.poll_goggles();
         let wanted = (self.flight.view(), self.size, self.through_game);
         if self.bare && self.pictures > 0 && now > self.covered {
@@ -653,7 +679,7 @@ impl Work {
             return true;
         }
         (self.desk.live, self.desk.size) = (self.prefs.autosave, self.prefs.letters);
-        self.desk.hints = self.prefs.hints;
+        self.desk.hints = self.prefs.hints && !self.is_foreign_now();
         let thinks = match self.desk.think(now) {
             Ok(thinks) => thinks,
             Err(error) => {
@@ -669,7 +695,8 @@ impl Work {
 
     pub fn finish(&mut self) {
         self.save_code();
-        self.save_now();
+        self.is_kept();
+        self.rescue();
         self.say(json!({ "do": "quit" }));
     }
 
@@ -693,6 +720,9 @@ impl Work {
             "desk": self.desk.describe(), "graphs": self.graph_lengths(), "history": [self.document.notes().count(), self.document.place()], "views": self.count_views(), "rows": self.rows.is_some(),
             "catalogue": self.catalogue, "assets": self.assets, "files": files, "palette": self.palette.is_some(), "scene": self.scene, "scenes": self.scenes, "materials": *self.document.state.materials, "material": self.material, "away": self.away, "settings": self.settings.is_some(), "game": self.project.settings, "names": self.document.state.things.iter().map(|thing| thing.name()).collect::<Vec<_>>(),
         });
+        state["question"] = json!(self.question.as_ref().map(|asked| format!("{:?}", asked.matter)));
+        state["board"] = self.is_board().into();
+        state["versions"] = self.versions.describe();
         state["light"] = json!(self.light);
         state["baked"] = json!(self.baked);
         state["headset"] = json!({ "busy": self.goggles.is_busy(), "last": self.goggles.last, "file": self.goggles.file, "runtimes": self.goggles.runtimes });

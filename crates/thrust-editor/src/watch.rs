@@ -3,10 +3,12 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Receiver, channel};
 use std::thread;
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use thrust_core::{Error, Result};
 
 const PAUSE: Duration = Duration::from_millis(200);
+const LONGEST: Duration = Duration::from_secs(2);
+const CALM: u32 = 20;
 const DEEPEST: usize = 12;
 const FOLDER: (SystemTime, u64) = (UNIX_EPOCH, u64::MAX);
 
@@ -20,6 +22,8 @@ pub struct Changes {
     pub touched: Vec<String>,
     pub prefabs: Option<Vec<PathBuf>>,
     pub scenes: Option<Vec<String>>,
+    pub materials: bool,
+    pub settings: bool,
 }
 
 fn look(folder: &Path, depth: usize, folders: bool, found: &mut Stamps) {
@@ -129,8 +133,12 @@ pub fn watch(root: &Path) -> Result<Receiver<Changes>> {
     assets.folders = true;
     let mut prefabs = Folder::new(root.join("prefabs"));
     let mut scenes = Folder::new(root.join("scenes"));
+    let mut materials = Folder::new(root.join("materials"));
+    let mut settings = Folder::new(root.join("thrust.json"));
+    settings.poll();
     let work = move || {
         loop {
+            let began = Instant::now();
             let scripts = scripts.poll().map(|files| files.keys().cloned().collect());
             let shaders: Option<Vec<_>> = shaders.poll().map(|files| files.keys().cloned().collect());
             let short = |path: &PathBuf| {
@@ -163,7 +171,11 @@ pub fn watch(root: &Path) -> Result<Receiver<Changes>> {
                     .filter(|path| path.to_string_lossy().ends_with(SCENE_END));
                 paths.map(|path| scene_name(path)).collect()
             });
-            let news = scripts.is_some()
+            let materials = materials.poll().is_some();
+            let settings = settings.poll().is_some();
+            let news = materials
+                || settings
+                || scripts.is_some()
                 || shaders.is_some()
                 || names.is_some()
                 || prefabs.is_some()
@@ -176,11 +188,13 @@ pub fn watch(root: &Path) -> Result<Receiver<Changes>> {
                 touched,
                 prefabs,
                 scenes,
+                materials,
+                settings,
             };
             if news && tell.send(changes).is_err() {
                 break;
             }
-            thread::sleep(PAUSE);
+            thread::sleep((began.elapsed() * CALM).clamp(PAUSE, LONGEST));
         }
     };
     thread::Builder::new()

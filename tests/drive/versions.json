@@ -1,0 +1,19 @@
+[
+  {"new": {"folder": "@ROOT@", "name": "Versions", "template": "blocks"}},
+  {"wait": {"at": "/pictures", "above": 0}, "seconds": 30},
+  {"act": "versions"},
+  {"frames": 30},
+  {"wait": {"at": "/versions/here", "is": false}, "seconds": 12},
+  {"press": "Start keeping versions"},
+  {"wait": {"at": "/versions/here", "is": true}, "seconds": 12},
+  {"press": "What changed?"},
+  {"type": "First"},
+  {"press": "Save version"},
+  {"wait": {"at": "/versions/list/0", "is": "First"}, "seconds": 12},
+  {"set": {"id": 1, "part": "Name", "field": "text", "value": "Changed"}},
+  {"wait": {"at": "/versions/changes", "is": 1}, "seconds": 12},
+  {"shot": "@ROOT@/versions.png"},
+  {"press": "First"},
+  {"wait": {"at": "/versions/lines", "above": 3}, "seconds": 12},
+  {"shot": "@ROOT@/versions2.png"}
+]

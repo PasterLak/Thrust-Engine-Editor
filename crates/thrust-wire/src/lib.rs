@@ -3,6 +3,7 @@ use std::io::{self, BufReader, BufWriter, Read, Write};
 use std::net::{Ipv4Addr, SocketAddr, TcpListener, TcpStream};
 use std::sync::mpsc::{Receiver, Sender, TryRecvError, channel};
 use std::thread;
+use std::time::Duration;
 use thrust_core::{Error, Result};
 
 pub use serde_json::{Map, json};
@@ -10,6 +11,9 @@ pub use serde_json::{Map, json};
 pub const ADDRESS: &str = "THRUST_EDITOR";
 pub const TOKEN: &str = "THRUST_EDITOR_TOKEN";
 const LARGEST: usize = 256 << 20;
+const SHORT: usize = 4096;
+const GREETING: Duration = Duration::from_secs(5);
+const VERSION: u64 = 1;
 const TEXT: u8 = 0;
 const PICTURE: u8 = 1;
 
@@ -86,6 +90,15 @@ pub fn read(input: &mut impl Read, spare: &mut Vec<Vec<u8>>) -> io::Result<Messa
     Ok(Message::Picture(Picture { size, view, rgba }))
 }
 
+#[derive(Clone)]
+pub struct Voice(Sender<Message>);
+
+impl Voice {
+    pub fn say(&self, value: Value) -> bool {
+        self.0.send(Message::Text(value)).is_ok()
+    }
+}
+
 pub struct Link {
     pub incoming: Receiver<Message>,
     outgoing: Sender<Message>,
@@ -155,12 +168,41 @@ impl Link {
     pub fn connect(address: &str, token: &str) -> Result<Self> {
         let stream = TcpStream::connect(address).map_err(Error::wrap("wire.connect", address))?;
         let link = Self::new(stream)?;
-        link.say(json!({ "token": token }));
+        link.say(json!({ "token": token, "version": VERSION }));
         Ok(link)
     }
 
     pub fn say(&self, value: Value) {
         let _ = self.outgoing.send(Message::Text(value));
+    }
+
+    pub fn voice(&self) -> Voice {
+        Voice(self.outgoing.clone())
+    }
+
+    pub fn meet(mut stream: TcpStream, token: &str) -> Result<Self> {
+        let wrap = || Error::wrap::<io::Error>("wire.meet", "connection");
+        stream.set_read_timeout(Some(GREETING)).map_err(wrap())?;
+        let mut head = [0; 5];
+        stream.read_exact(&mut head).map_err(wrap())?;
+        let length = u32::from_le_bytes([head[0], head[1], head[2], head[3]]) as usize;
+        if head[4] != TEXT || length > SHORT {
+            return Err(Error::new("wire.meet", "the first message is not a greeting"));
+        }
+        let mut bytes = vec![0; length];
+        stream.read_exact(&mut bytes).map_err(wrap())?;
+        let hello: Value = serde_json::from_slice(&bytes).map_err(Error::wrap("wire.meet", "greeting"))?;
+        if text(&hello, "token") != token {
+            return Err(Error::new("wire.meet", "the token is wrong"));
+        }
+        if number(&hello, "version") as u64 != VERSION {
+            return Err(Error::new(
+                "wire.version",
+                "the game was built for another editor, build it again",
+            ));
+        }
+        stream.set_read_timeout(None).map_err(wrap())?;
+        Self::new(stream)
     }
 
     pub fn show(&self, picture: Picture) {
@@ -223,6 +265,22 @@ mod tests {
         for expected in 0..20_000 {
             assert!(matches!(next(), Message::Text(value) if number(&value, "number") as u32 == expected));
         }
+    }
+
+    #[test]
+    fn only_the_right_greeting_opens_a_link() {
+        let (listener, address) = listen().unwrap();
+        let address = address.to_string();
+        let good = Link::connect(&address, "secret").unwrap();
+        let met = Link::meet(listener.accept().unwrap().0, "secret").unwrap();
+        good.voice().say(json!({ "number": 7 }));
+        let next = met.incoming.recv_timeout(Duration::from_secs(10)).unwrap();
+        assert!(matches!(next, Message::Text(value) if number(&value, "number") as u32 == 7));
+        let _bad = Link::connect(&address, "guess").unwrap();
+        assert!(Link::meet(listener.accept().unwrap().0, "secret").is_err());
+        let mut long = TcpStream::connect(&address).unwrap();
+        long.write_all(&[0, 0, 0, 8, TEXT]).unwrap();
+        assert!(Link::meet(listener.accept().unwrap().0, "secret").is_err());
     }
 
     #[test]

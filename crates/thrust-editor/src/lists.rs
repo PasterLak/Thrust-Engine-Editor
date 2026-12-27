@@ -66,7 +66,21 @@ fn tidy(value: f32) -> f64 {
 }
 
 impl Work {
-    pub fn plan(&self, half: Vec2) -> HashMap<u32, Laid> {
+    pub fn plan(&mut self, half: Vec2) -> HashMap<u32, Laid> {
+        let still = !self.running && self.reel.posed.is_empty() && !self.reel.going;
+        let key = (self.document.edition, (half.x * 100.0) as u32);
+        if let Some((known, laid)) = &self.planned
+            && still
+            && *known == key
+        {
+            return laid.clone();
+        }
+        let laid = self.arranged(half);
+        self.planned = still.then(|| (key, laid.clone()));
+        laid
+    }
+
+    fn arranged(&self, half: Vec2) -> HashMap<u32, Laid> {
         let things = &self.document.state.things;
         let is_laid = |thing: &Arc<Thing>| {
             ["Dock", "Rows"]

@@ -1,0 +1,11 @@
+[
+  {"new": {"folder": "@ROOT@", "name": "Outside", "template": "blocks"}},
+  {"wait": {"at": "/pictures", "above": 0}, "seconds": 30},
+  {"set": {"id": 1, "part": "Name", "field": "text", "value": "First"}},
+  {"wait": {"at": "/unsaved", "is": false}, "seconds": 12},
+  {"write": {"file": "@ROOT@/Outside/scenes/main.scene.json", "swap": "\"First\"", "text": "\"Second\""}},
+  {"wait": {"at": "/names/0", "is": "Second"}, "seconds": 12},
+  {"expect": {"at": "/question", "is": null}},
+  {"act": "undo"},
+  {"wait": {"at": "/names/0", "is": "First"}, "seconds": 12}
+]

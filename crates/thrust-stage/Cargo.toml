@@ -36,6 +36,7 @@ serde_json.workspace = true
 [features]
 default = []
 loose = ["dep:thrust-play-build"]
+trial = ["live"]
 live = ["dep:thrust-wire", "loose", "rays", "vr"]
 vr = ["dep:thrust-xr"]
 rays = ["dep:thrust-gpu", "dep:thrust-render"]

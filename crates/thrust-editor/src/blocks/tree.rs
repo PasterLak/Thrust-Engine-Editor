@@ -80,6 +80,35 @@ pub fn get_mut<'a>(program: &'a mut Program, at: &Ref) -> Option<&'a mut Block> 
         .try_fold(first, |block, step| step_into_mut(block, *step))
 }
 
+fn list_in<'a>(program: &'a Program, at: &Ref) -> Option<(&'a [Block], usize)> {
+    match at.steps.split_last() {
+        None => Some((&program.stacks.get(at.stack)?.blocks, at.index)),
+        Some((Step::Arm(arm, index), before)) => {
+            let first = program.stacks.get(at.stack)?.blocks.get(at.index)?;
+            let owner = before
+                .iter()
+                .try_fold(first, |block, step| step_into(block, *step))?;
+            Some((owner.arms.get(*arm)?, *index))
+        }
+        Some((Step::Slot(_), _)) => None,
+    }
+}
+
+pub fn unwrap(program: &mut Program, at: &Ref) -> bool {
+    let Some((list, index)) = list(program, at) else {
+        return false;
+    };
+    if list.get(index).is_none_or(|block| block.arms.is_empty()) {
+        return false;
+    }
+    let inside = std::mem::take(&mut list[index].arms);
+    list.splice(index..=index, inside.into_iter().flatten());
+    if at.steps.is_empty() && list.is_empty() {
+        program.stacks.remove(at.stack);
+    }
+    true
+}
+
 fn list<'a>(program: &'a mut Program, at: &Ref) -> Option<(&'a mut Vec<Block>, usize)> {
     match at.steps.split_last() {
         None => Some((&mut program.stacks.get_mut(at.stack)?.blocks, at.index)),
@@ -179,7 +208,17 @@ pub fn accepts(program: &Program, spot: &Spot, blocks: &[Block]) -> bool {
                 Some(head) if top => !is_event(head),
                 _ => true,
             };
-            fits && !is_value(first) && (!is_event(first) || top)
+            let list = list_in(program, at);
+            let ends = |block: &Block| block.is.form == Form::End;
+            let after_end = list.is_some_and(|(list, index)| {
+                index
+                    .checked_sub(1)
+                    .and_then(|before| list.get(before))
+                    .is_some_and(ends)
+            });
+            let has_next = list.is_some_and(|(list, index)| index < list.len());
+            let cuts = has_next && blocks.last().is_some_and(ends);
+            fits && !after_end && !cuts && !is_value(first) && (!is_event(first) || top)
         }
     }
 }
@@ -307,6 +346,28 @@ mod tests {
             &Spot::Before(Ref::new(0, 1)),
             &[block("when_key")]
         ));
+    }
+
+    #[test]
+    fn nothing_follows_an_end_and_a_wrap_can_be_taken_off() {
+        let mut program = sample();
+        assert!(!accepts(
+            &program,
+            &Spot::Before(Ref::new(0, 1)),
+            &[block("stop")]
+        ));
+        let last = Spot::Before(Ref::new(0, 3));
+        assert!(accepts(&program, &last, &[block("stop")]));
+        put(&mut program, &last, vec![block("stop")]);
+        assert!(!accepts(
+            &program,
+            &Spot::Before(Ref::new(0, 4)),
+            &[block("jump")]
+        ));
+        assert!(!unwrap(&mut program, &Ref::new(0, 0)));
+        assert!(unwrap(&mut program, &Ref::new(0, 1)));
+        let ids: Vec<_> = program.stacks[0].blocks.iter().map(|block| block.is.id).collect();
+        assert_eq!(ids, ["when_start", "jump", "show", "hide", "show", "stop"]);
     }
 
     #[test]

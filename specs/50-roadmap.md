@@ -2,12 +2,21 @@
 
 ## Works, checked by driving the program
 
-See the reports of `tools/drive.sh`. The list in `docs/manual.md` holds only what was run.
+See the reports of `tools/drive.sh`. The list in `docs/manual.md` holds only what was run. `tools/ui-test.sh` runs the stored scenarios in `tests/drive`, several at once. `crates/thrust-same` runs every block both compiled and interpreted and compares the world after each step.
 
 ## Not there yet
 
 | What | Why, and what it needs |
 | --- | --- |
+| Checks on a server for Linux, Windows and macOS | No workflow yet. It needs the engine beside the editor at a fixed commit and a software renderer |
+| Random input for the readers of scenes, blocks, messages and Tiled maps | Reading damaged files is tested with a few examples only |
+| Migrations of old projects | `thrust.json` holds `format`, and newer formats are refused. There is no second format yet. `code/` is written once and not renewed when the glue changes |
+| Folder of the user for `sdk/`, its size and a button to clean it | `sdk.rs` keeps it beside the program, which fails in read-only folders |
+| Saved games through `thrust_platform::Saves` | `thrust-stage/src/saves.rs` has no backup and no upgrade of old versions |
+| One measure for the size of text | `size_of_words` in `thrust-play/src/layout.rs` is an estimate, so frames do not fit wide words exactly |
+| One table of what the editor knows about a part | Limits, icons, words and hints lie in four files. A test names a part without a hint |
+| Notices of the system for changed files | `watch.rs` walks the folders, and rests longer the longer a walk takes |
+| Versions: solving conflicts inside the editor, comparing scenes as pictures | `versions/git.rs` gives a merge up when both sides changed the same place |
 | Export without Rust for another system or with an own icon | `ready/` has only a player for Windows. A player for Linux must be linked against an old glibc, an icon must be written into the resources of the finished program |
 | Start templates without a build | Only `lua`, `blocks` and `empty` have no Rust or C# |
 | Shader compiler for traced light | It is not downloaded. Without `tools/setup-sdk.sh` the view stays with OpenGL |

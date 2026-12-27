@@ -1,10 +1,10 @@
 use super::canvas::{ink_of, paint_of};
-use super::tree::{Ref, Spot, lists};
+use super::tree::{Ref, Spot, Step, lists};
 use super::{Bench, Known};
-use thrust_play_build::blocks::{KINDS, Kind, Program, Slot};
-use thrust_ui::{Color, Rect, Theme, Typed, Ui, id, with_alpha};
+use thrust_play_build::blocks::{Form, KINDS, Kind, Program, Slot};
+use thrust_ui::{Color, Icon, Rect, Theme, Typed, Ui, id, with_alpha};
 
-const WIDE: f32 = 260.0;
+const WIDE: f32 = 290.0;
 const ROW: f32 = 27.0;
 const SHOWN: usize = 11;
 const PAINTS: [&str; 12] = [
@@ -17,14 +17,24 @@ pub enum Want {
     Fill(Ref, usize),
     Add(Spot),
     Block(Ref),
+    Ground([f32; 2]),
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Deed {
     Duplicate,
     Copy,
+    Cut,
     Delete,
     DeleteAll,
+    Unwrap,
+    Below,
+    Value(usize),
+    Usual(usize),
+    Find,
+    Paste,
+    Tidy,
+    Home,
 }
 
 #[derive(Clone, PartialEq, Debug)]
@@ -37,6 +47,8 @@ pub enum Answer {
 pub struct Row {
     pub title: String,
     pub ink: Option<Color>,
+    pub icon: Option<Icon>,
+    pub note: &'static str,
     pub answer: Answer,
 }
 
@@ -107,10 +119,63 @@ pub fn choices(slot: Slot, program: &Program, known: &Known) -> Vec<String> {
     }
 }
 
+impl Deed {
+    fn sign(self) -> (&'static str, Icon, &'static str) {
+        match self {
+            Self::Duplicate => ("act.duplicate", Icon::Twin, "Ctrl+D"),
+            Self::Copy => ("act.copy", Icon::Copy, "Ctrl+C"),
+            Self::Cut => ("bench.cut", Icon::Cut, "Ctrl+X"),
+            Self::Delete => ("act.delete", Icon::Trash, "Delete"),
+            Self::DeleteAll => ("blocks.tail", Icon::Trash, ""),
+            Self::Unwrap => ("bench.unwrap", Icon::Up, ""),
+            Self::Below => ("bench.below", Icon::Plus, ""),
+            Self::Value(_) => ("bench.value", Icon::Plus, ""),
+            Self::Usual(_) => ("bench.usual", Icon::Undo, ""),
+            Self::Find => ("bench.add", Icon::Plus, ""),
+            Self::Paste => ("act.paste", Icon::Paste, "Ctrl+V"),
+            Self::Tidy => ("bench.tidy", Icon::Rows, ""),
+            Self::Home => ("blocks.home", Icon::Target, ""),
+        }
+    }
+}
+
+pub fn deeds_of(program: &Program, at: &Ref, slot: Option<usize>) -> Vec<Deed> {
+    let Some(block) = super::tree::get(program, at) else {
+        return Vec::new();
+    };
+    let mut deeds = Vec::new();
+    if let Some(number) = slot {
+        if block.is.slots[number].takes_blocks() {
+            deeds.push(Deed::Value(number));
+        }
+        deeds.push(Deed::Usual(number));
+    }
+    let inside = matches!(at.steps.last(), Some(Step::Slot(_)));
+    let lone = inside || matches!(block.is.form, Form::Value(_));
+    if !lone && block.is.form != Form::End {
+        deeds.push(Deed::Below);
+    }
+    deeds.extend([Deed::Duplicate, Deed::Copy, Deed::Cut]);
+    if !block.arms.is_empty() {
+        deeds.push(Deed::Unwrap);
+    }
+    deeds.push(Deed::Delete);
+    if !lone {
+        deeds.push(Deed::DeleteAll);
+    }
+    deeds
+}
+
+pub fn value_menu(at: [f32; 2], spot: Spot) -> Ask {
+    Ask::finder(at, spot)
+}
+
 impl Ask {
     pub fn fill(at: [f32; 2], place: Ref, number: usize, slot: Slot, own: &str, rows: Vec<String>) -> Self {
         let rows = rows.into_iter().map(|text| Row {
             ink: matches!(slot, Slot::Color(_)).then(|| paint_of(&text)),
+            icon: None,
+            note: "",
             title: text.clone(),
             answer: Answer::Fill(text),
         });
@@ -126,15 +191,24 @@ impl Ask {
     }
 
     pub fn finder(at: [f32; 2], spot: Spot) -> Self {
-        let rows = KINDS.iter().map(|kind| Row {
+        let fits = |kind: &&Kind| match (&spot, kind.form) {
+            (Spot::Slot(..), form) => matches!(form, Form::Value(_)),
+            (Spot::Before(at), Form::Event) => at.steps.is_empty() && at.index == 0,
+            (Spot::Before(_), form) => !matches!(form, Form::Value(_)),
+            (Spot::Free(_), _) => true,
+        };
+        let rows = KINDS.iter().filter(fits).map(|kind| Row {
             title: title(kind),
             ink: Some(ink_of(kind.group)),
+            icon: None,
+            note: kind.group.title(),
             answer: Answer::Add(kind),
         });
+        let rows = rows.collect();
         Self {
             at,
             want: Want::Add(spot),
-            rows: rows.collect(),
+            rows,
             typed: true,
             fresh: true,
             chosen: Some(0),
@@ -142,16 +216,25 @@ impl Ask {
         }
     }
 
-    pub fn menu(at: [f32; 2], place: Ref, names: [&str; 4]) -> Self {
-        let deeds = [Deed::Duplicate, Deed::Copy, Deed::Delete, Deed::DeleteAll];
-        let rows = deeds.into_iter().zip(names).map(|(deed, name)| Row {
-            title: name.to_owned(),
-            ink: None,
-            answer: Answer::Deed(deed),
+    pub fn menu(
+        at: [f32; 2],
+        want: Want,
+        deeds: &[Deed],
+        word: impl Fn(&'static str) -> &'static str,
+    ) -> Self {
+        let rows = deeds.iter().map(|deed| {
+            let (key, icon, note) = deed.sign();
+            Row {
+                title: word(key).to_owned(),
+                ink: None,
+                icon: Some(icon),
+                note,
+                answer: Answer::Deed(*deed),
+            }
         });
         Self {
             at,
-            want: Want::Block(place),
+            want,
             rows: rows.collect(),
             typed: false,
             fresh: true,
@@ -178,7 +261,11 @@ impl Ask {
 }
 
 impl Bench {
-    pub(super) fn answer(&mut self, ui: &mut Ui) -> Option<(Want, Answer)> {
+    pub(super) fn answer(
+        &mut self,
+        ui: &mut Ui,
+        [sought, nothing]: [&str; 2],
+    ) -> Option<([f32; 2], (Want, Answer))> {
         let mut ask = self.ask.take()?;
         let name = "bench-ask";
         if std::mem::take(&mut ask.fresh) && ask.typed {
@@ -187,7 +274,8 @@ impl Bench {
         let wanted = ui.typed_in(name).unwrap_or_default().to_owned();
         let found = ask.found(&wanted);
         let field = if ask.typed { 34.0 } else { 0.0 };
-        let shown = found.len().min(SHOWN);
+        let searching = matches!(ask.want, Want::Add(_));
+        let shown = found.len().min(SHOWN).max(usize::from(searching));
         let high = field + shown as f32 * ROW + 10.0;
         let place = Rect::new(
             ask.at[0].min(ui.screen.right() - WIDE - 6.0).max(6.0),
@@ -206,6 +294,10 @@ impl Bench {
         ui.draw.fill(place, 8.0, Theme::panel());
         ui.draw.frame(place, 8.0, 1.0, Theme::edge());
         let mut rest = place.inset(5.0, 5.0);
+        let empty = Rect::new(rest.x, rest.y + field, rest.w, ROW);
+        if found.is_empty() && searching {
+            ui.draw.label(empty, nothing, Theme::SMALL, Theme::faint(), 0.5);
+        }
         let count = found.len().max(1);
         for (typed, step) in [(Typed::Down, 1), (Typed::Up, count - 1)] {
             if ui.take(typed) {
@@ -213,7 +305,10 @@ impl Bench {
             }
         }
         let enter = ui.take(Typed::Enter) || ui.take(Typed::Tab);
-        if ask.typed && ui.live_field(name, rest.take_top(29.0), "") && matches!(ask.want, Want::Add(_)) {
+        if ask.typed
+            && ui.live_field(name, rest.take_top(29.0), if searching { sought } else { "" })
+            && matches!(ask.want, Want::Add(_))
+        {
             ask.chosen = Some(0);
         }
         if ask.typed {
@@ -244,6 +339,16 @@ impl Bench {
                 ui.draw.fill(mark.middle(12.0, 12.0), 3.0, ink);
                 inner.take_left(8.0);
             }
+            if let Some(icon) = own.icon {
+                let mark = inner.take_left(16.0);
+                ui.icon(icon, mark.center(), 13.0, Theme::soft());
+                inner.take_left(8.0);
+            }
+            if !own.note.is_empty() {
+                let wide = ui.draw.width(own.note, 11.0) + 6.0;
+                let note = inner.take_right(wide);
+                ui.draw.label(note, own.note, 11.0, Theme::faint(), 1.0);
+            }
             ui.draw.label(inner, &own.title, Theme::SIZE, Theme::text(), 0.0);
         }
         ui.draw.pop_clip();
@@ -261,7 +366,7 @@ impl Bench {
         };
         if answer.is_some() || away || enter {
             ui.stop_typing();
-            return answer.map(|answer| (ask.want, answer));
+            return answer.map(|answer| (ask.at, (ask.want, answer)));
         }
         self.ask = Some(ask);
         None

@@ -32,6 +32,8 @@ mod shapes;
 mod shipped;
 mod sound;
 mod strands;
+#[cfg(feature = "trial")]
+pub mod trial;
 mod widgets;
 
 #[cfg(feature = "live")]
