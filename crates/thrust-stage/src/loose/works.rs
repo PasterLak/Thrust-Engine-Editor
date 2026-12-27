@@ -89,8 +89,14 @@ pub fn function(name: &str) -> Work {
 pub fn work(id: &str) -> Option<Work> {
     Some(match id {
         "when_start" => |stand, _| Flag(stand.me.made),
-        "when_key" => |stand, given| Flag(stand.me.pressed(text(given, 0))),
-        "when_clicked" => |stand, _| Flag(stand.me.clicked()),
+        "when_key" => |stand, given| {
+            let now = stand.me.key(text(given, 0), text(given, 1));
+            Flag(stand.flow.eager(now, text(given, 1)))
+        },
+        "when_clicked" => |stand, given| {
+            let now = stand.me.mouse_on(text(given, 0));
+            Flag(stand.flow.mouse(now, text(given, 0)))
+        },
         "when_touch" => |stand, given| Flag(stand.flow.turned(stand.me.touches(text(given, 0)))),
         "when_hear" => |stand, given| Flag(stand.me.heard(text(given, 0))),
         "when_true" => |stand, given| Flag(stand.flow.turned(flag(given, 0))),
@@ -99,6 +105,60 @@ pub fn work(id: &str) -> Option<Work> {
             stand.me.send(text(given, 0));
             Nothing
         },
+        "turn_around" => |stand, given| {
+            let axis = stand.me.axis(text(given, 1));
+            stand.me.rotate(number(given, 0), axis);
+            Nothing
+        },
+        "spin" => |stand, given| {
+            let axis = stand.me.axis(text(given, 1));
+            stand.me.rotate(number(given, 0) * stand.me.delta, axis);
+            Nothing
+        },
+        "set_turn" => |stand, given| {
+            let axis = stand.me.axis(text(given, 0));
+            stand.me.set_rotation(number(given, 1), axis);
+            Nothing
+        },
+        "turn_to" => |stand, given| {
+            stand
+                .me
+                .rotate_to(number(given, 0), number(given, 1), number(given, 2));
+            Nothing
+        },
+        "turn_towards" => |stand, given| {
+            stand.me.turn_towards(text(given, 0), number(given, 1));
+            Nothing
+        },
+        "look_at" => |stand, given| {
+            stand.me.look_at(text(given, 0));
+            Nothing
+        },
+        "spin_body" => |stand, given| {
+            let axis = stand.me.axis(text(given, 1));
+            stand.me.spin_body(number(given, 0), axis);
+            Nothing
+        },
+        "turned" => |stand, given| Number(stand.me.rotation(stand.me.axis(text(given, 0)))),
+        "way_to" => |stand, given| Number(stand.me.way_to(text(given, 0))),
+        "mouse_on" => |stand, given| Flag(stand.me.mouse_on(text(given, 0))),
+        "keys_way" => |stand, given| Number(stand.me.keys_way(text(given, 0))),
+        "compare" => |_, given| {
+            Flag(blocks::compare(
+                number(given, 0),
+                text(given, 1),
+                number(given, 2),
+            ))
+        },
+        "within" => |_, given| {
+            Flag(blocks::within(
+                number(given, 0),
+                number(given, 1),
+                number(given, 2),
+            ))
+        },
+        "either" => |_, given| Flag(flag(given, 0) != flag(given, 1)),
+        "when_apart" => |stand, given| Flag(stand.flow.turned(!stand.me.touches(text(given, 0)))),
         "forward" => |stand, given| {
             stand.me.forward(number(given, 0));
             Nothing
@@ -391,7 +451,7 @@ pub fn work(id: &str) -> Option<Work> {
             Nothing
         },
         "touching" => |stand, given| Flag(stand.me.touches(text(given, 0))),
-        "key_down" => |stand, given| Flag(stand.me.holds(text(given, 0))),
+        "key_down" => |stand, given| Flag(stand.me.key(text(given, 0), text(given, 1))),
         "distance" => |stand, given| Number(stand.me.distance(text(given, 0))),
         "has_save" => |stand, given| Flag(stand.me.has_save(text(given, 0))),
         "recall" => |stand, given| Number(stand.me.recall(text(given, 0))),

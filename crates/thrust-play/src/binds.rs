@@ -155,6 +155,8 @@ pub struct Binds {
     waits: Option<String>,
     last: Vec<String>,
     hushed: bool,
+    tapped: [u32; 4],
+    down: [u32; 4],
     pub fresh: bool,
 }
 impl Resource for Binds {}
@@ -170,6 +172,11 @@ pub fn hashed(name: &str) -> u32 {
     letters.bytes().fold(0x811C_9DC5, |hash: u32, one| {
         (hash ^ u32::from(one)).wrapping_mul(0x0100_0193)
     })
+}
+
+pub fn key_number(name: &str) -> Option<usize> {
+    let mut known = KEYS.iter().chain(&PADS);
+    known.position(|key| key.eq_ignore_ascii_case(name))
 }
 
 fn same(one: &str, two: &str) -> bool {
@@ -202,6 +209,8 @@ impl Binds {
             waits: None,
             last: Vec::new(),
             hushed: false,
+            tapped: [0; 4],
+            down: [0; 4],
             fresh: false,
         }
     }
@@ -240,7 +249,21 @@ impl Binds {
         mask | u32::from(down.contains(&MOUSE)) << CLICK
     }
 
+    pub fn down(&self, down: &[&str]) -> [u32; 4] {
+        let mut keys = [0; 4];
+        for number in down.iter().filter_map(|key| key_number(key)) {
+            keys[number / 32] |= 1 << (number % 32);
+        }
+        keys
+    }
+
+    pub fn keys_down(&mut self) -> [u32; 4] {
+        let tapped = std::mem::take(&mut self.tapped);
+        std::array::from_fn(|part| tapped[part] | self.down[part])
+    }
+
     pub fn take(&mut self, down: &[&str]) -> u32 {
+        self.down = [0; 4];
         let fresh = down.iter().find(|key| !self.last.iter().any(|last| last == *key));
         let fresh = fresh.map(|key| (*key).to_owned());
         if self.last != down {
@@ -258,6 +281,10 @@ impl Binds {
         if self.waits.is_some() || self.hushed {
             self.hushed &= !down.is_empty();
             return 0;
+        }
+        self.down = self.down(down);
+        for (tapped, down) in self.tapped.iter_mut().zip(self.down) {
+            *tapped |= down;
         }
         self.mask(down)
     }

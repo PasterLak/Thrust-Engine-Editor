@@ -118,7 +118,7 @@ impl Block {
         named.map_or_else(words, String::as_str).trim()
     }
 
-    fn plain(&self, index: usize) -> &str {
+    pub(super) fn plain(&self, index: usize) -> &str {
         match self.slots.get(index) {
             Some(Fill::Plain(text)) => text,
             _ => "",

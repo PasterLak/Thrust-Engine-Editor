@@ -187,20 +187,6 @@ impl<'w> Me<'w> {
         });
     }
 
-    pub fn face(&mut self, name: &str) {
-        if let Some(spot) = self.spot_of(name) {
-            let way = spot - self.position();
-            if way.length() > 1e-4 {
-                let angle = if self.flat {
-                    way.y.atan2(way.x)
-                } else {
-                    (-way.x).atan2(-way.z)
-                };
-                self.set_direction(angle.to_degrees());
-            }
-        }
-    }
-
     pub fn go_to(&mut self, name: &str) {
         if let Some(spot) = self.spot_of(name) {
             self.put(spot);

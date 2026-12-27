@@ -636,6 +636,9 @@ A script can be put together from blocks, without typing code. New script, then 
 
 - Round slots take values and value blocks of any kind: numbers, text and yes/no turn into each other, so a program always compiles.
 - Every script is a part, given to things like any other. Its variables are fields in the properties. A variable with the globe is shared by all scripts of the game, in every language, and keeps its value in the next scene. Starting the same scene again resets it.
+- **Keys and mouse.** `when key … is …` and the yes/no block `key … is …?` know every key, mouse button and gamepad button, `any key`, and the actions of the project. The second choice is the state: pressed, released, held down or not held. `when I am …` and `am I …?` do the same for the mouse on a thing: clicked, clicked with the right button, held down, released, pointed at. A stack that waits for `held down` starts again only after it has ended.
+- **Turning.** `turn … degrees around x, y or z` turns at once, `in … seconds` smoothly, `keep turning` belongs into `forever`. `turn towards` goes the short way by at most some degrees, `look at` also looks up and down, `spin my body` gives a body a spin. In a 2D scene everything turns around z.
+- **Conditions.** Besides `<`, `=` and `>` there are `≥`, `≤`, `≠`, `is between`, `and`, `or`, `not` and `either … or …, not both`.
 - Things are called by name: `Coin` also means `Coin 2`, `Coin 3`.
 - A variable can be a list: add, remove, replace, count, look for a thing in it.
 - `My blocks`: `my block` starts a block of one's own, `do` runs it, with two numbers `a` and `b` if wanted. It may wait and may call itself; endless calls slow nothing else down.
@@ -836,9 +839,9 @@ What `self` has besides its own values: `x`, `y`, `z`, `direction`, `size`, `wor
 
 | | |
 | --- | --- |
-| Move | `move(x, y, z)`, `put(x, y, z)` or `put("Door")`, `position()`, `forward(steps)`, `turn(degrees)`, `face(name)`, `follow(name, speed)`, `trail(name, softness)`, `walk_to(name)`, `stop_walking()`, `has_arrived()` |
+| Move | `move(x, y, z)`, `put(x, y, z)` or `put("Door")`, `position()`, `forward(steps)`, `turn(degrees)`, `rotate(degrees, "x")`, `face(name)`, `look_at(name)`, `turn_towards(name, degrees)`, `follow(name, speed)`, `trail(name, softness)`, `walk_to(name)`, `stop_walking()`, `has_arrived()` |
 | Body | `velocity()`, `set_velocity(x, y, z)`, `push(x, y, z)`, `jump_up(speed)`, `grounded()`, `walk(speed)`, `run_and_jump(speed, jump)`, `hold_still(yes)`, `fall_over(x, y)`, `bounce()`, `stay_on_screen()` |
-| Player | `steer()` is the way of the keys, `holds("shift")`, `pressed("space")`, `clicked()`, `mouse_at()`. Keys: `up`, `down`, `left`, `right`, `space`, `shift`, `E`, `enter`, `mouse`, `right mouse` |
+| Player | `steer()` is the way of the keys, `holds("shift")`, `pressed("space")`, `released("K")`, `clicked()`, `mouse_at()`. Keys: `up`, `down`, `left`, `right`, `space`, `shift`, `E`, `enter`, `mouse`, `right mouse` |
 | Look | `paint(red, green, blue)`, `see_through(percent)`, `grow(percent)`, `hide()`, `show()`, `set_picture(file)`, `set_figure(name)`, `set_frame(number)`, `next_frame()`, `animate(first, last, pace)`, `mirror(yes)`, `set_layer(number)`, `set_sparks(rate)`, `burst(count)`, `write(words)`, `say(words, seconds)`, `camera_height(height)` |
 | Animation | `act(clip)`, `act_once(clip)`, `has_acted()`, `start_track()`, `stop_track()` |
 | Sound | `play_sound()` its own, `play_sound(file)`, `set_volume(percent)`, `stop_sounds()`, `tune("music", percent)` |

@@ -10,7 +10,7 @@ use thrust_play_build::blocks::{
 use thrust_ui::{Icon, Rect, Theme, Tone, Ui, id, with_alpha};
 
 pub const STRIP: f32 = 66.0;
-pub const LIST: f32 = 264.0;
+pub const LIST: f32 = 326.0;
 const HEAD: f32 = 32.0;
 const ROW: f32 = 45.0;
 const SMALL: f32 = 0.94;
@@ -241,7 +241,7 @@ impl Bench {
         ui.draw.fill(strip, 0.0, Theme::ground());
         let edge = Rect::new(strip.right() - 1.0, strip.y, 1.0, strip.h);
         ui.draw.fill(edge, 0.0, Theme::edge());
-        let all = lines(program, known, &self.wanted);
+        let mut all = lines(program, known, &self.wanted);
         let t = |key: &'static str| find(language, key).unwrap_or(key);
         let seen = ui.scrolled("bench-shelf") + 4.0;
         let mut top = 0.0;
@@ -273,12 +273,20 @@ impl Bench {
             ui.draw.label(name, title(language, group), 11.0, ink, 0.5);
             ui.tooltip(held, place, t(about(group)));
             if held.clicked {
+                if !all
+                    .iter()
+                    .any(|line| matches!(line, Line::Head(own) if *own == group))
+                {
+                    ui.stop_typing();
+                    self.wanted.clear();
+                    all = lines(program, known, "");
+                }
                 let before = all
                     .iter()
                     .take_while(|line| !matches!(line, Line::Head(own) if *own == group));
                 let top: f32 = before.map(Line::high).sum();
                 ui.scroll_to("bench-shelf", top);
-                self.flyout = !self.flyout || list.is_none();
+                self.flyout = now != Some(group) || list.is_none();
             }
         }
         let Some(mut rest) = list else {
@@ -299,7 +307,7 @@ impl Bench {
         } else {
             ui.text_field("bench-find", head, &self.wanted, hint);
         }
-        let content: f32 = all.iter().map(Line::high).sum::<f32>() + rest.h * 0.6;
+        let content: f32 = all.iter().map(Line::high).sum::<f32>() + rest.h - HEAD;
         let offset = ui.scroll("bench-shelf", rest, content);
         ui.draw.push_clip(rest);
         let mut y = rest.y - offset;

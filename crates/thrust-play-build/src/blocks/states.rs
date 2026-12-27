@@ -10,6 +10,8 @@ pub enum Step<'a> {
     Waits,
     Glide(&'a Block, usize, usize),
     Gliding(usize),
+    Swing(&'a Block, usize, usize),
+    Swinging(usize),
     Go(usize),
     Pause(usize),
     Until(&'a Block),
@@ -35,6 +37,7 @@ fn waits(block: &Block) -> bool {
         "wait"
             | "wait_until"
             | "glide"
+            | "turn_slowly"
             | "say_for"
             | "repeat"
             | "forever"
@@ -150,6 +153,11 @@ impl<'a> Walk<'a> {
                 let kept = self.kept(3);
                 self.put(now, Step::Glide(block, kept, next));
                 self.put(next, Step::Gliding(kept));
+            }
+            "turn_slowly" => {
+                let kept = self.kept(2);
+                self.put(now, Step::Swing(block, kept, next));
+                self.put(next, Step::Swinging(kept));
             }
             "wait_until" => {
                 self.put(now, Step::Go(next));

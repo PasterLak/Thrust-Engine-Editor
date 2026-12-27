@@ -37,6 +37,8 @@ enum Deed {
     Waits,
     Glide([Ask; 3], usize, u32),
     Gliding(usize),
+    Swing([Ask; 3], usize, u32),
+    Swinging(usize),
     Go(u32),
     Pause(u32),
     Until(Ask),
@@ -198,6 +200,24 @@ impl Stand<'_, '_> {
             Deed::Gliding(kept) => {
                 let to = [0, 1, 2].map(|axis| self.flow.kept(kept + axis));
                 self.me.glide(self.flow.wait, to);
+                if self.flow.waits(self.me.delta) {
+                    return Then::Rest;
+                }
+            }
+            Deed::Swing([degrees, axis, seconds], kept, next) => {
+                self.flow.wait = run::moment(self.number(seconds));
+                let axis = match self.worth(axis) {
+                    Worth::Text(name) => self.me.axis(&name),
+                    _ => 1,
+                };
+                self.flow.keep(*kept, axis as f32);
+                let speed = self.number(degrees) / self.flow.wait;
+                self.flow.keep(kept + 1, speed);
+                self.flow.at = *next;
+            }
+            Deed::Swinging(kept) => {
+                let [axis, speed] = [0, 1].map(|place| self.flow.kept(kept + place));
+                self.me.swing(self.flow.wait, axis as usize, speed);
                 if self.flow.waits(self.me.delta) {
                     return Then::Rest;
                 }
@@ -433,6 +453,16 @@ impl Maker<'_> {
                 Deed::Glide([0, 1, 2].map(|place| number(block, place)), kept, next as u32)
             }
             Step::Gliding(kept) => Deed::Gliding(kept),
+            Step::Swing(block, kept, next) => Deed::Swing(
+                [
+                    number(block, 0),
+                    self.slot(block, 1, Type::Text),
+                    number(block, 2),
+                ],
+                kept,
+                next as u32,
+            ),
+            Step::Swinging(kept) => Deed::Swinging(kept),
             Step::Go(next) => Deed::Go(next as u32),
             Step::Pause(next) => Deed::Pause(next as u32),
             Step::Until(block) => Deed::Until(flag(block)),

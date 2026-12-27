@@ -25,7 +25,7 @@ mod walker;
 pub use actor::Actor;
 pub use binds::{ALL_BACK, Bind, Binds, KEYS, PADS, USUAL};
 pub use car::{Car, Chase, Wheel};
-pub use controls::{Button, Controls};
+pub use controls::{Button, Controls, Stroke};
 pub use effect::{Effect, Grain, Landing};
 pub use flat::{
     Align, Backdrop, EMPTY_CELL, Figure, MOST_TILES, Radio, SCREEN, Space, Sparks, Speech, Sprite, Text,

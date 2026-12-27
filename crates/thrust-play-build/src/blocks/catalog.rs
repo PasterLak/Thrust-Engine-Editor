@@ -136,7 +136,125 @@ pub const KEYS: &[&str] = &[
     "E",
     "mouse",
     "right mouse",
+    "any key",
+    "A",
+    "B",
+    "C",
+    "D",
+    "F",
+    "G",
+    "H",
+    "I",
+    "J",
+    "K",
+    "L",
+    "M",
+    "N",
+    "O",
+    "P",
+    "Q",
+    "R",
+    "S",
+    "T",
+    "U",
+    "V",
+    "W",
+    "X",
+    "Y",
+    "Z",
+    "0",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "Middle Mouse",
+    "Escape",
+    "Tab",
+    "Backspace",
+    "Left Shift",
+    "Right Shift",
+    "Left Ctrl",
+    "Right Ctrl",
+    "Left Alt",
+    "Right Alt",
+    ",",
+    ".",
+    "/",
+    ";",
+    "'",
+    "-",
+    "=",
+    "[",
+    "]",
+    "`",
+    "Page Up",
+    "Page Down",
+    "Delete",
+    "Insert",
+    "Home",
+    "End",
+    "Num Enter",
+    "Num +",
+    "Num -",
+    "F1",
+    "F2",
+    "F3",
+    "F4",
+    "F5",
+    "F6",
+    "F7",
+    "F8",
+    "F9",
+    "F10",
+    "F11",
+    "F12",
+    "Pause",
+    "South",
+    "East",
+    "West",
+    "North",
+    "Left Shoulder",
+    "Right Shoulder",
+    "Left Trigger",
+    "Right Trigger",
+    "Select",
+    "Start",
+    "Left Stick",
+    "Right Stick",
+    "Pad Up",
+    "Pad Down",
+    "Pad Left",
+    "Pad Right",
+    "Stick Up",
+    "Stick Down",
+    "Stick Left",
+    "Stick Right",
 ];
+const STROKES: &[&str] = &["pressed", "released", "held down", "not held"];
+const STATES: &[&str] = &["held down", "pressed", "released", "not held"];
+const CLICKS: &[&str] = &[
+    "clicked",
+    "clicked with the right button",
+    "held down",
+    "released",
+    "pointed at",
+    "left by the mouse",
+];
+const POINTS: &[&str] = &[
+    "pointed at",
+    "clicked",
+    "clicked with the right button",
+    "held down",
+    "released",
+];
+const AXES: &[&str] = &["around y", "around x", "around z"];
+const WAYS: &[&str] = &["sideways", "forwards"];
+const SIGNS: &[&str] = &["≥", "≤", "≠"];
 const FUNCTIONS: &[&str] = &[
     "square root",
     "sine",
@@ -173,9 +291,10 @@ const YES: Form = Value(Type::Flag);
 
 kinds! {
     "when_start" Events Event, "when the game starts", [], "me.made";
-    "when_key" Events Event, "when % is pressed", [Pick(KEYS)], "me.pressed({0})";
-    "when_clicked" Events Event, "when I am clicked", [], "me.clicked()";
+    "when_key" Events Event, "when key % is %", [Pick(KEYS), Pick(STROKES)], "flow.eager(me.key({0}, {1}), {1})";
+    "when_clicked" Events Event, "when I am %", [Pick(CLICKS)], "flow.mouse(me.mouse_on({0}), {0})";
     "when_touch" Events Event, "when I touch %", [Thing("")], "flow.turned(me.touches({0}))";
+    "when_apart" Events Event, "when I stop touching %", [Thing("")], "flow.turned(!me.touches({0}))";
     "when_hear" Events Event, "when I hear %", [Message("go")], "me.heard({0})";
     "when_true" Events Event, "when % becomes true", [Flag], "flow.turned({0})";
     "when_copied" Events Event, "when I start as a copy", [], "me.copied";
@@ -186,6 +305,13 @@ kinds! {
     "turn_left" Motion Action, "turn left % degrees", [Number("15")], "me.turn(-({0}));";
     "face" Motion Action, "point towards %", [Thing("mouse")], "me.face({0});";
     "set_direction" Motion Action, "point in direction %", [Number("90")], "me.set_direction({0});";
+    "turn_around" Motion Action, "turn % degrees %", [Number("15"), Pick(AXES)], "me.rotate({0}, me.axis({1}));";
+    "turn_slowly" Motion Action, "turn % degrees % in % seconds", [Number("90"), Pick(AXES), Number("1")], "";
+    "spin" Motion Action, "keep turning % degrees a second %", [Number("90"), Pick(AXES)], "me.rotate({0} * me.delta, me.axis({1}));";
+    "set_turn" Motion Action, "set my turn % to % degrees", [Pick(AXES), Number("0")], "me.set_rotation({1}, me.axis({0}));";
+    "turn_to" Motion Action, "turn to x % y % z %", [Number("0"), Number("0"), Number("0")], "me.rotate_to({0}, {1}, {2});";
+    "turn_towards" Motion Action, "turn towards % by at most % degrees", [Thing("mouse"), Number("5")], "me.turn_towards({0}, {1});";
+    "look_at" Motion Action, "look at %, also up and down", [Thing("")], "me.look_at({0});";
     "go" Motion Action, "go to x % y %", [Number("0"), Number("0")], "{ let z = me.position().z; me.put([{0}, {1}, z].into()); }";
     "go_to" Motion Action, "go to %", [Thing("mouse")], "me.go_to({0});";
     "glide" Motion Action, "glide % seconds to x % y %", [Number("1"), Number("0"), Number("0")], "";
@@ -209,8 +335,12 @@ kinds! {
     "z" Motion NUMBER, "my z", [], "me.position().z";
     "direction" Motion NUMBER, "my direction", [], "me.direction()";
 
+    "turned" Motion NUMBER, "my turn %", [Pick(AXES)], "me.rotation(me.axis({0}))";
+    "way_to" Motion NUMBER, "direction to %", [Thing("mouse")], "me.way_to({0})";
+
     "push" Physics Action, "push me by x % y %", [Number("0"), Number("5")], "me.push({0}, {1});";
     "set_speed" Physics Action, "set my speed to x % y %", [Number("3"), Number("0")], "me.set_speed({0}, {1});";
+    "spin_body" Physics Action, "spin my body % degrees a second %", [Number("180"), Pick(AXES)], "me.spin_body({0}, me.axis({1}));";
     "jump" Physics Action, "jump with speed %", [Number("8")], "me.jump({0});";
     "fall_over" Physics Action, "a person falls over, push x % y %", [Number("0"), Number("2")], "me.fall_over({0}, {1});";
     "freeze" Physics Action, "stop falling and moving", [], "me.hold_still(true);";
@@ -283,7 +413,9 @@ kinds! {
     "quit" Control Action, "end the game", [], "me.quit();";
 
     "touching" Sensing YES, "touching %?", [Thing("edge")], "me.touches({0})";
-    "key_down" Sensing YES, "% held down?", [Pick(KEYS)], "me.holds({0})";
+    "key_down" Sensing YES, "key % is %?", [Pick(KEYS), Pick(STATES)], "me.key({0}, {1})";
+    "mouse_on" Sensing YES, "am I %?", [Pick(POINTS)], "me.mouse_on({0})";
+    "keys_way" Sensing NUMBER, "walking keys: % from -1 to 1", [Pick(WAYS)], "me.keys_way({0})";
     "distance" Sensing NUMBER, "distance to %", [Thing("mouse")], "me.distance({0})";
     "has_save" Sensing YES, "is there a saved game %?", [Text("game")], "me.has_save({0})";
     "recall" Sensing NUMBER, "remembered %", [Text("best")], "me.recall({0})";
@@ -303,8 +435,11 @@ kinds! {
     "less" Math YES, "% < %", [Number("1"), Number("2")], "({0} < {1})";
     "same" Math YES, "% = %", [Text("1"), Text("1")], "(*{0} == *{1})";
     "more" Math YES, "% > %", [Number("2"), Number("1")], "({0} > {1})";
+    "compare" Math YES, "% % %", [Number("1"), Pick(SIGNS), Number("2")], "blocks::compare({0}, {1}, {2})";
+    "within" Math YES, "% is between % and %", [Number("5"), Number("1"), Number("10")], "blocks::within({0}, {1}, {2})";
     "and" Math YES, "% and %", [Flag, Flag], "({0} && {1})";
     "or" Math YES, "% or %", [Flag, Flag], "({0} || {1})";
+    "either" Math YES, "either % or %, not both", [Flag, Flag], "({0} != {1})";
     "not" Math YES, "not %", [Flag], "!{0}";
     "join" Math WORDS, "join % %", [Text("Score: "), Text("1")], "[{0}, {1}].concat()";
     "letters" Math NUMBER, "letters in %", [Text("hello")], "blocks::letters({0})";
@@ -332,8 +467,28 @@ pub fn find(id: &str) -> Option<&'static Kind> {
 }
 
 #[cfg(test)]
+#[allow(clippy::expect_used)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn blocks_saved_before_they_got_more_choices_do_what_they_did() {
+        let old = |id: &str, given: &[&str]| {
+            let mut block = super::super::Block::new(find(id).expect("a known block"));
+            for (slot, text) in block.slots.iter_mut().zip(given) {
+                *slot = super::super::Fill::Plain((*text).into());
+            }
+            block
+                .slots
+                .iter()
+                .map(|slot| format!("{slot:?}"))
+                .collect::<Vec<_>>()
+                .join(" ")
+        };
+        assert!(old("when_key", &["up"]).ends_with("Plain(\"pressed\")"));
+        assert!(old("key_down", &["up"]).ends_with("Plain(\"held down\")"));
+        assert!(old("when_clicked", &[]).ends_with("Plain(\"clicked\")"));
+    }
 
     #[test]
     fn every_block_has_a_place_for_every_slot() {

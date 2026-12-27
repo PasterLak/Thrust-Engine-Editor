@@ -1,6 +1,7 @@
 mod films;
 mod me;
 mod sense;
+mod turns;
 mod ui;
 
 pub use me::Me;
@@ -75,6 +76,18 @@ impl Flow {
 
     pub fn turned(&mut self, now: bool) -> bool {
         !std::mem::replace(&mut self.was, now) && now
+    }
+
+    pub fn eager(&self, now: bool, state: &str) -> bool {
+        now && (self.at == 0 || !matches!(state, "held down" | "not held"))
+    }
+
+    pub fn mouse(&mut self, now: bool, what: &str) -> bool {
+        match what {
+            "pointed at" => self.turned(now),
+            "left by the mouse" => std::mem::replace(&mut self.was, now) && !now,
+            _ => self.eager(now, what),
+        }
     }
 
     pub fn waits(&mut self, delta: f32) -> bool {
@@ -212,6 +225,22 @@ pub fn remainder(above: f32, below: f32) -> f32 {
     } else {
         above.rem_euclid(below)
     }
+}
+
+pub fn compare(one: f32, sign: &str, two: f32) -> bool {
+    match sign {
+        "≥" => one >= two,
+        "≤" => one <= two,
+        _ => (one - two).abs() > 1e-6,
+    }
+}
+
+pub fn within(value: f32, low: f32, high: f32) -> bool {
+    (low.min(high)..=low.max(high)).contains(&value)
+}
+
+pub fn moment(seconds: f32) -> f32 {
+    seconds.max(1e-3)
 }
 
 pub fn times(count: f32) -> f32 {

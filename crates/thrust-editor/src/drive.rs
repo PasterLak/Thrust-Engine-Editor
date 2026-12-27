@@ -454,6 +454,10 @@ impl Driver {
                 self.frames(2)?;
             }
             "see" => self.find(word, step).map(|_| ())?,
+            "miss" if self.find(word, step).is_ok() => {
+                return Err(failed(format!("`{word}` is still on the screen")));
+            }
+            "miss" => {}
             "words" => println!("{}", self.written()),
             "click" => self.click(step)?,
             "drag" => self.drag(step)?,

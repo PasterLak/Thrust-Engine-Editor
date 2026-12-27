@@ -268,6 +268,18 @@ impl<'a> Maker<'a> {
                 kept + 1,
                 kept + 2
             ),
+            Step::Swing(block, kept, next) => {
+                let [degrees, seconds] = [0, 2].map(|index| self.slot(block, index, Type::Number));
+                let axis = quoted(block.plain(1));
+                format!(
+                    "flow.wait = blocks::moment({seconds});\nlet value = me.axis({axis}) as f32;\nflow.keep({kept}, value);\nlet value = {degrees} / flow.wait;\nflow.keep({}, value);\nflow.at = {next};",
+                    kept + 1
+                )
+            }
+            Step::Swinging(kept) => format!(
+                "me.swing(flow.wait, flow.kept({kept}) as usize, flow.kept({}));\nif flow.waits(me.delta) {{ return; }}",
+                kept + 1
+            ),
             Step::Go(next) => format!("flow.at = {next};"),
             Step::Pause(next) => format!("flow.at = {next};\nreturn;"),
             Step::Until(block) => format!("if !{} {{ return; }}", self.slot(block, 0, Type::Flag)),
@@ -321,6 +333,11 @@ impl<'a> Maker<'a> {
                 "glide" => {
                     let [seconds, x, y] = [0, 1, 2].map(|index| self.slot(block, index, Type::Number));
                     format!("glide({seconds}, {x}, {y}).await;")
+                }
+                "turn_slowly" => {
+                    let [degrees, seconds] = [0, 2].map(|index| self.slot(block, index, Type::Number));
+                    let axis = quoted(block.plain(1));
+                    format!("turn({degrees}, {axis}, {seconds}).await;")
                 }
                 "wait_until" => format!("wait_until({}).await;", flag()),
                 "stop" => "return;".into(),

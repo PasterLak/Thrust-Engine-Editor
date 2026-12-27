@@ -86,6 +86,7 @@ pub struct Ask {
     pub want: Want,
     pub rows: Vec<Row>,
     pub typed: bool,
+    pub exact: bool,
     pub fresh: bool,
     pub chosen: Option<usize>,
     pub text: String,
@@ -242,14 +243,17 @@ impl Ask {
             title: text.clone(),
             answer: Answer::Fill(text),
         });
+        let rows: Vec<_> = rows.collect();
+        let exact = matches!(
+            slot,
+            Slot::Pick(_) | Slot::Flag | Slot::Variable | Slot::List | Slot::Input
+        );
         Self {
             at,
             want: Want::Fill(place, number),
-            rows: rows.collect(),
-            typed: !matches!(
-                slot,
-                Slot::Pick(_) | Slot::Flag | Slot::Variable | Slot::List | Slot::Input
-            ),
+            typed: !exact || rows.len() > SHOWN,
+            rows,
+            exact,
             fresh: true,
             chosen: None,
             text: own.to_owned(),
@@ -269,6 +273,7 @@ impl Ask {
             want: Want::Add(spot),
             rows,
             typed: true,
+            exact: false,
             fresh: true,
             chosen: Some(0),
             text: String::new(),
@@ -345,6 +350,7 @@ impl Ask {
             want,
             rows: rows.collect(),
             typed: false,
+            exact: false,
             fresh: true,
             chosen: None,
             text: String::new(),
@@ -412,8 +418,12 @@ impl Bench {
         }
         let enter = ui.take(Typed::Enter) || ui.take(Typed::Tab);
         if ask.typed
-            && ui.live_field(name, rest.take_top(29.0), if searching { sought } else { "" })
-            && searching
+            && ui.live_field(
+                name,
+                rest.take_top(29.0),
+                if searching || ask.exact { sought } else { "" },
+            )
+            && (searching || ask.exact)
         {
             ask.chosen = Some(0);
         }
@@ -465,7 +475,9 @@ impl Bench {
         let typed = ui.typed_in(name).unwrap_or_default().to_owned();
         let answer = match picked {
             Some(index) => Some(ask.rows[index].answer.clone()),
-            None if ask.typed && (enter || away) && ask.want.fills() => Some(Answer::Fill(typed)),
+            None if ask.typed && !ask.exact && (enter || away) && ask.want.fills() => {
+                Some(Answer::Fill(typed))
+            }
             None => None,
         };
         if answer.is_some() || away || enter {

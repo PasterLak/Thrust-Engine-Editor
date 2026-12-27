@@ -224,6 +224,10 @@ impl<'r> Desk<'r> {
             }
             "clicked" => return flag(me.clicked()),
             "holds" => return flag(me.holds(&given.text(0)?)),
+            "released" => return flag(me.released(&given.text(0)?)),
+            "rotate" => me.rotate(any(0)?, me.axis(&given.text(1)?)),
+            "look_at" => me.look_at(&given.text(0)?),
+            "turn_towards" => me.turn_towards(&given.text(0)?, any(1)?),
             "pressed" => return flag(me.pressed(&given.text(0)?)),
             "heard" => return flag(me.heard(&given.text(0)?)),
             "open_menu" => me.open_menu(&given.text(0)?, true),

@@ -1,7 +1,7 @@
 use super::Me;
 use crate::{
-    Body, Button, Controls, Figure, Place, Press, Radio, SCREEN, Sprite, Text, Thing, TileKind, Tiles,
-    anchored, is_meant,
+    Body, Button, Controls, Figure, Place, Press, Radio, SCREEN, Sprite, Stroke, Text, Thing, TileKind,
+    Tiles, anchored, is_meant,
 };
 use thrust_core::math::{Affine3A, Mat3, Vec2, Vec3};
 use thrust_ecs::Entity;
@@ -220,20 +220,59 @@ impl Me<'_> {
         }
     }
 
-    pub fn holds(&self, key: &str) -> bool {
+    fn stroke(&self, key: &str, stroke: Stroke) -> bool {
         let controls = self.world.resource::<Controls>();
         controls.is_some_and(|controls| match button(key) {
-            Some(button) => controls.held(button),
-            None => controls.does(key),
+            Some(button) => controls.button(button, stroke),
+            None => controls.key(key, stroke),
         })
     }
 
+    pub fn holds(&self, key: &str) -> bool {
+        self.stroke(key, Stroke::Held)
+    }
+
     pub fn pressed(&self, key: &str) -> bool {
+        self.stroke(key, Stroke::Pressed)
+    }
+
+    pub fn released(&self, key: &str) -> bool {
+        self.stroke(key, Stroke::Released)
+    }
+
+    pub fn key(&self, key: &str, state: &str) -> bool {
+        match state {
+            "pressed" => self.pressed(key),
+            "released" => self.released(key),
+            "not held" => !self.holds(key),
+            _ => self.holds(key),
+        }
+    }
+
+    pub fn mouse_on(&self, what: &str) -> bool {
+        if what == "clicked" {
+            return self.clicked();
+        }
+        let over = match self.world.get::<Press>(self.own) {
+            Some(press) => press.over,
+            None => self.under_mouse() || (!self.flat && self.is_aimed()),
+        };
+        over && match what {
+            "held down" => self.holds("mouse"),
+            "released" => self.released("mouse"),
+            "clicked with the right button" => self.pressed("right mouse"),
+            _ => true,
+        }
+    }
+
+    fn is_aimed(&self) -> bool {
         let controls = self.world.resource::<Controls>();
-        controls.is_some_and(|controls| match button(key) {
-            Some(button) => controls.pressed(button),
-            None => controls.did(key),
-        })
+        controls.is_some_and(|controls| controls.aimed == Some(self.own))
+    }
+
+    pub fn keys_way(&self, side: &str) -> f32 {
+        let way = self.world.resource::<Controls>().map(|controls| controls.walk());
+        way.map_or(0.0, |way| if side == "sideways" { way.x } else { -way.z })
     }
 
     pub fn heard(&self, message: &str) -> bool {

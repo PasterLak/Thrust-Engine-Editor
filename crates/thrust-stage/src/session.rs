@@ -157,13 +157,14 @@ impl Session {
     pub fn feed(&mut self, held: u32, look: [f32; 2], cursor: [f32; 2], frame: &Frame) {
         let names = self
             .world
-            .resource::<thrust_play::Binds>()
-            .map(|binds| binds.names());
+            .resource_mut::<thrust_play::Binds>()
+            .map(|mut binds| (binds.names(), binds.keys_down()));
         if let Some(mut controls) = self.world.resource_mut::<Controls>() {
             controls.point = frame.point(cursor);
             (controls.middle, controls.half) = (frame.middle, frame.half);
-            if let Some(names) = names {
+            if let Some((names, keys)) = names {
                 controls.name(names);
+                controls.feed_keys(keys);
             }
             controls.feed(held, Vec2::from(look));
         }

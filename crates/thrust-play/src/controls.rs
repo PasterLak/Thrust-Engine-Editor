@@ -1,4 +1,4 @@
-use crate::binds::hashed;
+use crate::binds::{hashed, key_number};
 use thrust_core::math::{Vec2, Vec3};
 use thrust_ecs::{Entity, Resource};
 
@@ -30,19 +30,69 @@ pub struct Controls {
     pub half: Vec2,
     pub aimed: Option<Entity>,
     names: [u32; 32],
+    released: u32,
+    keys: [u32; 4],
+    keys_pressed: [u32; 4],
+    keys_released: [u32; 4],
 }
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Stroke {
+    Held,
+    Pressed,
+    Released,
+}
+
 impl Resource for Controls {}
-thrust_reflect::reflect!(struct Controls { held, pressed, look, point, middle, half, aimed, names });
+thrust_reflect::reflect!(struct Controls { held, pressed, look, point, middle, half, aimed, names, released, keys, keys_pressed, keys_released });
 
 impl Controls {
     pub fn feed(&mut self, held: u32, look: Vec2) {
         self.pressed |= held & !self.held;
+        self.released |= self.held & !held;
         self.held = held;
         self.look += look;
     }
 
+    pub fn feed_keys(&mut self, down: [u32; 4]) {
+        for (part, down) in down.into_iter().enumerate() {
+            self.keys_pressed[part] |= down & !self.keys[part];
+            self.keys_released[part] |= self.keys[part] & !down;
+        }
+        self.keys = down;
+    }
+
+    pub fn button(&self, button: Button, stroke: Stroke) -> bool {
+        self.own(stroke) & (1 << button as u32) != 0
+    }
+
+    pub fn key(&self, name: &str, stroke: Stroke) -> bool {
+        let keys = match stroke {
+            Stroke::Held => self.keys,
+            Stroke::Pressed => self.keys_pressed,
+            Stroke::Released => self.keys_released,
+        };
+        if name == "any key" {
+            return self.own(stroke) != 0 || keys != [0; 4];
+        }
+        match self.bit(name) {
+            0 => key_number(name).is_some_and(|number| keys[number / 32] & (1 << (number % 32)) != 0),
+            bit => self.own(stroke) & bit != 0,
+        }
+    }
+
+    fn own(&self, stroke: Stroke) -> u32 {
+        match stroke {
+            Stroke::Held => self.held,
+            Stroke::Pressed => self.pressed,
+            Stroke::Released => self.released,
+        }
+    }
+
     pub fn settle(&mut self) {
         self.pressed = 0;
+        self.released = 0;
+        (self.keys_pressed, self.keys_released) = ([0; 4], [0; 4]);
         self.look = Vec2::ZERO;
     }
 
@@ -99,5 +149,22 @@ mod tests {
         assert!(controls.pressed(Button::Jump));
         controls.settle();
         assert!(!controls.pressed(Button::Jump) && controls.held(Button::Jump));
+    }
+
+    #[test]
+    fn every_key_tells_when_it_goes_down_and_up() {
+        let mut controls = Controls::default();
+        let down = crate::Binds::default().down(&["K", "North"]);
+        controls.feed_keys(down);
+        let told = |controls: &Controls, name| {
+            [Stroke::Held, Stroke::Pressed, Stroke::Released].map(|stroke| controls.key(name, stroke))
+        };
+        assert_eq!(told(&controls, "K"), [true, true, false]);
+        assert_eq!(told(&controls, "north"), [true, true, false]);
+        assert_eq!(told(&controls, "J"), [false; 3]);
+        controls.settle();
+        controls.feed_keys([0; 4]);
+        assert_eq!(told(&controls, "K"), [false, false, true]);
+        assert_eq!(told(&controls, "any key"), [false, false, true]);
     }
 }
