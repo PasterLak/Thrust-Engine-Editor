@@ -38,6 +38,7 @@ impl Shop {
         } else {
             None
         };
+        sdk::renew()?;
         sdk::claim(&kit.builds(), &self.root, &self.slug)?;
         Ok(kit.command(
             &self.root,

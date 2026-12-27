@@ -344,6 +344,14 @@ pub fn ensure() -> Result<()> {
     sync().map_err(failed)
 }
 
+pub fn renew() -> Result<()> {
+    let _turn = TURN.lock().unwrap_or_else(PoisonError::into_inner);
+    if whole(&editor_root()).is_err() {
+        return Ok(());
+    }
+    sync().map_err(failed)
+}
+
 fn stamp() -> std::io::Result<String> {
     let mut hash = Fnv::default();
     let mut found = Vec::new();

@@ -54,7 +54,7 @@ See the reports of `tools/drive.sh`. The list in `docs/manual.md` holds only wha
 | Windows programs exported from Linux started on Windows | Built and their imports checked, not run |
 | Lua: waiting inside a script, things as values and not only names, spawning from nothing, checked hints | `20-languages.md`; a waiting coroutine could not be saved or rewound |
 | C#: NativeAOT export, a project file for other editors, debugger | See `20-languages.md` |
-| Shader cache in `thrust-gl` | Starting the renderer takes about 2 s on the test PC. The editor hides it by warming a stage on the start screen, an exported game cannot |
+| First start of exported games on Windows and macOS | On Linux with Mesa helper threads build the shaders (engine `specs/022-opengl.md`). Elsewhere the driver is asked to do it, which nobody has timed |
 | Panes as separate system windows, dropping files outside Windows | `thrust-platform` has one window and no event for dropped files; on Windows the editor listens itself |
 | Scene editing for projects written in code | They have no scene file. Possible step: read and change parts of a running game through `thrust-agent` |
 | Prefabs inside prefabs, undo across scenes and prefab files | A link knows one prefab, `thrust-editor/src/links.rs` |
