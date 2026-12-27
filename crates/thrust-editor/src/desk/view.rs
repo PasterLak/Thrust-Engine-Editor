@@ -1,7 +1,7 @@
 use super::float::{SHOWN, about, call, offers};
 use super::ink::Ink;
 use super::mind::State;
-use super::{Desk, Page};
+use super::{Desk, Drawing, Page};
 use crate::builder::Problem;
 use crate::words::{Language, find};
 use thrust_core::Result;
@@ -348,6 +348,32 @@ pub fn show(
         let bar = rest.take_top(30.0);
         ui.draw
             .label(bar.inset(12.0, 0.0), &mistake, Theme::SMALL, Theme::bad(), 0.0);
+    }
+    let drawing = desk.page().map(Page::drawing).unwrap_or_default();
+    match drawing {
+        Drawing::Whole => return Ok(Some(rest)),
+        Drawing::None => {}
+        _ => {
+            let mut bar = rest.take_top(32.0).inset(6.0, 3.0);
+            let (words, key) = if drawing == Drawing::Changed {
+                ("shades.changed", "shades.back")
+            } else {
+                ("shades.written", "shades.make")
+            };
+            let say = |key: &'static str| find(language, key).unwrap_or(key);
+            let wide = ui.sign_width(say(key));
+            if ui.sign_button(
+                "draw-shader",
+                bar.take_right(wide),
+                Icon::Stack,
+                say(key),
+                Tone::Plain,
+            ) {
+                desk.drawn = Some(drawing);
+            }
+            ui.draw
+                .label(bar.inset(6.0, 0.0), say(words), Theme::SMALL, Theme::faint(), 0.0);
+        }
     }
     if desk.seeking {
         seek(ui, desk, rest.take_top(36.0), language);

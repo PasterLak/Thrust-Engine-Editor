@@ -11,7 +11,8 @@ use crate::home::write;
 use crate::library::Cargo;
 use crate::tongue::Tongue;
 use crate::work::{Mood, Work};
-use ink::{Piece, paint_all};
+use ink::Piece;
+pub use ink::paint_all;
 use std::path::{Path, PathBuf};
 use text::{Text, Way};
 use think::{Offer, Thought, is_inside, same};
@@ -36,6 +37,16 @@ pub struct Page {
     scroll: f32,
     follow: bool,
     program: Option<(u64, std::result::Result<Program, String>)>,
+    drawn: (u64, Drawing),
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub enum Drawing {
+    #[default]
+    None,
+    Written,
+    Changed,
+    Whole,
 }
 
 #[derive(Default)]
@@ -50,6 +61,7 @@ pub struct Desk {
     pub words: Vec<String>,
     pub root: PathBuf,
     pub hints: bool,
+    pub drawn: Option<Drawing>,
     thought: Thought,
     looked: f64,
     offer: Option<Offer>,
@@ -71,6 +83,15 @@ fn load(path: &Path) -> Result<(String, bool)> {
     Ok((text.replace("\r\n", "\n"), text.contains("\r\n")))
 }
 
+pub fn paint_line(ui: &mut Ui, line: &str, pieces: &[Piece], [x, y]: [f32; 2], size: f32) {
+    let cell = ui.draw.code_cell(size);
+    for (from, to, ink) in pieces {
+        let before = line[..*from].chars().count() as f32;
+        let place = [x + before * cell, y];
+        ui.draw.code(&line[*from..*to], place, size, view::color(*ink));
+    }
+}
+
 impl Page {
     fn open(path: &Path) -> Result<Self> {
         let (text, returns) = load(path)?;
@@ -85,6 +106,7 @@ impl Page {
             scroll: 0.0,
             follow: true,
             program: None,
+            drawn: (0, Drawing::None),
         })
     }
 
@@ -120,6 +142,32 @@ impl Page {
         self.text.put(&program.show(), now);
         self.touched = now - IDLE * 0.6;
         self.give_program(program);
+    }
+
+    pub fn put_whole(&mut self, text: &str, now: f64) {
+        self.text.choose([0, self.text.text.len()]);
+        self.text.put(text, now);
+        self.touched = now - IDLE * 0.6;
+    }
+
+    pub fn drawing(&mut self) -> Drawing {
+        if Tongue::of(&self.path) != Tongue::Shader {
+            return Drawing::None;
+        }
+        let edition = self.text.edition;
+        if self.drawn.0 != edition || self.drawn.1 == Drawing::None {
+            let found = match crate::shades::Graph::read(&self.text.text) {
+                Some((_, true)) => Drawing::Whole,
+                Some(_) => Drawing::Changed,
+                None => Drawing::Written,
+            };
+            self.drawn = (edition, found);
+        }
+        self.drawn.1
+    }
+
+    pub fn is_drawn(&mut self) -> bool {
+        self.drawing() == Drawing::Whole
     }
 
     pub fn travel(&mut self, back: bool, now: f64) {
@@ -185,8 +233,14 @@ impl Page {
 pub fn panel(ui: &mut Ui, work: &mut Work, rect: Rect) {
     match show(ui, &mut work.desk, rect, &work.problems, work.language) {
         Ok(None) => {}
+        Ok(Some(rest)) if work.desk.page().is_some_and(|page| page.is_drawn()) => {
+            return crate::shades::show(ui, work, rest);
+        }
         Ok(Some(rest)) => return crate::blocks::show(ui, work, rest),
         Err(error) => work.tell(error.message, Mood::Bad),
+    }
+    if let Some(drawing) = work.desk.drawn.take() {
+        work.draw_shader(drawing, ui.now());
     }
     let fits = |cargo: &Cargo| carry::word_for_code(cargo).is_some() || matches!(cargo, Cargo::Thing(_));
     if let Some(cargo) = carry::accept(ui, work, rect, fits) {

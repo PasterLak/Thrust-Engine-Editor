@@ -39,6 +39,7 @@ const FILES: &[(&str, &str)] = &[
 const EMPTY_SCENE: &str = include_str!("../../../templates/empty/scenes/main.scene.json");
 pub const RECIPES: [&str; 5] = ["part", "mover", "trigger", "spawner", "door"];
 pub const SHADERS: [&str; 5] = ["plain", "lava", "shield", "marble", "rust"];
+pub const DRAWN: [&str; 4] = ["nodes", "wall", "magma", "hologram"];
 pub const SCENE_END: &str = ".scene.json";
 
 const FORMAT: u64 = 1;
@@ -325,8 +326,12 @@ impl Project {
         if path.exists() {
             return Err(Error::new("editor.exists", format!("{} exists", path.display())));
         }
-        let source = templates().join("shaders").join(format!("{recipe}.glsl"));
-        let text = std::fs::read(source).map_err(Error::wrap("editor.template", recipe))?;
+        let text = if crate::shades::is_recipe(recipe) {
+            crate::shades::painted(&crate::shades::start(recipe)).into_bytes()
+        } else {
+            let source = templates().join("shaders").join(format!("{recipe}.glsl"));
+            std::fs::read(source).map_err(Error::wrap("editor.template", recipe))?
+        };
         std::fs::create_dir_all(self.root.join("shaders")).map_err(Error::wrap("editor.write", name))?;
         write(&path, &text)?;
         Ok(path)

@@ -1,4 +1,5 @@
 #![allow(unsafe_code)]
+use crate::bake::{Baked, Bakery, Batch};
 use crate::draw::{CELL, CELLS, Draw, Quad, SHEET};
 use crate::glyphs::SIDE;
 use crate::theme::Color;
@@ -23,6 +24,7 @@ pub struct Gpu {
     picture_size: [u32; 2],
     hidden: Option<(glow::Framebuffer, glow::Texture, [u32; 2])>,
     screen: Option<glow::UniformLocation>,
+    bakery: Option<Bakery>,
 }
 
 fn failed(text: String) -> Error {
@@ -93,7 +95,7 @@ impl Gpu {
         unsafe {
             gl.pixel_store_i32(glow::UNPACK_ALIGNMENT, 1);
             gl.use_program(Some(program));
-            for (unit, name) in ["letters", "picture", "sheet"].iter().enumerate() {
+            for (unit, name) in ["letters", "picture", "sheet", "baked"].iter().enumerate() {
                 let place = gl.get_uniform_location(program, name);
                 gl.uniform_1_i32(place.as_ref(), unit as i32);
             }
@@ -123,6 +125,7 @@ impl Gpu {
                 picture_size: [1, 1],
                 hidden: None,
                 screen,
+                bakery: None,
             })
         }
     }
@@ -238,6 +241,10 @@ impl Gpu {
             gl.bind_texture(glow::TEXTURE_2D, Some(self.picture));
             gl.active_texture(glow::TEXTURE2);
             gl.bind_texture(glow::TEXTURE_2D, Some(self.sheet));
+            if let Some(bakery) = &self.bakery {
+                gl.active_texture(glow::TEXTURE3);
+                gl.bind_texture(glow::TEXTURE_2D, Some(bakery.texture));
+            }
             gl.active_texture(glow::TEXTURE0);
             gl.disable(glow::DEPTH_TEST);
             gl.disable(glow::CULL_FACE);
@@ -253,6 +260,23 @@ impl Gpu {
                 glow::NO_ERROR => Ok(()),
                 code => Err(failed(format!("OpenGL error {code:#x}"))),
             }
+        }
+    }
+
+    pub fn bake(&mut self, batch: &Batch) -> Baked {
+        if self.bakery.is_none() {
+            match Bakery::new(&self.gl) {
+                Ok(bakery) => self.bakery = Some(bakery),
+                Err(error) => return Baked::Broken(error),
+            }
+        }
+        let bakery = self.bakery.as_mut();
+        bakery.map_or(Baked::Nothing, |bakery| bakery.bake(&self.gl, batch))
+    }
+
+    pub fn stop_baking(&mut self) {
+        if let Some(bakery) = self.bakery.take() {
+            bakery.free(&self.gl);
         }
     }
 

@@ -10,6 +10,7 @@ pub const LINE: f32 = 2.0;
 pub const TRIANGLE: f32 = 3.0;
 pub const PICTURE: f32 = 4.0;
 pub const THUMB: f32 = 5.0;
+pub const BAKED: f32 = 6.0;
 pub const SHEET: u32 = 2048;
 pub const CELL: u32 = 128;
 pub const CELLS: u32 = (SHEET / CELL) * (SHEET / CELL);
@@ -128,6 +129,18 @@ impl Draw {
 
     pub fn picture(&mut self, rect: Rect) {
         self.push(rect, [0.0, 0.0, 1.0, 1.0], [PICTURE, 0.0, 0.0, 0.0], [255; 4]);
+    }
+
+    pub fn baked(&mut self, rect: Rect, radius: f32, [x, y, w, h]: [u32; 4]) {
+        let [wide, high] = [crate::bake::WIDE as f32, crate::bake::HIGH as f32];
+        let [x, y, w, h] = [x, y, w, h].map(|side| side as f32);
+        let part = [
+            (x + 0.5) / wide,
+            (y + h - 0.5) / high,
+            (x + w - 0.5) / wide,
+            (y + 0.5) / high,
+        ];
+        self.push(rect, part, [BAKED, radius * self.scale, 0.0, 0.0], [255; 4]);
     }
 
     pub fn thumb(&mut self, rect: Rect, cell: u32) {

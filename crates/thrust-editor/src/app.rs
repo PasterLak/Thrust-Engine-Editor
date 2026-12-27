@@ -619,6 +619,15 @@ impl App {
                 gpu.put_thumb(cell, &picture);
             }
         }
+        if let Some(work) = &mut self.work {
+            if let Some(batch) = work.easel.batch.take() {
+                let baked = gpu.bake(&batch);
+                work.easel.hear(baked);
+            } else if work.easel.is_left(self.ui.now()) {
+                work.easel.forget();
+                gpu.stop_baking();
+            }
+        }
         gpu.paint(&mut self.ui.draw, size, Theme::ground())?;
         if let Some(picker) = self.work.as_mut().and_then(|work| work.picker.as_mut())
             && picker.dropping

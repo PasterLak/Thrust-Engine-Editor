@@ -238,6 +238,7 @@ pub struct Work {
     pub prefs: Prefs,
     pub desk: Desk,
     pub bench: crate::blocks::Bench,
+    pub easel: crate::shades::Easel,
     pub board: Option<crate::board::Board>,
     pub graphs: Vec<Graph>,
     pub rows: Option<Rows>,
@@ -496,6 +497,7 @@ impl Work {
             mouse: [0.5; 2],
             flat: false,
             bench: crate::blocks::Bench::default(),
+            easel: crate::shades::Easel::default(),
             brush: None,
             bricks: None,
             tiling: crate::tiling::Tiling::default(),
@@ -679,7 +681,11 @@ impl Work {
         self.check_pulse();
         self.poll_versions();
         let ended = self.t("shell.ended");
-        let busy = self.shells.poll(ended) | self.poll_stage() | self.poll_library() | self.poll_goggles();
+        let busy = self.easel.wakes(now)
+            | self.shells.poll(ended)
+            | self.poll_stage()
+            | self.poll_library()
+            | self.poll_goggles();
         let wanted = (self.flight.view(), self.size, self.through_game);
         if self.bare && self.pictures > 0 && now > self.covered {
             self.bare = false;
@@ -741,6 +747,7 @@ impl Work {
         });
         state["question"] = json!(self.question.as_ref().map(|asked| format!("{:?}", asked.matter)));
         state["shell"] = self.shells.describe();
+        state["easel"] = self.easel.describe();
         state["buffer"] = self.buffer.into();
         state["board"] = self.is_board().into();
         state["folders"] = json!(self.project.settings.get("folders"));

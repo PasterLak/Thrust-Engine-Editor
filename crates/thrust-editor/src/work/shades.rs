@@ -1,4 +1,5 @@
 use super::*;
+use crate::desk::Drawing;
 use crate::project::slug_of;
 use thrust_play::shade::{Dial, Shade};
 
@@ -82,6 +83,19 @@ impl Work {
         self.open_code(&path, 1);
         let text = format!("{}: {name}", self.t("shader.made"));
         self.tell(text, Mood::Good);
+    }
+
+    pub fn draw_shader(&mut self, drawing: Drawing, now: f64) {
+        let Some(page) = self.desk.page() else { return };
+        let graph = if drawing == Drawing::Changed {
+            crate::shades::Graph::read(&page.text.text).map(|(graph, _)| graph)
+        } else {
+            crate::shades::wrapped(&page.text.text)
+        };
+        match graph {
+            Some(graph) => page.put_whole(&crate::shades::painted(&graph), now),
+            None => self.tell(self.t("shades.wrong").to_owned(), Mood::Bad),
+        }
     }
 
     pub(super) fn keep_flaws(&self) -> Vec<Problem> {

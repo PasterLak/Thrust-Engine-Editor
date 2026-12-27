@@ -2,7 +2,7 @@ use crate::arrange::ORDERS;
 use crate::drawer::Tab;
 use crate::kit::Kit;
 use crate::library::Cargo;
-use crate::project::{RECIPES, SHADERS};
+use crate::project::{DRAWN, RECIPES, SHADERS};
 use crate::settings::Page;
 use crate::signs;
 use crate::tongue::Tongue;
@@ -325,11 +325,12 @@ fn named(work: &Work, mode: &Mode, name: &str) -> Vec<Entry> {
             made.collect()
         }
         Mode::Shader => {
-            let made = SHADERS.map(|recipe| Entry {
-                detail: "GLSL".into(),
+            let all = DRAWN.iter().chain(&SHADERS).copied();
+            let made = all.map(|recipe| Entry {
+                detail: if DRAWN.contains(&recipe) { "" } else { "GLSL" }.into(),
                 ..entry(work.word("shader", recipe), Act::MakeShader(own.clone(), recipe))
             });
-            made.into()
+            made.collect()
         }
         Mode::Scene => vec![entry(work.t("make.scene").into(), Act::NewScene(own, false))],
         Mode::Folder(folder) => vec![entry(

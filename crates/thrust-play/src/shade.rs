@@ -1,4 +1,5 @@
 const PLACES: usize = 8;
+pub const GRAPH: &str = "//graph ";
 const TAKEN: [&str; 15] = [
     "place",
     "view",
@@ -16,6 +17,10 @@ const TAKEN: [&str; 15] = [
     "surface",
     "main",
 ];
+
+pub fn is_taken(name: &str) -> bool {
+    TAKEN.contains(&name)
+}
 
 #[derive(Clone, PartialEq, Debug)]
 pub struct Dial {
@@ -114,7 +119,9 @@ impl Shade {
         let mut shade = Self::default();
         let mut used = [false; PLACES];
         for (index, line) in text.lines().enumerate() {
-            if line.split_whitespace().next() == Some("uniform") {
+            if line.starts_with(GRAPH) {
+                shade.source.push('\n');
+            } else if line.split_whitespace().next() == Some("uniform") {
                 let flaw = |text| Flaw {
                     line: index as u32 + 1,
                     text,

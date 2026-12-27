@@ -428,13 +428,13 @@ impl Ui {
     }
 }
 
-pub(crate) fn tidy(value: f64) -> String {
+pub fn tidy(value: f64) -> String {
     let text = format!("{value:.3}");
     let text = text.trim_end_matches('0').trim_end_matches('.');
     if text == "-0" { "0".into() } else { text.into() }
 }
 
-pub(crate) fn calculate(text: &str) -> Option<f64> {
+pub fn calculate(text: &str) -> Option<f64> {
     let text: String = text.chars().filter(|letter| !letter.is_whitespace()).collect();
     let text = text.replace(',', ".");
     let split = |signs: &[char]| {

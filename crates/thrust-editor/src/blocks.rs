@@ -1,9 +1,10 @@
 mod aim;
+pub use aim::chip;
 mod ask;
 mod canvas;
 mod deeds;
-mod frame;
-mod nodes;
+pub mod frame;
+pub mod nodes;
 mod pane;
 mod shapes;
 mod shelf;
@@ -85,7 +86,7 @@ impl View {
         [(at[0] - origin[0]) / self.zoom, (at[1] - origin[1]) / self.zoom]
     }
 
-    fn scale(&mut self, at: [f32; 2], scroll: f32) {
+    pub fn scale(&mut self, at: [f32; 2], scroll: f32) {
         let [x, y] = self.inside(at);
         self.zoom = (self.zoom * 1.12f32.powf(scroll)).clamp(0.2, 2.0);
         self.pan = [
@@ -94,7 +95,7 @@ impl View {
         ];
     }
 
-    fn follow(&mut self, at: [f32; 2], border: f32) {
+    pub fn follow(&mut self, at: [f32; 2], border: f32) {
         let ends = [
             [self.rest.x, self.rest.right()],
             [self.rest.y, self.rest.bottom()],

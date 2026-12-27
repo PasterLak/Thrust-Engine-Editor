@@ -9,6 +9,7 @@ flat in vec4 v_color;
 uniform sampler2D letters;
 uniform sampler2D picture;
 uniform sampler2D sheet;
+uniform sampler2D baked;
 out vec4 result;
 
 float rounded(vec2 point, vec2 halfSize, float radius) {
@@ -60,6 +61,10 @@ void main() {
         cover = clamp(0.5 - away, 0.0, 1.0);
     } else if (kind == 5) {
         color = texture(sheet, mix(v_extra.xy, v_extra.zw, part));
+    } else if (kind == 6) {
+        color = vec4(texture(baked, mix(v_extra.xy, v_extra.zw, part)).rgb, 1.0);
+        vec2 halfSize = (v_rect.zw - v_rect.xy) * 0.5;
+        cover = clamp(0.5 - rounded(at - (v_rect.xy + v_rect.zw) * 0.5, halfSize, v_shape.y), 0.0, 1.0);
     } else {
         color = vec4(texture(picture, part).rgb, 1.0);
     }

@@ -24,6 +24,7 @@ Blocks, Lua, Rust and C# · live code · a timeline that goes back · export wit
 - **3D and 2D.** Physics, materials, lights, weather and an animated person on one side; sprites, tile maps with layers, maps from Tiled, lamps, endless backgrounds and text on the other.
 - **Yours to look at.** English, German or Russian, eight themes, eight accent colors, any size from 75% to 250%.
 - **Games without code.** "When it is touched, then open the door" is a line you drag from one thing to the other.
+- **Shaders out of nodes.** Patterns, math, colors and bumps are joined like in Blender, with a picture on every node and a turning preview of the result. The editor writes the code.
 - **Shaders at hand.** Written in the editor, seen in less than a second, with a slider in the material for each value.
 - **Pictures as you need them.** Filter, size and mipmaps for each picture; small ones join in one sheet by themselves, so a whole 2D level is drawn in one step.
 - **A whole game to look into.** Lantern Isle has a title, two levels, a win and a loss, and scripts in all four languages that share their values.
@@ -94,11 +95,13 @@ Blocks, Lua, Rust and C# · live code · a timeline that goes back · export wit
 | ![Things on ropes, springs and hinges](docs/pictures/joints.jpg) | ![Your projects as cards](docs/pictures/projects.jpg) |
 | **Joints.** Hinges, rails, springs, ropes and chains, with motors and limits | **Projects.** How each one looked last, its kind and languages |
 | ![A block script as nodes](docs/pictures/nodes.jpg) | ![The color picker](docs/pictures/colors.jpg) |
-| | |
+| **Blocks as nodes.** Moved freely, the links hold | **Colors.** Wheel, sliders, 0–255, hex and a dropper |
 | ![The surface directions of a scene](docs/pictures/buffers.jpg) | ![The export window](docs/pictures/export.jpg) |
-| | |
+| **Buffers.** Depth, directions, roughness and more, drawn over the scene | **Export.** Platforms, name and size in one window |
+| ![A brick wall made of shader nodes](docs/pictures/shader_nodes.jpg) | |
+| **Shader nodes.** Every step shows its picture, the code writes itself | |
 | ![A shell in the folder of the project](docs/pictures/shell.jpg) | ![A script field points at a thing](docs/pictures/references.jpg) |
-| | |
+| **Terminal.** A real shell in the folder of the project | **References.** A field points at one certain thing |
 | ![The page for headsets](docs/pictures/headset.jpg) | ![What both eyes see](docs/pictures/headset-eyes.jpg) |
 | **Headset.** Start the game in it, or measure it for six models | **Both eyes.** The VR room as a Quest 3 would show it |
 

@@ -173,8 +173,22 @@ impl Driver {
         if let Some(point) = numbers::<2>(value) {
             return Some(point);
         }
-        let wanted = value?.get("node")?.as_str()?;
         let state = self.app.describe();
+        if let Some(wanted) = value?.get("knot").and_then(Value::as_str) {
+            let nodes = state.pointer("/easel/nodes")?.as_array()?;
+            let node = nodes.iter().rfind(|node| text(node, "is") == wanted)?;
+            for side in ["ins", "outs"] {
+                if let Some(index) = value?.get(side).and_then(Value::as_u64) {
+                    let [x, y] = numbers::<2>(node.get(side)?.get(index as usize))?;
+                    let by = numbers::<2>(value?.get("by")).unwrap_or_default();
+                    return Some([x + by[0], y + by[1]]);
+                }
+            }
+            let [x, y] = numbers::<2>(node.get("at"))?;
+            let by = numbers::<2>(value?.get("by")).unwrap_or_default();
+            return Some([x + by[0], y + by[1]]);
+        }
+        let wanted = value?.get("node")?.as_str()?;
         let nodes = state.pointer("/graph/nodes")?.as_array()?;
         let node = nodes.iter().find(|node| text(node, "is") == wanted)?;
         let [x, y] = numbers::<2>(node.get("at"))?;

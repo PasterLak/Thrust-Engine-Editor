@@ -1,3 +1,4 @@
+mod bake;
 mod clipboard;
 mod draw;
 pub mod drops;
@@ -11,6 +12,7 @@ mod theme;
 mod ui;
 mod widgets;
 
+pub use bake::{Baked, Batch, HIGH as BAKED_HIGH, Tile, WIDE as BAKED_WIDE};
 pub use clipboard::Clipboard;
 pub use draw::{CELL, CELLS, Draw};
 pub use gpu::Gpu;
@@ -19,4 +21,4 @@ pub use rect::Rect;
 pub use theme::{ACCENTS, Color, Theme, mix, with_alpha};
 pub use thrust_platform::{Modifiers, Stroke, Typed};
 pub use ui::{Held, Pointer, Ui, id};
-pub use widgets::Tone;
+pub use widgets::{Tone, calculate, tidy};

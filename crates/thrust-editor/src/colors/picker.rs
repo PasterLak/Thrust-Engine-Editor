@@ -347,6 +347,15 @@ fn apply(work: &mut Work, picker: &Picker) {
     if picker.part == "Folder" {
         return work.paint_folder(&picker.field, Some(picker.color()), false);
     }
+    if picker.part == "Shade" {
+        let Some((node, input)) = picker.field.split_once(':') else {
+            return;
+        };
+        if let (Ok(node), Ok(input)) = (node.parse(), input.parse()) {
+            work.easel.tinted = Some((node, input, picker.color()));
+        }
+        return;
+    }
     work.change(&picker.part, &picker.field, json!(color), true);
 }
 

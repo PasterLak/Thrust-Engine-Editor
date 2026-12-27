@@ -202,7 +202,7 @@ The start template `VR room` has hands that pick up and throw things, turning in
 
 ## Shaders
 
-A shader draws the surface of a material by a formula: lava, a shield, marble. `Create`, `New shader` makes one from five examples in `shaders/<name>.glsl` and opens it in the Code window. With a material open, the shader is put on it at once; else choose it in the material under **Shader**.
+A shader draws the surface of a material by a formula: lava, a shield, marble. `Create`, `New shader` makes one from examples in `shaders/<name>.glsl` and opens it in the Code window. With a material open, the shader is put on it at once; else choose it in the material under **Shader**.
 
 ```glsl
 uniform vec3 hot_color = vec3(6.0, 1.4, 0.2);
@@ -221,6 +221,22 @@ void dressSurface(inout Dress dress) {
 - A moving shader moves in the editor while its thing is chosen, and for a while after a change. In the game it always moves.
 - With traced light the view changes to the ordinary light while a shader is worked on. The rays come back when nothing has changed for a minute; the engine then compiles them again, which takes two to three minutes for a new version.
 - Shaders work on things and characters in 3D, not on sprites, and go into exported games.
+
+### Shader nodes
+
+![A brick wall made of shader nodes](pictures/shader_nodes.jpg)
+
+The first four examples of `New shader` are made of nodes. The nodes are kept in the last line of the same `.glsl` file, and the code above it is written by the editor, so the engine needs nothing new. A shader written by hand has the button `Make nodes` above its text: its values become nodes, and its code becomes one node whose results can go on into others.
+
+- Every node shows its own result. The big preview shows the whole on a ball, a box or a floor: drag to turn it, scroll to come closer. `V` or Ctrl+Shift+click shows one node there.
+- Nodes come from the list on the left, from `A` or a double click on an empty place, or by letting a wire go there: then only nodes that fit are offered, the best first. A node let go on a wire slips into it.
+- Drag a number to change it, click to type, also `1/3`. Shift is faster, Alt is finer. The previews follow at once, the scene when you let go.
+- A **Number**, **Vector** or **Color** with a name, `S`, becomes a value in the properties of the material. There is room for eight numbers.
+- **Bumps** makes a relief out of any height. **Material** brings in the color, roughness and metal that the material and its pictures have.
+- **Own formula** takes a line of GLSL with `a`, `b`, `c`, `d`, everything in `dress` and the named values: `vec3(sin(a.x * c), b.y, 0.0)`.
+- `M` turns a node off and lets the value through, `H` folds it, `L` picks all that leads to it, `C` puts a frame around the picked nodes, `Q` arranges them, `F` shows all. Delete removes a node, Shift+Delete keeps the wire. Ctrl+C, X, V, D and Z work as everywhere. Ctrl with the right button cuts wires.
+- `GLSL` shows the code. `Edit by hand` drops the nodes and leaves the code; undo brings them back.
+- A mistake in a formula marks its node red and says what is wrong, and the last preview that worked stays.
 
 ## Speed
 

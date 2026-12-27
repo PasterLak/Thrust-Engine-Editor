@@ -55,6 +55,7 @@ mod rows;
 mod saver;
 mod sdk;
 mod settings;
+mod shades;
 mod sharp;
 mod sheets;
 mod shell;
