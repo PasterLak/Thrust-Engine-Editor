@@ -7,13 +7,11 @@ use std::collections::{HashMap, HashSet};
 use thrust_core::Error;
 use thrust_core::Result;
 use thrust_ecs::{Entity, World};
-#[cfg(feature = "live")]
-use thrust_play::Name;
-use thrust_play::Thing;
 use thrust_play::lua::slots::{find_part, is_loose, part_name};
 #[cfg(feature = "live")]
 use thrust_play::{Body, Motion};
-use thrust_reflect::Registry;
+use thrust_play::{Name, Thing, is_meant, reference, split_reference};
+use thrust_reflect::{Reflect, Registry};
 
 fn id_of(value: &Value) -> u32 {
     value.get("id").and_then(Value::as_u64).unwrap_or(0) as u32
@@ -47,6 +45,46 @@ fn without_old_fields(adapt: fn(&Value) -> Result<Value>, value: &Value) -> Resu
     Ok(value)
 }
 
+fn is_entity(field: &str, kind: &str) -> bool {
+    [format!("{{{field}: entity"), format!(", {field}: entity")]
+        .iter()
+        .any(|start| kind.contains(start.as_str()))
+}
+
+fn references(value: &Value, kind: fn() -> String) -> Vec<(String, String)> {
+    let fields = value.as_object().into_iter().flatten();
+    let given = fields.filter_map(|(field, value)| Some((field, value.as_str()?)));
+    let given: Vec<_> = given
+        .filter(|(_, text)| split_reference(text).1.is_some())
+        .collect();
+    if given.is_empty() {
+        return Vec::new();
+    }
+    let kind = kind();
+    given
+        .into_iter()
+        .filter(|(field, _)| is_entity(field, &kind))
+        .map(|(field, text)| (field.clone(), text.to_owned()))
+        .collect()
+}
+
+fn with_references(world: &World, kind: fn() -> String, mut value: Value) -> Value {
+    let fields = value.as_object_mut().into_iter().flatten();
+    let mut known = None;
+    for (field, value) in fields {
+        let Some(entity) = value.as_str().and_then(|text| text.parse::<Entity>().ok()) else {
+            continue;
+        };
+        if !is_entity(field, known.get_or_insert_with(kind)) {
+            continue;
+        }
+        if let (Some(thing), Some(name)) = (world.get::<Thing>(entity), world.get::<Name>(entity)) {
+            *value = reference(&name.text, thing.id).into();
+        }
+    }
+    value
+}
+
 fn put_parts(
     world: &mut World,
     registry: &Registry,
@@ -58,22 +96,37 @@ fn put_parts(
         return;
     };
     for (name, value) in parts {
-        let outcome = find_part(registry, name)
-            .and_then(|kind| (kind.patch)(world, entity, &without_old_fields(kind.adapt, value)?));
+        let outcome = find_part(registry, name).and_then(|kind| {
+            let mut value = without_old_fields(kind.adapt, value)?;
+            for (field, wanted) in references(&value, kind.kind) {
+                let meant = world.entities().find(|entity| is_meant(world, *entity, &wanted));
+                match (meant, value.as_object_mut()) {
+                    (Some(meant), _) => value[field.as_str()] = meant.show(),
+                    (None, Some(fields)) => drop(fields.remove(&field)),
+                    _ => {}
+                }
+            }
+            (kind.patch)(world, entity, &value)
+        });
         if let Err(error) = outcome {
             problems.push(format!("{name}: {}", error.message));
         }
     }
 }
 
-fn spawn(world: &mut World, registry: &Registry, value: &Value, problems: &mut Vec<String>) -> Result<()> {
+fn spawn(
+    world: &mut World,
+    registry: &Registry,
+    value: &Value,
+    problems: &mut Vec<String>,
+) -> Result<Entity> {
     let parent = value.get("parent").and_then(Value::as_u64).unwrap_or(0) as u32;
     let entity = world.spawn((Thing {
         id: id_of(value),
         parent,
     },))?;
     put_parts(world, registry, entity, value.get("parts"), problems);
-    Ok(())
+    Ok(entity)
 }
 
 pub fn load(world: &mut World, registry: &Registry, scene: &Value) -> Result<Vec<String>> {
@@ -95,8 +148,33 @@ pub fn load(world: &mut World, registry: &Registry, scene: &Value) -> Result<Vec
         }
     }
     let things = scene.get("things").and_then(Value::as_array);
+    let mut waiting = Vec::new();
     for thing in things.into_iter().flatten() {
-        spawn(world, registry, thing, &mut problems)?;
+        let entity = spawn(world, registry, thing, &mut problems)?;
+        for (part, value) in thing
+            .get("parts")
+            .and_then(Value::as_object)
+            .into_iter()
+            .flatten()
+        {
+            if let Ok(kind) = find_part(registry, part) {
+                let found = references(value, kind.kind).into_iter();
+                waiting.extend(found.map(|(field, wanted)| (entity, kind, field, wanted)));
+            }
+        }
+    }
+    for (entity, kind, field, wanted) in waiting {
+        let (name, id) = split_reference(&wanted);
+        let same = |other: &Entity| {
+            world
+                .get::<Thing>(*other)
+                .is_some_and(|thing| Some(thing.id) == id)
+        };
+        let other = world.entities().find(same).map(|other| other.show());
+        match other {
+            Some(other) => (kind.patch)(world, entity, &json!({ field: other }))?,
+            None => problems.push(format!("{}.{field}: `{name}` is not in the scene", kind.name)),
+        }
     }
     Ok(problems)
 }
@@ -156,7 +234,13 @@ pub fn set_world(world: &mut World, registry: &Registry, change: &Value) -> Resu
 pub fn parts_of(world: &World, registry: &Registry, entity: Entity) -> Value {
     let kinds = registry.components().iter().filter(|kind| kind.name != "Thing");
     let parts: Map<_, _> = kinds
-        .filter_map(|kind| Some((part_name(kind).to_owned(), (kind.pick)(world, entity, &[])?)))
+        .filter_map(|kind| {
+            let value = (kind.pick)(world, entity, &[])?;
+            Some((
+                part_name(kind).to_owned(),
+                with_references(world, kind.kind, value),
+            ))
+        })
         .collect();
     Value::Object(parts)
 }
@@ -265,6 +349,37 @@ mod tests {
         share(&mut world, &registry, &kept).unwrap();
         assert_eq!(world.resource::<Score>().unwrap().points, 4.0);
         assert!(shared(&world, &registry, &json!({ "world": { "Score": {} } })).is_empty());
+    }
+
+    struct Guard {
+        door: Option<Entity>,
+        speed: f32,
+    }
+    thrust_play::part!(Guard {
+        door: None,
+        speed: 1.0
+    });
+
+    #[test]
+    fn a_part_can_point_at_a_thing_that_comes_later() {
+        let mut registry = Registry::default();
+        thrust_play::engine_types(&mut registry);
+        registry.component::<Guard>();
+        let mut world = World::new(thrust_ecs::WorldLimits::default());
+        thrust_play::begin(&mut world).unwrap();
+        let door = |id: u32| json!({ "id": id, "parts": { "Name": { "text": "Door" } } });
+        let guard = |wanted: &str| json!({ "id": 1, "parts": { "Guard": { "door": wanted } } });
+        let scene = json!({ "things": [guard("Door#3"), door(2), door(3)] });
+        assert!(load(&mut world, &registry, &scene).unwrap().is_empty());
+        let find = |world: &World, id: u32| {
+            let same = |entity: &Entity| world.get::<Thing>(*entity).is_some_and(|thing| thing.id == id);
+            world.entities().find(same).unwrap()
+        };
+        let own = find(&world, 1);
+        assert_eq!(world.get::<Guard>(own).unwrap().door, Some(find(&world, 3)));
+        assert_eq!(parts_of(&world, &registry, own)["Guard"]["door"], "Door#3");
+        let lost = json!({ "things": [guard("Door#9")] });
+        assert_eq!(load(&mut world, &registry, &lost).unwrap().len(), 1);
     }
 
     #[test]

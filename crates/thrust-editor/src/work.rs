@@ -144,6 +144,9 @@ pub enum Act {
     Export(&'static str),
     ExportTo(&'static str),
     Limb(crate::limbs::Limb),
+    Shell(crate::shell::Deed),
+    OpenShell,
+    PointAt(String, String, u32),
     Shelf(crate::shelves::Shelf),
     Buffers,
     Buffer(&'static str),
@@ -301,6 +304,9 @@ pub struct Work {
     pub target: &'static str,
     pub buffer: &'static str,
     pub copying: bool,
+    pub shells: crate::shell::Shells,
+    pub shell_deed: Option<crate::shell::Deed>,
+    pub pointing: Option<(String, String)>,
     pub only: Option<crate::shelves::Kind>,
     pub facts: std::collections::HashMap<PathBuf, Option<crate::shelves::Fact>>,
     pub limb: Option<(String, serde_json::Value)>,
@@ -479,6 +485,9 @@ impl Work {
             target: std::env::consts::OS,
             buffer: "",
             copying: false,
+            shells: crate::shell::Shells::default(),
+            shell_deed: None,
+            pointing: None,
             only: None,
             facts: std::collections::HashMap::new(),
             limb: None,
@@ -669,7 +678,8 @@ impl Work {
         self.poll_start();
         self.check_pulse();
         self.poll_versions();
-        let busy = self.poll_stage() | self.poll_library() | self.poll_goggles();
+        let ended = self.t("shell.ended");
+        let busy = self.shells.poll(ended) | self.poll_stage() | self.poll_library() | self.poll_goggles();
         let wanted = (self.flight.view(), self.size, self.through_game);
         if self.bare && self.pictures > 0 && now > self.covered {
             self.bare = false;
@@ -730,6 +740,7 @@ impl Work {
             "catalogue": self.catalogue, "assets": self.assets, "files": files, "palette": self.palette.is_some(), "scene": self.scene, "scenes": self.scenes, "materials": *self.document.state.materials, "material": self.material, "away": self.away, "settings": self.settings.is_some(), "game": self.project.settings, "names": self.document.state.things.iter().map(|thing| thing.name()).collect::<Vec<_>>(),
         });
         state["question"] = json!(self.question.as_ref().map(|asked| format!("{:?}", asked.matter)));
+        state["shell"] = self.shells.describe();
         state["buffer"] = self.buffer.into();
         state["board"] = self.is_board().into();
         state["folders"] = json!(self.project.settings.get("folders"));

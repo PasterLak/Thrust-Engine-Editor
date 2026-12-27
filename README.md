@@ -30,6 +30,8 @@ Blocks, Lua, Rust and C# · live code · a timeline that goes back · export wit
 - **An editor for interfaces.** Drag buttons and texts over the real picture of the game, pull handles, catch on neighbours, and see it on a phone or a wide screen.
 - **Nodes as in Blender.** Move, box select, cut, reroute and frame them; wires stay where you put them.
 - **See what the picture is made of.** Depth, normals, roughness, light only, shadows, reflections: one button in the scene.
+- **A terminal inside.** A real shell in the folder of the project, with colors, several tabs and full-screen programs. Ctrl and a click on a file name opens the file.
+- **Point at things.** A field of a part, a script or a block can mean one certain thing of the scene: pick it in the list or in the picture. Renaming and copying keep it right.
 - **Colors your way.** Square or wheel, eyedropper, palettes and harmonies, numbers as 0–255, 0–1, HSV or hex.
 - **A drawer you can sort.** Folders in colors, prefabs with a picture of what is inside, filters, cards or a list.
 - **Versions built in.** Save a version, see what changed, go back, make branches, send them to a server. Git does the work.
@@ -94,6 +96,8 @@ Blocks, Lua, Rust and C# · live code · a timeline that goes back · export wit
 | ![A block script as nodes](docs/pictures/nodes.jpg) | ![The color picker](docs/pictures/colors.jpg) |
 | | |
 | ![The surface directions of a scene](docs/pictures/buffers.jpg) | ![The export window](docs/pictures/export.jpg) |
+| | |
+| ![A shell in the folder of the project](docs/pictures/shell.jpg) | ![A script field points at a thing](docs/pictures/references.jpg) |
 | | |
 | ![The page for headsets](docs/pictures/headset.jpg) | ![What both eyes see](docs/pictures/headset-eyes.jpg) |
 | **Headset.** Start the game in it, or measure it for six models | **Both eyes.** The VR room as a Quest 3 would show it |

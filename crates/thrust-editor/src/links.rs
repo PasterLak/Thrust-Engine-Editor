@@ -1,4 +1,5 @@
 use crate::document::{State, Thing};
+use crate::refs::{repoint, repointed};
 use serde_json::{Map, Value, json};
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
@@ -79,6 +80,7 @@ pub fn count_changes(state: &State, root: u32, name: &str, source: &[Thing]) -> 
             count += 1;
             continue;
         };
+        let thing = &repointed(thing, &members);
         let top = mine.id == root;
         for (part, value) in &thing.parts {
             count += match (mine.parts.get(part), value) {
@@ -87,7 +89,7 @@ pub fn count_changes(state: &State, root: u32, name: &str, source: &[Thing]) -> 
                     .iter()
                     .filter(|(field, value)| !is_own(top, part, field) && mine.get(*field) != Some(value))
                     .count(),
-                (Some(mine), value) => usize::from(mine != value),
+                (Some(mine), value) => usize::from(*mine != *value),
             };
         }
         let more = mine.parts.keys().filter(|part| !thing.parts.contains_key(*part));
@@ -126,7 +128,9 @@ pub fn renew(state: &mut State, root: u32, source: &Source, force: bool, fresh: 
         }
     }
     for thing in source.new {
-        let old = find(source.old, thing.id);
+        let thing = &repointed(thing, &ids);
+        let old = find(source.old, thing.id).map(|thing| repointed(thing, &ids));
+        let old = old.as_ref();
         let Some(id) = ids.get(&thing.id).copied() else {
             continue;
         };
@@ -192,6 +196,7 @@ pub fn gather(state: &State, root: u32, name: &str, old: &[Thing]) -> (Vec<Thing
     }
     let things = family.iter().filter_map(|id| state.find(*id)).map(|thing| {
         let mut parts = thing.parts.clone();
+        repoint(&mut parts, &ids);
         let source = old.iter().find(|old| old.id == ids[&thing.id]);
         if thing.id == root {
             for (part, fields) in source.into_iter().flat_map(|source| &source.parts) {

@@ -1,12 +1,26 @@
 use super::ask::{self, Ask, Deed, Want};
 use super::canvas::{self, Canvas, What};
 use super::nodes::links::{self, Seated};
-use super::tree;
+use super::tree::{self, Ref};
 use super::{Bench, Drag, Known, View, aim, deeds, running, tips};
+use crate::carry;
+use crate::library::Cargo;
 use crate::work::Work;
 use std::path::Path;
-use thrust_play_build::blocks::Program;
+use thrust_play_build::blocks::{Program, Slot};
 use thrust_ui::{Rect, Theme, Ui, id};
+
+pub fn give(ui: &mut Ui, work: &mut Work, program: &mut Program, place: Rect, slot: (&Ref, usize)) -> bool {
+    let known = tree::get(program, slot.0).map(|block| block.is.slots[slot.1]);
+    if !matches!(known, Some(Slot::Thing(_) | Slot::Text(_))) {
+        return false;
+    }
+    let Some(Cargo::Thing(id)) = carry::accept(ui, work, place, |cargo| matches!(cargo, Cargo::Thing(_)))
+    else {
+        return false;
+    };
+    Bench::fill(program, slot.0, slot.1, &work.reference_to(id, false))
+}
 
 impl Bench {
     fn lift(&mut self, program: &mut Program, from: &What, canvas: (&[(Rect, What)], f32), ui: &Ui) {
@@ -123,6 +137,9 @@ impl Bench {
             hover(&mut canvas, program, found, work);
         }
         let hit = found.map(|(_, what)| what.clone());
+        if let Some((place, What::Slot(own, number))) = found {
+            changed |= give(ui, work, program, *place, (own, *number));
+        }
         if program.stacks.is_empty() && bench.drag.is_none() {
             ui.draw
                 .label(rest, work.t("blocks.empty"), Theme::SIZE, Theme::faint(), 0.5);

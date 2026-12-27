@@ -53,6 +53,7 @@ pub fn fits_field(part: &str, field: &str, cargo: &Cargo) -> bool {
             matches!(cargo, Cargo::Texture(_))
         }
         ("Sound", "file") => matches!(cargo, Cargo::Sound(_)),
+        _ if crate::refs::is_named(part, field) => matches!(cargo, Cargo::Thing(_)),
         ("Signals", field) if field.ends_with(".to") => matches!(cargo, Cargo::Thing(_)),
         ("Signals", field) if field.ends_with(".what") => matches!(cargo, Cargo::Sound(_) | Cargo::Scene(_)),
         ("Signals", _) => false,
@@ -154,12 +155,7 @@ impl Work {
             Cargo::Model(path) | Cargo::Texture(path) | Cargo::Sound(path) => path.into(),
             Cargo::Material(name) | Cargo::Scene(name) => name.into(),
             Cargo::Color(color) => json!(color),
-            Cargo::Thing(id) => self
-                .document
-                .state
-                .find(id)
-                .map_or("", |thing| thing.name())
-                .into(),
+            Cargo::Thing(id) => return self.point_at(part, field, id),
             _ => return,
         };
         self.change(part, field, value, false);

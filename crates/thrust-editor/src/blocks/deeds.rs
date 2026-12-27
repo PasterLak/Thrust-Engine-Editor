@@ -98,7 +98,7 @@ impl Bench {
         tree::put(program, &spot, self.copied.clone());
     }
 
-    fn fill(program: &mut Program, at: &Ref, number: usize, text: &str) -> bool {
+    pub(super) fn fill(program: &mut Program, at: &Ref, number: usize, text: &str) -> bool {
         let Some(block) = tree::get_mut(program, at) else {
             return false;
         };

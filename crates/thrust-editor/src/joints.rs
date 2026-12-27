@@ -46,15 +46,6 @@ pub fn shows(joint: &Value, field: &str) -> bool {
     }
 }
 
-pub fn others(work: &Work) -> Vec<String> {
-    let things = work.document.state.things.iter();
-    let solid = things.filter(|thing| thing.id != work.selection && thing.parts.contains_key("Body"));
-    let mut names: Vec<_> = solid.map(|thing| thing.name().to_owned()).collect();
-    names.sort();
-    names.dedup();
-    std::iter::once(String::new()).chain(names).collect()
-}
-
 fn vector(value: &Value, field: &str) -> Vec3 {
     Vec3::from(numbers::<3>(value.get(field)).unwrap_or_default())
 }
@@ -205,7 +196,7 @@ impl Work {
             };
         }
         let things = self.document.state.things.iter();
-        let named = things.filter(|thing| thing.id != id && thing.name() == to);
+        let named = things.filter(|thing| thing.id != id && crate::refs::means(thing, to));
         let places = named.map(|thing| self.global(thing.id));
         let away = |place: &Affine3A| Vec3::from(place.translation).distance_squared(middle);
         let nearest = places.min_by(|one, two| away(one).total_cmp(&away(two)));

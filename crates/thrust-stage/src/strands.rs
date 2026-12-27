@@ -4,7 +4,7 @@ use std::f32::consts::TAU;
 use thrust_core::Result;
 use thrust_core::math::Vec3;
 use thrust_ecs::{Entity, World};
-use thrust_play::{Bond, Gravity, Joint, Name};
+use thrust_play::{Bond, Gravity, Joint, Name, split_reference};
 
 const PIECES: usize = 14;
 const COILS: usize = 8;
@@ -82,7 +82,8 @@ pub fn strands(world: &mut World, places: &HashMap<u32, Entity>, flat: bool) -> 
         let joint = world.get::<Joint>(entity)?;
         let own = matrix_of(world, places, entity);
         let middle = Vec3::from(own.translation);
-        let known = places.get(&joint.partner).filter(|_| joint.partner != 0);
+        let number = split_reference(&joint.to).1.unwrap_or(joint.partner);
+        let known = places.get(&number).filter(|_| number != 0);
         let far = if joint.to.is_empty() {
             if joint.made {
                 joint.rest

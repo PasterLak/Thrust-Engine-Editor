@@ -435,9 +435,27 @@ A click on a color swatch opens the picker: a square or a wheel, sliders for eac
 
 The eye in the tools of a 3D scene, or `View`, shows one part of the picture: light only, sun shadows, reflections, glow, color without light, normals, roughness, metal, shading, depth, position or texture coordinates. The name in the corner of the scene has a cross that brings the usual picture back. Games are not changed by it.
 
+## Pointing at things
+
+![A field that points at a thing](pictures/references.jpg)
+
+Some fields mean a thing of the scene: what a joint holds, whom a camera follows, what a button opens, and your own fields.
+
+- A click on the field shows the list of things. The pin picks the next thing you click in the scene or in the list. The target selects the thing. Dragging a thing from the list onto the field works too.
+- In Rust such a field has the type `Option<Entity>`, in C# `Entity`. The script gets the thing itself, ready for `query.get`.
+- Text fields of blocks and Lua scripts take a thing by a drop or a right click on the name of the field; all blocks and functions that ask for a name understand it. A thing can also be dropped into a hole of a block.
+- In the files this is `Name#12`: the number decides, the name is for reading. A plain name still means everything called so.
+- Renaming a thing renames it in the fields of the open scene, copies of a group point inside the copy, and prefabs keep what points inside them. A thing that is gone is shown in red.
+
 ## Terminal
 
-The Terminal window shows what scripts print and what goes wrong, and also every line of a build and problems that belong to no file. A click copies a line.
+![A shell in the folder of the project](pictures/shell.jpg)
+
+The Terminal window (Ctrl+`) is a shell in the folder of the project. Plus opens another one. Ctrl+Shift+C and Ctrl+V copy and paste, the wheel looks back, Ctrl and a click on a file name opens the file in the editor. A click elsewhere gives the keys back to the editor. On Windows it is `cmd` line by line, without full-screen programs.
+
+## Output
+
+The Output window (F8) shows what scripts print and what goes wrong, and also every line of a build and problems that belong to no file. A click copies a line.
 
 ## Drag and drop
 
@@ -446,7 +464,7 @@ The Terminal window shows what scripts print and what goes wrong, and also every
 | Model, prefab, library item | the scene, the list (as a child of the thing under it) |
 | Material, texture, sound, part | a thing in the scene or in the list, the properties, a fitting field |
 | Texture | a material card, the Materials window (makes a material) |
-| Thing in the list | another thing, between two things, the scene (moves it there), Files (makes a prefab), Materials |
+| Thing in the list | a field that means a thing, a hole of a block, another thing, between two things, the scene (moves it there), Files (makes a prefab), Materials |
 | Color swatch | another color field, a thing |
 | Title of a part | another place in the properties, another thing (moves it, Ctrl copies it) |
 | Files from Explorer (Windows) | the scene, a thing, a field, a window: glTF, PNG, JPEG, WAV, OGG, Tiled maps, scripts are copied into the project. A folder comes with all its pictures, sounds and models |

@@ -3,7 +3,7 @@ use std::f32::consts::{PI, TAU};
 use thrust_core::Result;
 use thrust_core::math::{Quat, Vec2, Vec3};
 use thrust_ecs::{Entity, World};
-use thrust_play::{Chase, Name, Place, Space};
+use thrust_play::{Chase, Name, Place, Space, is_exactly};
 
 fn heading(forward: Vec3) -> Quat {
     if forward.x.hypot(forward.z) < 1e-3 {
@@ -37,14 +37,12 @@ pub fn step(world: &mut World, delta: f32) -> Result<()> {
     let flat = world.resource::<Space>().is_some_and(|space| space.flat);
     let known = places(world)?;
     let mut names = world.query::<(Entity, &Name), ()>()?;
-    let names = names.on(world)?;
+    let names: Vec<_> = names.on(world)?.iter().map(|(entity, _)| entity).collect();
     let targets: Vec<_> = found
         .iter()
         .map(|(entity, to)| {
-            let mut named = names
-                .iter()
-                .filter(|(own, name)| own != entity && name.text == *to);
-            named.next().map(|(target, _)| target)
+            let mut named = names.iter().copied();
+            named.find(|own| own != entity && is_exactly(world, *own, to))
         })
         .collect();
     for ((entity, _), target) in found.into_iter().zip(targets) {

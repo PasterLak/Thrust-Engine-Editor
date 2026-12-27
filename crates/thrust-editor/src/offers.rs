@@ -133,6 +133,7 @@ fn of_tab(work: &Work, tab: Tab) -> Groups {
         ],
         Tab::Library => vec![show(work.library.folder.clone())],
         Tab::Speed => Vec::new(),
+        Tab::Shell => vec![vec![own("shell.new", Act::Shell(crate::shell::Deed::Fresh))]],
         Tab::Versions => vec![vec![own(
             "versions.refresh",
             Act::Versions(crate::versions::Deed::Look),

@@ -9,7 +9,7 @@ use thrust_ecs::{Entity, World};
 use thrust_play::lua::slots::find_part;
 use thrust_play::{
     Answers, Bar, Binds, Button, Controls, Field, Level, Menu, Mix, Name, Press, Radio, Rows, Saves, Sprite,
-    Text, Thing, Widgets, asked,
+    Text, Thing, Widgets, asked, is_exactly,
 };
 use thrust_reflect::Registry;
 
@@ -50,6 +50,7 @@ fn thing_named(world: &World, name: &str) -> Option<Entity> {
         world
             .get::<Name>(*entity)
             .is_some_and(|own| own.text.eq_ignore_ascii_case(name))
+            || is_exactly(world, *entity, name)
     };
     world.entities().find(same)
 }

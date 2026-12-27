@@ -195,6 +195,13 @@ impl Work {
             Act::Camera => self.camera_here(),
             Act::Buffers => self.menu = Some(crate::menu::buffers(self, self.menu_at)),
             Act::Shelf(shelf) => self.shelf(shelf),
+            Act::PointAt(part, field, id) => self.point_at(&part, &field, id),
+            Act::Shell(deed) => self.shell_deed = Some(deed),
+            Act::OpenShell => {
+                self.act(Act::Open(Tab::Shell));
+                self.shells.focused = true;
+                self.desk.focused = false;
+            }
             Act::Limb(limb) => self.limb(limb),
             Act::Buffer(name) => self.show_buffer(name),
             Act::ExportTo(system) => {

@@ -207,7 +207,11 @@ impl Work {
         let (Some(own), Some(target)) = (state.find(from), state.find(to)) else {
             return;
         };
-        let name = if from == to { "" } else { target.name() }.to_owned();
+        let name = if from == to || target.name().is_empty() {
+            String::new()
+        } else {
+            self.reference_to(to, false)
+        };
         let [when, does] = guess(&own.parts, &target.parts);
         if name.is_empty() && from != to {
             let words = self.t("signal.nameless");
@@ -262,7 +266,7 @@ impl Work {
                     continue;
                 }
                 let mut others = self.document.state.things.iter();
-                let Some(target) = others.find(|other| other.name() == to) else {
+                let Some(target) = others.find(|other| crate::refs::means(other, to)) else {
                     continue;
                 };
                 if thing.id == own || target.id == own {

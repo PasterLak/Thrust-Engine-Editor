@@ -34,6 +34,7 @@ pub enum Mode {
     Material,
     Shader,
     Parent,
+    Thing(String, String),
     File(String, String),
     Folder(String),
     Name(Spot),
@@ -368,6 +369,19 @@ pub fn entries(work: &Work, mode: &Mode, wanted: &str) -> Vec<Entry> {
             return named(work, mode, wanted.trim());
         }
         Mode::Parent => things(work, &mut all, Act::SetParent),
+        Mode::Thing(part, field) => {
+            all.push(Entry {
+                title: work.t("refs.none").into(),
+                detail: String::new(),
+                act: Act::SetField(part.clone(), field.clone(), "".into()),
+            });
+            let things = crate::refs::choices(work, part, field).into_iter();
+            all.extend(things.map(|(id, title)| Entry {
+                title,
+                detail: String::new(),
+                act: Act::PointAt(part.clone(), field.clone(), id),
+            }));
+        }
         Mode::File(part, field) if field == "material" => {
             let names = work.document.state.materials.keys();
             all.extend(names.map(|name| Entry {
@@ -450,6 +464,7 @@ pub fn show(ui: &mut Ui, work: &mut Work) {
         Mode::File(_, ref field) if field == "material" => work.t("palette.finish"),
         Mode::File(..) => work.t("palette.pick"),
         Mode::Parent => work.t("palette.parent"),
+        Mode::Thing(..) => work.t("refs.tip"),
         _ => work.t("palette.hint"),
     };
     if ui.live_field(name, rest.take_top(36.0), hint) {

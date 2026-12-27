@@ -137,10 +137,7 @@ impl Signal {
                     &touches.ended
                 };
                 let others = list.iter().filter_map(|touch| touch.other(own));
-                let wanted = |other: &Entity| {
-                    let name = name_of(world, *other);
-                    self.of.is_empty() || crate::blocks::is_called(name, &self.of)
-                };
+                let wanted = |other: &Entity| self.of.is_empty() || crate::is_meant(world, *other, &self.of);
                 others.filter(wanted).map(Some).collect()
             }
             When::Hear => {

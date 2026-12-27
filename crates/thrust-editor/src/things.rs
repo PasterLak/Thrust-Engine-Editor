@@ -166,7 +166,11 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect, filter: &mut String) {
         } else {
             let plain = !modifiers.control && !modifiers.shift;
             let picked = held.clicked && !ui.travelled() && plain;
-            if picked || (held.started && chosen < row.ids.len()) {
+            if work.pointing.is_some() {
+                if picked {
+                    work.take_pointed(row.id);
+                }
+            } else if picked || (held.started && chosen < row.ids.len()) {
                 work.choose(row.ids.clone());
             }
         }

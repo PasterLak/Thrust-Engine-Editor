@@ -325,6 +325,11 @@ impl App {
         if !work.helping && ui.take(Typed::Function(1)) {
             work.helping = true;
         }
+        if let Some(deed) = work.shell_deed.take() {
+            work.act(Act::OpenShell);
+            work.do_shell(deed, &mut ui.clipboard);
+        }
+        crate::shell::keys(ui, work);
         let shift = ui.pointer.modifiers.shift;
         work.copying = ui.pointer.modifiers.control;
         for (key, act) in [
@@ -342,6 +347,9 @@ impl App {
             }
         }
         let parenting = work.prefs.blender && work.chosen().len() > 1;
+        if ui.take_shortcut('`', false) {
+            work.act(Act::OpenShell);
+        }
         if ui.take_shortcut('k', false) || (!parenting && ui.take_shortcut('p', false)) {
             ui.stop_typing();
             work.act(Act::Ask(Mode::All));
@@ -353,6 +361,7 @@ impl App {
             || work.settings.is_some()
             || work.rows.is_some()
             || work.desk.focused
+            || work.shells.focused
             || work.helping
             || work.question.is_some()
         {
@@ -392,6 +401,9 @@ impl App {
                 .any(|letter| ui.take(Typed::Text(letter)))
         {
             work.act(Act::Focus);
+        }
+        if work.pointing.is_some() && ui.take(Typed::Escape) {
+            work.pointing = None;
         }
         if work.framing && ui.take(Typed::Escape) {
             work.framing = false;
@@ -490,7 +502,11 @@ impl App {
         question::show(ui, work);
         work.settle_reel(delta);
         ui.draw_tip();
-        let typing = ui.is_typing() || work.grasp.is_some() || work.palette.is_some() || work.desk.focused;
+        let typing = ui.is_typing()
+            || work.grasp.is_some()
+            || work.palette.is_some()
+            || work.desk.focused
+            || work.shells.focused;
         let down = if typing { Vec::new() } else { moment.down.clone() };
         work.control(down, moment.look, moment.pointer.scroll);
     }

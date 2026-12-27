@@ -48,7 +48,7 @@ fn renumber(source: &[Thing], fresh: &[u32]) -> Vec<Thing> {
     let copies = source.iter().map(|thing| Thing {
         id: ids[&thing.id],
         parent: ids.get(&thing.parent).copied().unwrap_or(thing.parent),
-        parts: thing.parts.clone(),
+        parts: crate::refs::repointed(thing, &ids).parts,
         link: thing.link.clone(),
         order: thing.order.clone(),
     });

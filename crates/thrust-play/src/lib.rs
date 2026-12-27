@@ -12,6 +12,7 @@ pub mod lua;
 mod part;
 mod parts;
 mod person;
+mod refer;
 mod saves;
 mod setup;
 pub mod shade;
@@ -38,6 +39,7 @@ pub use parts::{
     Touches, Weather,
 };
 pub use person::Person;
+pub use refer::{is_exactly, is_meant, reference, split_reference};
 pub use saves::{Saves, slot};
 pub use setup::{begin, engine_types};
 pub use signals::{Deed, OTHER, Signal, Signals, When, play_signals};

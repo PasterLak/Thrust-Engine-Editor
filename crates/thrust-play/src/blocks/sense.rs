@@ -1,7 +1,7 @@
 use super::Me;
 use crate::{
-    Body, Button, Controls, Figure, Name, Place, Press, Radio, SCREEN, Sprite, Text, Thing, TileKind, Tiles,
-    anchored,
+    Body, Button, Controls, Figure, Place, Press, Radio, SCREEN, Sprite, Text, Thing, TileKind, Tiles,
+    anchored, is_meant,
 };
 use thrust_core::math::{Affine3A, Mat3, Vec2, Vec3};
 use thrust_ecs::Entity;
@@ -80,13 +80,7 @@ impl Me<'_> {
 
     pub(super) fn named<'a>(&'a self, name: &'a str) -> impl Iterator<Item = Entity> + 'a {
         let own = self.own;
-        let same = move |entity: &Entity| {
-            *entity != own
-                && self
-                    .world
-                    .get::<Name>(*entity)
-                    .is_some_and(|known| is_called(&known.text, name))
-        };
+        let same = move |entity: &Entity| *entity != own && is_meant(self.world, *entity, name);
         self.world.entities().filter(same)
     }
 
@@ -179,10 +173,7 @@ impl Me<'_> {
     }
 
     pub fn count(&self, name: &str) -> f32 {
-        let own = self
-            .world
-            .get::<Name>(self.own)
-            .is_some_and(|known| is_called(&known.text, name));
+        let own = is_meant(self.world, self.own, name);
         self.named(name).count() as f32 + f32::from(u8::from(own))
     }
 

@@ -159,6 +159,7 @@ pub fn of_tab(tab: Tab) -> Icon {
         Tab::Speed => Icon::Chart,
         Tab::Versions => Icon::Link,
         Tab::Problems => Icon::Warning,
+        Tab::Shell => Icon::Command,
     }
 }
 
@@ -174,6 +175,7 @@ pub fn word_of_tab(tab: Tab) -> &'static str {
         Tab::Speed => "drawer.speed",
         Tab::Versions => "drawer.versions",
         Tab::Problems => "act.log",
+        Tab::Shell => "drawer.shell",
     }
 }
 
@@ -210,6 +212,7 @@ fn of_mode(mode: &Mode) -> Icon {
         Mode::Scene | Mode::SceneCopy => Icon::Film,
         Mode::Material | Mode::Shader => Icon::Ball,
         Mode::Parent => Icon::Child,
+        Mode::Thing(..) => Icon::Target,
         Mode::Folder(_) => Icon::Folder,
         Mode::Name(_) => Icon::Pen,
         Mode::File(..) => Icon::Folder,
@@ -291,6 +294,7 @@ pub fn of_act(act: &Act) -> Option<Icon> {
         Act::MakeScript(_, _, Tongue::Blocks) => Icon::Blocks,
         Act::MakeShader(..) => Icon::Ball,
         Act::Shelf(_) => return None,
+        Act::PointAt(..) => Icon::Target,
         Act::Limb(Limb::Copy(_)) => Icon::Copy,
         Act::Limb(Limb::Paste) => Icon::Paste,
         Act::Limb(Limb::Shift(_, up)) if *up => Icon::Up,
@@ -346,6 +350,7 @@ pub fn of_act(act: &Act) -> Option<Icon> {
         Act::Close => Icon::Leave,
         Act::Language => Icon::Globe,
         Act::Log => Icon::Warning,
+        Act::OpenShell | Act::Shell(_) => Icon::Command,
         Act::Open(tab) => of_tab(*tab),
         Act::Pane(pane) => of_pane(*pane),
         Act::UsualLayout => Icon::Undo,

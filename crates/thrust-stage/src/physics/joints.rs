@@ -7,7 +7,7 @@ use std::collections::HashMap;
 use thrust_core::Result;
 use thrust_core::math::{Quat, Vec3};
 use thrust_ecs::{Entity, World};
-use thrust_play::{Bond, Joint, Name, Place, Thing};
+use thrust_play::{Bond, Joint, Name, Place, Thing, split_reference};
 
 const SHORTEST: f32 = 0.01;
 const GRIP: f32 = 1e3;
@@ -164,7 +164,11 @@ impl Physics {
         }
         let from = self.kept.get(&own)?.state.place.0;
         let away = |entity: &Entity| self.kept[entity].state.place.0.distance_squared(from);
-        let named = named.filter(|(_, _, name)| *name == joint.to);
+        let (to, number) = split_reference(&joint.to);
+        let named = named.filter(|(_, id, name)| match number {
+            Some(number) => *id == number,
+            None => name == to,
+        });
         let nearest = named.min_by(|one, two| away(&one.0).total_cmp(&away(&two.0)));
         nearest.map(|(entity, id, _)| (*entity, *id))
     }

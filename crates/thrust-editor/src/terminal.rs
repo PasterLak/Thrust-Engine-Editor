@@ -109,7 +109,7 @@ impl Terminal {
     }
 }
 
-fn spot(text: &str) -> Option<(&str, u32)> {
+pub fn spot(text: &str) -> Option<(&str, u32)> {
     let start = ["scripts/", "shaders/"]
         .iter()
         .filter_map(|folder| text.find(folder));

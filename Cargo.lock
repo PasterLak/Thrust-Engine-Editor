@@ -2571,6 +2571,7 @@ dependencies = [
  "flate2",
  "image",
  "png",
+ "rustix 1.1.7",
  "serde_json",
  "thrust-agent",
  "thrust-core",

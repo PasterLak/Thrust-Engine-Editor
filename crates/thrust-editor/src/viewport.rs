@@ -476,11 +476,12 @@ pub fn show(ui: &mut Ui, work: &mut Work, mut rect: Rect, flying: &Flying, delta
     } else if held.started && !busy {
         ui.stop_typing();
         let more = ui.pointer.modifiers.shift || ui.pointer.modifiers.control;
-        if !work.through_game && mark.is_none() {
+        if !work.through_game && mark.is_none() && work.pointing.is_none() {
             work.boxing = Some(ui.pointer.at);
         }
         match mark {
             None if work.framing => {}
+            Some(mark) if work.take_pointed(mark) => {}
             Some(mark) if more => work.select_more(mark),
             Some(mark) => work.select(mark),
             None => pick(ui, work, &lens, if more { "add" } else { "select" }),

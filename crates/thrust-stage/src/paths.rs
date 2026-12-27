@@ -8,9 +8,7 @@ use thrust_ecs::{Entity, World};
 use thrust_navigation::{
     Builder, Crowd, GROUND, Gait, ItemId, Mesh, Obstacle, Scenery, Shape as Size, State, WalkerId,
 };
-use thrust_play::{
-    Actor, Body, Land, Look, Motion, Name, Person, Place, Shape, Thing, Walker, blocks::is_called,
-};
+use thrust_play::{Actor, Body, Land, Look, Motion, Name, Person, Place, Shape, Thing, Walker, is_meant};
 
 const MOST_TILES: usize = 16_384;
 const MOST_WALKERS: usize = 512;
@@ -163,8 +161,9 @@ impl Paths {
 fn goal_of(world: &mut World, places: &HashMap<u32, Entity>, name: &str, from: Vec3) -> Result<Option<Vec3>> {
     let mut query = world.query::<(Entity, &Name), ()>()?;
     let found = query.on(world)?;
-    let called = found.iter().filter(|(_, own)| is_called(&own.text, name));
-    let called: Vec<_> = called.map(|(entity, _)| entity).collect();
+    let named: Vec<_> = found.iter().map(|(entity, _)| entity).collect();
+    let called = named.into_iter().filter(|entity| is_meant(world, *entity, name));
+    let called: Vec<_> = called.collect();
     let spots = called
         .into_iter()
         .map(|entity| Vec3::from(matrix_of(world, places, entity).translation));

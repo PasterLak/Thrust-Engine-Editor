@@ -367,6 +367,7 @@ pub fn top(work: &Work, index: usize, at: [f32; 2]) -> Menu {
                 own("drawer.motion", "", Act::Open(Tab::Motion)),
                 own("drawer.speed", "", Act::Open(Tab::Speed)),
                 own("act.log", "F8", Act::Log),
+                own("drawer.shell", "Ctrl+`", Act::OpenShell),
             ],
             vec![
                 own("pane.things", "", Act::Pane(Pane::Things)),

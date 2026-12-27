@@ -21,15 +21,6 @@ pub fn shows(flat: bool, part: &str, value: &Value, field: &str) -> bool {
     }
 }
 
-pub fn targets(work: &Work) -> Vec<String> {
-    let things = work.document.state.things.iter();
-    let placed = things.filter(|thing| thing.id != work.selection && thing.parts.contains_key("Place"));
-    let mut names: Vec<_> = placed.map(|thing| thing.name().to_owned()).collect();
-    names.sort();
-    names.dedup();
-    std::iter::once(String::new()).chain(names).collect()
-}
-
 fn build(flat: bool) -> [f32; 2] {
     if flat { [0.85, 0.45] } else { [0.65, 0.35] }
 }

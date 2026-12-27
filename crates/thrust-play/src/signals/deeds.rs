@@ -226,7 +226,7 @@ pub(super) fn perform(
         OTHER => other.into_iter().collect(),
         name => world
             .entities()
-            .filter(|entity| name_of(world, *entity) == name)
+            .filter(|entity| crate::is_exactly(world, *entity, name))
             .collect(),
     };
     if targets.is_empty() && signal.to != OTHER {

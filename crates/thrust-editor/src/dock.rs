@@ -15,7 +15,7 @@ pub enum Pane {
     Drawer(Tab),
 }
 
-pub const PANES: [(Pane, &str); 14] = [
+pub const PANES: [(Pane, &str); 15] = [
     (Pane::View, "view"),
     (Pane::Things, "things"),
     (Pane::Inspector, "inspector"),
@@ -30,6 +30,7 @@ pub const PANES: [(Pane, &str); 14] = [
     (Pane::Drawer(Tab::Versions), "versions"),
     (Pane::Drawer(Tab::Speed), "speed"),
     (Pane::Drawer(Tab::Problems), "problems"),
+    (Pane::Drawer(Tab::Shell), "shell"),
 ];
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]

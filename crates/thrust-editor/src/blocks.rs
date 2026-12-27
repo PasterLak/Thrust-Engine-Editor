@@ -106,14 +106,26 @@ impl View {
     }
 }
 
+const EXACT: usize = 200;
+
 fn known(work: &Work) -> Known {
     let things = &work.document.state.things;
+    let mut counts: HashMap<&str, usize> = HashMap::new();
     let mut names: Vec<String> = Vec::new();
-    for thing in things {
-        if !thing.name().is_empty() && !names.iter().any(|known| known == thing.name()) {
+    for thing in things.iter().filter(|thing| !thing.name().is_empty()) {
+        let count = counts.entry(thing.name()).or_default();
+        *count += 1;
+        if *count == 1 {
             names.push(thing.name().to_owned());
         }
     }
+    let many = things
+        .iter()
+        .filter(|thing| counts.get(thing.name()).is_some_and(|count| *count > 1));
+    names.extend(
+        many.take(EXACT)
+            .map(|thing| thrust_play::reference(thing.name(), thing.id)),
+    );
     let files = |fits: fn(&str) -> bool| work.assets.iter().filter(move |path| fits(path)).cloned();
     Known {
         things: names,

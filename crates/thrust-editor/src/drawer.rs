@@ -22,6 +22,7 @@ pub enum Tab {
     Versions,
     Speed,
     Problems,
+    Shell,
 }
 
 struct Card {
@@ -453,6 +454,10 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect, tab: Tab, filter: &mut Str
     if tab == Tab::Problems {
         crate::terminal::show(ui, work, inner);
         ask_menu(ui, work, tab, rect);
+        return;
+    }
+    if tab == Tab::Shell {
+        crate::shell::show(ui, work, inner);
         return;
     }
     if tab == Tab::Motion {

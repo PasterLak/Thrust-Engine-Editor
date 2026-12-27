@@ -52,6 +52,7 @@ impl Work {
             "picked" => {
                 let id = number(&message, "id") as u32;
                 match text(&message, "why") {
+                    "add" | "select" if self.take_pointed(id) => {}
                     "add" => self.select_more(id),
                     "menu" => {
                         if !self.is_chosen(id) || id == 0 {

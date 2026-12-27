@@ -538,7 +538,7 @@ const WORDS: &[(&str, &str, &str)] = &[
     ("act.build", "Build again", "Собрать заново"),
     ("act.close", "Close the project", "Закрыть проект"),
     ("act.language", "Another language", "Другой язык"),
-    ("act.log", "Terminal", "Терминал"),
+    ("act.log", "Output", "Вывод"),
     (
         "act.parent",
         "Put inside another thing",
@@ -2620,7 +2620,7 @@ const WORDS: &[(&str, &str, &str)] = &[
     ("log.game", "Game", "Игра"),
     ("log.build", "Build", "Сборка"),
     ("log.editor", "Editor", "Редактор"),
-    ("log.find", "Find in the terminal", "Найти в терминале"),
+    ("log.find", "Find in the output", "Найти в выводе"),
     ("log.copied", "The line is copied", "Строка скопирована"),
     ("target.none", "not possible here", "здесь нельзя"),
     ("target.own", "this computer", "этот компьютер"),
@@ -2698,6 +2698,44 @@ const WORDS: &[(&str, &str, &str)] = &[
     ("age.hours", "h ago", "ч назад"),
     ("age.days", "d ago", "дн назад"),
     ("shelf.nothing", "Nothing found", "Ничего не найдено"),
+    ("refs.none", "Nothing", "Ничего"),
+    (
+        "refs.point",
+        "Pick in the scene or in the list",
+        "Указать в сцене или в списке",
+    ),
+    (
+        "refs.pointing",
+        "Click a thing, Escape cancels",
+        "Щёлкните по объекту, Escape отменит",
+    ),
+    ("refs.show", "Select this thing", "Выбрать этот объект"),
+    (
+        "refs.lost",
+        "This thing is not in the scene",
+        "Этого объекта нет в сцене",
+    ),
+    (
+        "refs.tip",
+        "A thing of the scene: click to choose, or drop one from the list",
+        "Объект сцены: щёлкните, чтобы выбрать, или перетащите из списка",
+    ),
+    ("refs.choose", "Point at a thing", "Указать на объект"),
+    ("drawer.shell", "Terminal", "Терминал"),
+    ("shell.new", "New terminal", "Новый терминал"),
+    ("shell.close", "Close this terminal", "Закрыть терминал"),
+    ("shell.clear", "Clear", "Очистить"),
+    ("shell.empty", "Plus opens a terminal", "Плюс откроет терминал"),
+    (
+        "shell.ended",
+        "The shell has ended. Enter starts it again.",
+        "Оболочка завершилась. Enter запустит её снова.",
+    ),
+    (
+        "about.shell",
+        "A command line in the folder of the project. Ctrl and a click on a file name opens the file.",
+        "Командная строка в папке проекта. Ctrl и щелчок по имени файла открывают файл.",
+    ),
 ];
 
 static KNOWN: LazyLock<HashMap<&str, [&'static str; 3]>> = LazyLock::new(|| {

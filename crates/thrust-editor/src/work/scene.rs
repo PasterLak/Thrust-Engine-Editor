@@ -132,7 +132,21 @@ impl Work {
             }
         }
         let blank = self.blank(part);
+        let names = (part == "Name" && field == "text" && ids.len() == 1).then(|| {
+            let old = self
+                .document
+                .state
+                .find(ids[0])
+                .map(|thing| thing.name().to_owned());
+            [
+                old.unwrap_or_default(),
+                value.as_str().unwrap_or_default().to_owned(),
+            ]
+        });
         self.edit(merge, |state| {
+            if let Some([old, new]) = &names {
+                crate::refs::renamed(state, ids[0], [old, new]);
+            }
             for id in ids {
                 state.change(*id, |thing| {
                     let slot = thing

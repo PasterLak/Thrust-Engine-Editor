@@ -4,7 +4,7 @@ use crate::limbs::{self, Limb};
 use crate::menu::{Item, Menu, item};
 use crate::palette::Mode;
 use crate::work::{Act, Bond, MATERIAL, Work, blank_material};
-use crate::{carry, cars, graphs, joints, limits, signals, signs};
+use crate::{carry, cars, graphs, joints, limits, refs, signals, signs};
 use serde_json::{Value, json};
 use thrust_ui::{Icon, Rect, Theme, Tone, Ui, id};
 use thrust_wire::text;
@@ -21,6 +21,7 @@ enum Kind {
     Count,
     Toggle,
     Text,
+    Thing,
     Choice(Vec<String>),
     List,
     Numbers(usize),
@@ -38,6 +39,7 @@ fn kind_of(text: &str) -> Kind {
         "bool" => Kind::Toggle,
         "[String]" | "[text]" | "[string]" => Kind::List,
         "String" | "text" | "string" => Kind::Text,
+        "entity" | "entity or null" => Kind::Thing,
         "f32" | "f64" => Kind::Number(false),
         "Vec2" => Kind::Numbers(2),
         "Vec3" => Kind::Numbers(3),
@@ -90,6 +92,7 @@ fn card(name: &str, kind: &str, blank: &Value, value: &Value, removable: bool) -
             .cloned()
             .unwrap_or(Value::Null);
         let kind = match (kind_of(&kind), &found) {
+            (_, found) if refs::is_named(name, &field) || refs::is_reference(found) => Kind::Thing,
             (Kind::Other, Value::String(_)) => Kind::Text,
             (Kind::Other, Value::Number(_)) => Kind::Number(false),
             (Kind::Other, Value::Bool(_)) => Kind::Toggle,
@@ -186,12 +189,6 @@ fn cards(work: &Work) -> Vec<Card> {
                     *kind = Kind::Choice(moves.clone());
                 }
             }
-            if name == "Joint" {
-                let others = joints::others(work);
-                for (_, kind, _) in card.fields.iter_mut().filter(|(field, ..)| field == "to") {
-                    *kind = Kind::Choice(others.clone());
-                }
-            }
             if name == signals::PART {
                 let rows = signals::rows(work, &value).into_iter();
                 let rows = rows.map(|(field, row, value)| {
@@ -205,21 +202,11 @@ fn cards(work: &Work) -> Vec<Card> {
                 });
                 card.fields = rows.collect();
             }
-            if name == "Chase" {
-                let others = cars::targets(work);
-                for (_, kind, _) in card.fields.iter_mut().filter(|(field, ..)| field == "to") {
-                    *kind = Kind::Choice(others.clone());
-                }
-            }
             if name == "Press" {
                 let scenes = std::iter::once(String::new()).chain(work.scenes.iter().cloned());
-                let things = work.document.state.things.iter();
-                let menus = things.filter(|thing| thing.parts.contains_key("Menu"));
-                let menus = std::iter::once(String::new()).chain(menus.map(|menu| menu.name().to_owned()));
                 for (field, kind, _) in &mut card.fields {
                     match field.as_str() {
                         "scene" => *kind = Kind::Choice(scenes.clone().collect()),
-                        "opens" => *kind = Kind::Choice(menus.clone().collect()),
                         "rebinds" => {
                             let first = [String::new(), thrust_play::ALL_BACK.to_owned()];
                             *kind = Kind::Choice(first.into_iter().chain(work.actions()).collect());
@@ -335,6 +322,7 @@ fn control(
             let items = next.split(',').map(str::trim).filter(|item| !item.is_empty());
             Some((items.collect(), false))
         }
+        Kind::Thing => refs::field(ui, work, name, rect, value),
         Kind::Text => {
             let own = value.as_str().unwrap_or_default();
             if matches!(
@@ -378,11 +366,7 @@ fn control(
                 ("Press", "rebinds") => work.word("action", choice),
                 _ => work.word("add", choice),
             };
-            let shown = if own.is_empty() && name.0 == "Joint" {
-                work.t("joint.world").to_owned()
-            } else {
-                word(work, own)
-            };
+            let shown = word(work, own);
             let held = ui.touch(id(name), rect);
             ui.draw.fill(
                 rect,
@@ -805,6 +789,10 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect) {
             if ui.over(label) && ui.right_clicked() && !field.is_empty() && !wired {
                 let act = Act::Reset(card.name.clone(), field.clone());
                 let mut rows = vec![item(work.t("inspector.reset"), "", act)];
+                if !known && *kind == Kind::Text {
+                    let act = Act::Ask(Mode::Thing(card.name.clone(), field.clone()));
+                    rows.push(item(work.t("refs.choose"), "", act));
+                }
                 if let Some(act) = graphs::act_for(work, &card.name, field) {
                     rows.push(Item {
                         marked: work.has_graph(&card.name, field),
@@ -830,6 +818,8 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect) {
             let name = (card.name.as_str(), field.as_str(), selection);
             let fits = |cargo: &Cargo| {
                 carry::fits_field(name.0, name.1, cargo)
+                    || matches!(cargo, Cargo::Thing(_))
+                        && (*kind == Kind::Thing || !known && *kind == Kind::Text)
                     || matches!(cargo, Cargo::Files(_) | Cargo::Library(_)) && matches!(kind, Kind::Text)
             };
             if let Some(cargo) = carry::accept(ui, work, line, fits) {

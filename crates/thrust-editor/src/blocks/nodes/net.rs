@@ -392,7 +392,13 @@ impl Bench {
             _ => Vec::new(),
         };
         self.slots.clear();
+        let mut under = None;
         for (place, hit) in &hits {
+            if let Hit::Slot(at, slot) = hit
+                && place.contains(ui.pointer.at)
+            {
+                under = Some((*place, *at, *slot));
+            }
             if let Hit::Slot(at, slot) = hit
                 && graph
                     .card(*at)
@@ -402,6 +408,11 @@ impl Bench {
             }
         }
         drop(graph);
+        if let Some((place, node, slot)) = under
+            && let Some(at) = links::find(program, node)
+        {
+            changed |= super::super::pane::give(ui, work, program, place, (&at, slot));
+        }
         let key = match (&self.net.hold, mood.near, refusal, landing) {
             (Hold::Wire(..), Some(_), ..) => "nodes.join",
             (Hold::Wire(..), _, Some(Refusal::Loop), _) => "nodes.loop",
