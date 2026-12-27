@@ -169,6 +169,27 @@ part!(Scan {
     brightness: 1.0
 });
 
+pub struct Screen {
+    pub file: String,
+    pub watches: String,
+    pub span: f32,
+    pub detail: u32,
+    pub opacity: f32,
+    pub playing: bool,
+    pub again: bool,
+    pub at: f32,
+}
+part!(Screen {
+    file: String::new(),
+    watches: String::new(),
+    span: 3.2,
+    detail: 360,
+    opacity: 1.0,
+    playing: true,
+    again: true,
+    at: 0.0
+});
+
 pub struct Picture {
     pub sky: String,
     pub sky_turn: f32,

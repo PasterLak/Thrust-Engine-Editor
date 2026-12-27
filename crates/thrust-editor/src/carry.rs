@@ -53,6 +53,7 @@ pub fn fits_field(part: &str, field: &str, cargo: &Cargo) -> bool {
             matches!(cargo, Cargo::Texture(_))
         }
         ("Sound", "file") => matches!(cargo, Cargo::Sound(_)),
+        ("Screen", "file") => matches!(cargo, Cargo::Film(_)),
         ("Scan", "file") => matches!(cargo, Cargo::Scan(_)),
         ("Picture", "sky") => matches!(cargo, Cargo::Sky(_)),
         _ if crate::refs::is_named(part, field) => matches!(cargo, Cargo::Thing(_)),
@@ -70,7 +71,8 @@ pub fn word_for_code(cargo: &Cargo) -> Option<String> {
         | Cargo::Texture(path)
         | Cargo::Sound(path)
         | Cargo::Sky(path)
-        | Cargo::Scan(path) => {
+        | Cargo::Scan(path)
+        | Cargo::Film(path) => {
             format!("{path:?}")
         }
         Cargo::Material(name) | Cargo::Scene(name) => format!("{name:?}"),
@@ -83,7 +85,12 @@ pub fn word_for_code(cargo: &Cargo) -> Option<String> {
 impl Work {
     pub fn fits_thing(&self, cargo: &Cargo) -> bool {
         match cargo {
-            Cargo::Library(_) | Cargo::Files(_) | Cargo::Model(_) | Cargo::Prefab(_) | Cargo::Scan(_) => true,
+            Cargo::Library(_)
+            | Cargo::Files(_)
+            | Cargo::Model(_)
+            | Cargo::Prefab(_)
+            | Cargo::Scan(_)
+            | Cargo::Film(_) => true,
             Cargo::Texture(_) | Cargo::Set(_) | Cargo::Material(_) => true,
             Cargo::Sound(_) | Cargo::Part(_) | Cargo::Limb(..) | Cargo::Color(_) | Cargo::Wire(..) => true,
             Cargo::Sky(_) | Cargo::Scene(_) | Cargo::Thing(_) | Cargo::Folder(_) | Cargo::Chart(..) => false,
@@ -97,6 +104,12 @@ impl Work {
                 self.put_cargo(cargo, Some(thrust_core::math::Vec3::ZERO));
                 let fresh = self.chosen();
                 self.put_inside(&fresh, id);
+            }
+            Cargo::Film(_) => {
+                self.put_cargo(cargo, Some(self.still(id).translation.into()));
+                for fresh in self.chosen() {
+                    self.reorder(fresh, None, id);
+                }
             }
             Cargo::Sound(path) => {
                 self.select(id);
@@ -164,7 +177,8 @@ impl Work {
             | Cargo::Texture(path)
             | Cargo::Sound(path)
             | Cargo::Sky(path)
-            | Cargo::Scan(path) => path.into(),
+            | Cargo::Scan(path)
+            | Cargo::Film(path) => path.into(),
             Cargo::Material(name) | Cargo::Scene(name) => name.into(),
             Cargo::Color(color) => json!(color),
             Cargo::Thing(id) => return self.point_at(part, field, id),

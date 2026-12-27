@@ -335,6 +335,9 @@ impl Game {
         for (model, shape) in self.show.shapes.drain(..) {
             self.session.physics.learn(model, shape);
         }
+        for (file, seconds) in self.show.lengths.drain(..) {
+            self.session.films.learn(file, seconds);
+        }
         for (model, moves) in self.show.moves.drain(..) {
             self.session.actors.learn(model, moves);
         }

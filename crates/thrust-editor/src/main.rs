@@ -19,6 +19,7 @@ mod drawer;
 mod drive;
 mod edits;
 mod effects;
+mod filming;
 mod gizmo;
 mod goggles;
 mod graphs;

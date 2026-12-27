@@ -3356,6 +3356,20 @@ const WORDS: &[(&str, &str, &str)] = &[
         "Место или предмет, снятый на фото (гауссовы сплаты).",
     ),
     ("field.brightness", "Brightness", "Яркость"),
+    ("part.Screen", "Screen", "Экран"),
+    (
+        "about.part.Screen",
+        "Shows a film, or what another camera sees.",
+        "Показывает видео или то, что видит другая камера.",
+    ),
+    (
+        "add.screen",
+        "Screen for films and cameras",
+        "Экран для видео и камер",
+    ),
+    ("field.detail", "Detail", "Чёткость"),
+    ("field.span", "Width", "Ширина"),
+    ("field.watches", "Camera", "Камера"),
 ];
 
 static KNOWN: LazyLock<HashMap<&str, [&'static str; 3]>> = LazyLock::new(|| {

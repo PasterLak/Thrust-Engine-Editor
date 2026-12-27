@@ -9,6 +9,7 @@ use thrust_asset::{
 };
 use thrust_core::{Error, Result};
 use thrust_gl::Material;
+use thrust_video::Reel;
 
 const LARGEST_SIDE: u32 = 2048;
 const MOST_THREADS: usize = 6;
@@ -46,6 +47,7 @@ pub enum Wanted {
     Surfaces(Surfaces),
     Sky(String),
     Scan(String),
+    Film(String),
 }
 
 pub enum Loaded {
@@ -54,6 +56,7 @@ pub enum Loaded {
     Surfaces,
     Sky(Arc<Backdrop>),
     Scan(Splats),
+    Film(Reel),
 }
 
 pub struct Loader {
@@ -80,7 +83,7 @@ fn rests_on(wanted: &Wanted, touched: &[&str]) -> bool {
             };
             touched.iter().any(own)
         }
-        Wanted::Sky(path) | Wanted::Scan(path) => touched.contains(&path.as_str()),
+        Wanted::Sky(path) | Wanted::Scan(path) | Wanted::Film(path) => touched.contains(&path.as_str()),
         Wanted::Surfaces(used) => {
             let mut maps = [&used.albedo, &used.normal, &used.arm].into_iter().flatten();
             maps.any(|map| touched.contains(&map.as_str()))
@@ -97,6 +100,10 @@ fn warm(store: &AssetStore, path: &Option<String>, kind: TextureKind) -> Result<
 
 fn load(store: &AssetStore, assets: &Path, wanted: &Wanted) -> Result<Loaded> {
     match wanted {
+        Wanted::Film(path) => {
+            let bytes = std::fs::read(assets.join(path)).map_err(Error::wrap("stage.film", path))?;
+            Ok(Loaded::Film(Reel::new(bytes)?))
+        }
         Wanted::Scan(path) => Ok(Loaded::Scan(Splats::load(&assets.join(path))?)),
         Wanted::Sky(path) => Ok(Loaded::Sky(Arc::new(Backdrop::load(&assets.join(path))?))),
         Wanted::Surfaces(surfaces) => {

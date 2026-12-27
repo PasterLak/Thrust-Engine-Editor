@@ -511,6 +511,9 @@ impl Server {
                 for (model, shape) in self.show.shapes.drain(..) {
                     self.session.physics.learn(model, shape);
                 }
+                for (file, seconds) in self.show.lengths.drain(..) {
+                    self.session.films.learn(file, seconds);
+                }
                 for (model, moves) in std::mem::take(&mut self.show.moves) {
                     let names: Vec<_> = moves.iter().map(|(name, _)| name).collect();
                     self.link

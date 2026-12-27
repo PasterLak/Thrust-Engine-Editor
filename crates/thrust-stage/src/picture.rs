@@ -43,6 +43,7 @@ pub(crate) mod painter;
 #[cfg(feature = "rays")]
 mod rays;
 mod scans;
+mod screens;
 mod skies;
 mod strands;
 #[cfg(feature = "live")]
@@ -133,11 +134,13 @@ pub struct Show {
     weather: [f32; 6],
     skies: skies::Skies,
     scans: scans::Scans,
+    screens: screens::Screens,
     #[cfg(feature = "live")]
     pub light: light::Light,
     pub problems: Vec<String>,
     pub shapes: Vec<(String, Arc<physics::Solid>)>,
     pub moves: Vec<(String, Moves)>,
+    pub lengths: Vec<(String, f32)>,
 }
 
 fn painted(look: &Look, source: &MaterialSource) -> Material {
@@ -201,6 +204,7 @@ impl Show {
             #[cfg(feature = "live")]
             moving: false,
             moves: Vec::new(),
+            lengths: Vec::new(),
             lamps: lamps::Lamps::default(),
             round: 0,
             stale: false,
@@ -208,6 +212,7 @@ impl Show {
             weather: [f32::NAN; 6],
             skies: skies::Skies::default(),
             scans: scans::Scans::default(),
+            screens: screens::Screens::default(),
             #[cfg(feature = "live")]
             light: light::Light::default(),
             problems: Vec::new(),
@@ -265,9 +270,11 @@ impl Show {
         while let Ok((wanted, outcome)) = self.loader.done.try_recv() {
             changed = true;
             let name = match &wanted {
-                Wanted::Model(path) | Wanted::Rig(path) | Wanted::Sky(path) | Wanted::Scan(path) => {
-                    path.clone()
-                }
+                Wanted::Model(path)
+                | Wanted::Rig(path)
+                | Wanted::Sky(path)
+                | Wanted::Scan(path)
+                | Wanted::Film(path) => path.clone(),
                 Wanted::Surfaces(used) => used.albedo.clone().unwrap_or_default(),
             };
             match outcome {
@@ -301,6 +308,11 @@ impl Show {
                     }
                     continue;
                 }
+                Ok(Loaded::Film(reel)) => {
+                    self.lengths.push((name.clone(), reel.seconds() as f32));
+                    self.screens.take(&name, Some(reel));
+                    continue;
+                }
                 Ok(Loaded::Surfaces) => {
                     if let Wanted::Surfaces(used) = wanted {
                         self.known.insert(used);
@@ -310,6 +322,9 @@ impl Show {
                     self.solids.remove(&(Shape::Model, name.clone()));
                     self.models.remove(&name);
                     self.skies.take(&name, None);
+                    if matches!(wanted, Wanted::Film(_)) {
+                        self.screens.take(&name, None);
+                    }
                     let _ = self.scans.take(&mut self.renderer, &name, None);
                     if let Wanted::Surfaces(used) = &wanted {
                         self.known.remove(used);
@@ -493,6 +508,7 @@ impl Show {
         self.round = self.round.wrapping_add(1);
         self.lay_grounds(world, &places)?;
         self.lay_scans(world, &places)?;
+        self.lay_screens(world, &places)?;
         self.stretch(world, &places)?;
         let mut query = world.query::<(Entity, &Place, &Look), ()>()?;
         let entities: Vec<_> = query.on(world)?.iter().map(|(entity, ..)| entity).collect();

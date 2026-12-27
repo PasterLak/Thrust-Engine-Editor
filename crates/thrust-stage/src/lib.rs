@@ -1,6 +1,7 @@
 mod actors;
 mod chase;
 mod eye;
+mod films;
 mod finish;
 mod flat;
 #[cfg(feature = "vr")]

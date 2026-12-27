@@ -193,6 +193,7 @@ impl Work {
             }
             "empty" => self.add(&title, Map::new(), None, 0.0),
             "lamp" => self.add(&title, one("Lamp", self.blank("Lamp")), None, 2.5),
+            "screen" => self.add(&title, one("Screen", self.blank("Screen")), None, 1.2),
             "bakery" => self.add(&title, one("Baked", self.blank("Baked")), None, 2.0),
             "hands" => self.add_hands(),
             "car" => self.add_car(),
@@ -230,6 +231,20 @@ impl Work {
                     let turn = crate::work::triple(Vec3::Y * turn);
                     self.set_field(self.selection, "Place", "rotation", turn, "");
                 }
+            }
+            Cargo::Film(path) => {
+                let mut screen = self.blank("Screen");
+                screen["file"] = path.clone().into();
+                let mut parts = one("Screen", screen);
+                let sound = crate::filming::sound_of(&path);
+                if self.project.root.join("assets").join(&sound).is_file() {
+                    let mut heard = self.blank("Sound");
+                    heard["file"] = sound.to_string_lossy().replace('\\', "/").into();
+                    heard["again"] = true.into();
+                    heard["playing"] = true.into();
+                    parts.insert("Sound".into(), heard);
+                }
+                self.add(&title(&path), parts, at, 1.2);
             }
             Cargo::Scan(path) => {
                 let mut scan = self.blank("Scan");

@@ -1,5 +1,5 @@
 use crate::library::Cargo;
-use crate::palette::{Mode, is_model, is_picture, is_scan, is_sky, is_sound, score};
+use crate::palette::{Mode, is_film, is_model, is_picture, is_scan, is_sky, is_sound, score};
 use crate::shelves::{self, Kind, Mark, Sort};
 use crate::work::{Act, Aim, Deed, Spot, Work, above, last};
 use crate::{carry, motion, offers, top};
@@ -54,7 +54,7 @@ impl Card {
             Some(Cargo::Folder(_)) => Kind::Folder,
             Some(Cargo::Prefab(_)) => Kind::Prefab,
             Some(Cargo::Model(_) | Cargo::Scan(_)) => Kind::Model,
-            Some(Cargo::Texture(_) | Cargo::Sky(_)) => Kind::Picture,
+            Some(Cargo::Texture(_) | Cargo::Sky(_) | Cargo::Film(_)) => Kind::Picture,
             Some(Cargo::Sound(_)) => Kind::Sound,
             _ => Kind::Other,
         }
@@ -100,6 +100,8 @@ fn file(work: &Work, path: &str, name: String) -> Option<Card> {
         (Icon::Picture, Some(picture), Cargo::Texture(own))
     } else if is_sound(path) {
         (Icon::Sound, None, Cargo::Sound(own))
+    } else if is_film(path) {
+        (Icon::Play, None, Cargo::Film(own))
     } else if is_scan(path) {
         (Icon::Eye, None, Cargo::Scan(own))
     } else if is_sky(path) {
@@ -272,6 +274,7 @@ fn asset_of(cargo: &Cargo) -> Option<&String> {
         | Cargo::Sound(path)
         | Cargo::Sky(path)
         | Cargo::Scan(path)
+        | Cargo::Film(path)
         | Cargo::Folder(path) => Some(path),
         _ => None,
     }

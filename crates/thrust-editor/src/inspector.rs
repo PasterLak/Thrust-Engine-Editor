@@ -332,7 +332,7 @@ fn control(
             if matches!(
                 (name.0, name.1),
                 ("Look", "model" | "texture" | "material")
-                    | ("Sound" | "Scan", "file")
+                    | ("Sound" | "Scan" | "Screen", "file")
                     | ("Picture", "sky")
                     | ("Sprite" | "Tiles", "picture")
                     | ("Material", "texture" | "normal" | "arm")
@@ -676,6 +676,7 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect) {
                 | "Lamp"
                 | "Baked"
                 | "Scan"
+                | "Screen"
                 | "Tracked"
                 | "Weather"
                 | "Picture"

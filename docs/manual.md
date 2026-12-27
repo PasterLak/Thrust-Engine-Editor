@@ -192,6 +192,26 @@ Choose **World**: the group **Picture** holds what concerns the whole picture. E
 - **Subsurface light** in a material lets light through the edge of a shadow, as in skin, wax or leaves.
 - Traced light has its own shadows, corners, shafts and mirrors. Of this group it uses the sky, the exposure and the motion blur.
 
+### Films and cameras on screens
+
+![A film on the left screen, the view of another camera on the right one](pictures/screen.jpg)
+
+**Create → Screen for films and cameras** adds a flat screen. It shows a film or, when **Camera** is set, what that camera sees.
+
+| Setting | What it does |
+| --- | --- |
+| File | A film from the project |
+| Camera | A camera of the scene. Its live picture replaces the film |
+| Width | Width in metres. The height follows from the film, a camera fills 16:9 |
+| Detail | Rows of pixels in the picture of a camera, 36 to 1152 |
+| Playing, Repeat, Time | Start and stop the film, also from a script, go on from the start, jump to a second |
+
+- Drop an `.mp4`, `.mov`, `.mkv`, `.webm`, `.avi` or `.m4v` file on the window. The editor turns it into an AV1 film (`.ivf`, at most 1280 pixels wide) and puts its sound beside it. This needs [FFmpeg](https://ffmpeg.org) on your computer, the finished game does not. A film that is already `.ivf` is copied as it is.
+- The front of a screen looks along the blue axis. A screen glows by itself and throws no light on other things.
+- The picture and the sound are two parts, **Screen** and **Sound**. Stop and start both together.
+- Up to 32 screens with about 8 million pixels together. With several cameras each picture of the game renews one of them, so they run slower. A camera costs time of the graphics card like a second, smaller view: 360 rows are enough for a monitor in a room.
+- Pictures of cameras need the ordinary renderer: with traced light such a screen shows its film or stays dark, and a headset does not show cameras either.
+
 ### Scanned places
 
 ![A garden made of splats with an ordinary ball in it](pictures/scan.jpg)

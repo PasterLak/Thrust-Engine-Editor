@@ -7,7 +7,8 @@ use std::collections::HashMap;
 use thrust_play::{reference, split_reference};
 use thrust_ui::{Icon, Rect, Theme, Tone, Ui, id};
 
-const NAMED: [(&str, &str, &str); 4] = [
+const NAMED: [(&str, &str, &str); 5] = [
+    ("Screen", "watches", "Camera"),
     ("Joint", "to", "Body"),
     ("Chase", "to", "Place"),
     ("Walker", "follow", "Place"),

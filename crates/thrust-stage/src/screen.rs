@@ -30,6 +30,7 @@ pub struct Screen {
     learned: HashMap<String, serde_json::Value>,
     pub shapes: Shapes,
     pub moves: Vec<(String, crate::actors::Moves)>,
+    pub lengths: Vec<(String, f32)>,
     pub problems: Vec<String>,
     pub flaws: Vec<(String, Vec<Flaw>)>,
 }
@@ -60,6 +61,7 @@ impl Screen {
             learned: HashMap::new(),
             shapes: Vec::new(),
             moves: Vec::new(),
+            lengths: Vec::new(),
             problems: Vec::new(),
             flaws: Vec::new(),
             #[cfg(feature = "live")]
@@ -124,6 +126,7 @@ impl Screen {
             changed |= solid.collect();
             self.shapes.append(&mut solid.shapes);
             self.moves.append(&mut solid.moves);
+            self.lengths.append(&mut solid.lengths);
             self.problems.append(&mut solid.problems);
             self.flaws.append(&mut solid.dresses.news);
         }

@@ -2161,4 +2161,13 @@ pub const WORDS: &[(&str, &str)] = &[
     ("part.Scan", "Scan"),
     ("about.part.Scan", "Ein Ort oder Ding aus Fotos (Gauß-Splats)."),
     ("field.brightness", "Helligkeit"),
+    ("part.Screen", "Bildschirm"),
+    (
+        "about.part.Screen",
+        "Zeigt einen Film oder was eine andere Kamera sieht.",
+    ),
+    ("add.screen", "Bildschirm für Filme und Kameras"),
+    ("field.detail", "Schärfe"),
+    ("field.span", "Breite"),
+    ("field.watches", "Kamera"),
 ];

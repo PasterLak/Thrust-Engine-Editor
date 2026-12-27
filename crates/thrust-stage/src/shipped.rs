@@ -114,6 +114,9 @@ impl Host for Game {
         for (model, shape) in show.shapes.drain(..) {
             self.session.physics.learn(model, shape);
         }
+        for (file, seconds) in show.lengths.drain(..) {
+            self.session.films.learn(file, seconds);
+        }
         for (model, moves) in show.moves.drain(..) {
             self.session.actors.learn(model, moves);
         }

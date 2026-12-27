@@ -97,6 +97,15 @@ pub fn is_picture(path: &str) -> bool {
     [".png", ".jpg", ".jpeg"].iter().any(|end| path.ends_with(end))
 }
 
+pub fn is_film(path: &str) -> bool {
+    path.to_lowercase().ends_with(".ivf")
+}
+
+pub fn is_foreign_film(path: &str) -> bool {
+    let kind = path.rsplit_once('.').map_or("", |(_, kind)| kind).to_lowercase();
+    ["mp4", "m4v", "mov", "mkv", "webm", "avi"].contains(&kind.as_str())
+}
+
 pub fn is_scan(path: &str) -> bool {
     let path = path.to_lowercase();
     path.ends_with(".ply") || path.ends_with(".splat")
@@ -120,7 +129,7 @@ fn additions(work: &Work, out: &mut Vec<Entry>) {
         SHAPES
             .into_iter()
             .chain(["text", "person", "lamp"])
-            .chain(["land", "bakery", "hands"])
+            .chain(["land", "screen", "bakery", "hands"])
             .chain(crate::effects::KINDS)
             .collect()
     };
@@ -405,6 +414,7 @@ pub fn entries(work: &Work, mode: &Mode, wanted: &str) -> Vec<Entry> {
             let fits = match field.as_str() {
                 "model" => is_model,
                 "file" if part == "Scan" => is_scan,
+                "file" if part == "Screen" => is_film,
                 "file" => is_sound,
                 "sky" => is_sky,
                 _ => is_picture,

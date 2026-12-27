@@ -10,6 +10,7 @@ use thrust_gl::{
 use thrust_gpu::{BufferId, BufferKind, Gpu, GpuConfig};
 use thrust_platform::Window;
 use thrust_render::{Renderer, RendererConfig, Settings, Still, StillDesc, StillProgress};
+use thrust_scene::{Board, Canvas};
 
 const SETTLED: u32 = 48;
 const PLACE: usize = u32::MAX as usize;
@@ -121,6 +122,14 @@ impl Rays {
     pub fn set_backdrop(&mut self, backdrop: Option<&Backdrop>) -> Result<()> {
         self.unsettle();
         self.renderer.set_backdrop(&mut self.gpu, backdrop)
+    }
+
+    pub fn paint_board(&mut self, index: usize, canvas: &Canvas) -> Result<()> {
+        self.renderer.paint_board(&mut self.gpu, index, canvas)
+    }
+
+    pub fn place_board(&mut self, index: usize, board: Option<Board>) -> Result<()> {
+        self.renderer.place_board(index, board)
     }
 
     pub fn turn_backdrop(&mut self, turn: f32, light: f32) {

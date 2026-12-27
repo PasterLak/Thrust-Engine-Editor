@@ -84,6 +84,7 @@ impl Show {
         rays.resize(self.light.size)?;
         let plain = std::mem::replace(&mut self.renderer, Painter::Rays(Box::new(rays)));
         self.scans.forget();
+        self.screens.forget();
         self.grounds = ground::Grounds::default();
         let dresses = self.dresses.clone();
         self.dresses.enter(&mut self.renderer);
@@ -130,6 +131,6 @@ impl Show {
     }
 
     pub fn is_settling(&self) -> bool {
-        self.renderer.is_settling()
+        self.renderer.is_settling() || self.screens.is_unsettled()
     }
 }

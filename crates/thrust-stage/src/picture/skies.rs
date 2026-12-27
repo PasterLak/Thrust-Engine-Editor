@@ -54,6 +54,13 @@ fn effects(picture: &Picture, acting: bool) -> Effects {
     }
 }
 
+impl Skies {
+    #[cfg(feature = "live")]
+    pub fn is_acting(&self) -> bool {
+        self.acting
+    }
+}
+
 impl Show {
     pub fn follow(&mut self, eye: &Eye, acting: bool) -> bool {
         self.skies.acting = acting;

@@ -30,6 +30,12 @@ struct Driver {
     times: Vec<f32>,
 }
 
+fn bytes_of(hex: &str) -> Vec<u8> {
+    let digits: Vec<_> = hex.chars().filter_map(|digit| digit.to_digit(16)).collect();
+    let pairs = digits.as_chunks::<2>().0.iter();
+    pairs.map(|[high, low]| (high * 16 + low) as u8).collect()
+}
+
 fn failed(text: impl std::fmt::Display) -> Error {
     Error::new("drive", text)
 }
@@ -514,7 +520,10 @@ impl Driver {
                     }
                     content = old.replace(from, &content);
                 }
-                write(&path, content.as_bytes())?;
+                match value.get("hex").and_then(Value::as_str) {
+                    Some(hex) => write(&path, &bytes_of(hex))?,
+                    None => write(&path, content.as_bytes())?,
+                }
             }
             "shot" => self.shoot(word)?,
             "times" => self.times(),

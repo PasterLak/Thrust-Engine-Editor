@@ -27,6 +27,7 @@ thrust-navigation = { path = "../ThrustEngine/crates/thrust-navigation" }
 thrust-character = { path = "../ThrustEngine/crates/thrust-character" }
 thrust-physics = { path = "../ThrustEngine/crates/thrust-physics" }
 thrust-audio = { path = "../ThrustEngine/crates/thrust-audio" }
+thrust-video = { path = "../ThrustEngine/crates/thrust-video" }
 thrust-gl = { path = "../ThrustEngine/crates/thrust-gl" }
 thrust-gpu = { path = "../ThrustEngine/crates/thrust-gpu" }
 thrust-xr = { path = "../ThrustEngine/crates/thrust-xr" }

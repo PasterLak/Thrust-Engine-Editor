@@ -281,6 +281,7 @@ impl App {
             work.playing
                 || work.reel.going
                 || work.rendering.is_busy()
+                || work.library.is_busy()
                 || work.building.job.is_some()
                 || !work.has_stage()
                 || self.ui.is_dragging()

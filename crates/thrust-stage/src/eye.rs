@@ -74,12 +74,15 @@ pub fn camera_height(world: &mut World) -> Result<Option<(Eye, f32)>> {
     };
     let known = places(world)?;
     let matrix = matrix_of(world, &known, entity);
-    let eye = Eye {
+    Ok(Some((through(matrix, angle), height)))
+}
+
+pub fn through(matrix: Affine3A, angle: f32) -> Eye {
+    Eye {
         from: matrix.translation.into(),
         forward: Vec3::from(matrix.matrix3 * Vec3A::NEG_Z).normalize_or(Vec3::NEG_Z),
         angle: angle.clamp(5.0, 150.0).to_radians(),
-    };
-    Ok(Some((eye, height)))
+    }
 }
 
 pub fn camera(world: &mut World) -> Result<Option<Eye>> {

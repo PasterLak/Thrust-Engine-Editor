@@ -9,9 +9,10 @@ use thrust_gl::Eyes;
 #[cfg(feature = "live")]
 use thrust_gl::FrameStats;
 use thrust_gl::{
-    Actor, Burst, Effects, Environment, Instance, Lamp, Material, ParticleKind, Renderer, SceneDesc,
+    Actor, Board, Burst, Effects, Environment, Instance, Lamp, Material, ParticleKind, Renderer, SceneDesc,
     SceneMesh, SurfaceShader, View,
 };
+use thrust_scene::Canvas;
 
 #[cfg(feature = "live")]
 use super::draft::Draft;
@@ -42,6 +43,14 @@ macro_rules! both {
 }
 
 impl Painter {
+    pub fn paint_board(&mut self, index: usize, canvas: &Canvas) -> Result<()> {
+        both!(self, painter => painter.paint_board(index, canvas))
+    }
+
+    pub fn place_board(&mut self, index: usize, board: Option<Board>) -> Result<()> {
+        both!(self, painter => painter.place_board(index, board))
+    }
+
     pub fn simple(&mut self) -> Option<&mut Renderer> {
         match self {
             Self::Plain(painter) => Some(painter),

@@ -1,3 +1,4 @@
+use crate::films::Films;
 use crate::flat::Frame;
 #[cfg(feature = "live")]
 use crate::history::History;
@@ -45,6 +46,7 @@ pub struct Session {
     pub physics: Physics,
     pub people: People,
     pub sounds: Sounds,
+    pub films: Films,
     pub(crate) widgets: Widgets,
     ways: crate::paths::Ways,
     pub actors: crate::actors::Actors,
@@ -73,6 +75,7 @@ impl Session {
             jobs: jobs()?,
             physics: Physics::default(),
             people: People::default(),
+            films: Films::default(),
             sounds: Sounds::new(&root.join("assets")),
             widgets: Widgets::default(),
             ways: crate::paths::Ways::default(),
@@ -307,6 +310,7 @@ impl Session {
         self.act()?;
         #[cfg(feature = "live")]
         self.laps.lap("moves");
+        self.films.step(&mut self.world, STEP)?;
         self.sounds.step(&mut self.world, STEP)?;
         #[cfg(feature = "live")]
         self.laps.lap("sounds");

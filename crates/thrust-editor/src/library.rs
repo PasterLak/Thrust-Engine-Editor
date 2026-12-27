@@ -1,8 +1,10 @@
-use crate::palette::{is_model, is_picture, is_scan, is_sky, is_sound};
+use crate::palette::{is_film, is_foreign_film, is_model, is_picture, is_scan, is_sky, is_sound};
 use crate::tiled::{Chart, is_map};
 use serde_json::Value;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::thread;
 use thrust_core::{Error, Result};
@@ -14,6 +16,7 @@ pub enum Cargo {
     Sound(String),
     Sky(String),
     Scan(String),
+    Film(String),
     Prefab(PathBuf),
     Set(String),
     Material(String),
@@ -54,6 +57,7 @@ pub struct Library {
     deliver: Sender<Result<Brought>>,
     brought: Receiver<Result<Brought>>,
     busy: HashSet<usize>,
+    importing: Arc<AtomicUsize>,
 }
 
 fn list(folder: &Path) -> Vec<Item> {
@@ -155,7 +159,12 @@ fn import(file: &Path, assets: &Path, scripts: &Path, own: &str) -> Result<Optio
         };
         let useful = |path: &PathBuf| {
             let name = path.to_string_lossy();
-            path.is_dir() || is_picture(&name) || is_sound(&name) || is_sky(&name) || is_scan(&name)
+            path.is_dir()
+                || is_picture(&name)
+                || is_sound(&name)
+                || is_sky(&name)
+                || is_scan(&name)
+                || is_film(&name)
         };
         inner.retain(|path| useful(path) && !path.is_symlink());
         if inner.is_empty() {
@@ -191,6 +200,18 @@ fn import(file: &Path, assets: &Path, scripts: &Path, own: &str) -> Result<Optio
         put(file, &assets.join(&group).join(&*name))?;
         return Ok(Some(Cargo::Sound(format!("{group}/{name}"))));
     }
+    if is_film(&name) {
+        let group = group("films");
+        put(file, &assets.join(&group).join(&*name))?;
+        return Ok(Some(Cargo::Film(format!("{group}/{name}"))));
+    }
+    if is_foreign_film(&name) {
+        let group = group("films");
+        let folder = assets.join(&group);
+        std::fs::create_dir_all(&folder).map_err(failed())?;
+        crate::filming::convert(file, &folder, &stem)?;
+        return Ok(Some(Cargo::Film(format!("{group}/{stem}.ivf"))));
+    }
     if is_scan(&name) {
         let group = group("scans");
         put(file, &assets.join(&group).join(&*name))?;
@@ -214,7 +235,7 @@ fn import(file: &Path, assets: &Path, scripts: &Path, own: &str) -> Result<Optio
     }
     Err(Error::new(
         "editor.import",
-        format!("{name}: glTF, PLY, SPLAT, PNG, JPEG, HDR, WAV, OGG, TMX, RS or CS"),
+        format!("{name}: glTF, PLY, SPLAT, PNG, JPEG, HDR, WAV, OGG, MP4, IVF, TMX, RS or CS"),
     ))
 }
 
@@ -231,6 +252,7 @@ impl Library {
             deliver,
             brought,
             busy: HashSet::new(),
+            importing: Arc::default(),
         }
     }
 
@@ -248,12 +270,15 @@ impl Library {
 
     pub fn import(&self, files: Vec<PathBuf>, [assets, scripts]: [&Path; 2], own: String, aim: Aim) {
         let (assets, scripts, deliver) = (assets.to_owned(), scripts.to_owned(), self.deliver.clone());
+        let importing = self.importing.clone();
+        importing.fetch_add(1, Ordering::Relaxed);
         thread::spawn(move || {
             for file in files {
                 if let Some(outcome) = import(&file, &assets, &scripts, &own).transpose() {
                     let _ = deliver.send(outcome.map(|cargo| (cargo, aim.clone())));
                 }
             }
+            importing.fetch_sub(1, Ordering::Relaxed);
         });
     }
 
@@ -272,7 +297,7 @@ impl Library {
     }
 
     pub fn is_busy(&self) -> bool {
-        !self.busy.is_empty()
+        !self.busy.is_empty() || self.importing.load(Ordering::Relaxed) > 0
     }
 
     pub fn poll(&mut self) -> Vec<Result<Brought>> {
