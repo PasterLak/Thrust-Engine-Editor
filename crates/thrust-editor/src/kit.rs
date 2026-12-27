@@ -1,12 +1,12 @@
 use crate::builder::quiet;
 use crate::home::{read, write};
+use crate::outfit;
 use crate::sdk;
 use crate::shim;
 use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use thrust_core::{Error, Result};
-use thrust_play_build::dotnet;
 
 struct Parcel {
     address: &'static str,
@@ -42,7 +42,7 @@ fn failed(text: impl std::fmt::Display) -> Error {
     Error::new("editor.kit", text)
 }
 
-fn run(command: &mut Command) -> Result<String> {
+pub fn run(command: &mut Command) -> Result<String> {
     let name = command.get_program().to_string_lossy().into_owned();
     let output = quiet(command)
         .output()
@@ -82,7 +82,7 @@ fn has_sum(file: &Path, kind: &str, digest: &str) -> Result<bool> {
         .any(|word| word.eq_ignore_ascii_case(digest)))
 }
 
-fn unpacked(archive: &Path, to: &Path, unused: &[&str], strip: bool) -> Result<()> {
+pub fn unpacked(archive: &Path, to: &Path, unused: &[&str], strip: bool) -> Result<()> {
     let zipped = std::fs::File::open(archive).and_then(|mut file| {
         let mut start = [0; 2];
         std::io::Read::read_exact(&mut file, &mut start)?;
@@ -102,7 +102,7 @@ fn unpacked(archive: &Path, to: &Path, unused: &[&str], strip: bool) -> Result<(
     run(command.arg("-xf").arg(archive).arg("-C").arg(to)).map(|_| ())
 }
 
-fn fetch(address: &str, (kind, digest): (&str, &str), to: &Path) -> Result<()> {
+pub fn fetch(address: &str, (kind, digest): (&str, &str), to: &Path) -> Result<()> {
     run(load(address).arg("--output").arg(to))?;
     if has_sum(to, kind, digest)? {
         return Ok(());
@@ -111,7 +111,7 @@ fn fetch(address: &str, (kind, digest): (&str, &str), to: &Path) -> Result<()> {
 }
 
 fn runtime_version() -> Option<String> {
-    let runtime = dotnet::find()?.runtime()?;
+    let runtime = outfit::dotnet()?.runtime()?;
     Some(runtime.file_name()?.to_str()?.to_owned())
 }
 

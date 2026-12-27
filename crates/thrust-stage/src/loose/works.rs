@@ -1,0 +1,438 @@
+use super::play::{Home, Stand};
+use Worth::{Flag, Nothing, Number, Text};
+use thrust_play::blocks;
+use thrust_play::lua::slots::Cell;
+use thrust_play_build::blocks::Type;
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum Worth {
+    Nothing,
+    Number(f32),
+    Text(String),
+    Flag(bool),
+    List(Vec<String>),
+    Spot(Home),
+}
+
+pub type Work = fn(&mut Stand, &[Worth]) -> Worth;
+
+impl Worth {
+    pub fn into_type(self, wanted: Type) -> Self {
+        match (self, wanted) {
+            (Self::List(list), Type::Text) => Text(blocks::line(&list)),
+            (Self::List(list), Type::Number) => Number(list.len() as f32),
+            (Self::List(list), Type::Flag) => Flag(!list.is_empty()),
+            (Text(text), Type::List) => Self::List(blocks::list(&text)),
+            (Text(text), Type::Number) => Number(blocks::number(&text)),
+            (Text(text), Type::Flag) => Flag(matches!(text.as_str(), "yes" | "true" | "1")),
+            (Number(value), Type::Text) => Text(blocks::text(value)),
+            (Number(value), Type::Flag) => Flag(value != 0.0),
+            (Number(value), Type::List) => Self::List(vec![blocks::text(value)]),
+            (Flag(flag), Type::Number) => Number(f32::from(u8::from(flag))),
+            (Flag(flag), Type::Text) => Text(if flag { "yes" } else { "no" }.to_owned()),
+            (Flag(flag), Type::List) => Self::List(vec![if flag { "yes" } else { "no" }.to_owned()]),
+            (same, _) => same,
+        }
+    }
+}
+
+pub fn number(given: &[Worth], place: usize) -> f32 {
+    match given.get(place) {
+        Some(Number(value)) => *value,
+        _ => 0.0,
+    }
+}
+
+fn text(given: &[Worth], place: usize) -> &str {
+    match given.get(place) {
+        Some(Text(text)) => text,
+        _ => "",
+    }
+}
+
+fn flag(given: &[Worth], place: usize) -> bool {
+    matches!(given.get(place), Some(Flag(true)))
+}
+
+fn home(given: &[Worth], place: usize) -> Option<Home> {
+    match given.get(place) {
+        Some(Worth::Spot(home)) => Some(*home),
+        _ => None,
+    }
+}
+
+fn list<'a>(stand: &'a Stand, given: &[Worth], place: usize) -> &'a [String] {
+    match home(given, place).and_then(|home| stand.cell(home)) {
+        Some(Cell::List(list)) => list,
+        _ => &[],
+    }
+}
+
+fn on_list(stand: &mut Stand, given: &[Worth], place: usize, work: impl FnOnce(&mut Vec<String>)) -> Worth {
+    if let Some(Cell::List(list)) = home(given, place).and_then(|home| stand.cell_mut(home)) {
+        work(list);
+    }
+    Nothing
+}
+
+pub fn function(name: &str) -> Work {
+    match name {
+        "sine" => |_, given| Number(number(given, 0).to_radians().sin()),
+        "cosine" => |_, given| Number(number(given, 0).to_radians().cos()),
+        "round" => |_, given| Number(number(given, 0).round()),
+        "round down" => |_, given| Number(number(given, 0).floor()),
+        "without sign" => |_, given| Number(number(given, 0).abs()),
+        _ => |_, given| Number(blocks::root(number(given, 0))),
+    }
+}
+
+pub fn work(id: &str) -> Option<Work> {
+    Some(match id {
+        "when_start" => |stand, _| Flag(stand.me.made),
+        "when_key" => |stand, given| Flag(stand.me.pressed(text(given, 0))),
+        "when_clicked" => |stand, _| Flag(stand.me.clicked()),
+        "when_touch" => |stand, given| Flag(stand.flow.turned(stand.me.touches(text(given, 0)))),
+        "when_hear" => |stand, given| Flag(stand.me.heard(text(given, 0))),
+        "when_true" => |stand, given| Flag(stand.flow.turned(flag(given, 0))),
+        "when_copied" => |stand, _| Flag(stand.me.copied),
+        "send" => |stand, given| {
+            stand.me.send(text(given, 0));
+            Nothing
+        },
+        "forward" => |stand, given| {
+            stand.me.forward(number(given, 0));
+            Nothing
+        },
+        "turn_right" => |stand, given| {
+            stand.me.turn(number(given, 0));
+            Nothing
+        },
+        "turn_left" => |stand, given| {
+            stand.me.turn(-number(given, 0));
+            Nothing
+        },
+        "face" => |stand, given| {
+            stand.me.face(text(given, 0));
+            Nothing
+        },
+        "set_direction" => |stand, given| {
+            stand.me.set_direction(number(given, 0));
+            Nothing
+        },
+        "go" => |stand, given| {
+            let z = stand.me.position().z;
+            let spot = [number(given, 0), number(given, 1), z];
+            stand.me.put(spot.into());
+            Nothing
+        },
+        "go_to" => |stand, given| {
+            stand.me.go_to(text(given, 0));
+            Nothing
+        },
+        "change_x" => |stand, given| {
+            stand.me.shift(number(given, 0), 0.0, 0.0);
+            Nothing
+        },
+        "change_y" => |stand, given| {
+            stand.me.shift(0.0, number(given, 0), 0.0);
+            Nothing
+        },
+        "change_z" => |stand, given| {
+            stand.me.shift(0.0, 0.0, number(given, 0));
+            Nothing
+        },
+        "set_x" => |stand, given| {
+            stand.me.set_x(number(given, 0));
+            Nothing
+        },
+        "set_y" => |stand, given| {
+            stand.me.set_y(number(given, 0));
+            Nothing
+        },
+        "set_z" => |stand, given| {
+            stand.me.set_z(number(given, 0));
+            Nothing
+        },
+        "walk" => |stand, given| {
+            stand.me.walk(number(given, 0));
+            Nothing
+        },
+        "run_jump" => |stand, given| {
+            stand.me.run_and_jump(number(given, 0), number(given, 1));
+            Nothing
+        },
+        "walk_to" => |stand, given| {
+            stand.me.walk_to(text(given, 0));
+            Nothing
+        },
+        "stop_walking" => |stand, _| {
+            stand.me.stop_walking();
+            Nothing
+        },
+        "arrived" => |stand, _| Flag(stand.me.has_arrived()),
+        "follow" => |stand, given| {
+            stand.me.follow(text(given, 0), number(given, 1));
+            Nothing
+        },
+        "trail" => |stand, given| {
+            stand.me.trail(text(given, 0), number(given, 1));
+            Nothing
+        },
+        "bounce" => |stand, _| {
+            stand.me.bounce();
+            Nothing
+        },
+        "stay" => |stand, _| {
+            stand.me.stay_on_screen();
+            Nothing
+        },
+        "x" => |stand, _| Number(stand.me.position().x),
+        "y" => |stand, _| Number(stand.me.position().y),
+        "z" => |stand, _| Number(stand.me.position().z),
+        "direction" => |stand, _| Number(stand.me.direction()),
+        "push" => |stand, given| {
+            stand.me.push(number(given, 0), number(given, 1));
+            Nothing
+        },
+        "set_speed" => |stand, given| {
+            stand.me.set_speed(number(given, 0), number(given, 1));
+            Nothing
+        },
+        "jump" => |stand, given| {
+            stand.me.jump(number(given, 0));
+            Nothing
+        },
+        "fall_over" => |stand, given| {
+            stand.me.fall_over(number(given, 0), number(given, 1));
+            Nothing
+        },
+        "freeze" => |stand, _| {
+            stand.me.hold_still(true);
+            Nothing
+        },
+        "release" => |stand, _| {
+            stand.me.hold_still(false);
+            Nothing
+        },
+        "grounded" => |stand, _| Flag(stand.me.grounded()),
+        "speed_x" => |stand, _| Number(stand.me.speed().x),
+        "speed_y" => |stand, _| Number(stand.me.speed().y),
+        "say_for" => |stand, given| {
+            stand.me.say(text(given, 0), Some(number(given, 1)));
+            Nothing
+        },
+        "say" => |stand, given| {
+            stand.me.say(text(given, 0), None);
+            Nothing
+        },
+        "act" => |stand, given| {
+            stand.me.act(text(given, 0));
+            Nothing
+        },
+        "act_once" => |stand, given| {
+            stand.me.act_once(text(given, 0));
+            Nothing
+        },
+        "acted" => |stand, _| Flag(stand.me.has_acted()),
+        "write" => |stand, given| {
+            stand.me.write(text(given, 0));
+            Nothing
+        },
+        "color" => |stand, given| {
+            stand
+                .me
+                .color(number(given, 0), number(given, 1), number(given, 2));
+            Nothing
+        },
+        "figure" => |stand, given| {
+            stand.me.figure(text(given, 0));
+            Nothing
+        },
+        "picture" => |stand, given| {
+            stand.me.picture(text(given, 0));
+            Nothing
+        },
+        "next_frame" => |stand, _| {
+            stand.me.next_frame();
+            Nothing
+        },
+        "frame" => |stand, given| {
+            stand.me.frame(number(given, 0));
+            Nothing
+        },
+        "animate" => |stand, given| {
+            stand
+                .me
+                .animate(number(given, 0), number(given, 1), number(given, 2));
+            Nothing
+        },
+        "look_side" => |stand, given| {
+            stand.me.mirror(text(given, 0) == "left");
+            Nothing
+        },
+        "grow" => |stand, given| {
+            stand.me.grow(number(given, 0));
+            Nothing
+        },
+        "set_size" => |stand, given| {
+            stand.me.set_size(number(given, 0));
+            Nothing
+        },
+        "show" => |stand, _| {
+            stand.me.hide(false);
+            Nothing
+        },
+        "hide" => |stand, _| {
+            stand.me.hide(true);
+            Nothing
+        },
+        "ghost" => |stand, given| {
+            stand.me.see_through(number(given, 0));
+            Nothing
+        },
+        "layer" => |stand, given| {
+            stand.me.layer(number(given, 0));
+            Nothing
+        },
+        "burst" => |stand, given| {
+            stand.me.burst(number(given, 0));
+            Nothing
+        },
+        "sparks" => |stand, given| {
+            stand.me.sparks(number(given, 0));
+            Nothing
+        },
+        "start_track" => |stand, _| {
+            stand.me.start_track();
+            Nothing
+        },
+        "stop_track" => |stand, _| {
+            stand.me.stop_track();
+            Nothing
+        },
+        "zoom" => |stand, given| {
+            stand.me.camera_height(number(given, 0));
+            Nothing
+        },
+        "size" => |stand, _| Number(stand.me.size()),
+        "set_value" => |stand, given| {
+            stand.me.set_value(number(given, 0));
+            Nothing
+        },
+        "value" => |stand, _| Number(stand.me.value()),
+        "words" => |stand, _| Text(stand.me.words()),
+        "open_menu" => |stand, given| {
+            stand.me.open_menu(text(given, 0), true);
+            Nothing
+        },
+        "close_menu" => |stand, given| {
+            stand.me.open_menu(text(given, 0), false);
+            Nothing
+        },
+        "play_sound" => |stand, given| {
+            stand.me.sound(text(given, 0));
+            Nothing
+        },
+        "stop_sound" => |stand, _| {
+            stand.me.quiet();
+            Nothing
+        },
+        "volume" => |stand, given| {
+            stand.me.volume(number(given, 0));
+            Nothing
+        },
+        "tune" => |stand, given| {
+            stand.me.tune(text(given, 0), number(given, 1));
+            Nothing
+        },
+        "copy_me" => |stand, _| {
+            stand.me.copy("");
+            Nothing
+        },
+        "copy" => |stand, given| {
+            stand.me.copy(text(given, 0));
+            Nothing
+        },
+        "scene" => |stand, given| {
+            stand.me.scene(text(given, 0));
+            Nothing
+        },
+        "restart" => |stand, _| {
+            stand.me.restart();
+            Nothing
+        },
+        "save_game" => |stand, given| {
+            stand.me.save_game(text(given, 0));
+            Nothing
+        },
+        "load_game" => |stand, given| {
+            stand.me.load_game(text(given, 0));
+            Nothing
+        },
+        "remember" => |stand, given| {
+            stand.me.remember(text(given, 1), number(given, 0));
+            Nothing
+        },
+        "quit" => |stand, _| {
+            stand.me.quit();
+            Nothing
+        },
+        "touching" => |stand, given| Flag(stand.me.touches(text(given, 0))),
+        "key_down" => |stand, given| Flag(stand.me.holds(text(given, 0))),
+        "distance" => |stand, given| Number(stand.me.distance(text(given, 0))),
+        "has_save" => |stand, given| Flag(stand.me.has_save(text(given, 0))),
+        "recall" => |stand, given| Number(stand.me.recall(text(given, 0))),
+        "count" => |stand, given| Number(stand.me.count(text(given, 0))),
+        "mouse_x" => |stand, _| Number(stand.me.mouse().x),
+        "mouse_y" => |stand, _| Number(stand.me.mouse().y),
+        "time" => |stand, _| Number(stand.me.time),
+        "log" => |stand, given| {
+            stand.me.log(text(given, 0));
+            Nothing
+        },
+        "add" => |_, given| Number(number(given, 0) + number(given, 1)),
+        "subtract" => |_, given| Number(number(given, 0) - number(given, 1)),
+        "multiply" => |_, given| Number(number(given, 0) * number(given, 1)),
+        "divide" => |_, given| Number(blocks::divide(number(given, 0), number(given, 1))),
+        "remainder" => |_, given| Number(blocks::remainder(number(given, 0), number(given, 1))),
+        "random" => |stand, given| Number(stand.me.random(number(given, 0), number(given, 1))),
+        "less" => |_, given| Flag(number(given, 0) < number(given, 1)),
+        "same" => |_, given| Flag(text(given, 0) == text(given, 1)),
+        "more" => |_, given| Flag(number(given, 0) > number(given, 1)),
+        "and" => |_, given| Flag(flag(given, 0) && flag(given, 1)),
+        "or" => |_, given| Flag(flag(given, 0) || flag(given, 1)),
+        "not" => |_, given| Flag(!flag(given, 0)),
+        "join" => |_, given| Text([text(given, 0), text(given, 1)].concat()),
+        "letters" => |_, given| Number(blocks::letters(text(given, 0))),
+        "letter" => |_, given| Text(blocks::letter(number(given, 0), text(given, 1))),
+        "list_add" => |stand, given| on_list(stand, given, 1, |list| blocks::add(list, text(given, 0))),
+        "list_remove" => {
+            |stand, given| on_list(stand, given, 1, |list| blocks::remove(list, number(given, 0)))
+        }
+        "list_replace" => |stand, given| {
+            on_list(stand, given, 1, |list| {
+                blocks::replace(list, number(given, 0), text(given, 2))
+            })
+        },
+        "list_clear" => |stand, given| on_list(stand, given, 0, Vec::clear),
+        "list_item" => |stand, given| Text(blocks::item(list(stand, given, 1), number(given, 0))),
+        "list_count" => |stand, given| Number(list(stand, given, 0).len() as f32),
+        "list_has" => |stand, given| Flag(blocks::holds(list(stand, given, 0), text(given, 1))),
+        "given_a" => |stand, _| Number(stand.flow.given(0)),
+        "given_b" => |stand, _| Number(stand.flow.given(1)),
+        _ => return None,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use thrust_play_build::blocks::KINDS;
+
+    #[test]
+    fn every_block_with_code_has_its_work() {
+        for kind in KINDS {
+            assert_eq!(work(kind.id).is_some(), !kind.code.is_empty(), "{}", kind.id);
+        }
+    }
+}

@@ -21,6 +21,17 @@ pub struct Sheet {
     pub fields: Vec<(String, String, String)>,
     pub shared: Vec<Variable>,
     pub shape: String,
+    pub starts: Vec<Start>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum Start {
+    Flag(bool),
+    Number(f32),
+    Text(String),
+    Flat([f32; 2]),
+    Space([f32; 3]),
+    List(Vec<String>),
 }
 
 fn plain(error: &mlua::Error) -> String {
@@ -104,6 +115,24 @@ fn rust(value: &Value) -> mlua::Result<(String, String)> {
     })
 }
 
+fn begun(value: &Value) -> mlua::Result<Start> {
+    let number = |value: &Value| decimal(value).parse::<f32>().unwrap_or(0.0);
+    Ok(match value {
+        Value::Boolean(flag) => Start::Flag(*flag),
+        Value::String(text) => Start::Text(text.to_string_lossy()),
+        Value::Table(table) => {
+            let axis = |key: &str| table.raw_get::<Value>(key).map(|value| number(&value));
+            let (x, y) = (axis("x")?, axis("y")?);
+            if table.raw_get::<Value>("z")?.is_nil() {
+                Start::Flat([x, y])
+            } else {
+                Start::Space([x, y, axis("z")?])
+            }
+        }
+        value => Start::Number(number(value)),
+    })
+}
+
 fn variable(name: String, value: &Value) -> Variable {
     let (kind, start) = match value {
         Value::Boolean(flag) => (Type::Flag, flag.to_string()),
@@ -152,6 +181,7 @@ fn sheet(tools: &Table, name: &str, text: &str) -> mlua::Result<Result<Sheet, Tr
             }
             let (kind, start) = rust(&value)?;
             sheet.fields.push((name, kind, start));
+            sheet.starts.push(begun(&value)?);
         }
     }
     for (name, value) in listed(&file.raw_get("shared")?, text)? {

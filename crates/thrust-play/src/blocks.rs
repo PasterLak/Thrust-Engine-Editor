@@ -96,6 +96,14 @@ pub trait Program: Component + Reflect + Default {
     const FLOWS: usize;
     fn memory(&mut self) -> &mut Memory;
     fn step(&mut self, all: &mut Self::Shared, me: &mut Me, flows: &mut [Flow]);
+
+    fn code() -> u32 {
+        Self::CODE
+    }
+
+    fn flows() -> usize {
+        Self::FLOWS
+    }
 }
 
 pub type CopyPart = fn(&mut World, Entity, Entity) -> Result<()>;
@@ -115,7 +123,7 @@ pub fn copy_part<T: Component + Reflect>(world: &mut World, from: Entity, to: En
 
 fn restarted<T: Program>(mut program: T) -> T {
     *program.memory() = Memory {
-        code: T::CODE,
+        code: T::code(),
         fresh: COPIED,
         flows: Vec::new(),
     };
@@ -135,6 +143,7 @@ pub fn run<T: Program>(world: &mut World, copies: &'static [CopyPart]) -> Result
     if mine.is_empty() {
         return Ok(());
     }
+    let (code, count) = (T::code(), T::flows());
     let shared = world.resource_mut::<T::Shared>();
     let mut all = shared
         .map(|mut shared| std::mem::take(&mut *shared))
@@ -147,12 +156,12 @@ pub fn run<T: Program>(world: &mut World, copies: &'static [CopyPart]) -> Result
             continue;
         };
         let memory = program.memory();
-        if memory.code != T::CODE || memory.flows.len() != T::FLOWS {
-            if memory.code != T::CODE {
+        if memory.code != code || memory.flows.len() != count {
+            if memory.code != code {
                 memory.fresh = MADE;
             }
-            memory.code = T::CODE;
-            memory.flows = vec![Flow::default(); T::FLOWS];
+            memory.code = code;
+            memory.flows = vec![Flow::default(); count];
         }
         let (fresh, mut flows) = (
             std::mem::take(&mut memory.fresh),

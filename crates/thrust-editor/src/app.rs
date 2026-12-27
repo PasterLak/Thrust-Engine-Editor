@@ -121,7 +121,7 @@ impl App {
             spare: None,
             last: None,
             quiet: 0,
-            sdk: (!sdk::is_ready()).then(sdk::prepare_aside),
+            sdk: (!sdk::has_stage()).then(sdk::prepare_aside),
         })
     }
 

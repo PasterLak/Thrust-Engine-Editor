@@ -28,7 +28,7 @@ fn thin(text: &[u8]) -> Result<Value> {
 
 pub fn pack(to: &Path, foreign: Option<&Path>) -> Result<()> {
     let missing = || Error::other("the .NET SDK is not found");
-    let dotnet = dotnet::find().ok_or_else(missing)?;
+    let dotnet = crate::outfit::dotnet().ok_or_else(missing)?;
     let (host, runtime) = (
         dotnet.host().ok_or_else(missing)?,
         dotnet.runtime().ok_or_else(missing)?,

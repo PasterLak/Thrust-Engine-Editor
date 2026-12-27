@@ -8,6 +8,7 @@ use thrust_ecs::{Entity, World};
 #[cfg(feature = "live")]
 use thrust_play::Name;
 use thrust_play::Thing;
+use thrust_play::lua::slots::{find_part, is_loose, part_name};
 #[cfg(feature = "live")]
 use thrust_play::{Body, Motion};
 use thrust_reflect::{ComponentType, Registry};
@@ -42,8 +43,7 @@ fn put_parts(
         return;
     };
     for (name, value) in parts {
-        let outcome = registry
-            .find_component(name)
+        let outcome = find_part(registry, name)
             .and_then(|kind| (kind.patch)(world, entity, &without_old_fields(kind, value)?));
         if let Err(error) = outcome {
             problems.push(format!("{name}: {}", error.message));
@@ -88,7 +88,8 @@ pub fn load(world: &mut World, registry: &Registry, scene: &Value) -> Result<Vec
 pub fn shared(world: &World, registry: &Registry, next: &Value) -> Vec<(&'static str, Value)> {
     let given = next.get("world");
     let own = registry.resources().iter().filter(|kind| {
-        !kind.path.starts_with("thrust_play::") && given.is_none_or(|given| given.get(kind.name).is_none())
+        (is_loose(kind.path) || !kind.path.starts_with("thrust_play::"))
+            && given.is_none_or(|given| given.get(kind.name).is_none())
     });
     own.filter_map(|kind| Some((kind.name, (kind.pick)(world, &[])?)))
         .collect()
@@ -114,7 +115,7 @@ pub fn set(world: &mut World, registry: &Registry, change: &Value) -> Result<Vec
         thing.parent = parent as u32;
     }
     for name in change.get("gone").and_then(Value::as_array).into_iter().flatten() {
-        let kind = registry.find_component(name.as_str().unwrap_or_default())?;
+        let kind = find_part(registry, name.as_str().unwrap_or_default())?;
         if (kind.has)(world, entity) {
             (kind.remove)(world, entity)?;
         }
@@ -135,7 +136,7 @@ pub fn set_world(world: &mut World, registry: &Registry, change: &Value) -> Resu
 pub fn parts_of(world: &World, registry: &Registry, entity: Entity) -> Value {
     let kinds = registry.components().iter().filter(|kind| kind.name != "Thing");
     let parts: Map<_, _> = kinds
-        .filter_map(|kind| Some((kind.name.to_owned(), (kind.pick)(world, entity, &[])?)))
+        .filter_map(|kind| Some((part_name(kind).to_owned(), (kind.pick)(world, entity, &[])?)))
         .collect();
     Value::Object(parts)
 }
@@ -186,7 +187,7 @@ pub fn catalogue(registry: &Registry) -> Value {
     let parts = registry.components().iter();
     let parts: Vec<_> = parts
         .filter(|kind| !matches!(kind.name, "Thing" | "Speech"))
-        .map(|kind| entry(kind.name, (kind.kind)(), (kind.adapt)(&blank)))
+        .map(|kind| entry(part_name(kind), (kind.kind)(), (kind.adapt)(&blank)))
         .collect();
     let world = registry.resources().iter();
     let world: Vec<_> = world

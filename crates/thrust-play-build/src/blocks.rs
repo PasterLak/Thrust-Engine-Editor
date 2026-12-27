@@ -1,11 +1,13 @@
 pub mod catalog;
 mod make;
 pub mod model;
+mod states;
 
 pub use catalog::{Form, Group, KEYS, KINDS, Kind, Slot, Type, find};
 use make::Maker;
-pub use make::{color, field};
+pub use make::{color, decimal_of, field, type_of};
 pub use model::{Block, Fill, Program, Stack, Variable, type_name};
+pub use states::{States, Step, Walk};
 use std::fmt::Write;
 
 fn rust_type(kind: Type) -> &'static str {
@@ -95,6 +97,20 @@ fn number_of(text: &str) -> u32 {
         .max(1)
 }
 
+pub fn mark(program: &Program) -> u32 {
+    let flows: Vec<_> = program.flows().map(|stack| &stack.blocks).collect();
+    let own: Vec<_> = program
+        .stacks
+        .iter()
+        .filter(|stack| {
+            let head = stack.blocks.first();
+            head.is_some_and(|head| head.is.id == "define")
+        })
+        .map(|stack| &stack.blocks)
+        .collect();
+    number_of(&format!("{flows:?}{own:?}"))
+}
+
 pub fn rust(name: &str, program: &Program) -> String {
     let own: Vec<_> = program
         .variables
@@ -104,7 +120,7 @@ pub fn rust(name: &str, program: &Program) -> String {
     let mut out = String::from("use ::thrust_play::blocks::{self, Flow, Me, Memory, Program};\n");
     let hidden = ["    pub memory: Memory,\n", "    memory: Memory::default(),\n"];
     out.push_str(&structure(name, "part", &own, hidden));
-    let mut maker = Maker::new(program);
+    let maker = Maker::new(program);
     let (mut steps, mut flows) = (String::new(), String::new());
     let mut count = 0;
     for stack in program.flows() {
@@ -137,7 +153,7 @@ fn own_name(block: &Block) -> String {
 
 pub fn running(program: &Program, flow: usize, at: usize) -> Option<&Block> {
     let stack = program.flows().nth(flow)?;
-    Maker::new(program).running(&stack.blocks[1..], at)
+    Walk::over(program, &stack.blocks[1..]).running(at)
 }
 
 pub fn pretty(program: &Program) -> String {

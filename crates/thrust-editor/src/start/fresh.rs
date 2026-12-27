@@ -2,7 +2,7 @@ use super::shelf::Kind;
 use super::{Wish, columns, cover, ink_of};
 use crate::home::Home;
 use crate::project::templates;
-use crate::settings::Form;
+use crate::settings::{Form, LIGHTS};
 use crate::signs;
 use crate::thumbs::Thumbs;
 use crate::words::find;
@@ -35,6 +35,7 @@ pub struct Fresh {
     tongue: usize,
     window: usize,
     quality: usize,
+    light: usize,
     full: bool,
     headset: bool,
 }
@@ -48,6 +49,7 @@ impl Default for Fresh {
             tongue: 0,
             window: 0,
             quality: 2,
+            light: 0,
             full: false,
             headset: true,
         }
@@ -230,6 +232,14 @@ impl Fresh {
         if let Some(index) = form.pick(t("set.quality"), &names, self.quality) {
             self.quality = index;
         }
+        let names = LIGHTS.map(|name| {
+            find(language, &format!("light.{name}"))
+                .unwrap_or(name)
+                .to_owned()
+        });
+        if let Some(index) = form.pick(t("set.light"), &names, self.light) {
+            self.light = index;
+        }
         let names = WINDOWS.map(|(name, _)| name.to_owned());
         if let Some(index) = form.pick(t("start.window"), &names, self.window) {
             self.window = index;
@@ -253,6 +263,7 @@ impl Fresh {
         };
         let mut wanted = json!({
             "window": WINDOWS[self.window].1, "quality": QUALITIES[self.quality],
+            "light": LIGHTS[self.light],
         });
         if self.full {
             wanted["fullscreen"] = true.into();

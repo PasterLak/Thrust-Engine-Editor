@@ -6,6 +6,7 @@ use std::collections::HashMap;
 use thrust_core::Result;
 use thrust_core::math::{Vec2, Vec3};
 use thrust_ecs::{Entity, World};
+use thrust_play::lua::slots::find_part;
 use thrust_play::{
     Answers, Bar, Binds, Button, Controls, Field, Level, Menu, Mix, Name, Press, Radio, Rows, Saves, Sprite,
     Text, Thing, Widgets, asked,
@@ -69,8 +70,7 @@ pub fn look_up(world: &World, registry: &Registry, name: &str) -> Option<Value> 
         return (kind.pick)(world, &[variable(first).as_str()]);
     }
     if let Some(entity) = thing_named(world, first)
-        && let Some(value) = registry
-            .find_component(rest[0])
+        && let Some(value) = find_part(registry, rest[0])
             .ok()
             .and_then(|kind| (kind.pick)(world, entity, &rest[1..]))
     {
@@ -89,7 +89,7 @@ fn write_back(world: &mut World, registry: &Registry, name: &str, value: f32) ->
         }
         [thing, part, own] => {
             let entity = thing_named(world, thing)?;
-            (registry.find_component(part).ok()?.patch)(world, entity, &field(own)).ok()
+            (find_part(registry, part).ok()?.patch)(world, entity, &field(own)).ok()
         }
         [resource, own] => (registry.find_resource(resource).ok()?.patch)(world, &field(own)).ok(),
         _ => None,

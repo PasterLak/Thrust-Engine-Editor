@@ -80,19 +80,21 @@ pub fn is_used(file: &str) -> bool {
 }
 
 pub fn find() -> Option<Dotnet> {
+    roots().into_iter().find_map(at)
+}
+
+pub fn at(root: PathBuf) -> Option<Dotnet> {
     let compiler = "Roslyn/bincore/csc.dll";
-    roots().into_iter().find_map(|root| {
-        let (own, sdk) = newest(&root.join("sdk"), None, compiler)?;
-        let major = *own.first().filter(|major| **major >= LEAST)?;
-        newest(&root.join("shared").join(RUNTIME), Some(major), "")?;
-        let (_, pack) = newest(&root.join("packs/Microsoft.NETCore.App.Ref"), Some(major), "ref")?;
-        let references = pack.join(format!("ref/net{major}.0"));
-        references.is_dir().then(|| Dotnet {
-            root,
-            major,
-            compiler: sdk.join(compiler),
-            references,
-        })
+    let (own, sdk) = newest(&root.join("sdk"), None, compiler)?;
+    let major = *own.first().filter(|major| **major >= LEAST)?;
+    newest(&root.join("shared").join(RUNTIME), Some(major), "")?;
+    let (_, pack) = newest(&root.join("packs/Microsoft.NETCore.App.Ref"), Some(major), "ref")?;
+    let references = pack.join(format!("ref/net{major}.0"));
+    references.is_dir().then(|| Dotnet {
+        root,
+        major,
+        compiler: sdk.join(compiler),
+        references,
     })
 }
 

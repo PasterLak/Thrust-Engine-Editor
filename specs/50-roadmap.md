@@ -8,6 +8,9 @@ See the reports of `tools/drive.sh`. The list in `docs/manual.md` holds only wha
 
 | What | Why, and what it needs |
 | --- | --- |
+| Export without Rust for another system or with an own icon | `ready/` has only a player for Windows. A player for Linux must be linked against an old glibc, an icon must be written into the resources of the finished program |
+| Start templates without a build | Only `lua`, `blocks` and `empty` have no Rust or C# |
+| Shader compiler for traced light | It is not downloaded. Without `tools/setup-sdk.sh` the view stays with OpenGL |
 | Traced light in exported games | `Painter::Rays` is built only with the feature `rays`, which `live` turns on. A game needs compiled shaders in its data (`AssetStore` packs), a Vulkan window and the flat layer over it |
 | Animation: curves drawn by hand, several animations per thing, `Track` in C# | `Track` moves places, any numbers and the world, `thrust-play/src/track.rs` |
 | Characters: layers (wave while walking), sounds at steps, feet on slopes, things held in a hand | `Actor` plays one move at a time, `thrust-stage/src/picture/cast.rs`. `thrust-animation` has masks, cues and limbs |

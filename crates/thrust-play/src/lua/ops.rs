@@ -1,3 +1,4 @@
+use super::slots::part_name;
 use super::value::{Given, from_data, number, spot, to_data};
 use crate::blocks::Me;
 use crate::{Body, Controls, Name, Radio, Sound};
@@ -37,7 +38,7 @@ impl<'r> Desk<'r> {
         let words: Vec<_> = path.split('.').map(str::trim).collect();
         let part = |entity: Entity, name: &str| {
             let kinds = self.registry.components().iter();
-            let mut kinds = kinds.filter(|kind| kind.name == name);
+            let mut kinds = kinds.filter(|kind| part_name(kind) == name);
             kinds.find(|kind| (kind.has)(me.world, entity))
         };
         let missing = || format!("there is nothing at `{path}`");
