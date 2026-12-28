@@ -1,0 +1,14 @@
+[
+  {"new": {"folder": "@ROOT@", "name": "Vane", "template": "detective"}},
+  {"wait": {"at": "/pictures", "above": 0}, "seconds": 50},
+  {"file": {"path": "rules/detective.rules", "line": 1}},
+  {"expect": {"at": "/desk/file", "is": "detective.rules"}},
+  {"act": "game"},
+  {"act": "play"},
+  {"frames": 300},
+  {"write": {"file": "@ROOT@/Vane/rules/detective.rules", "swap": "% guilty(X) :- lies(X)", "text": "guilty(X) :- lies(X)"}},
+  {"frames": 60},
+  {"wait": {"at": "/problems", "is": []}, "seconds": 10},
+  {"shot": "@ROOT@/detective.png"},
+  {"act": "stop"}
+]

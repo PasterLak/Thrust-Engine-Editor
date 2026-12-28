@@ -25,7 +25,7 @@ one() {
     fi
 }
 export -f one
-templates=(start blocks flat hero lua jumper castle isle meadow playground vr empty walk side)
+templates=(start blocks flat hero lua jumper castle detective isle meadow playground vr empty walk side)
 status=0
 for ((index = 0; index < count; index++)); do
     echo "$((first + index)) ${templates[index % ${#templates[@]}]}"

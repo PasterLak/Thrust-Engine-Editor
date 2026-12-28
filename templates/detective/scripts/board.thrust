@@ -1,0 +1,33 @@
+shows = "goal"
+shared about
+shared offer
+
+every step {
+    if shows = "goal" { write(find_fact(goal(Goal, _))) }
+    if shows = "hint" { write(find_fact(goal(_, Hint))) }
+    if shows = "count" { write("Facts: {count_facts(talked(_)) + count_facts(found(_))} of 10") }
+    if shows = "offer" {
+        write("")
+        if offer != "" { write("E: {find_fact(offers(offer, What))} {offer}") }
+    }
+    if shows = "proof" {
+        write("Stand beside somebody: here\nstands what is proven, and by\nwhat. Marks are over the heads.")
+        if about != "" { write("{words_of(about)}\n{proof_of(about)}") }
+    }
+}
+
+function words_of(who) {
+    if not known(talked(who)) { return "{who} has not been asked." }
+    line = "{who} says: I was in the {find_fact(says(who, Room))}"
+    for one in find_facts(says_of(who, Other, _)) {
+        line = "{line}\n  {one} was in the {find_fact(says_of(who, one, Room))}"
+    }
+    return line
+}
+
+function proof_of(who) {
+    if known(shows(who, _)) { return why(shows(who, _)) }
+    line = "Not proven yet. The court would miss:"
+    for one in find_facts(lacks(who, What)) { line = "{line}\n  {one}" }
+    return line
+}

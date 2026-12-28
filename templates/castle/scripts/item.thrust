@@ -1,0 +1,4 @@
+when known(has(player, me)) {
+    hide()
+    put(0, -60)
+}

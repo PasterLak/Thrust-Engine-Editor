@@ -1,3 +1,6 @@
+power = false
+treaty = false
+
 every step {
     opened = known(open(me))
     set("Body.trigger", opened)

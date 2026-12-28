@@ -195,6 +195,7 @@ mod tests {
 
     mod castle;
     mod decisions;
+    mod detective;
     mod paused;
     mod told;
 

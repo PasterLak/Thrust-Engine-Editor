@@ -1,75 +1,62 @@
 % The laws of this castle. The scripts only move and paint things, every decision is made here.
 % Play, walk up to a gate, a pole or a knight, and the panel on the right proves why it is as it is.
 % Change this file while the game runs and save it: the castle obeys at once.
+%
+% No crate, gate or knight is named here. What a thing is, its parts say: conductor(X) is true for
+% everything with the part Conductor, knight_house(X, red) for a Knight whose house is red.
+% Copy a crate, a knight or a gate in the editor, and the rules know it already.
 
 % 1. POWER. A rule may use its own result, so power finds its way through any chain.
-% The scene itself tells near(X, Y), the script of the generator only tells on(generator).
-conducts(pole_a).
-conducts(pole_b).
-conducts(pole_c).
-conducts(crate_a).
-conducts(crate_b).
-conducts(iron_gate).
+leads_power(X) :- conductor(X).
+leads_power(X) :- gate_power(X).
+leads_power(X) :- law(water), pool(X).
+leads_power(X) :- law(armour), knight(X).
+leads_power(player) :- law(heroes).
 
-powered(generator) :- on(generator).
-powered(X) :- conducts(X), near(Y, X), powered(Y).
+powered(X) :- source_on(X).
+powered(X) :- leads_power(X), near(Y, X), powered(Y).
 
 % 2. SIDES. Who wears a cloak belongs to its house, for friends and for enemies alike.
-serves(red_knight, red).
-serves(red_captain, red).
-serves(blue_knight, blue).
-serves(blue_captain, blue).
-cloak_of(red_cloak, red).
-cloak_of(blue_cloak, blue).
-
-side(X, House) :- serves(X, House).
-side(X, House) :- wears(X, Cloak), cloak_of(Cloak, House).
-may_wear(X, Cloak) :- has(X, Cloak), cloak_of(Cloak, _), not wears(X, Cloak).
+side(X, House) :- knight_house(X, House).
+side(X, House) :- wears(X, Cloak), cloak_house(Cloak, House).
+may_wear(X, Cloak) :- has(X, Cloak), cloak(Cloak), not wears(X, Cloak).
 
 friend(X, Y) :- side(X, House), side(Y, House), X != Y.
 friend(X, Y) :- side(X, A), side(Y, B), peace(A, B).
 enemy(X, Y) :- side(X, A), side(Y, B), war(A, B).
 
 % 3. KNIGHTS. They attack enemies and strangers who come near to what they guard.
-guards(red_knight, blue_cloak).
-guards(blue_knight, blue_gate).
-
-knight(X) :- serves(X, _).
 attacks(X, Y) :- knight(X), near(X, Y), enemy(X, Y).
-attacks(X, player) :- guards(X, Place), near(player, Place), near(X, player), not friend(X, player).
+attacks(X, player) :- knight_guards(X, Place), near(player, Place), near(X, player), not friend(X, player).
 caught(Y) :- attacks(X, Y), touches(X, Y).
 
 % 4. WAR AND PEACE. One treaty with two names under it, and everything above changes by itself.
 quarrel(red, blue).
 quarrel(blue, red).
-captain(red_captain).
-captain(blue_captain).
 
-agreed(House) :- signed(Captain), serves(Captain, House).
-peace(A, B) :- quarrel(A, B), agreed(A), agreed(B).
+agreed(House) :- signed(Captain), knight_house(Captain, House).
+peace(A, B) :- quarrel(A, B), agreed(A), agreed(B), not law(war).
 war(A, B) :- quarrel(A, B), not peace(A, B).
 
-% 5. GATES. Several rules with the same left side are several ways to get in.
-gate(iron_gate).
-gate(blue_gate).
-gate(great_gate).
+% 5. LAWS. A law is a stone in the world. It is in force while it lies on an altar.
+law(Law) :- lies(Stone, Altar), altar(Altar), stone_law(Stone, Law).
+full(Altar) :- lies(_, Altar).
+carries(X) :- has(player, X), stone(X).
 
-open(iron_gate) :- powered(iron_gate).
-open(Gate) :- guards(Knight, Gate), near(player, Gate), friend(Knight, player).
-open(Gate) :- guards(Knight, Gate), thing(Knight), not near(Knight, Gate).
-open(great_gate) :- peace(red, blue).
+% 6. GATES. Several rules with the same left side are several ways to get in.
+open(Gate) :- gate_power(Gate), powered(Gate).
+open(Gate) :- gate_treaty(Gate), peace(red, blue).
+open(Gate) :- gate(Gate), knight_guards(Knight, Gate), near(player, Gate), friend(Knight, player).
 
-% 6. WHAT THE PLAYER MAY DO. The same rule shows the words on the screen and allows the key E.
-item(red_cloak).
-item(blue_cloak).
-item(letter).
+% 7. WHAT THE PLAYER MAY DO. The same rule shows the words on the screen and allows the key E.
+watched(X) :- knight_guards(Knight, X), not friend(Knight, player).
+offers(X, take) :- item(X), near(player, X), not has(player, X), not watched(X).
+offers(X, take) :- stone(X), near(player, X), not carries(_).
+offers(X, 'put the law on') :- altar(X), near(player, X), carries(_), not full(X).
+offers(X, switch) :- source(X), near(player, X).
+offers(X, sign) :- knight_captain(X), near(player, X), has(player, letter), friend(X, player), not signed(X).
 
-watched(X) :- guards(Knight, X), not friend(Knight, player).
-offers(X, take) :- item(X), near(player, X), not watched(X).
-offers(generator, switch) :- near(player, generator).
-offers(X, sign) :- captain(X), near(player, X), has(player, letter), friend(X, player), not signed(X).
-
-% 7. WHY AND WHY NOT. The panel asks for state(X, What) and prints how the engine proves it.
+% 8. WHY AND WHY NOT. The panel asks for state(X, What) and prints how the engine proves it.
 beside(X) :- near(player, X), state(X, _).
 
 state(X, open) :- open(X).
@@ -77,23 +64,24 @@ state(X, closed) :- gate(X), not open(X), lacks(X, _).
 state(X, attacks) :- attacks(X, _).
 state(X, friendly) :- knight(X), friend(X, player), not attacks(X, _).
 state(X, calm) :- knight(X), not friend(X, player), not attacks(X, _).
-state(X, powered) :- powered(X), not gate(X).
-state(X, dead) :- conducts(X), not gate(X), not powered(X).
-state(generator, off) :- thing(generator), not on(generator).
-state(X, guarded) :- item(X), thing(X), watched(X).
-state(X, free) :- item(X), thing(X), not watched(X).
+state(X, powered) :- powered(X), not gate(X), not knight(X), X != player.
+state(X, dead) :- conductor(X), not powered(X).
+state(X, dead) :- pool(X), not powered(X).
+state(X, off) :- source(X), not source_on(X).
+state(X, guarded) :- item(X), watched(X), not has(player, X).
+state(X, free) :- item(X), not watched(X), not has(player, X).
 
-lacks(iron_gate, power).
-lacks(blue_gate, 'a friend of its knight').
-lacks(great_gate, 'the name of Red') :- not agreed(red), gate(great_gate).
-lacks(great_gate, 'the name of Blue') :- not agreed(blue), gate(great_gate).
+lacks(Gate, power) :- gate_power(Gate).
+lacks(Gate, Knight) :- gate(Gate), knight_guards(Knight, Gate).
+lacks(Gate, House) :- gate_treaty(Gate), quarrel(House, _), not agreed(House).
+lacks(Gate, peace) :- gate_treaty(Gate), law(war).
 
-% 8. THE QUEST. No counter of stages: the goal follows from what is true now.
-won(player) :- near(player, treasure), open(great_gate).
+% 9. THE QUEST. No counter of stages: the goal follows from what is true now.
+won(player) :- hero_room(player, 5).
 
-goal('Start the generator', 'Stand beside it and press E') :- hero_room(player, 1), not on(generator).
-goal('Bring power to the iron gate', 'Push the crates: rings have to meet') :-
-    hero_room(player, 1), on(generator), not open(iron_gate).
+goal('Start the generator', 'Stand beside it and press E') :- hero_room(player, 1), not source_on(generator).
+goal('Bring power to the gate', 'Push the crates: rings have to meet') :-
+    hero_room(player, 1), source_on(generator), not open(iron_gate).
 goal('The iron gate has power', 'Go through it') :- hero_room(player, 1), open(iron_gate).
 
 goal('Take the red cloak', 'Knights attack strangers') :- hero_room(player, 2), not has(player, red_cloak).
@@ -103,14 +91,19 @@ goal('Get past the blue knight', 'Q changes the cloak, mind who sees it') :-
     hero_room(player, 2), has(player, blue_cloak).
 
 goal('Take the peace treaty', 'It lies between the captains') :- hero_room(player, 3), not has(player, letter).
-goal('Both captains have to sign it', 'Each listens only to his own side') :-
+goal('Both captains must sign it', 'Each listens only to his own side') :-
     hero_room(player, 3), has(player, letter), war(red, blue).
-goal('Peace! Everything follows from it', 'The gate is open, take the treasure') :-
-    hero_room(player, 3), peace(red, blue), not won(player).
-goal('The treasure is yours', 'R plays again') :- won(player).
+goal('Peace changes everything', 'The gate is open, go on') :-
+    hero_room(player, 3), has(player, letter), peace(red, blue).
+
+goal('Now the laws are yours', 'Lay stones on altars to open the gate') :-
+    hero_room(player, 4), not open(gold_gate).
+goal('Your laws opened the gate', 'Go through, the treasure waits') :-
+    hero_room(player, 4), open(gold_gate).
+goal('The treasure is yours', 'R plays again, try other laws') :- won(player).
 
 % TRY IT WHILE THE GAME RUNS. Take away the % in front of a line and save.
-% conducts(player).
+% leads_power(player).
 % friend(X, player) :- knight(X).
 % open(Gate) :- gate(Gate), near(player, Gate).
-% serves(player, blue).
+% side(player, blue).

@@ -213,7 +213,12 @@ pub const WORDS: &[(&str, &str)] = &[
     ("template.castle", "Burg der Fakten"),
     (
         "template.castle.hint",
-        "Strom, Ritter und ein Vertrag: Regeln (Datalog) entscheiden, ThrustScript bewegt",
+        "Strom, Ritter und Gesetze, die der Spieler ändert: Regeln (Datalog) entscheiden",
+    ),
+    ("template.detective", "Der Fall Vane"),
+    (
+        "template.detective.hint",
+        "Jedes Mal ein neuer Mord; Regeln (Datalog) finden, wer lügt, und beweisen die Tat",
     ),
     ("template.empty", "Leeres 3D"),
     ("template.flat", "Leeres 2D"),

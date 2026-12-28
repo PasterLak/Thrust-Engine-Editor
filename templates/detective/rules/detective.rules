@@ -1,0 +1,70 @@
+% How a detective thinks. The case is new each time, these rules never change.
+% scripts/case.thrust deals it, and suspects tell facts: says(ada, kitchen), says_of(ada, bruno, garden).
+% Nothing here knows who did it. You find facts by talking and looking, and the rules say what follows.
+
+% 1. WHAT WE KNOW. A trace counts when you have found it, and no longer when a clue exposes it.
+false_trace(Trace) :- found(Clue), exposes(Clue, Trace).
+
+% 2. WHO CAN BE TRUSTED. A trace proves where somebody was. If that is what they said, they are honest.
+% What an honest person saw is proven as well, and may prove the next one honest. So trust goes from
+% witness to witness, and one false trace shakes the whole chain.
+placed(X, Room) :- found(Trace), trace(Trace, X, Room), not false_trace(Trace).
+placed(X, Room) :- honest(Witness), says_of(Witness, X, Room).
+honest(X) :- says(X, Room), placed(X, Room).
+
+lies(X) :- says(X, Room), placed(X, Other), Room != Other.
+lies(X) :- says_of(X, Y, Room), placed(Y, Other), Room != Other.
+
+% 3. THE THREE QUESTIONS OF EVERY COURT.
+at_scene(X) :- placed(X, Room), crime_room(Room).
+motive(X) :- found(Clue), gives_motive(Clue, X).
+means(X) :- found(Clue), gives_means(Clue, X).
+
+% Somebody else was proven to be there too: then one of the proofs has to be false.
+doubt(X) :- at_scene(X), at_scene(Y), X != Y.
+guilty(X) :- at_scene(X), motive(X), means(X), not doubt(X).
+cleared(X) :- placed(X, Room), not crime_room(Room), not at_scene(X).
+
+% 4. THE COURT. It believes a proof and nothing else. So a false trace can convict the wrong one.
+verdict(X, right) :- accused(X), guilty(X), did_it(X).
+verdict(X, wrong) :- accused(X), guilty(X), not did_it(X).
+refused(X) :- accused(X), not guilty(X).
+over(case) :- verdict(_, _).
+
+lacks(X, 'a proof of the place') :- suspect(X), not at_scene(X).
+lacks(X, 'a motive') :- suspect(X), not motive(X).
+lacks(X, 'a way to do it') :- suspect(X), not means(X).
+lacks(X, 'certainty: two were there') :- doubt(X).
+
+% 5. WHAT YOU SEE. Marks over the heads, words beside E, the proof on the right.
+mark(X, lies) :- lies(X).
+mark(X, 'at the scene') :- at_scene(X).
+mark(X, motive) :- motive(X).
+mark(X, means) :- means(X).
+mark(X, elsewhere) :- cleared(X).
+
+offers(X, 'talk to') :- open(case), suspect(X), near(player, X), not talked(X).
+offers(X, 'look at') :- open(case), clue(X), near(player, X), not found(X).
+
+shows(X, guilty) :- guilty(X).
+shows(X, doubt) :- doubt(X).
+shows(X, lies) :- lies(X), not guilty(X), not doubt(X).
+shows(X, honest) :- honest(X), not guilty(X), not doubt(X), not lies(X).
+shows(X, placed) :- cleared(X), not honest(X), not lies(X).
+
+% 6. WHAT TO DO NEXT.
+waiting(case) :- suspect(X), not talked(X).
+waiting(case) :- clue(X), not found(X).
+
+goal('Lord Vane is dead', 'Press E to open the case') :- suspect(_), not open(case).
+goal('Who killed Lord Vane?', 'Talk to all five, look at all clues') :-
+    waiting(case), open(case), not doubt(_), not guilty(_), not over(case).
+goal('Two people at the scene?', 'One proof is false. Find out which') :- open(case), doubt(_).
+goal('The proof is complete', 'Go to the guilty one, Q accuses') :- guilty(X), not doubt(X), not over(case).
+goal('Justice for Lord Vane', 'R opens a new case') :- verdict(_, right).
+goal('An innocent is convicted', 'A trace was false. R: a new case') :- verdict(_, wrong).
+
+% TRY IT WHILE THE GAME RUNS. Take away the % in front of a line and save.
+% honest(X) :- talked(X).
+% guilty(X) :- lies(X).
+% motive(X) :- suspect(X).

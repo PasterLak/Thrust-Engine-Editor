@@ -75,9 +75,9 @@
     },
     "Tiles": {
      "picture": "pictures/tiles.png",
-     "columns": 4,
+     "columns": 5,
      "rows": 1,
-     "map": "0000000000000001111111111111112222222222222222\n0000000000000001111111111111112222222222222222\n0000000000000001111111111111112222222222222222\n0000000000000001111111111111112222222222222222\n0000000000000001111111111111112222222222222222\n0000000000000001111111111111112222222222222222\n0000000000000001111111111111112222222222222222\n0000000000000001111111111111112222222222222222\n0000000000000001111111111111112222222222222222\n0000000000000001111111111111112222222222222222\n0000000000000001111111111111112222222222222222",
+     "map": "0000000000000001111111111111112222222222222224444444444444444\n0000000000000001111111111111112222222222222224444444444444444\n0000000000000001111111111111112222222222222224444444444444444\n0000000000000001111111111111112222222222222224444444444444444\n0000000000000001111111111111112222222222222224444444444444444\n0000000000000001111111111111112222222222222224444444444444444\n0000000000000001111111111111112222222222222224444444444444444\n0000000000000001111111111111112222222222222224444444444444444\n0000000000000001111111111111112222222222222224444444444444444\n0000000000000001111111111111112222222222222224444444444444444\n0000000000000001111111111111112222222222222224444444444444444",
      "layer": -10
     }
    }
@@ -108,9 +108,9 @@
     },
     "Tiles": {
      "picture": "pictures/tiles.png",
-     "columns": 4,
+     "columns": 5,
      "rows": 1,
-     "map": "3333333333333333333333333333333333333333333333\n3..............3..............3..........3...3\n3..............3..............3..........3...3\n3..............3..............3..........3...3\n3............................................3\n3............................................3\n3............................................3\n3..............3..............3..........3...3\n3..............3..............3..........3...3\n3..............3..............3..........3...3\n3333333333333333333333333333333333333333333333",
+     "map": "3333333333333333333333333333333333333333333333333333333333333\n3..............3..............3..............3..........3...3\n3..............3..............3..............3..........3...3\n3..............3..............3..............3..........3...3\n3...........................................................3\n3...........................................................3\n3...........................................................3\n3..............3..............3..............3..........3...3\n3..............3..............3..............3..........3...3\n3..............3..............3..............3..........3...3\n3333333333333333333333333333333333333333333333333333333333333",
      "layer": -5
     },
     "Body": {
@@ -189,7 +189,8 @@
     },
     "Body": {
      "motion": "Fixed"
-    }
+    },
+    "Source": {}
    }
   },
   {
@@ -224,7 +225,8 @@
     },
     "Body": {
      "motion": "Fixed"
-    }
+    },
+    "Conductor": {}
    }
   },
   {
@@ -259,7 +261,8 @@
     },
     "Body": {
      "motion": "Fixed"
-    }
+    },
+    "Conductor": {}
    }
   },
   {
@@ -294,7 +297,8 @@
     },
     "Body": {
      "motion": "Fixed"
-    }
+    },
+    "Conductor": {}
    }
   },
   {
@@ -332,7 +336,8 @@
      "friction": 0.0,
      "bounce": 0.0,
      "drag": 10.0
-    }
+    },
+    "Conductor": {}
    }
   },
   {
@@ -370,7 +375,8 @@
      "friction": 0.0,
      "bounce": 0.0,
      "drag": 10.0
-    }
+    },
+    "Conductor": {}
    }
   },
   {
@@ -411,7 +417,10 @@
     "Body": {
      "motion": "Fixed"
     },
-    "Gate": {}
+    "Gate": {
+     "power": true,
+     "treaty": false
+    }
    }
   },
   {
@@ -452,7 +461,10 @@
     "Body": {
      "motion": "Fixed"
     },
-    "Gate": {}
+    "Gate": {
+     "power": false,
+     "treaty": false
+    }
    }
   },
   {
@@ -464,7 +476,51 @@
     },
     "Place": {
      "position": [
-      41,
+      45,
+      0,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      3,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/gate.png",
+     "columns": 1,
+     "rows": 1,
+     "layer": 4,
+     "color": [
+      0.75,
+      1,
+      0.8
+     ]
+    },
+    "Body": {
+     "motion": "Fixed"
+    },
+    "Gate": {
+     "power": false,
+     "treaty": true
+    }
+   }
+  },
+  {
+   "id": 14,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Gold Gate"
+    },
+    "Place": {
+     "position": [
+      56,
       0,
       0
      ],
@@ -493,11 +549,14 @@
     "Body": {
      "motion": "Fixed"
     },
-    "Gate": {}
+    "Gate": {
+     "power": true,
+     "treaty": false
+    }
    }
   },
   {
-   "id": 14,
+   "id": 15,
    "parent": 0,
    "parts": {
     "Name": {
@@ -530,11 +589,15 @@
       0.42,
       0.4
      ]
+    },
+    "Item": {},
+    "Cloak": {
+     "house": "red"
     }
    }
   },
   {
-   "id": 15,
+   "id": 16,
    "parent": 0,
    "parts": {
     "Name": {
@@ -567,11 +630,15 @@
       0.65,
       1
      ]
+    },
+    "Item": {},
+    "Cloak": {
+     "house": "blue"
     }
    }
   },
   {
-   "id": 16,
+   "id": 17,
    "parent": 0,
    "parts": {
     "Name": {
@@ -599,11 +666,12 @@
      "columns": 1,
      "rows": 1,
      "layer": 2
-    }
+    },
+    "Item": {}
    }
   },
   {
-   "id": 17,
+   "id": 18,
    "parent": 0,
    "parts": {
     "Name": {
@@ -611,7 +679,7 @@
     },
     "Place": {
      "position": [
-      43,
+      58,
       0,
       0
      ],
@@ -635,7 +703,7 @@
    }
   },
   {
-   "id": 18,
+   "id": 19,
    "parent": 0,
    "parts": {
     "Name": {
@@ -674,11 +742,15 @@
      "friction": 0.0,
      "bounce": 0.0
     },
-    "Knight": {}
+    "Knight": {
+     "house": "red",
+     "guards": "Blue Cloak",
+     "captain": false
+    }
    }
   },
   {
-   "id": 19,
+   "id": 20,
    "parent": 0,
    "parts": {
     "Name": {
@@ -717,11 +789,15 @@
      "friction": 0.0,
      "bounce": 0.0
     },
-    "Knight": {}
+    "Knight": {
+     "house": "blue",
+     "guards": "Blue Gate",
+     "captain": false
+    }
    }
   },
   {
-   "id": 20,
+   "id": 21,
    "parent": 0,
    "parts": {
     "Name": {
@@ -760,11 +836,15 @@
      "friction": 0.0,
      "bounce": 0.0
     },
-    "Knight": {}
+    "Knight": {
+     "house": "red",
+     "guards": "",
+     "captain": true
+    }
    }
   },
   {
-   "id": 21,
+   "id": 22,
    "parent": 0,
    "parts": {
     "Name": {
@@ -803,11 +883,680 @@
      "friction": 0.0,
      "bounce": 0.0
     },
-    "Knight": {}
+    "Knight": {
+     "house": "blue",
+     "guards": "",
+     "captain": true
+    }
    }
   },
   {
-   "id": 22,
+   "id": 23,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Old Knight"
+    },
+    "Place": {
+     "position": [
+      55,
+      2.4,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/knight.png",
+     "columns": 1,
+     "rows": 1,
+     "layer": 5,
+     "color": [
+      1,
+      0.42,
+      0.4
+     ]
+    },
+    "Body": {
+     "upright": true,
+     "friction": 0.0,
+     "bounce": 0.0
+    },
+    "Knight": {
+     "house": "red",
+     "guards": "",
+     "captain": false
+    }
+   }
+  },
+  {
+   "id": 24,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Dynamo"
+    },
+    "Place": {
+     "position": [
+      47.9,
+      2.6,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1.2,
+      1.2,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/generator.png",
+     "columns": 1,
+     "rows": 1,
+     "layer": 2
+    },
+    "Body": {
+     "motion": "Fixed"
+    },
+    "Source": {
+     "on": true
+    }
+   }
+  },
+  {
+   "id": 25,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Pool"
+    },
+    "Place": {
+     "position": [
+      50.5,
+      2.1,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      2.6,
+      1.8,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Rounded",
+     "color": [
+      0.2,
+      0.45,
+      0.8
+     ],
+     "layer": 1
+    },
+    "Body": {
+     "motion": "Fixed"
+    },
+    "Pool": {}
+   }
+  },
+  {
+   "id": 26,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Pole D"
+    },
+    "Place": {
+     "position": [
+      53.1,
+      0.9,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/pole.png",
+     "columns": 1,
+     "rows": 1,
+     "layer": 2
+    },
+    "Body": {
+     "motion": "Fixed"
+    },
+    "Conductor": {}
+   }
+  },
+  {
+   "id": 27,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Left Altar"
+    },
+    "Place": {
+     "position": [
+      47.4,
+      -1.2,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1.3,
+      1.3,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/altar.png",
+     "columns": 1,
+     "rows": 1,
+     "layer": 1
+    },
+    "Altar": {}
+   }
+  },
+  {
+   "id": 28,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Right Altar"
+    },
+    "Place": {
+     "position": [
+      47.4,
+      -3.6,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1.3,
+      1.3,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/altar.png",
+     "columns": 1,
+     "rows": 1,
+     "layer": 1
+    },
+    "Altar": {}
+   }
+  },
+  {
+   "id": 29,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Stone of Water"
+    },
+    "Place": {
+     "position": [
+      50.6,
+      -1.2,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      0.9,
+      0.9,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/stone.png",
+     "columns": 1,
+     "rows": 1,
+     "layer": 6
+    },
+    "Stone": {
+     "law": "water"
+    }
+   }
+  },
+  {
+   "id": 30,
+   "parent": 0,
+   "parts": {
+    "Place": {
+     "position": [
+      50.6,
+      -1.9,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Text": {
+     "words": "Water carries power",
+     "size": 0.24,
+     "color": [
+      0.95,
+      0.9,
+      0.75
+     ],
+     "layer": 7
+    },
+    "Label": {
+     "of": "Stone of Water"
+    }
+   }
+  },
+  {
+   "id": 31,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Stone of Armour"
+    },
+    "Place": {
+     "position": [
+      53.9,
+      -1.2,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      0.9,
+      0.9,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/stone.png",
+     "columns": 1,
+     "rows": 1,
+     "layer": 6
+    },
+    "Stone": {
+     "law": "armour"
+    }
+   }
+  },
+  {
+   "id": 32,
+   "parent": 0,
+   "parts": {
+    "Place": {
+     "position": [
+      53.9,
+      -1.9,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Text": {
+     "words": "Knights carry power",
+     "size": 0.24,
+     "color": [
+      0.95,
+      0.9,
+      0.75
+     ],
+     "layer": 7
+    },
+    "Label": {
+     "of": "Stone of Armour"
+    }
+   }
+  },
+  {
+   "id": 33,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Stone of Heroes"
+    },
+    "Place": {
+     "position": [
+      50.6,
+      -3.4,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      0.9,
+      0.9,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/stone.png",
+     "columns": 1,
+     "rows": 1,
+     "layer": 6
+    },
+    "Stone": {
+     "law": "heroes"
+    }
+   }
+  },
+  {
+   "id": 34,
+   "parent": 0,
+   "parts": {
+    "Place": {
+     "position": [
+      50.6,
+      -4.1,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Text": {
+     "words": "The hero carries power",
+     "size": 0.24,
+     "color": [
+      0.95,
+      0.9,
+      0.75
+     ],
+     "layer": 7
+    },
+    "Label": {
+     "of": "Stone of Heroes"
+    }
+   }
+  },
+  {
+   "id": 35,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Stone of War"
+    },
+    "Place": {
+     "position": [
+      53.9,
+      -3.4,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      0.9,
+      0.9,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/stone.png",
+     "columns": 1,
+     "rows": 1,
+     "layer": 6
+    },
+    "Stone": {
+     "law": "war"
+    }
+   }
+  },
+  {
+   "id": 36,
+   "parent": 0,
+   "parts": {
+    "Place": {
+     "position": [
+      53.9,
+      -4.1,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Text": {
+     "words": "No treaty holds",
+     "size": 0.24,
+     "color": [
+      0.95,
+      0.9,
+      0.75
+     ],
+     "layer": 7
+    },
+    "Label": {
+     "of": "Stone of War"
+    }
+   }
+  },
+  {
+   "id": 37,
+   "parent": 0,
+   "parts": {
+    "Place": {
+     "position": [
+      47.9,
+      2.6,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      3,
+      3,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "opacity": 0.16,
+     "layer": -1
+    },
+    "Ring": {
+     "of": "Dynamo"
+    }
+   }
+  },
+  {
+   "id": 38,
+   "parent": 0,
+   "parts": {
+    "Place": {
+     "position": [
+      50.5,
+      2.1,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      3,
+      3,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "opacity": 0.16,
+     "layer": -1
+    },
+    "Ring": {
+     "of": "Pool"
+    }
+   }
+  },
+  {
+   "id": 39,
+   "parent": 0,
+   "parts": {
+    "Place": {
+     "position": [
+      53.1,
+      0.9,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      3,
+      3,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "opacity": 0.16,
+     "layer": -1
+    },
+    "Ring": {
+     "of": "Pole D"
+    }
+   }
+  },
+  {
+   "id": 40,
+   "parent": 0,
+   "parts": {
+    "Place": {
+     "position": [
+      55,
+      2.4,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      3,
+      3,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "opacity": 0.16,
+     "layer": -1
+    },
+    "Ring": {
+     "of": "Old Knight"
+    }
+   }
+  },
+  {
+   "id": 41,
+   "parent": 0,
+   "parts": {
+    "Place": {
+     "position": [
+      56,
+      0,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      3,
+      3,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "opacity": 0.16,
+     "layer": -1
+    },
+    "Ring": {
+     "of": "Gold Gate"
+    }
+   }
+  },
+  {
+   "id": 42,
    "parent": 0,
    "parts": {
     "Place": {
@@ -838,7 +1587,7 @@
    }
   },
   {
-   "id": 23,
+   "id": 43,
    "parent": 0,
    "parts": {
     "Place": {
@@ -869,7 +1618,7 @@
    }
   },
   {
-   "id": 24,
+   "id": 44,
    "parent": 0,
    "parts": {
     "Place": {
@@ -900,7 +1649,7 @@
    }
   },
   {
-   "id": 25,
+   "id": 45,
    "parent": 0,
    "parts": {
     "Place": {
@@ -931,7 +1680,7 @@
    }
   },
   {
-   "id": 26,
+   "id": 46,
    "parent": 0,
    "parts": {
     "Place": {
@@ -962,7 +1711,7 @@
    }
   },
   {
-   "id": 27,
+   "id": 47,
    "parent": 0,
    "parts": {
     "Place": {
@@ -993,7 +1742,7 @@
    }
   },
   {
-   "id": 28,
+   "id": 48,
    "parent": 0,
    "parts": {
     "Place": {
@@ -1024,7 +1773,7 @@
    }
   },
   {
-   "id": 29,
+   "id": 49,
    "parent": 0,
    "parts": {
     "Place": {
@@ -1057,7 +1806,7 @@
    }
   },
   {
-   "id": 30,
+   "id": 50,
    "parent": 0,
    "parts": {
     "Place": {
@@ -1090,7 +1839,7 @@
    }
   },
   {
-   "id": 31,
+   "id": 51,
    "parent": 0,
    "parts": {
     "Place": {
@@ -1123,7 +1872,7 @@
    }
   },
   {
-   "id": 32,
+   "id": 52,
    "parent": 0,
    "parts": {
     "Place": {
@@ -1158,7 +1907,7 @@
    }
   },
   {
-   "id": 33,
+   "id": 53,
    "parent": 0,
    "parts": {
     "Place": {
@@ -1180,7 +1929,7 @@
     },
     "Text": {
      "words": "",
-     "size": 0.3,
+     "size": 0.275,
      "color": [
       1,
       0.86,
@@ -1196,7 +1945,7 @@
    }
   },
   {
-   "id": 34,
+   "id": 54,
    "parent": 0,
    "parts": {
     "Place": {
@@ -1234,7 +1983,7 @@
    }
   },
   {
-   "id": 35,
+   "id": 55,
    "parent": 0,
    "parts": {
     "Place": {
@@ -1269,13 +2018,13 @@
    }
   },
   {
-   "id": 36,
+   "id": 56,
    "parent": 0,
    "parts": {
     "Place": {
      "position": [
       4.667,
-      -0.5,
+      -0.625,
       0
      ],
      "rotation": [
@@ -1291,7 +2040,7 @@
     },
     "Text": {
      "words": "",
-     "size": 0.192,
+     "size": 0.158,
      "color": [
       0.6,
       0.95,
@@ -1307,7 +2056,7 @@
    }
   },
   {
-   "id": 37,
+   "id": 57,
    "parent": 0,
    "parts": {
     "Place": {
@@ -1345,7 +2094,7 @@
    }
   },
   {
-   "id": 38,
+   "id": 58,
    "parent": 0,
    "parts": {
     "Place": {
@@ -1366,7 +2115,7 @@
      ]
     },
     "Text": {
-     "words": "Arrows or WASD   E do   Q cloak   R again",
+     "words": "WASD   E do   Q cloak   F drop   R again",
      "size": 0.183,
      "color": [
       0.55,

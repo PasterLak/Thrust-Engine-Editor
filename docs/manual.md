@@ -1256,21 +1256,38 @@ The scene tells facts by itself, once a step, as soon as a rule asks for them:
 
 What scripts told is saved with the game, goes back with the timeline and stays when the scene changes. A game without rules pays nothing for them. With rules, the facts they ask for are read in every step: rules about 500 bodies and who is near whom take 0.1 ms a step on the test PC, 0.35 ms while all of them move. A question takes less than a tenth of a microsecond. So rules suit decisions about hundreds of things, for many thousands take Rust.
 
-### A game made of rules
+### Games made of rules
+
+Two example games for 2D in the start window are decided by rules alone. Short ThrustScript files only move, paint and tell what the player did.
 
 ![The castle proves why its gate is open](pictures/castle.jpg)
 
-**Castle of Facts**, an example game for 2D in the start window, is played in three rooms. All its decisions stand in `rules/castle.rules`; six short ThrustScript files only move, paint and tell what the player did.
+**Castle of Facts** has four rooms, all decisions stand in `rules/castle.rules`:
 
 | In the game | What rules are good at |
 | --- | --- |
 | Push crates until power reaches the gate. Pull one out, and everything behind it goes dark | A rule that uses its own result finds its way through any chain, also when the chain breaks |
-| A cloak makes you a friend of one house and an enemy of the other. Lure a knight away, and his gate stands open | A few rules about sides, `not`, and several rules with the same left side answer cases nobody wrote down |
+| A cloak makes you a friend of one house and an enemy of the other | A few rules about sides, with `not`, decide for every knight, gate and cloak |
 | Two names under a treaty end the war: knights calm down and gates open | One fact changes everything that follows from it. Nothing has to be told to anybody |
-| The panel proves why a gate is open, or names what it lacks | `why(...)` prints the facts and the lines of the rules |
-| The goal and the words beside `E` | They follow from what is true now, there is no counter of stages |
+| Stones on altars are laws: *water carries power*, *knights carry power*. The last gate opens in more than one way | The player changes the rules of the world, and what follows from them together is worked out by itself |
+| Copy a crate or a knight in the editor, and it works | No thing is named in the rules, they read its parts: `conductor(X)`, `knight_house(X, red)` |
 
-Keys: arrows or WASD, `E` does what is offered, `Q` changes the cloak, `R` starts again. At the end of the file stand four rules behind a `%`. Take one of them in while the game runs and save: the castle obeys at once.
+Keys: arrows or WASD, `E` does what is offered, `Q` changes the cloak, `F` puts a stone down, `R` starts again.
+
+![Rules prove who is honest, who lies and who did it](pictures/detective.jpg)
+
+**The Vane Case** is a murder with five suspects and five clues. `scripts/case.thrust` deals a new case each time, `rules/detective.rules` never changes:
+
+| In the game | What rules are good at |
+| --- | --- |
+| A trace proves one witness honest, what they saw proves the next one | Trust goes from witness to witness, like power through the crates |
+| Two people are proven to be at the scene, until a clue exposes a false trace | Take one fact back, and everything that stood on it is gone: marks, lies, guilt |
+| Who accuses too early may convict an innocent | Rules answer from what is known now, not from what is true |
+| The court shows the whole proof beside the guilty one | `why(...)` prints the facts and the lines of the rules |
+
+Keys: `E` talks and looks, `Q` accuses who stands beside you, `R` deals a new case.
+
+In both games the goal, the words beside `E` and the panel on the right follow from rules too. At the end of each file stand a few rules behind a `%`. Take one of them in while the game runs and save: the game obeys at once.
 
 In a flat scene `steer()` gives up and down as `z`: `set_velocity(way.x * speed, -way.z * speed)` walks in all four directions.
 

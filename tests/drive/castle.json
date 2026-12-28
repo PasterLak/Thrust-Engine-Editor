@@ -6,7 +6,7 @@
   {"act": "game"},
   {"act": "play"},
   {"frames": 300},
-  {"write": {"file": "@ROOT@/Castle/rules/castle.rules", "swap": "% conducts(player)", "text": "conducts(player)"}},
+  {"write": {"file": "@ROOT@/Castle/rules/castle.rules", "swap": "% leads_power(player)", "text": "leads_power(player)"}},
   {"frames": 60},
   {"wait": {"at": "/problems", "is": []}, "seconds": 10},
   {"shot": "@ROOT@/castle.png"},

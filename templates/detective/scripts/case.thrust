@@ -1,0 +1,84 @@
+people = []
+rooms = []
+
+function shuffled(list) {
+    out = []
+    while list.count > 0 {
+        at = random(1, list.count)
+        out.add(list[at])
+        list.remove_at(at)
+    }
+    return out
+}
+
+function clear() {
+    forget(open(case))
+    forget(talked(_))
+    forget(says(_, _))
+    forget(says_of(_, _, _))
+    forget(found(_))
+    forget(accused(_))
+    forget(was(_, _))
+    forget(saw(_, _, _))
+    forget(trace(_, _, _))
+    forget(exposes(_, _))
+    forget(gives_motive(_, _))
+    forget(gives_means(_, _))
+    forget(crime_room(_))
+    forget(did_it(_))
+    forget(lies_in(_, _))
+}
+
+function deal() {
+    people = shuffled(["Ada", "Bruno", "Clara", "Dora", "Emil"])
+    rooms = shuffled(["Library", "Kitchen", "Study", "Garden", "Cellar"])
+    killer = people[1]
+    framed = people[2]
+    thief = people[3]
+    first = people[4]
+    second = people[5]
+    scene = rooms[1]
+
+    know(did_it(killer))
+    know(crime_room(scene))
+
+    know(was(killer, rooms[5]))
+    know(was(framed, rooms[4]))
+    know(was(thief, rooms[3]))
+    know(was(first, rooms[2]))
+    know(was(second, rooms[3]))
+
+    know(saw(first, second, rooms[3]))
+    know(saw(first, thief, rooms[5]))
+    know(saw(second, framed, rooms[4]))
+    know(saw(framed, killer, scene))
+    know(saw(killer, thief, scene))
+    know(saw(thief, first, rooms[2]))
+
+    know(trace("Torn Sleeve", first, rooms[2]))
+    know(trace("Glove", framed, scene))
+    know(exposes("Broken Locker", "Glove"))
+    for one in [killer, framed, thief] { know(gives_motive("Book of Debts", one)) }
+    for one in [killer, framed, second] { know(gives_means("List of Keys", one)) }
+
+    know(lies_in("Glove", scene))
+    know(lies_in("Torn Sleeve", rooms[2]))
+    know(lies_in("Book of Debts", rooms[3]))
+    know(lies_in("Broken Locker", rooms[4]))
+    know(lies_in("List of Keys", rooms[5]))
+}
+
+when start { clear() }
+
+every step {
+    luck = random(0, 1)
+}
+
+when key("E") {
+    if not known(open(case)) {
+        deal()
+        know(open(case))
+    }
+}
+
+when key("R") { clear() }

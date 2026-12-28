@@ -1,0 +1,7 @@
+every step {
+    room = find_fact(crime_room(Room))
+    if room = "" { hide() } else {
+        show()
+        put(thing(room).x, thing(room).y + 0.4)
+    }
+}
