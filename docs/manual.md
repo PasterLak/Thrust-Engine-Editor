@@ -955,7 +955,7 @@ A script takes pictures of the game with the resource `Photo`.
 - `photo.shoot = true` saves the next picture as PNG, without the texts and buttons on the screen. `name` begins the file name. Lines like `Camera=x=1 y=2` in `notes` are written into the file.
 - A game keeps them in `Pictures`, in a folder with its name. While you play in the editor they go to `.cache/photos` of the project. `saved` holds the last file, `taken` counts them, `trouble` says why one was not saved.
 - `frozen` stops everything: time, physics, animations. Scripts still run, with `clock.delta` 0, so a script can fly the camera with a step of its own.
-- `clean`, with traced light only: while the camera rests, the light is gathered path by path until the noise is gone. `samples` counts the paths of each point. A photo waits until there are `enough`, 128 by default. Use it together with `frozen`.
+- `clean`, with traced light only: while the camera rests, the light is gathered path by path until the noise is gone. `samples` counts the paths of each point. A photo waits until there are `enough`, 128 by default. Use it together with `frozen`. The very first time on a computer the graphics driver prepares this light, and the game can stand still for half a minute.
 - Photos are made of 3D scenes. While the screen shows HDR they cannot be saved.
 
 ### The interface editor
