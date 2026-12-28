@@ -2479,6 +2479,7 @@ pub const WORDS: &[(&str, &str)] = &[
     ("field.snow_material", "Schneematerial"),
     ("field.height_map", "Höhenkarte"),
     ("field.cutout", "Nach dem Bild ausschneiden"),
+    ("field.hair", "Haare und Wolle"),
     ("field.coat", "Klarlack"),
     ("field.sheen", "Schimmer"),
     ("field.brushed", "Gebürstetes Metall"),

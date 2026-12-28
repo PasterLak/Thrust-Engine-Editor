@@ -3861,6 +3861,7 @@ const WORDS: &[(&str, &str, &str)] = &[
     ("field.snow_material", "Snow material", "Материал снега"),
     ("field.height_map", "Height map", "Карта высот"),
     ("field.cutout", "Cut out by the picture", "Вырезать по картинке"),
+    ("field.hair", "Hair and wool", "Волосы и шерсть"),
     ("field.coat", "Clear coat", "Прозрачный лак"),
     ("field.sheen", "Sheen", "Ворс"),
     ("field.brushed", "Brushed metal", "Шлифованный металл"),

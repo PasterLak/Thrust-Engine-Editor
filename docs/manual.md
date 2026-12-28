@@ -309,6 +309,7 @@ A material file has more fields for such worlds. In the properties of a material
 | --- | --- |
 | Height map | Depth for the trait **Relief from the height map** |
 | Cut out by the picture | Leaves out what is transparent in the texture |
+| Hair and wool | For models made of thin strands. Light glides along each strand, which needs a texture place (U) that grows from its root to its tip. Shows only in traced light and rendered pictures |
 | Clear coat, Sheen, Brushed metal | Lacquer over the color, the soft edge of velvet, the stretched shine of worked metal |
 | Refraction | How much glass bends light. 1.33 is water, 1.5 is glass |
 | Width of the soft edge | For **Soft edge to the ground**, as at the side of a road |

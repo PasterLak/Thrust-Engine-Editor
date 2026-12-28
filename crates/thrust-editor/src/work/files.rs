@@ -5,13 +5,13 @@ use crate::tongue::Tongue;
 
 const CROWD: usize = 6;
 
-pub const MATERIAL: &str = "{texture: text, normal: text, arm: text, color: Vec3, roughness: f32, metal: f32, glow: f32, subsurface: f32, tiles: f32, shader: text, height: text, cutout: bool, coat: f32, sheen: f32, brushed: f32, scatter: f32, ior: f32, verge: f32, rooms: Vec2}";
+pub const MATERIAL: &str = "{texture: text, normal: text, arm: text, color: Vec3, roughness: f32, metal: f32, glow: f32, subsurface: f32, tiles: f32, shader: text, height: text, cutout: bool, hair: bool, coat: f32, sheen: f32, brushed: f32, scatter: f32, ior: f32, verge: f32, rooms: Vec2}";
 
 pub fn blank_material() -> Value {
     json!({
         "texture": "", "normal": "", "arm": "", "color": [0.5, 0.5, 0.5],
         "roughness": 0.7, "metal": 0.0, "glow": 0.0, "subsurface": 0.0, "tiles": 1.0, "shader": "",
-        "height": "", "cutout": false, "traits": [], "coat": 0.0, "sheen": 0.0, "brushed": 0.0,
+        "height": "", "cutout": false, "hair": false, "traits": [], "coat": 0.0, "sheen": 0.0, "brushed": 0.0,
         "scatter": 0.0014, "ior": 1.5, "verge": 0.0, "rooms": [0, 0],
     })
 }

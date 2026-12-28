@@ -89,6 +89,7 @@ pub struct Finish {
     height: String,
     cutout: bool,
     shadeless: bool,
+    hair: bool,
     traits: u64,
     layers: Layers,
     rooms: [usize; 2],
@@ -162,6 +163,7 @@ impl Finish {
             behind: behind.map(str::to_owned).collect(),
             shadeless: value.get("shadow").and_then(Value::as_bool) == Some(false),
             cutout: value.get("cutout").and_then(Value::as_bool).unwrap_or(false),
+            hair: value.get("hair").and_then(Value::as_bool).unwrap_or(false),
             traits: traits.filter_map(flag).fold(0, |all, flag| all | flag.0),
             layers: Layers {
                 verge: layer("verge", usual.verge),
@@ -246,6 +248,7 @@ impl Finish {
             coat: self.layers.coat.clamp(0.0, 1.0),
             sheen: self.layers.sheen.clamp(0.0, 1.0),
             brushed: self.layers.brushed.clamp(-1.0, 1.0),
+            hair: self.hair,
             ior: self.layers.ior.max(1.0),
             rooms: self.rooms[0]..self.rooms[1].max(self.rooms[0]),
             uv_scale: self.tiles.max(0.001),
@@ -257,6 +260,13 @@ impl Finish {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn hair_is_said_in_the_file() {
+        let worn = |value| Finish::read(&value).material(false).hair;
+        assert!(worn(serde_json::json!({ "hair": true })));
+        assert!(!worn(serde_json::json!({ "traits": ["cloth"] })));
+    }
 
     #[test]
     fn a_short_file_gets_usual_values_and_maps_wait_until_loaded() {
