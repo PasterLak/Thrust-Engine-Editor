@@ -5,7 +5,7 @@ use std::collections::BTreeSet;
 use std::time::{Duration, Instant};
 use thrust_core::Result;
 use thrust_ecs::{Entity, World};
-use thrust_gl::{Instance, Material, MaterialFlags, SceneDesc, SceneMesh};
+use thrust_gl::{Instance, Material, MaterialFlags, SceneDesc, SceneMesh, SceneRoom};
 use thrust_play::{Clock, Look, Shape};
 
 const PATIENCE: u32 = 6;
@@ -30,6 +30,11 @@ pub(super) struct Stand<'a> {
     pub world: &'a World,
     pub places: &'a crate::eye::Known,
     pub entities: &'a [Entity],
+}
+
+fn grown([own, upload]: [u32; 2]) -> [u32; 2] {
+    let most = |now: u32, most: u32| (now * 2).min(most);
+    [most(own, ROOM.megabytes), most(upload, ROOM.upload_megabytes)]
 }
 
 impl Show {
@@ -93,7 +98,11 @@ impl Show {
         self.known.retain(|used| self.loader.has(used));
         let mut desc = SceneDesc {
             materials: vec![Material::default()],
-            room: ROOM,
+            room: SceneRoom {
+                megabytes: self.spare[0],
+                upload_megabytes: self.spare[1],
+                ..ROOM
+            },
             baked: self.warmth.light(),
             ..SceneDesc::default()
         };
@@ -217,9 +226,22 @@ impl Show {
         match outcome {
             Err(error) if is_short(&error) => {
                 self.stale = true;
+                self.spare = grown(self.spare);
                 Ok(())
             }
             outcome => outcome,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn spare_room_grows_when_it_was_short_and_then_stops() {
+        assert_eq!(grown([64, 32]), [128, 64]);
+        assert_eq!(grown([128, 64]), [192, 64]);
+        assert_eq!(grown([192, 64]), [192, 64]);
     }
 }

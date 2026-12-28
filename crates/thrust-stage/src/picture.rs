@@ -81,6 +81,11 @@ const ROOM: SceneRoom = SceneRoom {
     megabytes: 192,
     upload_megabytes: 64,
 };
+const FIRST_ROOM: [u32; 2] = if cfg!(feature = "live") {
+    [ROOM.megabytes, ROOM.upload_megabytes]
+} else {
+    [64, 32]
+};
 
 struct Drawn {
     mesh: usize,
@@ -155,6 +160,7 @@ pub struct Show {
     pub trouble: String,
     husks: husks::Husks,
     patient: bool,
+    spare: [u32; 2],
     arrived: bool,
     solids: QuickMap<(Shape, String), Arc<Solid>>,
     drawn: QuickMap<Key, Drawn>,
@@ -256,6 +262,7 @@ impl Show {
             trouble: String::new(),
             husks: husks::Husks::default(),
             patient: false,
+            spare: FIRST_ROOM,
             arrived: false,
             solids: QuickMap::default(),
             drawn: QuickMap::default(),
