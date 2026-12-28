@@ -48,6 +48,7 @@ const FLAGS: [MaterialFlags; TRAITS.len()] = [
     MaterialFlags::VEIL,
     MaterialFlags::SHELL,
     MaterialFlags::PORTAL,
+    MaterialFlags::PACKED,
 ];
 
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -87,6 +88,7 @@ pub struct Finish {
     tiles: f32,
     height: String,
     cutout: bool,
+    shadeless: bool,
     traits: u64,
     layers: Layers,
     rooms: [usize; 2],
@@ -158,6 +160,7 @@ impl Finish {
             height: word("height"),
             base: word("base"),
             behind: behind.map(str::to_owned).collect(),
+            shadeless: value.get("shadow").and_then(Value::as_bool) == Some(false),
             cutout: value.get("cutout").and_then(Value::as_bool).unwrap_or(false),
             traits: traits.filter_map(flag).fold(0, |all, flag| all | flag.0),
             layers: Layers {
@@ -201,6 +204,8 @@ impl Finish {
             Visibility::Glass
         } else if has(MaterialFlags::VEIL) {
             Visibility::Veil
+        } else if self.shadeless {
+            Visibility::Shadowless
         } else {
             Visibility::Solid
         }
@@ -277,6 +282,9 @@ mod tests {
         assert_eq!(material.rooms, 2..5);
         assert_eq!(finish.material(false).height, None);
         assert_eq!(finish.visibility(), Visibility::Solid);
+        let bird = Finish::read(&serde_json::json!({ "shadow": false, "traits": ["packed"] }));
+        assert_eq!(bird.visibility(), Visibility::Shadowless);
+        assert_eq!(bird.material(false).flags, MaterialFlags::PACKED);
     }
 
     #[test]

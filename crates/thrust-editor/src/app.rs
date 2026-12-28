@@ -44,6 +44,7 @@ pub struct Moment {
     pub held: u32,
     pub down: Vec<&'static str>,
     pub look: [f32; 2],
+    pub stick: [f32; 2],
     pub size: [u32; 2],
     pub scale: f32,
     pub now: f64,
@@ -81,6 +82,7 @@ impl Moment {
             held: held.fold(0, |held, (_, bit)| held | 1 << bit),
             down: Vec::new(),
             look: input.look,
+            stick: [0.0; 2],
             size,
             scale,
             now,
@@ -524,7 +526,8 @@ impl App {
             || work.desk.focused
             || work.shells.focused;
         let down = if typing { Vec::new() } else { moment.down.clone() };
-        work.control(down, moment.look, moment.pointer.scroll);
+        let stick = if typing { [0.0; 2] } else { moment.stick };
+        work.control(down, moment.look, stick, moment.pointer.scroll);
     }
 
     pub fn drop_files(&mut self, files: Vec<PathBuf>) {

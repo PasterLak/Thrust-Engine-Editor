@@ -25,6 +25,7 @@ pub struct Controls {
     held: u32,
     pressed: u32,
     pub look: Vec2,
+    pub stick: Vec2,
     pub point: Vec2,
     pub middle: Vec2,
     pub half: Vec2,
@@ -44,7 +45,7 @@ pub enum Stroke {
 }
 
 impl Resource for Controls {}
-thrust_reflect::reflect!(struct Controls { held, pressed, look, point, middle, half, aimed, names, released, keys, keys_pressed, keys_released });
+thrust_reflect::reflect!(struct Controls { held, pressed, look, stick, point, middle, half, aimed, names, released, keys, keys_pressed, keys_released });
 
 impl Controls {
     pub fn feed(&mut self, held: u32, look: Vec2) {
@@ -126,7 +127,14 @@ impl Controls {
         self.pressed & self.bit(action) != 0
     }
 
+    pub fn again(&mut self, button: Button) {
+        self.pressed |= 1 << button as u32;
+    }
+
     pub fn walk(&self) -> Vec3 {
+        if self.stick != Vec2::ZERO {
+            return Vec3::new(self.stick.x, 0.0, -self.stick.y).clamp_length_max(1.0);
+        }
         let axis = |low, high| f32::from(u8::from(self.held(high))) - f32::from(u8::from(self.held(low)));
         let way = Vec3::new(
             axis(Button::Left, Button::Right),
@@ -149,6 +157,17 @@ mod tests {
         assert!(controls.pressed(Button::Jump));
         controls.settle();
         assert!(!controls.pressed(Button::Jump) && controls.held(Button::Jump));
+    }
+
+    #[test]
+    fn a_stick_walks_as_fast_as_it_is_pushed() {
+        let mut controls = Controls::default();
+        controls.feed(1 << Button::Forward as u32, Vec2::ZERO);
+        assert_eq!(controls.walk(), Vec3::NEG_Z);
+        controls.stick = Vec2::new(0.0, 0.4);
+        assert_eq!(controls.walk(), Vec3::NEG_Z * 0.4);
+        controls.stick = Vec2::new(3.0, 4.0);
+        assert!((controls.walk() - Vec3::new(0.6, 0.0, -0.8)).length() < 1e-5);
     }
 
     #[test]

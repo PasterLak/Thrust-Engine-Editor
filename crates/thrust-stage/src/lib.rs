@@ -22,6 +22,7 @@ mod laps;
 mod loader;
 #[cfg(feature = "loose")]
 mod loose;
+mod menu_keys;
 mod paths;
 mod paused;
 mod physics;
@@ -30,6 +31,7 @@ mod picking;
 mod picture;
 #[cfg(feature = "live")]
 mod probes;
+mod reel;
 mod rules;
 mod saves;
 mod scene;

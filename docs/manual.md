@@ -236,6 +236,8 @@ The group **Graphics** of **World** says how finely the game is drawn. Untouched
 - With OpenGL a change of the quality or the resolution loads the scene into the graphics card again, which stops the picture for a moment. Do it from a menu, not in every step.
 - In Rust: `graphics: ResMut<Graphics>` and `graphics.quality = Grade::High`. In Lua: `self:set("Graphics.quality", "High")`.
 - `GraphicsState` tells the game what became of it: `traced`, the `upscaling` in use, `offers` with the upscalers this computer has (`dlss`, `fsr`, `xess`) and `trouble` with the reason when something could not be turned on. In that case the old value stays in use. The view in the editor has no DLSS, FSR or XeSS, so try these in the exported game.
+- `FrameRate` tells an exported game how fast it runs, twice a second: `shown` frames a second, the `worst` frame and the time of the graphics card (`card`) in ms, and `width` and `height` of the picture before upscaling. The last three stay 0 with OpenGL.
+- `Graphics.buffer` shows one of the pictures the traced light is made of, 1 to 3, to look for faults. 0 is the finished picture.
 - Saved games do not contain these values. Keep them with `remember` and `recall`.
 
 ### Films and cameras on screens
@@ -517,6 +519,7 @@ The part `Finds its way` (`Walker` in scripts) walks around walls, other walkers
 
 - A selected effect, or the group around it, plays in the scene without starting the game.
 - `How many a second` keeps them coming, `Sparks in a burst` at `Time of the burst` throws them once. In a script `effect.flash(200, time)`, as a block `burst into % sparks`.
+- `Slowest` and `Fastest, share of the speed` and `Shortest life` say how much single particles differ. `Fades out in this share of life` is the end of a particle, `Streak grows with speed` and `Chips turn with` are for streaks and chips.
 - `Opacity` 0 with `Glow` gives light, such as fire. A higher opacity covers what is behind, such as smoke.
 - `On the ground` lets them fall through, vanish, stay or bounce. At most 32 different looks fly at the same time.
 - After going back in time the picture starts without the particles that flew then.
@@ -852,6 +855,7 @@ Blocks, nodes and Lua are three ways to write one script, and a script can chang
 - A script sets the speed as for any body: `self:set_velocity(x, y, z)`, `self:push(x, y, z)`, `self:jump_up(5)`, `self:velocity()`, `self:grounded()`. Blocks, `Body.velocity` in Rust and C#, and `Walks by itself` work the same way. Gravity is added by the controller.
 - `Height`, `Radius` and `Feet above its place` give the size; the `Scale` of the thing counts too. A sprite, whose place is in its middle, has its feet below: `-0.5`.
 - `Steps up to` is the highest stair, `Climbs slopes to` the steepest slope; on a steeper one it slips. `Keeps to the ground within` holds it on stairs and slopes when it goes down. `Gravity` is a share of the gravity of the scene: 0 floats.
+- `Kicks loose things aside`: the character is never stopped by a loose body and does not climb it, but knocks it away with its bounce, like a foot kicks a ball.
 - `Pushes with the force` moves loose things out of the way. Moving floors carry it, moving walls push it.
 - What it met is there to read: `self:get("CharacterController.floor")` is the direction the ground faces, zero in the air, `wall` the same for a wall, `roof` tells that it hit its head, and `landed` is the speed of a landing, for example to take away health.
 
@@ -943,7 +947,7 @@ A Rust script can make sound itself, sample by sample: wind that follows the wea
 ### Window title and loading picture
 
 - `level.title = "..."` in a script writes the title of the game window. Empty, it stays the name of the game.
-- While a game with traced light starts, its window shows the name, a bar and what it is doing. The first start prepares shaders and takes longest. Other words are set with `loading` in `thrust.json`: `{ "device": "...", "shaders": "...", "scene": "...", "first": "only on the first start" }`.
+- While a game with traced light starts, its window shows the name, a bar and what it is doing. The first start prepares shaders and takes longest. Other words are set with `loading` in `thrust.json`: `{ "device": "...", "shaders": "...", "scene": "...", "light": "...", "of": "of", "color": "#E8B05C", "first": "only on the first start" }`. `of` stands between the numbers, `color` is the bar.
 - On a graphics card without ray tracing the game uses ordinary light. `trouble` of the resource `GraphicsState` then says why, so a menu can show it.
 
 ### Photos
@@ -957,6 +961,17 @@ A script takes pictures of the game with the resource `Photo`.
 - `frozen` stops everything: time, physics, animations. Scripts still run, with `clock.delta` 0, so a script can fly the camera with a step of its own.
 - `clean`, with traced light only: while the camera rests, the light is gathered path by path until the noise is gone. `samples` counts the paths of each point. A photo waits until there are `enough`, 128 by default. Use it together with `frozen`. The very first time on a computer the graphics driver prepares this light, and the game can stand still for half a minute.
 - Photos are made of 3D scenes. While the screen shows HDR they cannot be saved.
+
+### Films
+
+A script records the game with the resource `Reel`. The program `ffmpeg` has to be installed.
+
+- `reel.rolling = true` starts a film, `false` ends it. It is saved as `.mkv` with pictures and sound in the folder of the photos, without the texts and buttons on the screen. `name` begins the file name, another name begins another film.
+- While it records, the game runs step by step and not in real time: nothing is lost, however slow the light is. The film plays at the right speed with `rate` pictures a second, 24 by default.
+- `exposures` is the number of steps for each picture, 8 by default. The shutter is open for half of them, so fast things are blurred as in a camera. With fewer than 8 the blur of the renderer fills the gaps.
+- `fine` keeps all colors for later work, with 10 bits. Not every player shows such a film.
+- `start` sets the clock of the game to this second, once. So a film can begin at the same moment each time.
+- `frames` counts the pictures, `saved` holds the last file, `taken` counts the films, `trouble` says why one was not saved.
 
 ### The interface editor
 

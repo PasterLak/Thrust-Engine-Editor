@@ -22,18 +22,22 @@ pub enum Stage {
     Device,
     Shaders([u32; 2]),
     Scene,
+    Light,
 }
 
 struct Words {
     device: String,
     shaders: String,
     scene: String,
+    light: String,
     first: String,
+    of: String,
 }
 
 pub struct Curtain {
     title: String,
     words: Words,
+    full: [u8; 4],
     font: Vec<u8>,
     canvas: Option<Canvas>,
     begun: Instant,
@@ -41,11 +45,19 @@ pub struct Curtain {
     shown: f32,
 }
 
+fn bar_color(settings: &Value) -> Option<[u8; 4]> {
+    let text = settings.get("loading")?.get("color")?.as_str()?;
+    let digits = text.strip_prefix('#').filter(|digits| digits.len() == 6)?;
+    let [_, red, green, blue] = u32::from_str_radix(digits, 16).ok()?.to_be_bytes();
+    Some([red, green, blue, 255])
+}
+
 fn share(stage: Stage) -> f32 {
     match stage {
         Stage::Device => 0.03,
         Stage::Shaders([done, total]) => 0.05 + 0.75 * done as f32 / total.max(1) as f32,
-        Stage::Scene => 0.92,
+        Stage::Scene => 0.85,
+        Stage::Light => 0.95,
     }
 }
 
@@ -60,7 +72,9 @@ impl Words {
             device: word("device", "Starting the graphics card"),
             shaders: word("shaders", "Preparing shaders"),
             scene: word("scene", "Building the scene"),
+            light: word("light", "Lighting the scene"),
             first: word("first", "only on the first start"),
+            of: word("of", "/"),
         }
     }
 
@@ -68,12 +82,16 @@ impl Words {
         match stage {
             Stage::Device => self.device.clone(),
             Stage::Scene => self.scene.clone(),
+            Stage::Light => self.light.clone(),
             Stage::Shaders([_, 0]) => self.shaders.clone(),
             Stage::Shaders([done, total]) if seconds < LONG_WAIT => {
-                format!("{} {done} / {total}", self.shaders)
+                format!("{} {done} {} {total}", self.shaders, self.of)
             }
             Stage::Shaders([done, total]) => {
-                format!("{} {done} / {total}, {seconds} s, {}", self.shaders, self.first)
+                format!(
+                    "{} {done} {} {total}, {seconds} s, {}",
+                    self.shaders, self.of, self.first
+                )
             }
         }
     }
@@ -84,6 +102,7 @@ impl Curtain {
         Self {
             title: title.to_owned(),
             words: Words::read(settings),
+            full: bar_color(settings).unwrap_or(FULL),
             font: font_bytes(folder).unwrap_or_default(),
             canvas: None,
             begun: Instant::now(),
@@ -109,13 +128,13 @@ impl Curtain {
         self.shown += (share(stage) - self.shown).max(0.0) * APPROACH;
         let status = self.words.status(stage, self.begun.elapsed().as_secs());
         if let Some(canvas) = &mut self.canvas {
-            draw(canvas, scale, self.shown, [&self.title, &status]);
+            draw(canvas, scale, (self.shown, self.full), [&self.title, &status]);
             window.show_picture(canvas.pixels(), size);
         }
     }
 }
 
-fn draw(canvas: &mut Canvas, scale: f32, shown: f32, [title, status]: [&str; 2]) {
+fn draw(canvas: &mut Canvas, scale: f32, (shown, full): (f32, [u8; 4]), [title, status]: [&str; 2]) {
     canvas.clear(BLACK);
     let mut centered = |text: &str, baseline: f32, size: f32, color| {
         let left = (SIZE[0] * scale - canvas.width(text, size * scale)) * 0.5;
@@ -125,7 +144,7 @@ fn draw(canvas: &mut Canvas, scale: f32, shown: f32, [title, status]: [&str; 2])
     centered(status, 116.0, 18.0, DIM);
     let bar = |part: f32| [0.0, 70.0 * scale, SIZE[0] * scale * part, 6.0 * scale];
     canvas.round(bar(1.0), 3.0 * scale, TRACK);
-    canvas.round(bar(shown.clamp(0.01, 1.0)), 3.0 * scale, FULL);
+    canvas.round(bar(shown.clamp(0.01, 1.0)), 3.0 * scale, full);
 }
 
 #[cfg(test)]
@@ -158,7 +177,7 @@ mod tests {
     #[test]
     fn a_picture_is_drawn_even_without_a_font() {
         let mut canvas = Canvas::blank([640, 132]);
-        draw(&mut canvas, 1.0, 0.5, ["Game", "Loading"]);
+        draw(&mut canvas, 1.0, (0.5, FULL), ["Game", "Loading"]);
         assert!(canvas.pixels().contains(&u32::from_le_bytes(FULL)));
     }
 }

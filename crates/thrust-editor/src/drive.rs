@@ -27,6 +27,7 @@ struct Driver {
     held: u32,
     down: Vec<&'static str>,
     look: [f32; 2],
+    stick: [f32; 2],
     times: Vec<f32>,
 }
 
@@ -133,6 +134,7 @@ impl Driver {
             held: self.held,
             down: self.down.clone(),
             look: std::mem::take(&mut self.look),
+            stick: self.stick,
             size: self.size,
             scale: self.app.zoom(),
             now: self.begun.elapsed().as_secs_f64(),
@@ -457,6 +459,7 @@ impl Driver {
                     .unwrap_or(Tongue::Rust),
             )),
             "look" => self.look = numbers::<2>(Some(value)).unwrap_or_default(),
+            "stick" => self.stick = numbers::<2>(Some(value)).unwrap_or_default(),
             "fill" => self.fill(value.as_u64().unwrap_or(0) as u32)?,
             "press" => self.press(step)?,
             "scroll" => {
@@ -591,6 +594,7 @@ pub fn run(script: &Path, size: [u32; 2], (font, mono): (&[u8], Option<&[u8]>)) 
         held: 0,
         down: Vec::new(),
         look: [0.0; 2],
+        stick: [0.0; 2],
         times: Vec::new(),
     };
     let steps = steps

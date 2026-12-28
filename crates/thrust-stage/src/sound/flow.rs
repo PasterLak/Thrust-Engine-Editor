@@ -12,11 +12,19 @@ pub struct Flow {
     ready: VecDeque<Frame>,
     share: f32,
     runs: bool,
+    exact: bool,
     level: f32,
     last: Frame,
 }
 
 impl Flow {
+    pub fn exact() -> Self {
+        Self {
+            exact: true,
+            ..Self::default()
+        }
+    }
+
     pub fn take(&mut self, frames: &[Frame]) {
         self.ready.extend(frames);
         if self.ready.len() > MOST {
@@ -30,6 +38,12 @@ impl Flow {
     }
 
     pub fn add(&mut self, frames: &mut [Frame], rate: f32) {
+        if self.exact {
+            for (frame, own) in frames.iter_mut().zip(self.ready.drain(..)) {
+                *frame = [0, 1].map(|side| frame[side] + own[side]);
+            }
+            return;
+        }
         self.runs |= self.ready.len() >= WANTED;
         let fade = 1.0 / (FADE * rate);
         let gap = self.ready.len() as f32 / WANTED as f32 - 1.0;

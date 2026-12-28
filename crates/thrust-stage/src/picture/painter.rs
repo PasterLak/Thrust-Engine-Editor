@@ -235,6 +235,14 @@ impl Painter {
         }
     }
 
+    pub fn effort(&self) -> (f32, [u32; 2]) {
+        match self {
+            #[cfg(feature = "rays")]
+            Self::Rays(painter) => painter.effort(),
+            _ => Default::default(),
+        }
+    }
+
     pub fn about(&self) -> String {
         match self {
             #[cfg(feature = "rays")]

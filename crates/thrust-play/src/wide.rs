@@ -1,6 +1,6 @@
 use crate::part;
 
-pub const TRAITS: [&str; 42] = [
+pub const TRAITS: [&str; 43] = [
     "foliage",
     "grass",
     "needles",
@@ -43,6 +43,7 @@ pub const TRAITS: [&str; 42] = [
     "veil",
     "shell",
     "portal",
+    "packed",
 ];
 
 pub struct Scatter {

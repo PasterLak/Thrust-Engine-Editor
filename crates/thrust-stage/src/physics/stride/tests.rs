@@ -321,3 +321,28 @@ fn nothing_but_its_parts_is_needed_to_go_on() {
         copy(&trial)
     );
 }
+
+#[test]
+fn a_kicking_character_is_not_stopped_and_sends_things_flying() {
+    let kicks = CharacterController {
+        kicks: true,
+        ..CharacterController::default()
+    };
+    let mut trial = Trial::new(0.0, kicks);
+    let ball = solid(
+        &mut trial.world,
+        Vec3::new(0.0, 0.12, -2.0),
+        Vec3::splat(0.24),
+        0.0,
+        Motion::Free,
+    );
+    trial.wall(Vec3::new(0.0, 1.0, -9.0), Vec3::new(6.0, 2.0, 1.0), 0.0);
+    trial.go(Vec3::NEG_Z * 4.0, 45);
+    let kicked = trial.world.get::<Place>(ball).unwrap().position;
+    assert!(
+        kicked.z < trial.at().z && trial.at().z < -2.7,
+        "{kicked} {}",
+        trial.at()
+    );
+    assert!(trial.at().y < 0.05, "it does not climb the thing");
+}

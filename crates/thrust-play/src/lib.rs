@@ -23,6 +23,7 @@ mod parts;
 mod photo;
 mod plume;
 mod polygon;
+mod reel;
 mod refer;
 pub mod rules;
 mod saves;
@@ -49,7 +50,7 @@ pub use flat::{
     Align, Backdrop, EMPTY_CELL, Figure, MOST_TILES, Radio, SCREEN, Space, Sparks, Speech, Sprite, Text,
     TileKind, Tiles, anchored,
 };
-pub use graphics::{Filter, Grade, Graphics, GraphicsState, Upscaling};
+pub use graphics::{Filter, FrameRate, Grade, Graphics, GraphicsState, Upscaling};
 pub use joint::{Bond, Joint};
 pub use land::{Land, Relief};
 pub use layout::{Dock, Flow, Laid, Rows, Side, Slot, Style, flat_place, lay, size_of_words};
@@ -62,6 +63,7 @@ pub use parts::{
 pub use photo::Photo;
 pub use plume::Plume;
 pub use polygon::{MOST_CORNERS, Polygon, holds as inside_of, triangles};
+pub use reel::Reel;
 pub use refer::{is_exactly, is_meant, reference, split_reference};
 pub use rules::Rulebook;
 pub use saves::{Saves, slot};
@@ -82,11 +84,11 @@ pub mod prelude {
     pub use crate::{
         Actor, Align, Backdrop, Baked, Bar, Body, Bond, Bone, Bones, Button, Camera, CameraArm, Car,
         CharacterController, Chase, Clock, Cloth, Collider, Controls, Decals, Effect, Field, Figure, Filter,
-        Follows, Frame, Grade, Grain, Graphics, GraphicsState, Gravity, Joint, Lamp, Land, Landing, Lens,
-        Level, Look, Marks, Menu, Mix, Motion, Name, Photo, Picture, Place, Plume, Press, Print, Profile,
-        Radio, Repeat, Rooms, Rulebook, Saves, Scan, Scatter, Screen, Shape, Signals, Sound, Space, Sparks,
-        Speech, Splash, Sprite, Stir, Stream, Text, Thing, Tiles, Touch, Touches, Track, Tracked, Tunes,
-        Upscaling, Walker, Weather, Wheel, part, resource,
+        Follows, Frame, FrameRate, Grade, Grain, Graphics, GraphicsState, Gravity, Joint, Lamp, Land,
+        Landing, Lens, Level, Look, Marks, Menu, Mix, Motion, Name, Photo, Picture, Place, Plume, Press,
+        Print, Profile, Radio, Reel, Repeat, Rooms, Rulebook, Saves, Scan, Scatter, Screen, Shape, Signals,
+        Sound, Space, Sparks, Speech, Splash, Sprite, Stir, Stream, Text, Thing, Tiles, Touch, Touches,
+        Track, Tracked, Tunes, Upscaling, Walker, Weather, Wheel, part, resource,
     };
     pub use thrust_core::math::{EulerRot, Quat, Vec2, Vec3, Vec4};
     pub use thrust_core::{EventLog, Result};

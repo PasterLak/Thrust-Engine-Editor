@@ -13,7 +13,7 @@ use thrust_core::{Error, Result};
 use thrust_platform::{
     Button as Pad, Flow, GlConfig, GlContext, GlFlavor, Host, Input, Key, Layout, Typed, Window, WindowConfig,
 };
-use thrust_play::{BACK, Level};
+use thrust_play::{BACK, FrameRate, Level};
 
 const PAD: &Layout = &[(Pad::Guide, Key::Pause)];
 const MOST_STEPS: u32 = 5;
@@ -29,6 +29,7 @@ struct Game {
     #[cfg(feature = "rays")]
     curtain: Option<Curtain>,
     named: String,
+    paced: [f32; 3],
     title: String,
     #[cfg(feature = "rays")]
     traced: bool,
@@ -44,6 +45,7 @@ struct Game {
     steady: bool,
     full: bool,
     free: bool,
+    keyed: bool,
 }
 
 fn typed(input: &Input) -> String {
@@ -88,6 +90,23 @@ impl Game {
             window.set_title(wanted);
             wanted.clone_into(&mut self.named);
         }
+    }
+
+    fn tell_pace(&mut self, delta: f32) {
+        let [frames, passed, worst] = &mut self.paced;
+        (*frames, *passed, *worst) = (*frames + 1.0, *passed + delta, worst.max(delta));
+        let (Some(show), true) = (&self.show, *passed >= 0.5) else {
+            return;
+        };
+        let (card, [width, height]) = show.effort();
+        self.session.world.insert_resource(FrameRate {
+            shown: *frames / *passed,
+            worst: *worst * 1000.0,
+            card,
+            width,
+            height,
+        });
+        self.paced = [0.0; 3];
     }
 
     #[cfg(feature = "rays")]
@@ -145,7 +164,10 @@ impl Game {
 
 impl Host for Game {
     fn menu_open(&self) -> Option<bool> {
-        self.free.then_some(true)
+        if self.free {
+            return Some(true);
+        }
+        self.keyed.then_some(false)
     }
 
     fn buttons(&self) -> &Layout {
@@ -179,6 +201,7 @@ impl Host for Game {
         let binding = self.session.awaits_key();
         let pressed = self.session.keys(&keys::down(input));
         self.struck |= pressed;
+        self.session.lean(input.any_gamepad().left());
         let held = pressed | self.struck;
         let Some(show) = &mut self.show else {
             return Ok(Flow::Exit);
@@ -201,7 +224,8 @@ impl Host for Game {
         let buttons = self.session.hover(show, &frame, fed, &typed(input))?;
         self.session.aim(&eye, cursor, window.size());
         self.free = buttons || is_flat(&self.session.world);
-        if self.free && !binding && input.pressed(Key::Escape) && !self.session.has_menu()? {
+        self.keyed = self.session.has_menu()?;
+        if self.free && !binding && input.pressed(Key::Escape) && !self.keyed {
             return Ok(Flow::Exit);
         }
         let begun = std::time::Instant::now();
@@ -210,7 +234,8 @@ impl Host for Game {
         #[cfg(feature = "rays")]
         if let Some(curtain) = &mut self.curtain {
             if curtain.hangs(waits || !show.drawn || show.is_loading()) {
-                curtain.show(window, Stage::Scene);
+                let ready = show.drawn && !waits;
+                curtain.show(window, if ready { Stage::Light } else { Stage::Scene });
                 waits = true;
             } else {
                 self.curtain = None;
@@ -218,6 +243,9 @@ impl Host for Game {
         }
         let passed = if waits { 0.0 } else { delta };
         self.owed = (self.owed + passed).min(STEP * MOST_STEPS as f32);
+        if self.session.films_now() {
+            self.owed = STEP;
+        }
         while self.owed >= STEP {
             self.owed -= STEP;
             self.struck = 0;
@@ -254,11 +282,13 @@ impl Host for Game {
         }
         let eye = seen(show, &mut self.session.world)?;
         sounds.hear(&mut self.session.world, &eye.ear())?;
-        let time = self.session.at() as f32 * STEP;
+        let time = self.session.time();
+        self.session.aim_film(show);
         let world = &mut self.session.world;
         let begun = std::time::Instant::now();
         show.draw(world, eye, [true, true], time, delta)?;
         let drawn = begun.elapsed().as_secs_f32();
+        self.session.film(show);
         #[cfg(feature = "rays")]
         let hidden = self.curtain.is_some();
         #[cfg(not(feature = "rays"))]
@@ -289,6 +319,7 @@ impl Host for Game {
                 return Ok(Flow::Exit);
             }
         }
+        self.tell_pace(delta);
         self.name(window);
         Ok(Flow::Continue)
     }
@@ -331,12 +362,14 @@ pub fn run(open: impl FnOnce(&Path) -> Result<Session>) -> Result<()> {
     let is_flat_scene = is_flat(&session.world);
     let mut game = Game {
         free: is_flat_scene,
+        keyed: false,
         session,
         #[cfg(feature = "rays")]
         coming: None,
         #[cfg(feature = "rays")]
         curtain: None,
         named: title.to_owned(),
+        paced: [0.0; 3],
         title: title.to_owned(),
         #[cfg(feature = "rays")]
         traced: !is_flat_scene && crate::traced::is_wanted(&folder, &settings),

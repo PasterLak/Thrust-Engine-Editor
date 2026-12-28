@@ -73,9 +73,8 @@ fn budget(settings: &Value) -> f32 {
     let wanted = settings.get("smooth").and_then(Value::as_str);
     let frames = match wanted {
         Some("off") => return 0.0,
-        Some("30") => 30.0,
-        Some("120") => 120.0,
-        _ => 60.0,
+        Some(own) => own.parse().map_or(60.0, |frames: f32| frames.clamp(20.0, 240.0)),
+        None => 60.0,
     };
     1000.0 / frames * SHARE
 }

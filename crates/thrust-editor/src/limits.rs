@@ -39,6 +39,8 @@ fn range(part: &str, field: &str) -> Option<[f64; 2]> {
         ("Chase" | "CameraArm", "lag") | ("CameraArm", "length") => above,
         ("CharacterController", "stature" | "radius") | ("CameraArm", "radius") => [0.01, f64::INFINITY],
         ("CharacterController", "step_up" | "snap" | "push_force") => above,
+        ("Effect", "slowest" | "quickest" | "streak") => above,
+        ("Effect", "fading" | "shortest") => share,
         ("CharacterController", "slope") => [0.0, 89.0],
         ("Sound", "volume" | "pace" | "reach") => above,
         ("Baked", "cell") => above,

@@ -46,8 +46,17 @@ fn kind(effect: &Effect) -> ParticleKind {
         drag: effect.drag.max(0.0),
         wind: effect.wind.max(0.0),
         impact,
-        stretch: if effect.grain == Grain::Streak { 0.03 } else { 0.0 },
-        spin: if effect.grain == Grain::Chip { 6.0 } else { 0.0 },
+        stretch: if effect.grain == Grain::Streak {
+            effect.streak.max(0.0)
+        } else {
+            0.0
+        },
+        spin: if effect.grain == Grain::Chip {
+            effect.whirl
+        } else {
+            0.0
+        },
+        fade: effect.fading.clamp(0.0, 1.0),
         ..ParticleKind::default()
     }
 }
@@ -149,8 +158,8 @@ impl Show {
                 radius: effect.radius.max(0.0) * size,
                 direction: matrix.transform_vector3(Vec3::Y).normalize_or(Vec3::Y),
                 spread: effect.spread.clamp(0.0, 180.0).to_radians(),
-                speed: [speed * 0.7, speed * 1.2],
-                life: [life * 0.6, life],
+                speed: [effect.slowest, effect.quickest].map(|share| speed * share.max(0.0)),
+                life: [life * effect.shortest.clamp(0.0, 1.0), life],
             };
             if self.renderer.burst(&burst).is_err() {
                 break;

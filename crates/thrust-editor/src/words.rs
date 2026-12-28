@@ -621,6 +621,37 @@ const WORDS: &[(&str, &str, &str)] = &[
         "Держится земли в пределах",
     ),
     ("field.push_force", "Pushes with the force", "Сила толчка вещей"),
+    (
+        "field.kicks",
+        "Kicks loose things aside",
+        "Распинывает незакреплённые вещи",
+    ),
+    (
+        "field.fading",
+        "Fades out in this share of life",
+        "Тает за эту долю жизни",
+    ),
+    (
+        "field.streak",
+        "Streak grows with speed",
+        "Штрих тянется от скорости",
+    ),
+    ("field.whirl", "Chips turn with", "Скорость кружения кусочков"),
+    (
+        "field.slowest",
+        "Slowest, share of the speed",
+        "Самые медленные, доля скорости",
+    ),
+    (
+        "field.quickest",
+        "Fastest, share of the speed",
+        "Самые быстрые, доля скорости",
+    ),
+    (
+        "field.shortest",
+        "Shortest life, share",
+        "Самая короткая жизнь, доля",
+    ),
     ("field.floor", "Ground under it", "Земля под ним"),
     ("field.wall", "Wall beside it", "Стена рядом"),
     ("field.roof", "Hit its head", "Задел потолок"),
@@ -3629,6 +3660,7 @@ const WORDS: &[(&str, &str, &str)] = &[
         "Сила нейрорендера",
     ),
     ("field.Graphics.mesh_shaders", "Mesh shaders", "Меш-шейдеры"),
+    ("field.Graphics.buffer", "Buffer on view", "Показ буфера"),
     ("add.Project", "As in the project", "Как в проекте"),
     ("add.Low", "Low", "Низкое"),
     ("add.Medium", "Medium", "Среднее"),
@@ -3785,6 +3817,7 @@ const WORDS: &[(&str, &str, &str)] = &[
     ("field.trait.veil", "Veil of mist", "Завеса тумана"),
     ("field.trait.shell", "Energy shell", "Энергетическая оболочка"),
     ("field.trait.portal", "Portal", "Портал"),
+    ("field.trait.packed", "Packed snow", "Укатанный снег"),
     ("part.Traits", "Traits", "Свойства"),
     (
         "about.part.Traits",

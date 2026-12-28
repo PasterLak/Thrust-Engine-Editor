@@ -199,6 +199,8 @@ impl Server {
                 let held = self.session.keys(&down);
                 self.struck |= held & !self.held;
                 self.held = held;
+                self.session
+                    .lean(numbers::<2>(message.get("stick")).unwrap_or_default());
                 let [x, y] = numbers::<2>(message.get("look")).unwrap_or_default();
                 self.look[0] += x;
                 self.look[1] += y;
@@ -270,7 +272,7 @@ impl Server {
             Some(self.eye)
         };
         let eye = camera.ok_or_else(|| Error::new("still.camera", "the scene has no camera"))?;
-        let time = self.session.at() as f32 * STEP;
+        let time = self.session.time();
         let world = &mut self.session.world;
         self.dirty = true;
         self.show.shoot(order, world, eye, [time, STEP])
@@ -322,6 +324,9 @@ impl Server {
         }
         self.owed += self.last.elapsed().as_secs_f32() * self.speed;
         self.last = Instant::now();
+        if self.session.films_now() {
+            self.owed = if self.dirty { 0.0 } else { STEP };
+        }
         let mut steps = 0;
         while self.owed >= STEP && self.playing {
             if steps == MOST_STEPS {
@@ -349,12 +354,16 @@ impl Server {
     fn draw(&mut self) -> Result<()> {
         let start = Instant::now();
         let eye = self.eye()?;
-        let time = self.session.at() as f32 * STEP;
+        let time = self.session.time();
         let how = [self.through_game, self.playing];
         let near = self.watched_entity();
         self.show.attend(near);
+        self.session.aim_film(&mut self.show);
         let world = &mut self.session.world;
         self.show.draw(world, eye, how, time, STEP)?;
+        if self.playing {
+            self.session.film(&mut self.show);
+        }
         let drawn = start.elapsed();
         let rgba = self.show.read()?;
         let [x, y, z] = eye.from.to_array();
@@ -546,6 +555,7 @@ impl Server {
                 let eye = self.eye()?;
                 self.session.sounds.hear(&mut self.session.world, &eye.ear())?;
             } else {
+                self.session.cut();
                 self.session.sounds.silence();
             }
             self.dirty |= !self.playing && self.show.previews();

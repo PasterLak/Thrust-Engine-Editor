@@ -14,7 +14,7 @@ use thrust_ecs::{Entity, World};
 use thrust_gl::FrameStats;
 use thrust_gl::{Environment, Renderer, RendererConfig, SceneRoom, View, Visibility};
 use thrust_platform::GlContext;
-use thrust_play::{Look, Place, Shape, Weather};
+use thrust_play::{Graphics, Look, Place, Shape, Weather};
 
 #[cfg(feature = "live")]
 mod aim;
@@ -22,7 +22,7 @@ mod arrivals;
 pub(crate) mod cast;
 #[cfg(feature = "live")]
 mod cover;
-mod darkroom;
+pub mod darkroom;
 #[cfg(feature = "live")]
 mod draft;
 mod drapes;
@@ -440,7 +440,7 @@ impl Show {
             time,
             delta,
             reset,
-            debug: 0,
+            debug: world.resource::<Graphics>().map_or(0, |graphics| graphics.buffer),
         };
         #[cfg(feature = "live")]
         {
@@ -466,6 +466,10 @@ impl Show {
 
     pub fn waited(&self) -> Option<f32> {
         self.renderer.waited()
+    }
+
+    pub fn effort(&self) -> (f32, [u32; 2]) {
+        self.renderer.effort()
     }
 
     pub fn about(&self) -> String {

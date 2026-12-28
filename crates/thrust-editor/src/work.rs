@@ -343,6 +343,7 @@ pub struct Work {
     pub limb: Option<(String, serde_json::Value)>,
     pub recent_colors: Vec<[f32; 3]>,
     controls: (Vec<&'static str>, bool, [f32; 2]),
+    stick: [f32; 2],
     pub mouse: [f32; 2],
     pub flat: bool,
     pub brush: Option<char>,
@@ -538,6 +539,7 @@ impl Work {
             limb: None,
             recent_colors: Vec::new(),
             controls: (Vec::new(), false, [0.5; 2]),
+            stick: [0.0; 2],
             mouse: [0.5; 2],
             flat: false,
             bench: crate::blocks::Bench::default(),
@@ -706,8 +708,9 @@ impl Work {
         }
     }
 
-    pub fn control(&mut self, down: Vec<&'static str>, look: [f32; 2], wheel: f32) {
+    pub fn control(&mut self, down: Vec<&'static str>, look: [f32; 2], stick: [f32; 2], wheel: f32) {
         let wanted = self.playing && self.through_game;
+        let stick = if wanted { stick } else { [0.0; 2] };
         let held = if wanted { down } else { Vec::new() };
         let moved = wanted && self.captured && look != [0.0; 2];
         let middle = self.captured && !self.flat;
@@ -720,9 +723,16 @@ impl Work {
         };
         let wheel = if wanted && self.over_game { wheel } else { 0.0 };
         let typed = std::mem::take(&mut self.typed);
-        if held != self.controls.0 || moved || at != self.controls.2 || !typed.is_empty() || wheel != 0.0 {
+        let leans = stick != std::mem::replace(&mut self.stick, stick);
+        if held != self.controls.0
+            || leans
+            || moved
+            || at != self.controls.2
+            || !typed.is_empty()
+            || wheel != 0.0
+        {
             let look = if moved { look } else { [0.0; 2] };
-            self.say(json!({ "do": "controls", "keys": held, "look": look, "at": at, "typed": typed, "wheel": wheel }));
+            self.say(json!({ "do": "controls", "keys": held, "look": look, "stick": stick, "at": at, "typed": typed, "wheel": wheel }));
         }
         self.controls = (held, moved, at);
     }

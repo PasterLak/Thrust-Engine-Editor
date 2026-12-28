@@ -35,6 +35,8 @@ pub struct Screen {
     stale: bool,
     learned: HashMap<String, serde_json::Value>,
     pub album: PathBuf,
+    pub films: bool,
+    pub snapped: Option<Result<Vec<u8>>>,
     pub trouble: String,
     pub drawn: bool,
     pub shapes: Shapes,
@@ -60,6 +62,8 @@ impl Screen {
             flat: Flat::new(context.clone(), root)?,
             context,
             album: root.join(".cache").join("photos"),
+            films: false,
+            snapped: None,
             trouble: String::new(),
             drawn: false,
             root: root.to_owned(),
@@ -192,6 +196,10 @@ impl Screen {
         changed
     }
 
+    pub fn picture_size(&self) -> [u32; 2] {
+        self.size
+    }
+
     #[cfg(feature = "live")]
     pub fn size(&self) -> [u32; 2] {
         self.size
@@ -240,9 +248,15 @@ impl Screen {
             let unsettled = show.follow(&eye, shown);
             show.hold(world, &eye, delta);
             show.render(world, eye, time, delta)?;
-            if let Some(solid) = &mut self.solid
-                && solid.expose(world, size, &self.album)?
-            {
+            let mut exposed = false;
+            if let Some(solid) = &mut self.solid {
+                exposed = solid.expose(world, size, &self.album)?;
+                if std::mem::take(&mut self.films) {
+                    self.snapped = Some(solid.snapshot());
+                    exposed = true;
+                }
+            }
+            if exposed {
                 #[cfg(feature = "rays")]
                 if let Some(overlay) = &mut self.overlay {
                     overlay.gone();
@@ -279,6 +293,10 @@ impl Screen {
 
     pub fn waited(&self) -> Option<f32> {
         self.solid.as_ref()?.waited()
+    }
+
+    pub fn effort(&self) -> (f32, [u32; 2]) {
+        self.solid.as_ref().map_or(Default::default(), Show::effort)
     }
 
     pub fn about(&self) -> String {

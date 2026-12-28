@@ -52,6 +52,12 @@ pub struct Effect {
     pub last_color: Vec3,
     pub glow: f32,
     pub opacity: f32,
+    pub fading: f32,
+    pub streak: f32,
+    pub whirl: f32,
+    pub slowest: f32,
+    pub quickest: f32,
+    pub shortest: f32,
 }
 part!(Effect {
     playing: true,
@@ -73,6 +79,12 @@ part!(Effect {
     last_color: Vec3::new(1.0, 0.25, 0.08),
     glow: 3.0,
     opacity: 0.0,
+    fading: 0.3,
+    streak: 0.03,
+    whirl: 6.0,
+    slowest: 0.7,
+    quickest: 1.2,
+    shortest: 0.6,
 });
 
 impl Effect {

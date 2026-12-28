@@ -6,7 +6,7 @@ use thrust_asset::Backdrop;
 use thrust_core::Result;
 use thrust_ecs::World;
 use thrust_gl::Effects;
-use thrust_play::Picture;
+use thrust_play::{Picture, Reel};
 
 const WIDEST_SUN: f32 = 0.08;
 const LONGEST_STEP: f32 = 5.0;
@@ -96,7 +96,12 @@ impl Show {
         let effects = if plain {
             Effects::default()
         } else {
-            effects(picture, self.skies.acting)
+            let own = effects(picture, self.skies.acting);
+            let reel = world.resource::<Reel>();
+            Effects {
+                motion_blur: reel.map_or(own.motion_blur, |reel| reel.blur(own.motion_blur)),
+                ..own
+            }
         };
         self.renderer.set_effects(effects)
     }

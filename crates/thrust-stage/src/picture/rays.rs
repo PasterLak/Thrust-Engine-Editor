@@ -410,6 +410,11 @@ impl Rays {
         self.renderer.stats().wait_milliseconds
     }
 
+    pub fn effort(&self) -> (f32, [u32; 2]) {
+        let stats = self.renderer.stats();
+        (stats.gpu_milliseconds, stats.internal)
+    }
+
     pub fn about(&self) -> String {
         let (stats, settings) = (self.renderer.stats(), self.renderer.settings());
         let passes = stats.passes.iter();

@@ -31,11 +31,11 @@ fn plain_name(name: &str) -> String {
     if name.is_empty() { "photo".into() } else { name }
 }
 
-fn free_file(folder: &Path, name: &str) -> Result<PathBuf> {
+pub fn free_file(folder: &Path, name: &str, kind: &str) -> Result<PathBuf> {
     std::fs::create_dir_all(folder).map_err(Error::wrap("stage.photo", folder.display()))?;
     let name = plain_name(name);
     (1..10_000)
-        .map(|index| folder.join(format!("{name}_{index:03}.png")))
+        .map(|index| folder.join(format!("{name}_{index:03}.{kind}")))
         .find(|file| !file.exists())
         .ok_or_else(|| Error::new("stage.photo", "no free file name"))
 }
@@ -119,6 +119,10 @@ impl Painter {
 }
 
 impl Show {
+    pub fn snapshot(&mut self) -> Result<Vec<u8>> {
+        self.renderer.expose()
+    }
+
     pub fn hold(&mut self, world: &mut World, eye: &Eye, delta: f32) {
         let trouble = self.darkroom.failed();
         let Some(photo) = world.resource::<Photo>() else {
@@ -148,7 +152,7 @@ impl Show {
         }
         let (name, notes) = (photo.name.clone(), notes(&photo.notes));
         let taken = self.renderer.expose().and_then(|pixels| {
-            let file = free_file(album, &name)?;
+            let file = free_file(album, &name, "png")?;
             self.darkroom.write(file.clone(), size, pixels, notes)?;
             Ok(file)
         });
@@ -174,7 +178,7 @@ mod tests {
     #[test]
     fn a_picture_never_takes_the_place_of_another_and_stays_in_its_folder() {
         let folder = std::env::temp_dir().join(format!("thrust-photo-{}", std::process::id()));
-        let first = free_file(&folder, "../sea view").unwrap();
+        let first = free_file(&folder, "../sea view", "png").unwrap();
         assert_eq!(first, folder.join("___sea_view_001.png"));
         let mut room = Darkroom::default();
         room.write(
@@ -186,7 +190,7 @@ mod tests {
         .unwrap();
         room.finish().unwrap();
         assert_eq!(
-            free_file(&folder, "../sea view").unwrap(),
+            free_file(&folder, "../sea view", "png").unwrap(),
             folder.join("___sea_view_002.png")
         );
         let kept = thrust_asset::read_png_notes(&first).unwrap();

@@ -277,13 +277,18 @@ impl Session {
     }
 
     pub(crate) fn use_widgets(&mut self) -> Result<()> {
+        self.repeat_keys()?;
         let controls = self.world.resource::<Controls>().copied().unwrap_or_default();
         let mut widgets = std::mem::take(&mut self.widgets);
         self.walk(&mut widgets, &controls)?;
         let keys = widgets.by_keys;
         let button = if keys { Button::Accept } else { Button::Click };
-        let (pressed, held) = (controls.pressed(button), controls.held(button));
+        let (mut pressed, mut held) = (controls.pressed(button), controls.held(button));
         self.type_in(&mut widgets, pressed)?;
+        if !keys && widgets.chosen.is_some() && !self.open_menus()?.is_empty() {
+            pressed |= controls.pressed(Button::Accept);
+            held |= controls.held(Button::Accept);
+        }
         self.pull(&widgets, pressed, held)?;
         self.press(pressed, held)?;
         if controls.pressed(Button::Cancel) {

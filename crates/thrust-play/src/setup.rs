@@ -68,12 +68,14 @@ pub fn engine_types(registry: &mut Registry) {
         .resource::<Picture>()
         .resource::<crate::Graphics>()
         .resource::<crate::GraphicsState>()
+        .resource::<crate::FrameRate>()
         .resource::<Gravity>()
         .resource::<Level>()
         .resource::<Touches>()
         .resource::<crate::Marks>()
         .resource::<crate::Stream>()
         .resource::<crate::Photo>()
+        .resource::<crate::Reel>()
         .resource::<Space>()
         .resource::<Radio>()
         .resource::<Mix>()
@@ -88,12 +90,14 @@ pub fn begin(world: &mut World) -> Result<()> {
     world.insert_resource(Picture::default());
     world.insert_resource(crate::Graphics::default());
     world.insert_resource(crate::GraphicsState::default());
+    world.insert_resource(crate::FrameRate::default());
     world.insert_resource(Gravity::default());
     world.insert_resource(Level::default());
     world.insert_resource(Touches::default());
     world.insert_resource(crate::Marks::default());
     world.insert_resource(crate::Stream::default());
     world.insert_resource(crate::Photo::default());
+    world.insert_resource(crate::Reel::default());
     world.insert_resource(Controls::default());
     world.insert_resource(Space::default());
     world.insert_resource(Radio::default());

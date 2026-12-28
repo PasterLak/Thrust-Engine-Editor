@@ -72,6 +72,7 @@ pub struct Sounds {
     playing: HashMap<Entity, Playing>,
     output: Option<(Output, Sender<Order>)>,
     streams: bool,
+    recorder: Option<(Mixer, Sender<Order>)>,
     allowed: bool,
     pub problems: Vec<String>,
 }
@@ -162,6 +163,7 @@ impl Sounds {
             playing: HashMap::new(),
             output: None,
             streams: false,
+            recorder: None,
             #[cfg(feature = "live")]
             allowed: std::env::var_os("THRUST_EDITOR_SILENT").is_none(),
             #[cfg(not(feature = "live"))]
@@ -217,6 +219,10 @@ impl Sounds {
     }
 
     fn order(&mut self, order: Order) {
+        if let Some((_, sender)) = &self.recorder {
+            let _ = sender.send(order);
+            return;
+        }
         if !self.allowed {
             return;
         }
@@ -239,6 +245,29 @@ impl Sounds {
         if let Some((_, sender)) = &self.output {
             let _ = sender.send(order);
         }
+    }
+
+    pub fn record(&mut self, wanted: bool) {
+        self.recorder = None;
+        self.silence();
+        self.playing.clear();
+        if wanted {
+            let (sender, orders) = channel();
+            let mixer = Mixer {
+                orders,
+                voices: Vec::with_capacity(MOST_VOICES),
+                flow: Flow::exact(),
+            };
+            self.recorder = Some((mixer, sender));
+        }
+    }
+
+    pub fn recorded(&mut self, count: usize) -> Vec<Frame> {
+        let mut frames = vec![[0.0; 2]; count];
+        if let Some((mixer, _)) = &mut self.recorder {
+            mixer.fill(&mut frames, Stream::RATE);
+        }
+        frames
     }
 
     pub fn silence(&mut self) {

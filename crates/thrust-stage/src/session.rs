@@ -59,6 +59,8 @@ pub struct Session {
     pub physics: Physics,
     pub sounds: Sounds,
     pub films: Films,
+    pub(crate) filming: crate::reel::Filming,
+    pub(crate) repeats: crate::menu_keys::Repeats,
     pub(crate) widgets: Widgets,
     ways: crate::paths::Ways,
     pub actors: crate::actors::Actors,
@@ -91,6 +93,8 @@ impl Session {
             jobs: jobs()?,
             physics: Physics::default(),
             films: Films::default(),
+            filming: crate::reel::Filming::default(),
+            repeats: crate::menu_keys::Repeats::default(),
             sounds: Sounds::new(&root.join("assets")),
             widgets: Widgets::default(),
             ways: crate::paths::Ways::default(),
@@ -265,6 +269,7 @@ impl Session {
         if self.is_paused()? {
             return self.stand();
         }
+        let pace = self.pace();
         #[cfg(feature = "live")]
         self.laps.start();
         let number = self.world.resource::<Clock>().map_or(0, |clock| clock.step);
@@ -282,8 +287,11 @@ impl Session {
         self.laps.lap("keep");
         if let Some(mut clock) = self.world.resource_mut::<Clock>() {
             clock.step += 1;
-            clock.delta = STEP;
-            clock.time = clock.step as f32 * STEP;
+            clock.delta = pace;
+        }
+        let time = self.time();
+        if let Some(mut clock) = self.world.resource_mut::<Clock>() {
+            clock.time = time;
         }
         if let Some(mut log) = self.world.resource_mut::<EventLog>() {
             log.set_step(u64::from(number) + 1);
@@ -293,7 +301,7 @@ impl Session {
         }
         self.use_widgets()?;
         let (world, registry) = self.parts();
-        thrust_play::play_tracks(world, registry, STEP)?;
+        thrust_play::play_tracks(world, registry, pace)?;
         #[cfg(feature = "live")]
         self.laps.lap("widgets");
         self.rules.step(&mut self.world, self.code.types())?;
@@ -305,22 +313,22 @@ impl Session {
         self.rules.link(&mut self.world, self.code.types())?;
         #[cfg(feature = "live")]
         self.laps.lap("formulas");
-        self.ways.step(&mut self.world, &self.physics, STEP)?;
+        self.ways.step(&mut self.world, &self.physics, pace)?;
         #[cfg(feature = "live")]
         self.laps.lap("ways");
-        self.physics.step(&mut self.world, STEP)?;
+        self.physics.step(&mut self.world, pace)?;
         #[cfg(feature = "live")]
         self.laps.lap("physics");
-        crate::chase::step(&mut self.world, STEP)?;
-        crate::arm::step(&mut self.world, &self.physics, STEP)?;
+        crate::chase::step(&mut self.world, pace)?;
+        crate::arm::step(&mut self.world, &self.physics, pace)?;
         self.signal(false)?;
         #[cfg(feature = "live")]
         self.laps.lap("follow");
         self.act()?;
         #[cfg(feature = "live")]
         self.laps.lap("moves");
-        self.films.step(&mut self.world, STEP)?;
-        self.sounds.step(&mut self.world, STEP)?;
+        self.films.step(&mut self.world, pace)?;
+        self.sounds.step(&mut self.world, pace)?;
         #[cfg(feature = "live")]
         self.laps.lap("sounds");
         self.answer()?;

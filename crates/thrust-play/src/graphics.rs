@@ -121,6 +121,7 @@ pub struct Graphics {
     pub neural_style: u32,
     pub neural_strength: f32,
     pub mesh_shaders: bool,
+    pub buffer: u32,
 }
 resource!(Graphics {
     quality: Grade::Project,
@@ -149,6 +150,7 @@ resource!(Graphics {
     neural_style: 1,
     neural_strength: 1.0,
     mesh_shaders: true,
+    buffer: 0,
 });
 
 #[derive(Clone, PartialEq, Debug)]
@@ -163,4 +165,20 @@ resource!(GraphicsState {
     upscaling: Upscaling::BuiltIn,
     offers: Vec::new(),
     trouble: String::new(),
+});
+
+#[derive(Clone, PartialEq, Debug)]
+pub struct FrameRate {
+    pub shown: f32,
+    pub worst: f32,
+    pub card: f32,
+    pub width: u32,
+    pub height: u32,
+}
+resource!(FrameRate {
+    shown: 0.0,
+    worst: 0.0,
+    card: 0.0,
+    width: 0,
+    height: 0,
 });

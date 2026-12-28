@@ -270,6 +270,10 @@ impl Physics {
             if other.parent() == Some(own) {
                 return false;
             }
+            let loose = |body: RigidBodyHandle| bodies.get(body).is_some_and(RigidBody::is_dynamic);
+            if controller.kicks && other.parent().is_some_and(loose) {
+                return false;
+            }
             if !oneway::is_open(other) {
                 return true;
             }
