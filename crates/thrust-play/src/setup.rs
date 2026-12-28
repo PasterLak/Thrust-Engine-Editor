@@ -52,6 +52,7 @@ pub fn engine_types(registry: &mut Registry) {
         .component::<Tracked>()
         .component::<Actor>()
         .component::<Effect>()
+        .component::<crate::Plume>()
         .component::<Land>()
         .component::<Walker>()
         .component::<Signals>()

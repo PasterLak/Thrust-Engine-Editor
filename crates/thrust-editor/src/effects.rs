@@ -1,6 +1,21 @@
 use serde_json::{Value, json};
 
-pub const KINDS: [&str; 3] = ["fire", "smoke", "fountain"];
+pub const KINDS: [&str; 5] = ["fire", "smoke", "fountain", "column", "campfire"];
+
+pub fn plume(kind: &str, mut plume: Value) -> Value {
+    if kind == "campfire" {
+        plume["reach"] = 1.2.into();
+        plume["radius"] = 0.4.into();
+        plume["widening"] = 0.0.into();
+        plume["speed"] = 1.9.into();
+        plume["lean"] = 0.3.into();
+        plume["puffs"] = 0.0.into();
+        plume["density"] = 2.2.into();
+        plume["flame"] = 1.0.into();
+        plume["glow"] = 5.0.into();
+    }
+    plume
+}
 
 pub fn preset(kind: &str, mut effect: Value) -> Value {
     let values = match kind {

@@ -210,6 +210,10 @@ impl Rays {
         self.renderer.set_particle_kind(slot, kind)
     }
 
+    pub fn set_volumes(&mut self, volumes: &[thrust_render::VolumeEmitter]) {
+        self.renderer.set_volumes(volumes);
+    }
+
     pub fn burst(&mut self, burst: &Burst) -> Result<()> {
         self.renderer.burst(burst)
     }
@@ -282,6 +286,7 @@ impl Rays {
         self.set_backdrop(draft.sky.as_deref())?;
         self.turn_backdrop(draft.turned[0], draft.turned[1]);
         self.set_effects(draft.effects)?;
+        self.set_volumes(&draft.volumes);
         for dress in draft.dresses() {
             self.renderer
                 .dress(dress.material, Some(dress.shader), dress.values)?;

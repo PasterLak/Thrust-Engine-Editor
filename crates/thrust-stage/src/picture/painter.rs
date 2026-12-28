@@ -134,6 +134,16 @@ impl Painter {
         both!(self, painter => painter.set_particle_kind(slot, kind))
     }
 
+    #[cfg(feature = "rays")]
+    pub fn set_volumes(&mut self, volumes: &[thrust_render::VolumeEmitter]) {
+        match self {
+            Self::Rays(painter) => painter.set_volumes(volumes),
+            #[cfg(feature = "live")]
+            Self::Draft(draft) => volumes.clone_into(&mut draft.volumes),
+            Self::Plain(_) => {}
+        }
+    }
+
     pub fn burst(&mut self, burst: &Burst) -> Result<()> {
         both!(self, painter => painter.burst(burst))
     }

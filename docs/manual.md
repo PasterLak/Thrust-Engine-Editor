@@ -516,6 +516,15 @@ The part `Finds its way` (`Walker` in scripts) walks around walls, other walkers
 - After going back in time the picture starts without the particles that flew then.
 - 2D scenes have `Sparks` instead.
 
+### Thick smoke and flames
+
+`Create`: `Column of smoke` and `Campfire flames` are the part `Thick smoke and flames` (`Plume` in scripts). It is one body of smoke with volume, not many particles: light falls into it, the wind of the world bends it, and it is there at once when the game starts.
+
+- `Reach` is its length along the green axis of the thing, `Radius` its width at the start, `Widens` how much wider it gets for each metre.
+- `Flame instead of smoke` from 0 to 1 turns it into fire, `Glow` makes the flames brighter.
+- In a script: `plume.density = 0.4`, `plume.playing = false`.
+- It shows only with traced light. The nearest 64 are drawn. A game that must also look right with OpenGL uses particles.
+
 ## Prefabs
 
 *Save as a prefab* in the right click menu writes the selection to `prefabs`. The selection and every copy put into a scene stay tied to that file. Several selected things are grouped first.

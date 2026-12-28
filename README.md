@@ -25,7 +25,7 @@ Blocks, ThrustScript, Lua, Rust and C# · live code · a timeline that goes back
 - **Keys you know from Blender.** `G X 2`, `R Z 45`, `Shift+D`, middle button to look around. F1 shows them all.
 - **Rendered pictures.** One button makes a picture of the scene by tracing its light, as in Blender, up to 8K.
 - **VR.** Play the scene in a headset from the editor, or look through six simulated ones without wearing any. Hands, grabbing and throwing are in the template.
-- **3D and 2D.** Physics, materials, lights, weather from clear winter days to northern lights and an animated person on one side; sprites, tile maps with layers, maps from Tiled, lamps, endless backgrounds and text on the other.
+- **3D and 2D.** Physics, materials, lights, weather from clear winter days to northern lights, smoke with volume and an animated person on one side; sprites, tile maps with layers, maps from Tiled, lamps, endless backgrounds and text on the other.
 - **Yours to look at.** English, German or Russian, eight themes, eight accent colors, any size from 75% to 250%.
 - **Games without code.** "When it is touched, then open the door" is a line you drag from one thing to the other.
 - **Shaders out of nodes.** Patterns, math, colors and bumps are joined like in Blender, with a picture on every node and a turning preview of the result. The editor writes the code.

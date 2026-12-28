@@ -179,6 +179,10 @@ impl Work {
                 let effect = crate::effects::preset(kind, self.blank("Effect"));
                 self.add(&title, one("Effect", effect), None, 0.1);
             }
+            "column" | "campfire" => {
+                let plume = crate::effects::plume(kind, self.blank("Plume"));
+                self.add(&title, one("Plume", plume), None, 0.1);
+            }
             "land" => self.add_land(&title),
             "sparks" => {
                 let sparks = self.blank("Sparks");

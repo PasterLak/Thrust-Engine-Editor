@@ -28,6 +28,7 @@ pub struct Draft {
     pub sky: Option<Arc<Backdrop>>,
     pub turned: [f32; 2],
     pub effects: Effects,
+    pub volumes: Vec<thrust_render::VolumeEmitter>,
     dresses: BTreeMap<usize, Dress>,
     places: BTreeMap<usize, Affine3A>,
     poses: HashMap<usize, Pose>,

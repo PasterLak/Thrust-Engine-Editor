@@ -17,6 +17,7 @@ pub mod maps;
 pub mod minds;
 mod part;
 mod parts;
+mod plume;
 mod polygon;
 mod refer;
 pub mod rules;
@@ -50,6 +51,7 @@ pub use parts::{
     Baked, Body, Camera, Clock, Gravity, Lamp, Level, Look, Motion, Name, Picture, Place, Scan, Screen,
     Shape, Sound, Thing, Touch, Touches, Weather,
 };
+pub use plume::Plume;
 pub use polygon::{MOST_CORNERS, Polygon, holds as inside_of, triangles};
 pub use refer::{is_exactly, is_meant, reference, split_reference};
 pub use rules::Rulebook;
@@ -71,9 +73,9 @@ pub mod prelude {
         Actor, Align, Backdrop, Baked, Bar, Body, Bond, Button, Camera, CameraArm, Car, CharacterController,
         Chase, Clock, Collider, Controls, Decals, Effect, Field, Figure, Filter, Follows, Frame, Grade,
         Grain, Graphics, GraphicsState, Gravity, Joint, Lamp, Land, Landing, Level, Look, Menu, Mix, Motion,
-        Name, Picture, Place, Press, Profile, Radio, Repeat, Rooms, Rulebook, Saves, Scan, Scatter, Screen,
-        Shape, Signals, Sound, Space, Sparks, Speech, Sprite, Text, Thing, Tiles, Touch, Touches, Track,
-        Tracked, Tunes, Upscaling, Walker, Weather, Wheel, part, resource,
+        Name, Picture, Place, Plume, Press, Profile, Radio, Repeat, Rooms, Rulebook, Saves, Scan, Scatter,
+        Screen, Shape, Signals, Sound, Space, Sparks, Speech, Sprite, Text, Thing, Tiles, Touch, Touches,
+        Track, Tracked, Tunes, Upscaling, Walker, Weather, Wheel, part, resource,
     };
     pub use thrust_core::math::{EulerRot, Quat, Vec2, Vec3, Vec4};
     pub use thrust_core::{EventLog, Result};

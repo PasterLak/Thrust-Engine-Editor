@@ -763,6 +763,7 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect) {
                 | "Track"
                 | "Actor"
                 | "Effect"
+                | "Plume"
                 | "Walker"
                 | "Mind"
                 | "Formulas"

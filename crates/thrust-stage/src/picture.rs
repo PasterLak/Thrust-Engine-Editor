@@ -38,6 +38,8 @@ mod light;
 pub(crate) mod oven;
 pub(crate) mod painter;
 #[cfg(feature = "rays")]
+mod plumes;
+#[cfg(feature = "rays")]
 pub(crate) mod rays;
 mod scans;
 mod screens;
@@ -154,6 +156,8 @@ pub struct Show {
     worn: QuickMap<usize, Finish>,
     fresh: bool,
     weather: Option<Environment>,
+    #[cfg(feature = "rays")]
+    plumes: Vec<thrust_render::VolumeEmitter>,
     skies: skies::Skies,
     plain: graphics::Plain,
     scans: scans::Scans,
@@ -240,6 +244,8 @@ impl Show {
             worn: QuickMap::default(),
             fresh: true,
             weather: None,
+            #[cfg(feature = "rays")]
+            plumes: Vec::new(),
             skies: skies::Skies::default(),
             plain: graphics::Plain::default(),
             scans: scans::Scans::default(),
@@ -323,6 +329,8 @@ impl Show {
         }
         self.cast.play(&mut self.renderer);
         self.throw(world, &places, &effects, delta)?;
+        #[cfg(feature = "rays")]
+        self.raise_plumes(world, &places)?;
         #[cfg(feature = "live")]
         self.preview_shaders(world);
         self.lay_grounds(world, &places)?;
