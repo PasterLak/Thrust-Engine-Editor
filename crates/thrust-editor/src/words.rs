@@ -1678,6 +1678,8 @@ const WORDS: &[(&str, &str, &str)] = &[
     ),
     ("keys.search", "All commands, play", "Все команды, пуск"),
     ("folder.new", "New folder", "Новая папка"),
+    ("file.new", "New file", "Создать файл"),
+    ("file.made", "File is ready", "Файл готов"),
     ("folder.open", "Open", "Открыть"),
     (
         "folder.use",
@@ -1726,6 +1728,11 @@ const WORDS: &[(&str, &str, &str)] = &[
         "Эта сцена открыта или с неё начинается игра, удалить её нельзя",
     ),
     ("palette.name", "Name, then Enter", "Имя и Enter"),
+    (
+        "palette.file",
+        "Name with its ending: notes.txt, door.lua",
+        "Имя с расширением: notes.txt, door.lua",
+    ),
     ("pane.close", "Close the window", "Закрыть окно"),
     ("log.copy", "Copy everything", "Скопировать всё"),
     ("log.clear", "Clear the list", "Очистить список"),

@@ -1,7 +1,9 @@
 use super::*;
 use crate::edits::{box_of, place_in};
+use crate::project::{RECIPES, SCENE_END, SHADERS, valid_name};
 use crate::rows::Rows;
 use std::path::Path;
+use thrust_core::Error;
 
 const PLAYERS: [&str; 5] = ["Player", "Walker", "Hero", "Character", "Controller"];
 const MOST_VIEWS: usize = 9;
@@ -41,6 +43,52 @@ impl Work {
         } else if let Err(error) = self.desk.open(path, line) {
             self.tell(error.message, Mood::Bad);
         }
+    }
+
+    pub(super) fn new_file(&mut self, folder: &str, name: &str) {
+        let known = |tongue: Tongue| name.strip_suffix(&format!(".{}", tongue.end()));
+        let plain = |own: &&str| valid_name(own);
+        if let Some(scene) = name.strip_suffix(SCENE_END).filter(plain) {
+            return self.act(Act::NewScene(scene.to_owned(), false));
+        }
+        if let Some(shader) = known(Tongue::Shader).filter(plain) {
+            return self.act(Act::MakeShader(shader.to_owned(), SHADERS[0]));
+        }
+        for tongue in Tongue::ALL {
+            if let Some(script) = known(tongue).filter(plain) {
+                return self.act(Act::MakeScript(script.to_owned(), RECIPES[0], tongue));
+            }
+        }
+        let path = super::disk::inside(folder, name);
+        match self.put_file(&path, name) {
+            Ok(()) => {
+                if !self.assets.contains(&path) {
+                    self.assets.push(path);
+                    self.assets.sort();
+                }
+                self.enter(folder);
+                self.reveals.push((Pane::Drawer(Tab::Files), false));
+                self.tell(format!("{}: {name}", self.t("file.made")), Mood::Good);
+            }
+            Err(error) => self.tell(error.message, Mood::Bad),
+        }
+    }
+
+    fn put_file(&self, path: &str, name: &str) -> Result<()> {
+        if !valid_name(name) {
+            return Err(Error::new(
+                "editor.name",
+                format!("{name:?} cannot be a file name"),
+            ));
+        }
+        let place = self.project.root.join("assets").join(path);
+        if place.exists() {
+            return Err(Error::new("editor.exists", format!("{name} exists")));
+        }
+        std::fs::create_dir_all(place.parent().unwrap_or(&place))
+            .and_then(|()| std::fs::File::create_new(&place))
+            .map(|_| ())
+            .map_err(Error::wrap("editor.write", place.display()))
     }
 
     pub(super) fn open_scripts(&mut self) {

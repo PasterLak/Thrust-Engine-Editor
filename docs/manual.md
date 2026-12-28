@@ -579,12 +579,13 @@ The Files window shows everything the project consists of: the folders Scenes, S
 
 | Right click on | Offers |
 | --- | --- |
-| an empty place | new folder, scene, script, material, shader; bring back what was deleted; show in the file manager |
+| an empty place | new folder, file, scene, script, material, shader; bring back what was deleted; show in the file manager |
 | a file, folder, scene, material, script | open or use, rename, duplicate, delete, copy the path, show in the file manager |
 | a picture | also a new material from it, import settings |
 | a model | also import settings: size and turn when it is added |
 | the tab of a window | the same as its empty place, whole width, close, usual layout |
 
+- `New file` asks for a name with its ending. `notes.txt`, `data.json` or any other ending makes an empty file in the open folder. `door.lua`, `.blocks`, `.rs` and `.cs` make a script in Scripts, `.glsl` a shader, `.scene.json` a scene, each with a first content and opened at once.
 - Drag a file or folder onto a folder, or onto the path above, to move it.
 - Renaming and moving keep the game whole: all scenes, prefabs and materials get the new name, also those in the undo history. Buttons and connections that lead to a renamed scene follow it, and so do animations, bars, texts and connections that use a value of a renamed Lua or block script. Scripts are not rewritten; the editor names those that still use the old name.
 - Files that a glTF model needs stay together: move or rename the whole folder of the model.

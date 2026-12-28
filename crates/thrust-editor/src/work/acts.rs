@@ -101,6 +101,7 @@ impl Work {
             Act::LookFrom(yaw, pitch) => self.look_from(yaw, pitch),
             Act::OpenAssets => launch::folder(&self.project.root.join("assets")),
             Act::NewFolder(folder, name) => self.new_folder(&folder, &name),
+            Act::NewFile(folder, name) => self.new_file(&folder, name.trim()),
             Act::Enter(folder) => self.enter(&folder),
             Act::Disk(deed, spot) => self.deed(deed, spot),
             Act::Restore => self.restore(),

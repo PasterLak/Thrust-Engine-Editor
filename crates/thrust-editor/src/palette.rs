@@ -37,6 +37,7 @@ pub enum Mode {
     Thing(String, String),
     File(String, String),
     Folder(String),
+    Fresh(String),
     Name(Spot),
 }
 
@@ -356,6 +357,10 @@ fn named(work: &Work, mode: &Mode, name: &str) -> Vec<Entry> {
             work.t("folder.new").into(),
             Act::NewFolder(folder.clone(), own),
         )],
+        Mode::Fresh(folder) => vec![entry(
+            work.t("file.new").into(),
+            Act::NewFile(folder.clone(), own),
+        )],
         Mode::Name(spot) => vec![entry(
             work.t("act.rename").into(),
             Act::Disk(Deed::Name(own), spot.clone()),
@@ -385,6 +390,7 @@ pub fn entries(work: &Work, mode: &Mode, wanted: &str) -> Vec<Entry> {
         | Mode::SceneCopy
         | Mode::Material
         | Mode::Folder(_)
+        | Mode::Fresh(_)
         | Mode::Name(_) => {
             return named(work, mode, wanted.trim());
         }
@@ -484,6 +490,7 @@ pub fn show(ui: &mut Ui, work: &mut Work) {
         Mode::Scene | Mode::SceneCopy => work.t("palette.scene"),
         Mode::Material => work.t("palette.material"),
         Mode::Folder(_) | Mode::Name(_) => work.t("palette.name"),
+        Mode::Fresh(_) => work.t("palette.file"),
         Mode::File(_, ref field) if field == "material" => work.t("palette.finish"),
         Mode::File(..) => work.t("palette.pick"),
         Mode::Parent => work.t("palette.parent"),
@@ -514,6 +521,7 @@ pub fn show(ui: &mut Ui, work: &mut Work) {
             | Mode::SceneCopy
             | Mode::Material
             | Mode::Folder(_)
+            | Mode::Fresh(_)
             | Mode::Name(_)
     );
     if entries.is_empty() && !naming {

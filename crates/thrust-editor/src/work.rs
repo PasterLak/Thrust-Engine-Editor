@@ -105,6 +105,7 @@ pub enum Act {
     ForgetViews,
     OpenAssets,
     NewFolder(String, String),
+    NewFile(String, String),
     Enter(String),
     Disk(Deed, Spot),
     Restore,

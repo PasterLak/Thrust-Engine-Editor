@@ -40,12 +40,18 @@ fn care(work: &Work, spot: &Spot) -> Groups {
     vec![first, last]
 }
 
+fn fresh(work: &Work, folder: &str) -> Item {
+    let folder = if Room::of(folder).is_some() { "" } else { folder };
+    item(work.t("file.new"), "", Act::Ask(Mode::Fresh(folder.to_owned())))
+}
+
 fn uses(work: &Work, act: &Act, cargo: Option<&Cargo>) -> Vec<Item> {
     let own = |key: &'static str, act: Act| item(work.t(key), "", act);
     match (act, cargo) {
         (Act::Enter(folder), _) => vec![
             own("folder.open", act.clone()),
             own("folder.new", Act::Ask(Mode::Folder(folder.clone()))),
+            fresh(work, folder),
         ],
         (Act::OpenScene(name), _) => vec![
             own("folder.open", act.clone()),
@@ -123,20 +129,35 @@ fn of_tab(work: &Work, tab: Tab) -> Groups {
     match tab {
         Tab::Files if let Some(room) = Room::of(&work.folder) => match room {
             Room::Scenes => vec![
-                vec![scene(), own("make.copy", Act::Ask(Mode::SceneCopy))],
+                vec![
+                    scene(),
+                    own("make.copy", Act::Ask(Mode::SceneCopy)),
+                    fresh(work, ""),
+                ],
                 back,
                 show(root.join("scenes")),
             ],
-            Room::Materials => vec![vec![material()], back, show(root.join("materials"))],
+            Room::Materials => vec![
+                vec![material(), fresh(work, "")],
+                back,
+                show(root.join("materials")),
+            ],
             Room::Scripts => vec![
-                vec![script(), own("make.shader", Act::Ask(Mode::Shader))],
+                vec![
+                    script(),
+                    own("make.shader", Act::Ask(Mode::Shader)),
+                    fresh(work, ""),
+                ],
                 vec![own("act.build", Act::Build), own("act.outside", Act::OpenOutside)],
                 back,
                 show(root.join("scripts")),
             ],
         },
         Tab::Files => vec![
-            vec![own("folder.new", Act::Ask(Mode::Folder(work.folder.clone())))],
+            vec![
+                own("folder.new", Act::Ask(Mode::Folder(work.folder.clone()))),
+                fresh(work, &work.folder),
+            ],
             vec![
                 scene(),
                 script(),

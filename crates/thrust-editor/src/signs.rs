@@ -216,6 +216,7 @@ fn of_mode(mode: &Mode) -> Icon {
         Mode::Parent => Icon::Child,
         Mode::Thing(..) => Icon::Target,
         Mode::Folder(_) => Icon::Folder,
+        Mode::Fresh(_) => Icon::List,
         Mode::Name(_) => Icon::Pen,
         Mode::File(..) => Icon::Folder,
     }
@@ -321,6 +322,7 @@ pub fn of_act(act: &Act) -> Option<Icon> {
         Act::Grid => Icon::Grid,
         Act::LookFrom(..) => Icon::Eye,
         Act::KeepView | Act::GoView(_) => Icon::Pin,
+        Act::NewFile(..) => Icon::List,
         Act::OpenAssets | Act::Enter(_) | Act::NewFolder(..) | Act::Reveal(_) => Icon::Folder,
         Act::Disk(Deed::Name(_), _) => Icon::Pen,
         Act::Disk(Deed::Move(_), _) => Icon::Move,
