@@ -29,6 +29,7 @@ use crate::menu::{Menu, for_selection};
 use crate::palette::{Mode, Palette};
 use crate::project::Project;
 use crate::reel::Reel;
+use crate::remarks::Remarks;
 use crate::rendering::Rendering;
 use crate::rows::Rows;
 use crate::saver::Saver;
@@ -167,7 +168,7 @@ pub enum Act {
     Buffer(&'static str),
     Add(&'static str),
     AddInside(&'static str),
-    Adding(bool),
+    Nested(thrust_ui::Icon),
     Hide(bool),
     Put(Cargo),
     Copy,
@@ -249,6 +250,7 @@ pub struct Work {
     pub tab_acts: Vec<Act>,
     renamed: bool,
     scripts: Vec<(PathBuf, Vec<String>)>,
+    pub remarks: Remarks,
     pub scene: String,
     pub folded: HashSet<u32>,
     pub bared: HashSet<u32>,
@@ -316,6 +318,7 @@ pub struct Work {
     pub reel: Reel,
     pub speeds: Speed,
     sources: HashMap<String, Option<Arc<Vec<Thing>>>>,
+    fetching: Option<(String, bonds::Fetched)>,
     counted: ((u64, u32), Option<Option<usize>>),
     pub helping: bool,
     pub framing: bool,
@@ -456,6 +459,7 @@ impl Work {
             tab_acts: Vec::new(),
             renamed: false,
             scripts: Vec::new(),
+            remarks: Remarks::new(),
             scene: project_scene,
             folded: HashSet::new(),
             bared: HashSet::new(),
@@ -518,6 +522,7 @@ impl Work {
             reel: Reel::default(),
             speeds: Speed::default(),
             sources: HashMap::new(),
+            fetching: None,
             counted: ((0, 0), None),
             helping: false,
             framing: false,
@@ -772,6 +777,7 @@ impl Work {
             | self.poll_hunt()
             | self.shells.poll(ended)
             | self.poll_stage()
+            | self.poll_sources()
             | self.poll_library()
             | self.poll_bakery()
             | self.poll_goggles();

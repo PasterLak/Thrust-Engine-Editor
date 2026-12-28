@@ -4,32 +4,13 @@ use crate::limbs::{self, Limb};
 use crate::menu::{Item, Menu, item};
 use crate::palette::Mode;
 use crate::work::{Act, Bond, MATERIAL, Work, blank_material};
-use crate::{carry, cars, graphs, joints, limits, refs, signals, signs};
+use crate::{carry, cars, graphs, hints, joints, limits, refs, signals, signs};
 use serde_json::{Value, json};
 use thrust_ui::{Icon, Rect, Theme, Tone, Ui, id, with_alpha};
 use thrust_wire::text;
 
 const LABEL: f32 = 104.0;
 const GAP: f32 = 4.0;
-
-const WALKER_STATE: [&str; 5] = ["going", "wish", "rest", "walks", "home"];
-const ACTOR_SHOWN: [&str; 15] = [
-    "playing",
-    "clip",
-    "repeat",
-    "pace",
-    "fade",
-    "standing",
-    "walking",
-    "running",
-    "walk_speed",
-    "run_speed",
-    "smooth",
-    "falling",
-    "in_place",
-    "gesture",
-    "gesture_from",
-];
 
 #[derive(Clone, Debug, PartialEq)]
 enum Kind {
@@ -50,6 +31,22 @@ pub struct Card {
     fields: Vec<(String, Kind, Value)>,
 }
 
+impl Kind {
+    fn word(&self) -> &'static str {
+        match self {
+            Self::Number(false) => "holds.number",
+            Self::Number(true) | Self::Count => "holds.whole",
+            Self::Toggle => "holds.toggle",
+            Self::Text => "holds.text",
+            Self::Thing => "holds.thing",
+            Self::Choice(_) => "holds.choice",
+            Self::List => "holds.list",
+            Self::Numbers(_) => "holds.numbers",
+            Self::Other => "holds.other",
+        }
+    }
+}
+
 fn kind_of(text: &str) -> Kind {
     match text {
         "bool" => Kind::Toggle,
@@ -67,7 +64,7 @@ fn kind_of(text: &str) -> Kind {
     }
 }
 
-fn split(kind: &str) -> Vec<(String, String)> {
+pub(crate) fn split(kind: &str) -> Vec<(String, String)> {
     let Some(inner) = kind.strip_prefix('{').and_then(|kind| kind.strip_suffix('}')) else {
         return if kind.is_empty() {
             Vec::new()
@@ -185,22 +182,9 @@ fn cards(work: &Work) -> Vec<Card> {
             let own = ["texture", "color", "roughness", "metal", "glow", "tiles"];
             card.fields.retain(|(field, ..)| {
                 (shaped || field != "model")
-                    && field != "memory"
-                    && !(name == "CharacterController"
-                        && matches!(field.as_str(), "floor" | "wall" | "roof" | "landed"))
-                    && !(name == "CameraArm" && matches!(field.as_str(), "made" | "reach"))
-                    && !(name == "Bar" && field == "changed")
-                    && !(name == "Mind" && matches!(field.as_str(), "given" | "answer"))
-                    && !(name == "Walker" && WALKER_STATE.contains(&field.as_str()))
-                    && !(name == "Actor" && !ACTOR_SHOWN.contains(&field.as_str()))
-                    && !(name == "Field" && field == "done")
+                    && !hints::is_inner(name, field)
                     && !(name == "Joint" && !joints::shows(&value, field))
                     && cars::shows(work.flat, name, &value, field)
-                    && !(name == "Tracked" && field != "follows")
-                    && !(name == "Track"
-                        && matches!(field.as_str(), "frames" | "lines" | "cues" | "home" | "at"))
-                    && !(name == "Land" && matches!(field.as_str(), "heights" | "paint" | "cells"))
-                    && !(name == "Tiles" && matches!(field.as_str(), "map" | "kinds" | "moving"))
                     && !(name == "Body" && !work.flat && matches!(field.as_str(), "one_way" | "through"))
                     && !(finished && own.contains(&field.as_str()))
             });
@@ -236,19 +220,6 @@ fn cards(work: &Work) -> Vec<Card> {
                     (field, kind, value)
                 });
                 card.fields = rows.collect();
-            }
-            if name == "Press" {
-                let scenes = std::iter::once(String::new()).chain(work.scenes.iter().cloned());
-                for (field, kind, _) in &mut card.fields {
-                    match field.as_str() {
-                        "scene" => *kind = Kind::Choice(scenes.clone().collect()),
-                        "rebinds" => {
-                            let first = [String::new(), thrust_play::ALL_BACK.to_owned()];
-                            *kind = Kind::Choice(first.into_iter().chain(work.actions()).collect());
-                        }
-                        _ => {}
-                    }
-                }
             }
             found.push(card);
         }
@@ -410,7 +381,6 @@ fn control(
             let own = value.as_str().unwrap_or_default();
             let word = |work: &Work, choice: &str| match (name.0, name.1) {
                 (signals::PART, field) => signals::shown(work, field, choice),
-                ("Press", "rebinds") => work.word("action", choice),
                 _ => work.word("add", choice),
             };
             let shown = word(work, own);
@@ -727,64 +697,7 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect) {
         y += 34.0;
         ui.draw
             .fill(Rect::new(head.x, head.y, head.w, 1.0), 0.0, Theme::edge());
-        let known = matches!(
-            card.name.as_str(),
-            "Place"
-                | "Look"
-                | "Camera"
-                | "Lamp"
-                | "Baked"
-                | "Scan"
-                | "Screen"
-                | "Scatter"
-                | "Decals"
-                | "Rooms"
-                | "Profile"
-                | "Lens"
-                | "Traits"
-                | "Tracked"
-                | "Weather"
-                | "Picture"
-                | "Graphics"
-                | "Name"
-                | "Body"
-                | "Joint"
-                | "Collider"
-                | "Car"
-                | "Wheel"
-                | "Chase"
-                | "Signals"
-                | "Sound"
-                | "Gravity"
-                | "Material"
-                | "Sprite"
-                | "Polygon"
-                | "Text"
-                | "Tiles"
-                | "Press"
-                | "CharacterController"
-                | "CameraArm"
-                | "Sparks"
-                | "Track"
-                | "Actor"
-                | "Effect"
-                | "Plume"
-                | "Stir"
-                | "Cloth"
-                | "Bones"
-                | "Walker"
-                | "Mind"
-                | "Formulas"
-                | "Land"
-                | "Bar"
-                | "Field"
-                | "Menu"
-                | "Space"
-                | "Everyone"
-                | "Dock"
-                | "Rows"
-                | "Style"
-        );
+        let known = hints::is_built_in(work.language, &card.name);
         if card.removable {
             let place = head.take_right(26.0).inset(1.0, 3.0);
             if ui.icon_button(
@@ -878,6 +791,11 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect) {
                 field.replace('_', " ")
             };
             ui.draw.label(label, &title, 13.0, Theme::faint(), 0.0);
+            let whole = Rect::new(rest.x, line.y, rest.w - 6.0, line.h);
+            if hints::rests(ui, whole) {
+                let about = hints::about(work, &card.name, field, kind.word());
+                hints::show(ui, whole, &title, &about);
+            }
             if ui.over(label) && ui.right_clicked() && !field.is_empty() && !wired {
                 let act = Act::Reset(card.name.clone(), field.clone());
                 let mut rows = vec![item(work.t("inspector.reset"), "", act)];

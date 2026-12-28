@@ -4,7 +4,7 @@ use crate::work::{Work, triple};
 use serde_json::{Map, Value, json};
 use thrust_core::math::Vec3;
 
-const HIDDEN: [&str; 6] = ["swerve", "lift", "angle", "made", "rest", "rest_turn"];
+pub const HIDDEN: [&str; 6] = ["swerve", "lift", "angle", "made", "rest", "rest_turn"];
 
 pub fn shows(flat: bool, part: &str, value: &Value, field: &str) -> bool {
     if !["Car", "Wheel", "Chase"].contains(&part) {

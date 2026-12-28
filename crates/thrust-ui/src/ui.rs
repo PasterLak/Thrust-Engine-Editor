@@ -180,6 +180,7 @@ impl Ui {
     }
 
     pub fn open_modal(&mut self, rect: Rect) {
+        self.tip = None;
         self.next_modal = Some(rect);
         self.inside_modal = true;
         self.draw.lift(true);

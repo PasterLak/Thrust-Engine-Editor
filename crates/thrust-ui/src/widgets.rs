@@ -69,7 +69,7 @@ impl Ui {
             _ => self.now(),
         };
         self.resting = Some((own, since));
-        if self.now() - since < TIP_WAIT || self.blocked() {
+        if self.now() - since < TIP_WAIT {
             return;
         }
         let lines = self.wrapped(&text);

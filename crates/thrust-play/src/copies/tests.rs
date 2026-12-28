@@ -34,7 +34,7 @@ fn lamp(color: f64) -> Value {
     json!([
         { "id": 1, "parent": 0, "parts": named("Lamp", json!({})) },
         { "id": 2, "parent": 1, "parts": named("Bulb", json!({ "Look": { "color": color, "metal": 0.0 } })) },
-        { "id": 3, "parent": 1, "parts": named("Switch", json!({ "Press": { "opens": "Bulb#2" } })) },
+        { "id": 3, "parent": 1, "parts": named("Switch", json!({ "Chase": { "to": "Bulb#2" } })) },
     ])
 }
 
@@ -56,17 +56,17 @@ fn a_copy_keeps_its_ids_and_only_its_own_changes() {
         "parts": { "Place": { "position": [4, 0, 0] } } })];
     let mut whole = prefabs.unfold(&first);
     assert_eq!(whole.iter().map(id_of).collect::<Vec<_>>(), [40, 50, 51]);
-    assert_eq!(find(&whole, 51)["parts"]["Press"]["opens"], "Bulb#50");
+    assert_eq!(find(&whole, 51)["parts"]["Chase"]["to"], "Bulb#50");
     assert_eq!(find(&whole, 40)["parent"], 7);
     assert_eq!(prefabs.fold(&whole), first);
     whole[1]["parts"]["Look"]["metal"] = json!(0.5);
-    whole[2]["parts"].as_object_mut().unwrap().remove("Press");
+    whole[2]["parts"].as_object_mut().unwrap().remove("Chase");
     whole.push(json!({ "id": 90, "parent": 50, "parts": named("Moth", json!({})) }));
     let short = prefabs.fold(&whole);
     assert_eq!(short.len(), 2);
     assert_eq!(
         short[0]["changes"],
-        json!({ "2": { "parts": { "Look": { "metal": 0.5 } } }, "3": { "gone": ["Press"] } })
+        json!({ "2": { "parts": { "Look": { "metal": 0.5 } } }, "3": { "gone": ["Chase"] } })
     );
     assert_eq!(sorted(prefabs.unfold(&short)), sorted(whole));
 }
@@ -160,4 +160,23 @@ fn ids_are_written_in_runs() {
     let ids = Ids::from([(2, 10), (3, 11), (4, 12), (6, 14), (9, 3)]);
     assert_eq!(write_ids(&ids), "2-4:10 6:14 9:3");
     assert_eq!(read_ids(&write_ids(&ids)), ids);
+}
+
+#[test]
+fn a_copy_of_an_old_button_stays_free_of_changes_after_it_is_renewed() {
+    let room = Room::new("renewed");
+    let own = json!([
+        { "id": 1, "parent": 0, "parts": named("Lamp", json!({})) },
+        { "id": 2, "parent": 1, "parts": named("Switch", json!({ "Press": { "grow": 0.1, "opens": "Lamp#1" } })) },
+    ]);
+    room.put("old", &own);
+    let copy = json!([{ "id": 7, "parent": 0, "copy": "old", "ids": "1:7 2:8" }]);
+    let mut prefabs = Prefabs::new(&room.0);
+    let things = prefabs.unfold(copy.as_array().unwrap());
+    let switch = find(&things, 8);
+    assert!(switch["parts"]["Press"].get("opens").is_none());
+    assert_eq!(switch["parts"]["Signals"]["list"][0]["to"], "Lamp#7");
+    let folded = prefabs.fold(&things);
+    assert_eq!(folded.len(), 1);
+    assert!(folded[0].get("changes").is_none(), "{folded:?}");
 }

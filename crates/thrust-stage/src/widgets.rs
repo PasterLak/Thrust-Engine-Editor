@@ -7,8 +7,8 @@ use thrust_core::math::{Vec2, Vec3};
 use thrust_ecs::{Entity, World};
 use thrust_play::lua::slots::find_part;
 use thrust_play::{
-    Answers, Bar, Binds, Button, Controls, Field, Level, Menu, Mix, Name, Photo, Press, Radio, Rows, Saves,
-    Sprite, Text, Thing, Widgets, asked, is_exactly,
+    Answers, Bar, Binds, Button, Controls, Field, Menu, Mix, Name, Photo, Press, Radio, Rows, Saves, Sprite,
+    Text, Thing, Widgets, asked, is_exactly,
 };
 use thrust_reflect::Registry;
 
@@ -104,18 +104,6 @@ pub fn above(world: &World, things: &crate::eye::Known, entity: Entity) -> Vec<E
         next = world.get::<Thing>(*parent).map_or(0, |thing| thing.parent);
     }
     path
-}
-
-struct Clicked {
-    entity: Entity,
-    scene: String,
-    message: String,
-    opens: String,
-    closes: bool,
-    quits: bool,
-    saves: String,
-    loads: String,
-    rebinds: String,
 }
 
 impl Session {
@@ -445,59 +433,17 @@ impl Session {
     }
 
     fn press(&mut self, pressed: bool, held: bool) -> Result<()> {
-        let mut clicked = Vec::new();
+        let mut told = Vec::new();
         for entity in all::<Press>(&mut self.world)? {
             let Some(mut press) = self.world.get_mut::<Press>(entity) else {
                 continue;
             };
             press.feel(pressed, held);
-            if press.clicked {
-                clicked.push(Clicked {
-                    entity,
-                    scene: press.scene.clone(),
-                    message: press.message.clone(),
-                    opens: press.opens.clone(),
-                    closes: press.closes,
-                    quits: press.quits,
-                    saves: press.saves.clone(),
-                    loads: press.loads.clone(),
-                    rebinds: press.rebinds.clone(),
-                });
+            if press.clicked && !press.message.is_empty() {
+                told.push(press.message.clone());
             }
         }
-        for click in clicked {
-            if let Some(mut level) = self.world.resource_mut::<Level>() {
-                if !click.scene.is_empty() {
-                    level.next = click.scene;
-                }
-                level.quit |= click.quits;
-            }
-            if let Some(mut saves) = self.world.resource_mut::<Saves>() {
-                if !click.saves.is_empty() {
-                    saves.save(&click.saves);
-                }
-                if !click.loads.is_empty() {
-                    saves.load(&click.loads);
-                }
-            }
-            if !click.rebinds.is_empty()
-                && let Some(mut binds) = self.world.resource_mut::<Binds>()
-            {
-                binds.wait_for(&click.rebinds);
-            }
-            if !click.message.is_empty() {
-                self.hear(vec![click.message]);
-            }
-            if click.closes {
-                let things = crate::eye::places(&mut self.world)?;
-                for parent in above(&self.world, &things, click.entity) {
-                    self.open(parent, false);
-                }
-            }
-            if let Some(menu) = thing_named(&self.world, &click.opens).filter(|_| !click.opens.is_empty()) {
-                self.open(menu, true);
-            }
-        }
+        self.hear(told);
         Ok(())
     }
 

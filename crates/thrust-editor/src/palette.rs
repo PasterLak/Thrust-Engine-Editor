@@ -2,6 +2,7 @@ use crate::arrange::ORDERS;
 use crate::drawer::Tab;
 use crate::kit::Kit;
 use crate::library::Cargo;
+use crate::making;
 use crate::project::{DRAWN, RECIPES, SHADERS};
 use crate::settings::Page;
 use crate::signs;
@@ -125,27 +126,10 @@ pub fn is_sound(path: &str) -> bool {
 
 fn additions(work: &Work, out: &mut Vec<Entry>) {
     let add = work.t("add");
-    let flat = crate::plane::KINDS;
-    let shapes: Vec<_> = if work.flat {
-        flat.into()
-    } else {
-        SHAPES
-            .into_iter()
-            .chain(["text", "person", "lamp"])
-            .chain(["land", "screen", "bakery", "hands"])
-            .chain(crate::effects::KINDS)
-            .collect()
-    };
-    for kind in shapes
-        .into_iter()
-        .chain(crate::gui::KINDS)
-        .chain(crate::lists::KINDS)
-        .chain(crate::joints::KINDS)
-        .chain(["car", "camera", "sound", "empty"])
-    {
+    for (group, kind) in making::kinds(work.flat) {
         out.push(Entry {
             title: format!("{add}: {}", work.word("add", kind)),
-            detail: String::new(),
+            detail: group.map_or(String::new(), |group| work.word("group", group.name)),
             act: Act::Add(kind),
         });
     }
@@ -173,8 +157,13 @@ fn parts(work: &Work, among: bool, out: &mut Vec<Entry>) {
     let Some(thing) = work.selected() else { return };
     let add = work.t("inspector.add");
     let kinds = work.catalogue.get("parts").and_then(Value::as_array);
-    for kind in kinds.into_iter().flatten() {
-        let name = text(kind, "name");
+    let mut names: Vec<_> = kinds
+        .into_iter()
+        .flatten()
+        .map(|kind| text(kind, "name"))
+        .collect();
+    names.sort_by_key(|name| making::group_of(name));
+    for name in names {
         if !thing.parts.contains_key(name) {
             let title = work.word("part", name);
             out.push(Entry {
@@ -183,7 +172,10 @@ fn parts(work: &Work, among: bool, out: &mut Vec<Entry>) {
                 } else {
                     title.to_string()
                 },
-                detail: name.to_owned(),
+                detail: match making::group_of(name) {
+                    Some(group) => format!("{} · {name}", work.word("group", making::GROUPS[group].name)),
+                    None => name.to_owned(),
+                },
                 act: Act::AddPart(name.to_owned()),
             });
         }

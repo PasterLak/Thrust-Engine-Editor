@@ -15,6 +15,7 @@ type Ids = BTreeMap<u32, u32>;
 pub struct Prefabs {
     folder: PathBuf,
     known: HashMap<String, Option<Things>>,
+    renewed: HashMap<String, Option<Things>>,
     opening: Vec<String>,
 }
 
@@ -173,11 +174,17 @@ pub fn root_of(things: &[Value]) -> Option<&Value> {
     roots.next().filter(|_| roots.next().is_none())
 }
 
+fn renew_all(things: &mut [Value]) {
+    let parts = things.iter_mut().filter_map(|thing| thing.get_mut("parts"));
+    parts.for_each(crate::renew);
+}
+
 impl Prefabs {
     pub fn new(root: &Path) -> Self {
         Self {
             folder: root.join("prefabs"),
             known: HashMap::new(),
+            renewed: HashMap::new(),
             opening: Vec::new(),
         }
     }
@@ -188,9 +195,26 @@ impl Prefabs {
 
     pub fn forget(&mut self) {
         self.known.clear();
+        self.renewed.clear();
     }
 
     pub fn get(&mut self, name: &str) -> Option<Things> {
+        if let Some(known) = self.renewed.get(name) {
+            return known.clone();
+        }
+        let saved = self.saved(name);
+        let things = saved.map(|saved| {
+            let mut things = saved.to_vec();
+            renew_all(&mut things);
+            if things == *saved { saved } else { Arc::new(things) }
+        });
+        if self.opening.is_empty() {
+            self.renewed.insert(name.to_owned(), things.clone());
+        }
+        things
+    }
+
+    fn saved(&mut self, name: &str) -> Option<Things> {
         if let Some(known) = self.known.get(name) {
             return known.clone();
         }
@@ -200,7 +224,7 @@ impl Prefabs {
         let text = std::fs::read_to_string(self.path(name)).ok();
         let saved = text.and_then(|text| serde_json::from_str::<Value>(&text).ok());
         self.opening.push(name.to_owned());
-        let things = saved.map(|saved| Arc::new(self.unfold(list(&saved, "things"))));
+        let things = saved.map(|saved| Arc::new(self.spread(list(&saved, "things"))));
         self.opening.pop();
         let things = things.filter(|things| root_of(things).is_some());
         self.known.insert(name.to_owned(), things.clone());
@@ -233,6 +257,12 @@ impl Prefabs {
     }
 
     pub fn unfold(&mut self, things: &[Value]) -> Vec<Value> {
+        let mut out = self.spread(things);
+        renew_all(&mut out);
+        out
+    }
+
+    fn spread(&mut self, things: &[Value]) -> Vec<Value> {
         let mut last = 0;
         for thing in things {
             let ids = thing.get("ids").and_then(Value::as_str).map(read_ids);
@@ -245,7 +275,7 @@ impl Prefabs {
                 out.push(thing.clone());
                 continue;
             };
-            match self.get(name) {
+            match self.saved(name) {
                 Some(source) => unfold_one(thing, name, &source, &mut last, &mut out),
                 None => {
                     let link = json!({ "prefab": name, "id": 0, "top": true, "held": thing });

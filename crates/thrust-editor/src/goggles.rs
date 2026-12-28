@@ -322,7 +322,7 @@ fn runtimes(form: &mut Form, work: &mut Work) {
     names.extend(known.iter().map(|(name, _)| name.clone()));
     let own = known.iter().position(|(_, path)| *path == work.prefs.runtime);
     let chosen = own.map_or(0, |index| index + 1);
-    if let Some(index) = form.pick(work.t("vr.runtime"), &names, chosen) {
+    if let Some(index) = form.pick("vr.runtime", &names, chosen) {
         let path = index.checked_sub(1).and_then(|index| known.get(index));
         work.prefs.runtime = path.map(|(_, path)| path.clone()).unwrap_or_default();
     }
@@ -332,7 +332,7 @@ fn runtimes(form: &mut Form, work: &mut Work) {
 pub(crate) fn page(form: &mut Form, work: &mut Work) {
     form.head(Icon::Goggles, work.t("vr.game"));
     let on = work.project.settings.get("vr").and_then(Value::as_bool) == Some(true);
-    if form.toggle(work.t("vr.on"), on) {
+    if form.toggle("vr.on", on) {
         work.set_project("vr", json!(!on));
     }
     form.note(work.t("vr.on.hint"));
@@ -354,7 +354,7 @@ pub(crate) fn page(form: &mut Form, work: &mut Work) {
     form.rest.take_top(8.0);
     form.head(Icon::Eye, work.t("vr.peek"));
     let names = MODELS.map(str::to_owned);
-    if let Some(index) = form.pick(work.t("vr.model"), &names, MODELS.len())
+    if let Some(index) = form.pick("vr.model", &names, MODELS.len())
         && !busy
     {
         work.act(Act::Peek(index));

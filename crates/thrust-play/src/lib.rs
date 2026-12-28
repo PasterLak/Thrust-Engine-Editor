@@ -19,6 +19,7 @@ pub mod lua;
 pub mod maps;
 mod marks;
 pub mod minds;
+mod older;
 mod part;
 mod parts;
 mod photo;
@@ -57,6 +58,7 @@ pub use land::{Land, Relief};
 pub use layout::{Dock, Flow, Laid, Rows, Side, Slot, Style, flat_place, lay, size_of_words};
 pub use marks::{Marks, Print, Splash, Stir};
 pub use minds::{Formulas, Mind};
+pub use older::renew;
 pub use parts::{
     Baked, Body, Camera, Clock, Gravity, Lamp, Level, Look, Motion, Name, Picture, Place, Scan, Screen,
     Shape, Sound, Thing, Touch, Touches, Weather,
@@ -68,8 +70,8 @@ pub use reel::Reel;
 pub use refer::{is_exactly, is_meant, reference, split_reference};
 pub use rules::Rulebook;
 pub use saves::{Saves, slot};
-pub use setup::{begin, engine_types};
-pub use signals::{Deed, OTHER, Signal, Signals, When, play_signals};
+pub use setup::{INNER, begin, engine_types};
+pub use signals::{Deed, OTHER, STAY, Signal, Signals, When, play_signals};
 pub use stream::Stream;
 pub use thrust_core as core;
 pub use thrust_ecs as ecs;

@@ -1,7 +1,7 @@
 [{"new": {"folder": "@ROOT@", "name": "Nested", "template": "walk"}}, {"wait": {"at": "/pictures", "above": 0}, "seconds": 40},
 {"press": "Player"}, {"frames": 5}, {"act": "prefab"}, {"wait": {"at": "/prefabs", "has": "player"}, "seconds": 10}, {"wait": {"at": "/bond/1", "is": "player"}, "seconds": 5},
 {"act": "enter prefab"}, {"wait": {"at": "/scene", "is": "prefabs/player"}, "seconds": 5}, {"wait": {"at": "/things", "is": 1}, "seconds": 5},
-{"press": "Player", "right": true}, {"frames": 5}, {"press": "Add inside..."}, {"frames": 5}, {"press": "Cone"}, {"frames": 20}, {"wait": {"at": "/things", "is": 2}, "seconds": 5},
+{"press": "Player", "right": true}, {"frames": 5}, {"press": "Add inside..."}, {"frames": 5}, {"press": "Shapes"}, {"frames": 5}, {"press": "Cone"}, {"frames": 20}, {"wait": {"at": "/things", "is": 2}, "seconds": 5},
 {"act": "save"}, {"wait": {"at": "/unsaved", "is": false}, "seconds": 10}, {"act": "back"}, {"wait": {"at": "/scene", "is": "main"}, "seconds": 5}, {"wait": {"at": "/things", "is": 7}, "seconds": 5},
 {"frames": 10}, {"wait": {"at": "/tree/5", "is": "Block"}, "seconds": 5}, {"press": "Player", "after": "Ground"}, {"frames": 5}, {"act": "bare"}, {"frames": 10}, {"see": "Cone"},
 {"act": "scripts"}, {"frames": 5}, {"act": "save"}, {"wait": {"at": "/unsaved", "is": false}, "seconds": 10}, {"open": "@ROOT@/Nested"}, {"wait": {"at": "/things", "is": 7}, "seconds": 20}, {"wait": {"at": "/problems", "is": []}, "seconds": 5}]

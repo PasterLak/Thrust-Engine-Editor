@@ -244,7 +244,6 @@ impl Work {
                 self.add_kind(kind);
                 self.nest = None;
             }
-            Act::Adding(inside) => self.menu = Some(crate::offers::adding(self, self.menu_at, inside)),
             Act::Hide(hidden) if chosen => {
                 let ids = self.chosen();
                 self.hide(&ids, hidden);

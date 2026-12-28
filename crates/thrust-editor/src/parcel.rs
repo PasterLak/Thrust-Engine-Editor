@@ -71,21 +71,21 @@ pub fn export(form: &mut Form, work: &mut Work) {
     let on = |name: &str| own.get(name).and_then(Value::as_bool) == Some(true);
     form.head(Icon::Play, work.t("set.game"));
     let full = work.project.settings.get("fullscreen").and_then(Value::as_bool) == Some(true);
-    if form.toggle(work.t("set.full"), full) {
+    if form.toggle("set.full", full) {
         work.set_project("fullscreen", json!(!full));
     }
     let icon = text(&own, "icon").to_owned();
-    if let Some(next) = form.text(work.t("set.icon"), &icon, work.t("set.icon.hint")) {
+    if let Some(next) = form.text("set.icon", &icon, work.t("set.icon.hint")) {
         work.set_export("icon", next.trim().into());
     }
     let known = icon.is_empty() || work.assets.contains(&icon) && is_picture(&icon);
     form.note(work.t(if known { "set.icon.where" } else { "set.icon.none" }));
     form.head(Icon::Folder, work.t("set.files"));
     let names = sides(work);
-    if let Some(index) = form.choice(work.t("set.side"), &names, side_of(&own)) {
+    if let Some(index) = form.choice("set.side", &names, side_of(&own)) {
         work.set_export("side", json!(SIDES[index]));
     }
-    if form.toggle(work.t("set.used"), on("only_used")) {
+    if form.toggle("set.used", on("only_used")) {
         work.set_export("only_used", json!(!on("only_used")));
     }
     form.note(work.t("set.used.hint"));
@@ -180,10 +180,10 @@ pub fn import(form: &mut Form, work: &mut Work) {
     if is_model(&path) {
         let number = |name: &str, usual: f64| own.get(name).and_then(Value::as_f64).unwrap_or(usual) as f32;
         let (scale, turn) = (number("scale", 1.0), number("turn", 0.0));
-        if let Some(next) = form.number(work.t("set.scale.added"), scale, 0.01, [0.0001, 10_000.0]) {
+        if let Some(next) = form.number("set.scale.added", scale, 0.01, [0.0001, 10_000.0]) {
             work.set_import(&path, "scale", json!(next), &json!(1.0));
         }
-        if let Some(next) = form.number(work.t("set.turn.added"), turn, 1.0, [-360.0, 360.0]) {
+        if let Some(next) = form.number("set.turn.added", turn, 1.0, [-360.0, 360.0]) {
             work.set_import(&path, "turn", json!(next), &json!(0.0));
         }
         form.note(work.t("set.model.hint"));
@@ -199,17 +199,17 @@ pub fn import(form: &mut Form, work: &mut Work) {
     let filter = text(&own, "filter");
     let chosen = FILTERS.iter().position(|known| *known == filter).unwrap_or(0);
     let names = FILTERS.map(|name| work.word("filter", name));
-    if let Some(index) = form.choice(work.t("set.filter"), &names, chosen) {
+    if let Some(index) = form.choice("set.filter", &names, chosen) {
         work.set_import(&path, "filter", FILTERS[index].into(), &"scene".into());
     }
     let names = sides(work);
-    if let Some(index) = form.choice(work.t("set.side"), &names, side_of(&own)) {
+    if let Some(index) = form.choice("set.side", &names, side_of(&own)) {
         work.set_import(&path, "side", json!(SIDES[index]), &json!(0));
     }
     form.note(work.t("set.side.hint"));
     for (name, key) in [("mipmaps", "set.mipmaps"), ("atlas", "set.atlas")] {
         let on = own.get(name).and_then(Value::as_bool) != Some(false);
-        if form.toggle(work.t(key), on) {
+        if form.toggle(key, on) {
             work.set_import(&path, name, json!(!on), &json!(true));
         }
     }

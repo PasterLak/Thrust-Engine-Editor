@@ -218,12 +218,13 @@ impl Work {
     pub(super) fn poll_files(&mut self) {
         while let Ok(changes) = self.changes.try_recv() {
             self.hunt.stale();
-            if let Some(scripts) = changes.scripts {
+            if let Some((scripts, remarks)) = changes.scripts {
                 self.desk.refresh();
                 if self.watching {
                     self.order(Job::Live);
                 }
                 self.scripts = scripts;
+                self.remarks = remarks;
                 self.watching = true;
             }
             if let Some(shaders) = changes.shaders {
@@ -262,7 +263,7 @@ impl Work {
             if let Some(prefabs) = changes.prefabs {
                 self.prefabs = prefabs;
                 self.thumbs.renew(&self.project.root.join("prefabs"));
-                self.sources.clear();
+                self.forget_sources();
                 self.counted.1 = None;
             }
             if let Some(assets) = changes.assets {

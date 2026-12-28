@@ -1,4 +1,5 @@
 use crate::project::{FOLDERS, SCENE_END, scene_name};
+use crate::remarks::{self, Remarks};
 use crate::tongue::Tongue;
 use crate::work::{Materials, Work};
 use std::collections::BTreeMap;
@@ -16,9 +17,11 @@ const FOLDER: (SystemTime, u64) = (UNIX_EPOCH, u64::MAX);
 
 type Stamps = BTreeMap<PathBuf, (SystemTime, u64)>;
 
+pub type Scripts = Vec<(PathBuf, Vec<String>)>;
+
 #[derive(Default)]
 pub struct Changes {
-    pub scripts: Option<Vec<(PathBuf, Vec<String>)>>,
+    pub scripts: Option<(Scripts, Remarks)>,
     pub shaders: Option<Vec<PathBuf>>,
     pub rules: Option<Vec<PathBuf>>,
     pub minds: Option<Vec<PathBuf>>,
@@ -74,13 +77,17 @@ fn stamps(folder: &Path, folders: bool) -> Stamps {
     found
 }
 
-fn marked(files: &[PathBuf]) -> Vec<(PathBuf, Vec<String>)> {
+fn marked(files: &[PathBuf]) -> (Scripts, Remarks) {
+    let mut remarks = Remarks::new();
     let known = files.iter().filter(|path| Tongue::known(path));
-    let parts = |path: &PathBuf| {
+    let mut parts = |path: &PathBuf| {
         let text = std::fs::read_to_string(path).unwrap_or_default();
-        Tongue::of(path).parts(path, &text)
+        let parts = Tongue::of(path).parts(path, &text);
+        remarks::gather(path, &text, &parts, &mut remarks);
+        parts
     };
-    known.map(|path| (path.clone(), parts(path))).collect()
+    let scripts = known.map(|path| (path.clone(), parts(path))).collect();
+    (scripts, remarks)
 }
 
 struct Folder {

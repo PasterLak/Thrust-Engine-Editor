@@ -134,7 +134,7 @@ A glTF model with a skeleton and animations plays them with the part `Moves of t
 
 ## Landscape
 
-`Create` → `Landscape` adds ground of 96 × 96 m with grass and turns the first brush on. The brushes are shown whenever a landscape is selected.
+`Create` → `Shapes` → `Landscape` adds ground of 96 × 96 m with grass and turns the first brush on. The brushes are shown whenever a landscape is selected.
 
 ![Landscape](pictures/meadow.jpg)
 
@@ -350,7 +350,7 @@ A material file has more fields for such worlds. In the properties of a material
 | Play in the headset | runs the scene as it is now, saved or not. Scripts that you save reach the running game |
 | Look without a headset | runs two seconds at roughly the picture size, view and rate of a headset, saves what both eyes see into `renders` and compares the time of the graphics card with the time the headset gives it |
 
-- `Create`, `Hands for VR` adds two hands, and a camera if there is none. The part `Follows the headset` moves its thing with the head, the left or the right hand.
+- `Create`, `Characters and cars`, `Hands for VR` adds two hands, and a camera if there is none. The part `Follows the headset` moves its thing with the head, the left or the right hand.
 - The camera of the game is where the player stands and which way is ahead. The head moves freely around it. The menu button makes the present place of the head the middle again.
 - `Tracked` tells a script what the hand does: `seen`, `trigger`, `squeeze`, `stick`, `primary`, `secondary`. Write a number from 0 to 1 into `shake` and the controller vibrates once.
 - Controllers also press the usual buttons, so an ordinary game can be played: left stick walks, right stick looks around, right trigger fires, left trigger aims, first button of the right hand jumps, second one uses.
@@ -361,7 +361,7 @@ The starting scene `VR with a player` has hands that pick up and throw things, t
 
 ## Shaders
 
-A shader draws the surface of a material by a formula: lava, a shield, marble. `Create`, `New shader` makes one from examples in `shaders/<name>.glsl` and opens it in the Code window. With a material open, the shader is put on it at once; else choose it in the material under **Shader**.
+A shader draws the surface of a material by a formula: lava, a shield, marble. `Create`, `Files`, `New shader` makes one from examples in `shaders/<name>.glsl` and opens it in the Code window. With a material open, the shader is put on it at once; else choose it in the material under **Shader**.
 
 ```glsl
 uniform vec3 hot_color = vec3(6.0, 1.4, 0.2);
@@ -419,7 +419,9 @@ The part `When… then…` ties things together without code: the button is pres
 
 - Drag the round sign beside `With` onto a thing in the scene or in the list. Or choose two things and take **Edit > Connect: when… then…**; the one chosen last is acted upon. Arrows in the scene show the connections of the chosen thing.
 - **When:** it is clicked, it is touched, the touch ends, the game begins, a message is sent, a key is pressed, again and again.
-- **Then:** show, hide, remove, copy, play or stop its animation, play a sound, send a message, change a value, push, go to a scene, open a menu, quit the game.
+- **Then:** show, hide, remove, copy, play or stop its animation, play a sound, send a message, change a value, push, go to a scene, open or close a menu, save or load the game, let the player change a key, quit the game.
+- `Close a menu` with `Itself` closes the menu that the button lies in. `Open or close a menu` switches it, or only opens it.
+- Projects from before kept such actions in the part `Button` (`Quits`, `Goes to the scene`, `Opens`…). They are turned into connections when a scene, a prefab or a saved game is read, and saved that way.
 - `Change a value` takes a line such as `Look.glow = 2`, `Look.glow + 0.5` or `coins + 1` for a variable of the game.
 - `After, seconds` waits first, `Only once` never does it again. `Who` limits a touch to one name; `Whoever touches` acts on the thing that came.
 - A 3D thing needs a `Body` to be clicked. While the mouse turns the view, the middle of the screen clicks.
@@ -443,7 +445,7 @@ The part `When… then…` ties things together without code: the button is pres
 | Blocks | the action stands in the list of keys |
 | When… then… | `A key is pressed` |
 
-To let the player change a key, give a button `Changes the key of` with the action. After a click the next key counts; when another action had it, the two swap. `{Keys.Jump}` in a text shows the present key. The choice is kept with the saved games.
+To let the player change a key, give a button the part `When… then…` with `Let the player change a key` and the action. After a click the next key counts; when another action had it, the two swap. `{Keys.Jump}` in a text shows the present key. The choice is kept with the saved games.
 
 ## Collision shapes
 
@@ -476,7 +478,7 @@ The part `Joint` ties a body to another body or to the world. It works in 3D, 2D
 | Spring | pulls back to its length. The same stiffness swings light and heavy things alike |
 | Rope | lets go no further than its length, hangs loose when there is some left |
 
-- **Create** has a ready door, a ball on a rope, a weight on a spring and a chain.
+- `Create`, `Joints and physics` has a ready door, a ball on a rope, a weight on a spring and a chain.
 - **Edit > Join the chosen** joins several things. Choose the one that holds last.
 - `Joined to` is the name of a thing with a `Body`; if several have this name, the nearest one counts. Empty means the world.
 - Drag the green dots in the scene to move the points. They snap when the magnet is on; Ctrl turns that over.
@@ -487,7 +489,7 @@ The part `Joint` ties a body to another body or to the world. It works in 3D, 2D
 
 ## Cars
 
-`Create`, `Car` puts a car into a 3D or 2D scene that can be driven at once, and a camera that follows it. The camera of the scene takes this over unless it already has a task of its own.
+`Create`, `Characters and cars`, `Car` puts a car into a 3D or 2D scene that can be driven at once, and a camera that follows it. The camera of the scene takes this over unless it already has a task of its own.
 
 ![A car jumps from a ramp](pictures/car.jpg)
 
@@ -516,7 +518,7 @@ The part `Finds its way` (`Walker` in scripts) walks around walls, other walkers
 
 ## Particles
 
-`Create`: `Fire`, `Smoke` and `Fountain` are three sets of values of the part `Particles` (`Effect` in scripts). They fly up along the green axis of the thing; its scale makes all of it larger.
+`Create`, `Effects`: `Fire`, `Smoke` and `Fountain` are three sets of values of the part `Particles` (`Effect` in scripts). They fly up along the green axis of the thing; its scale makes all of it larger.
 
 - A selected effect, or the group around it, plays in the scene without starting the game.
 - `How many a second` keeps them coming, `Sparks in a burst` at `Time of the burst` throws them once. In a script `effect.flash(200, time)`, as a block `burst into % sparks`.
@@ -529,7 +531,7 @@ The part `Finds its way` (`Walker` in scripts) walks around walls, other walkers
 
 ### Thick smoke and flames
 
-`Create`: `Column of smoke` and `Campfire flames` are the part `Thick smoke and flames` (`Plume` in scripts). It is one body of smoke with volume, not many particles: light falls into it, the wind of the world bends it, and it is there at once when the game starts.
+`Create`, `Effects`: `Column of smoke` and `Campfire flames` are the part `Thick smoke and flames` (`Plume` in scripts). It is one body of smoke with volume, not many particles: light falls into it, the wind of the world bends it, and it is there at once when the game starts.
 
 - `Reach` is its length along the green axis of the thing, `Radius` its width at the start, `Widens` how much wider it gets for each metre.
 - `Flame instead of smoke` from 0 to 1 turns it into fire, `Glow` makes the flames brighter.
@@ -636,6 +638,9 @@ Settings, copies in rows, graphs and the color picker move by their head too.
 
 ## The list of things
 
+![The menu Create with a group open beside it](pictures/create_menu.jpg)
+
+- The menu `Create` holds everything that can be added, in groups: `Shapes`, `Interface`, `Effects`, `Light and camera`, `Joints and physics`, `Characters and cars`, `Sound and film`, `Files`. A group opens beside the menu when the pointer rests on it or it is clicked; with the keys Right or Enter opens it, Left goes back, Escape closes all.
 - Four or more neighbours of the same kind and name share one row: `Crate ×15`. A click selects them all, the arrow opens the row. The eye, a material, a color and dragging work on all of them.
 - `#14` is the place of a thing in its row, also shown when it is picked in the scene.
 - Groups are folders; a closed one shows how many things it holds. Hidden things are grey.
@@ -644,12 +649,16 @@ Settings, copies in rows, graphs and the color picker move by their head too.
 - Search shows in which group a thing is. The cross or Escape clears it, and so does adding a thing.
 - A thing picked in the scene is scrolled into view.
 - A right click on a thing offers what can be done with it: rename, duplicate, hide, add something inside it, add a part or a script, make a prefab, delete.
-- A right click on an empty place adds an empty thing, a shape, a person, a lamp, a camera or anything else, pastes, picks all, and opens or closes all groups.
+- A right click on an empty place adds an empty thing, a box, a person, a lamp, a camera, or anything else from the groups of `Create`, pastes, picks all, and opens or closes all groups.
 
 ![The right click menu of a thing](pictures/hierarchy.jpg)
 
 ## Properties
 
+![A hint beside a value](pictures/hint.jpg)
+
+- Rest the pointer on a name or its field: a hint says what the value does, its unit, what is usual and what 0 or empty means. The rows of the settings have such hints too.
+- For values of your own scripts the hint is the comment above the field, or behind it on the same line: `///` or `//` in Rust, C# and ThrustScript, `--` in Lua. Without a comment it says what kind of value it is and what it is at first.
 - A click on the title of a part, or on its arrow, folds it. The editor remembers which kinds of parts are folded. The right click menu folds and unfolds all of them.
 - Drag a part by its title to change the order; a line shows where it lands. The order belongs to the thing and is saved with the scene.
 - Drag the title onto another thing, in the list or in the scene, to move the part there. With Ctrl it is copied. `Place` is always copied, since a thing needs it.
@@ -856,7 +865,7 @@ Blocks, nodes and Lua are three ways to write one script, and a script can chang
 
 `CharacterController` moves anything through a scene: a person, a robot, a cat, a slime, in 3D and in 2D. It belongs on a thing with a `Body` and only knows about walls, stairs, slopes, ceilings and moving floors. Keys, speeds, jumps, animation and camera are in scripts of the project, so everything about them can be changed.
 
-`Create`, `Person` puts together a ready one: the controller, a simple figure in two pieces to replace with a model, a camera, and the script `scripts/player.lua`. If the project has a part `Player` already, the new person gets that one.
+`Create`, `Characters and cars`, `Person` puts together a ready one: the controller, a simple figure in two pieces to replace with a model, a camera, and the script `scripts/player.lua`. If the project has a part `Player` already, the new person gets that one.
 
 - A script sets the speed as for any body: `self:set_velocity(x, y, z)`, `self:push(x, y, z)`, `self:jump_up(5)`, `self:velocity()`, `self:grounded()`. Blocks, `Body.velocity` in Rust and C#, and `Walks by itself` work the same way. Gravity is added by the controller.
 - `Height`, `Radius` and `Feet above its place` give the size; the `Scale` of the thing counts too. A sprite, whose place is in its middle, has its feet below: `-0.5`.
@@ -893,7 +902,7 @@ World properties, `2D`: `2D scene` turns the scene flat, with a background color
   ![The menu of a tile](pictures/tile-kinds.jpg)
 
 - Light: with `Daylight` below 1 in the world properties the scene gets dark and each `Lamp` lights its surroundings, up to 32 of the nearest. Things fixed on screen stay bright. `Shadows of lamps` beside it lets things with a body stop that light.
-- The part `Polygon` is a flat shape with up to 256 corners; a `Body` on it is solid in the same shape. `Create`, `Polygon` makes one.
+- The part `Polygon` is a flat shape with up to 256 corners; a `Body` on it is solid in the same shape. `Create`, `Shapes`, `Polygon` makes one.
   - Drag a corner in the scene to move it, or a small dot in the middle of a side to add one. `Alt` and a click delete a corner, three always stay. Corners keep to the grid when snapping is on; `Ctrl` turns that around while dragging.
   - Scripts reach the corners as `polygon.points`.
 
@@ -916,18 +925,18 @@ World properties, `2D`: `2D scene` turns the scene flat, with a background color
   - Tiles with a collision shape in Tiled become solid, triangles become slopes. The property `solid` on a layer, a tile or an object does the same.
   - Rectangles become hidden things of the same size, points empty things, both with their names for scripts.
   - Not taken over: polygons and lines (only their place), templates, isometric and hexagonal maps, zstd packing, own properties. Dropping the file again adds a new copy.
-- `Create`, `Button` makes a button, in 2D and over a 3D game. Its part goes to a scene or tells all block scripts a message, without code; scripts read `Press.clicked`, blocks use `when I am clicked`. In a 3D scene with a button the mouse stays free.
-- `Create`, `Sparks` throws particles in 2D; the block `burst into % sparks` makes a flash of them.
+- `Create`, `Interface`, `Button` makes a button, in 2D and over a 3D game. Its part `Button` can tell all scripts a message; what else a click does is set with `When… then…`, without code; scripts read `Press.clicked`, blocks use `when I am clicked`. In a 3D scene with a button the mouse stays free.
+- `Create`, `Effects`, `Sparks` throws particles in 2D; the block `burst into % sparks` makes a flash of them.
 - Right button moves the view, the wheel zooms. `Camera`, `Height in 2D` is how much the game shows.
 - An own font: `assets/font.ttf`.
 
 ## Interface of a game
 
-`Create` holds the pieces, for 2D scenes and over a 3D game. They need no code. In the game view (the camera button below the scene) a piece is picked with a click and dragged to its place, in steps of 0.1, with Ctrl 0.01. Adding a piece over a 3D scene switches to that view.
+`Create`, `Interface` holds the pieces, for 2D scenes and over a 3D game. They need no code. In the game view (the camera button below the scene) a piece is picked with a click and dragged to its place, in steps of 0.1, with Ctrl 0.01. Adding a piece over a 3D scene switches to that view.
 
 | Piece | What it does |
 | --- | --- |
-| Button | goes to a scene, tells all scripts a message, opens a menu, closes its own menu, ends the game |
+| Button | tells all scripts a message; with `When… then…` it goes to a scene, opens or closes a menu, saves, loads, ends the game |
 | Bar | shows a number between `Least` and `Most`: health, loading |
 | Slider | a bar that can be dragged, with `Step`. `Changes` ties it to the volume of the game, of music or of effects |
 | Text field | takes typed text. `Tell everyone` is sent with Enter |
@@ -1006,11 +1015,11 @@ Pieces can place themselves, so an interface fits every screen.
 - **Sticks to the edge** keeps a piece at an edge, a corner or the middle of the screen. Drag it, and it takes the nearest edge. `Whole width` and `Whole height` stretch it.
 - What is wider or higher than the screen shrinks, for example on a narrow window.
 - **Look of the interface** on a menu or a panel gives everything inside it the same colors, letters and corners. Pictures keep their own.
-- `Create` has a list of buttons, a grid that scrolls and a counter in the corner.
+- `Create`, `Interface` has a list of buttons, a grid that scrolls and a counter in the corner.
 
 ## Saved games
 
-`Save` and `Load` in the pause menu work at once. Any button can do it: fill in `Saves the game as` or `Loads the game` with a name.
+`Save` and `Load` in the pause menu work at once. Any button, touch or key can do it: `When… then…` with `Save the game` or `Load a saved game` and a name.
 
 - A saved game holds everything: the scene, all things with all their parts, values of scripts, variables of blocks, weather and time. Loading brings the player to the right scene and closes the menus.
 - Besides that, a game can remember single values between runs, such as a best score. They stay when a game is loaded. A text shows them in braces: `Best: {best}`.

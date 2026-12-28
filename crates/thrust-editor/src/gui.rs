@@ -1,4 +1,5 @@
 use crate::document::Thing;
+use crate::signals::{PART, connection};
 use crate::work::Work;
 use serde_json::{Map, Value, json};
 use std::sync::Arc;
@@ -38,6 +39,13 @@ impl Work {
             ("Text".into(), self.label(words, 0.5, layer + 1)),
             ("Press".into(), self.blank("Press")),
         ])
+    }
+
+    fn does(&self, parts: &mut Parts, deed: &str, what: &str) {
+        let list = parts.entry(PART).or_insert_with(|| self.blank(PART));
+        let mut list = list["list"].as_array().cloned().unwrap_or_default();
+        list.push(connection("Click", deed, what));
+        parts[PART]["list"] = list.into();
     }
 
     fn bar(&self, drag: bool, layer: i32) -> Parts {
@@ -151,16 +159,16 @@ impl Work {
         shade["opacity"] = json!(0.6);
         let menu = Parts::from_iter([("Menu".into(), self.blank("Menu"))]);
         let mut back = self.button(self.t("menu.go_on"), layer + 1);
-        back["Press"]["closes"] = true.into();
+        self.does(&mut back, "Close", "");
         let mut volume = self.bar(true, layer + 1);
         volume["Bar"]["tunes"] = "Volume".into();
         let mut out = self.button(self.t("menu.leave"), layer + 1);
-        out["Press"]["quits"] = true.into();
+        self.does(&mut out, "Quit", "");
         let mut save = self.button(self.t("menu.save"), layer + 1);
-        save["Press"]["saves"] = "game".into();
-        save["Press"]["closes"] = true.into();
+        self.does(&mut save, "Save", "game");
+        self.does(&mut save, "Close", "");
         let mut load = self.button(self.t("menu.load"), layer + 1);
-        load["Press"]["loads"] = "game".into();
+        self.does(&mut load, "Load", "game");
         let words = |text: Value| Parts::from_iter([("Text".to_owned(), text)]);
         let title = words(self.label(self.t("menu.pause"), 1.0, layer + 1));
         let hint = words(self.label(self.t("menu.volume"), 0.4, layer + 1));

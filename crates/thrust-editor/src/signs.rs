@@ -384,7 +384,7 @@ pub fn of_act(act: &Act) -> Option<Icon> {
         Act::SetParent(_) => Icon::Child,
         Act::Export(_) => Icon::Export,
         Act::AddInside(kind) => return self::of_act(&Act::Add(kind)),
-        Act::Adding(_) => Icon::Plus,
+        Act::Nested(icon) => *icon,
         Act::Hide(_) => Icon::Eye,
         Act::Add(kind) => of_kind(kind),
         Act::Put(cargo) => of_cargo(cargo),

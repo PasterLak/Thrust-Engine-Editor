@@ -1,6 +1,7 @@
 use crate::colors::Form as Shades;
+use crate::hints;
 use crate::home::Prefs;
-use crate::words::Language;
+use crate::words::{Language, find, tips};
 use crate::work::Work;
 use serde_json::{Value, json};
 use thrust_ui::{ACCENTS, Icon, Rect, Theme, Tone, Typed, Ui};
@@ -70,8 +71,8 @@ fn themes(form: &mut Form, work: &Work, prefs: &mut Prefs) {
     }
 }
 
-fn accents(form: &mut Form, work: &Work, prefs: &mut Prefs) {
-    let mut row = form.row(work.t("set.accent"));
+fn accents(form: &mut Form, prefs: &mut Prefs) {
+    let mut row = form.row("set.accent");
     for (name, color) in ACCENTS {
         let place = row.take_left(34.0);
         let held = form.ui.touch(thrust_ui::id(("accent", name)), place);
@@ -90,11 +91,16 @@ fn accents(form: &mut Form, work: &Work, prefs: &mut Prefs) {
 pub(crate) struct Form<'a> {
     pub ui: &'a mut Ui,
     pub rest: Rect,
+    pub language: Language,
 }
 
 impl Form<'_> {
-    pub fn row(&mut self, title: &str) -> Rect {
+    pub fn row(&mut self, key: &str) -> Rect {
+        let title = find(self.language, key).unwrap_or(key);
         let mut row = self.rest.take_top(ROW).inset(0.0, 3.0);
+        if let Some(tip) = tips::find(self.language, key).filter(|_| hints::rests(self.ui, row)) {
+            hints::show(self.ui, row, title, tip);
+        }
         let label = row.take_left(row.w * 0.46);
         self.ui.draw.label(label, title, Theme::SIZE, Theme::soft(), 0.0);
         row
@@ -108,41 +114,41 @@ impl Form<'_> {
         self.ui.draw.label(row, title, Theme::SMALL, Theme::accent(), 0.0);
     }
 
-    pub fn number(&mut self, title: &str, value: f32, step: f64, [low, high]: [f32; 2]) -> Option<f32> {
-        let row = self.row(title);
+    pub fn number(&mut self, key: &str, value: f32, step: f64, [low, high]: [f32; 2]) -> Option<f32> {
+        let row = self.row(key);
         let place = Rect::new(row.x, row.y, 110.0, row.h);
         let next = self
             .ui
-            .number(("setting", title), place, f64::from(value), step, None)?;
+            .number(("setting", key), place, f64::from(value), step, None)?;
         Some((next as f32).clamp(low, high))
     }
 
-    pub fn toggle(&mut self, title: &str, on: bool) -> bool {
-        let row = self.row(title);
-        self.ui.toggle(("setting", title), row, on)
+    pub fn toggle(&mut self, key: &str, on: bool) -> bool {
+        let row = self.row(key);
+        self.ui.toggle(("setting", key), row, on)
     }
 
-    pub fn text(&mut self, title: &str, value: &str, hint: &str) -> Option<String> {
-        let row = self.row(title);
-        self.ui.text_field(("setting", title), row, value, hint)
+    pub fn text(&mut self, key: &str, value: &str, hint: &str) -> Option<String> {
+        let row = self.row(key);
+        self.ui.text_field(("setting", key), row, value, hint)
     }
 
-    pub fn choice(&mut self, title: &str, names: &[String], chosen: usize) -> Option<usize> {
-        let row = self.row(title);
+    pub fn choice(&mut self, key: &str, names: &[String], chosen: usize) -> Option<usize> {
+        let row = self.row(key);
         let wide = (row.w / names.len() as f32).min(110.0);
         let mut picked = None;
         for (index, name) in names.iter().enumerate() {
             let place = Rect::new(row.x + index as f32 * wide, row.y, wide - 4.0, row.h);
             let tone = if index == chosen { Tone::Main } else { Tone::Plain };
-            if self.ui.button(("setting", title, index), place, name, tone) {
+            if self.ui.button(("setting", key, index), place, name, tone) {
                 picked = Some(index);
             }
         }
         picked
     }
 
-    pub fn pick(&mut self, title: &str, names: &[String], chosen: usize) -> Option<usize> {
-        let mut row = self.row(title);
+    pub fn pick(&mut self, key: &str, names: &[String], chosen: usize) -> Option<usize> {
+        let mut row = self.row(key);
         let (left, whole) = (row.x, row.w);
         let mut picked = None;
         for (index, name) in names.iter().enumerate() {
@@ -154,7 +160,7 @@ impl Form<'_> {
             let place = row.take_left(wide);
             row.take_left(4.0);
             let tone = if index == chosen { Tone::Main } else { Tone::Plain };
-            if self.ui.button(("setting", title, index), place, name, tone) {
+            if self.ui.button(("setting", key, index), place, name, tone) {
                 picked = Some(index);
             }
         }
@@ -175,41 +181,41 @@ fn project(form: &mut Form, work: &mut Work) {
     let quality = QUALITIES.iter().position(|known| *known == quality).unwrap_or(2);
     let (start, mut change) = (work.project.scene_name(), None);
     form.head(Icon::Play, work.t("set.game"));
-    if let Some(name) = form.text(work.t("set.name"), &work.project.name, "")
+    if let Some(name) = form.text("set.name", &work.project.name, "")
         && !name.trim().is_empty()
     {
         change = Some(("name", json!(name.trim())));
     }
     for (index, key) in ["set.width", "set.height"].into_iter().enumerate() {
-        if let Some(side) = form.number(work.t(key), size[index], 2.0, [320.0, 7680.0]) {
+        if let Some(side) = form.number(key, size[index], 2.0, [320.0, 7680.0]) {
             let mut size = size.map(|side| side as u32);
             size[index] = side as u32;
             change = Some(("window", json!(size)));
         }
     }
-    if form.toggle(work.t("set.vsync"), steady) {
+    if form.toggle("set.vsync", steady) {
         change = Some(("vsync", json!(!steady)));
     }
     let names = QUALITIES.map(|name| work.word("quality", name));
-    if let Some(index) = form.choice(work.t("set.quality"), &names, quality) {
+    if let Some(index) = form.choice("set.quality", &names, quality) {
         change = Some(("quality", json!(QUALITIES[index])));
     }
     let mirrors = settings.get("reflections").and_then(Value::as_str);
     let mirrors = MIRRORS.iter().position(|known| Some(*known) == mirrors);
     let names = MIRRORS.map(|name| work.word("mirrors", name));
-    if let Some(index) = form.choice(work.t("set.mirrors"), &names, mirrors.unwrap_or(1)) {
+    if let Some(index) = form.choice("set.mirrors", &names, mirrors.unwrap_or(1)) {
         change = Some(("reflections", json!(MIRRORS[index])));
     }
     let smooth = settings.get("smooth").and_then(Value::as_str);
     let smooth = SMOOTH.iter().position(|known| Some(*known) == smooth);
     let names = SMOOTH.map(|name| work.word("smooth", name));
-    if let Some(index) = form.choice(work.t("set.smooth"), &names, smooth.unwrap_or(2)) {
+    if let Some(index) = form.choice("set.smooth", &names, smooth.unwrap_or(2)) {
         change = Some(("smooth", json!(SMOOTH[index])));
     }
     form.note(work.t("set.smooth.hint"));
     let traced = settings.get("light").and_then(Value::as_str) == Some("traced");
     let lights = LIGHTS.map(|name| work.word("light", name));
-    if let Some(index) = form.choice(work.t("set.light"), &lights, usize::from(traced)) {
+    if let Some(index) = form.choice("set.light", &lights, usize::from(traced)) {
         change = Some(("light", json!(LIGHTS[index])));
     }
     if traced {
@@ -225,12 +231,12 @@ fn project(form: &mut Form, work: &mut Work) {
         let known = settings.get("upscaler").and_then(Value::as_str);
         let known = UPSCALERS.iter().position(|own| Some(*own) == known);
         let names = UPSCALERS.map(|name| work.word("upscaler", name));
-        if let Some(index) = form.choice(work.t("set.upscaler"), &names, known.unwrap_or(0)) {
+        if let Some(index) = form.choice("set.upscaler", &names, known.unwrap_or(0)) {
             change = Some(("upscaler", json!(UPSCALERS[index])));
         }
         form.note(work.t("set.upscaler.hint"));
     }
-    let row = form.row(work.t("set.start"));
+    let row = form.row("set.start");
     form.ui.draw.label(row, &start, Theme::SIZE, Theme::text(), 0.0);
     form.note(work.t("set.start.hint"));
     if let Some((name, value)) = change {
@@ -244,29 +250,29 @@ fn editor(form: &mut Form, work: &mut Work) {
     let languages = Language::ALL.map(|(.., name)| name.to_owned());
     let own = Language::ALL.iter().position(|(own, ..)| *own == work.language);
     let own = own.unwrap_or(0);
-    if let Some(index) = form.choice(work.t("set.language"), &languages, own)
+    if let Some(index) = form.choice("set.language", &languages, own)
         && index != own
     {
         work.speak = Some(Language::ALL[index].0);
     }
     themes(form, work, &mut prefs);
-    accents(form, work, &mut prefs);
+    accents(form, &mut prefs);
     let names = SCALES.map(|scale| format!("{:.0}%", scale * 100.0));
     let near = SCALES.iter().position(|scale| (scale - prefs.scale).abs() < 0.01);
-    if let Some(index) = form.pick(work.t("set.scale"), &names, near.unwrap_or(99)) {
+    if let Some(index) = form.pick("set.scale", &names, near.unwrap_or(99)) {
         prefs.scale = SCALES[index];
     }
     let forms = Shades::ALL.map(|(.., title)| title.to_owned());
     let own = Shades::of(&prefs.color);
     let own = Shades::ALL.iter().position(|(form, ..)| *form == own);
-    if let Some(index) = form.choice(work.t("set.color"), &forms, own.unwrap_or(0)) {
+    if let Some(index) = form.choice("set.color", &forms, own.unwrap_or(0)) {
         Shades::ALL[index].1.clone_into(&mut prefs.color);
     }
     form.head(Icon::Film, work.t("set.scene"));
-    if let Some(fly) = form.number(work.t("set.fly"), prefs.fly, 0.05, [0.5, 200.0]) {
+    if let Some(fly) = form.number("set.fly", prefs.fly, 0.05, [0.5, 200.0]) {
         prefs.fly = fly;
     }
-    if form.toggle(work.t("set.snap"), prefs.snap) {
+    if form.toggle("set.snap", prefs.snap) {
         prefs.snap = !prefs.snap;
     }
     for (index, key) in ["set.snap.move", "set.snap.turn", "set.snap.size"]
@@ -274,27 +280,27 @@ fn editor(form: &mut Form, work: &mut Work) {
         .enumerate()
     {
         let most = if index == 1 { 90.0 } else { 100.0 };
-        if let Some(step) = form.number(work.t(key), prefs.steps[index], 0.05, [0.01, most]) {
+        if let Some(step) = form.number(key, prefs.steps[index], 0.05, [0.01, most]) {
             prefs.steps[index] = step;
         }
     }
-    if form.toggle(work.t("set.grid"), prefs.grid) {
+    if form.toggle("set.grid", prefs.grid) {
         prefs.grid = !prefs.grid;
     }
-    if form.toggle(work.t("set.blender"), prefs.blender) {
+    if form.toggle("set.blender", prefs.blender) {
         prefs.blender = !prefs.blender;
     }
     form.head(Icon::Code, work.t("set.files"));
-    if form.toggle(work.t("set.autosave"), prefs.autosave) {
+    if form.toggle("set.autosave", prefs.autosave) {
         prefs.autosave = !prefs.autosave;
     }
-    if form.toggle(work.t("set.hints"), prefs.hints) {
+    if form.toggle("set.hints", prefs.hints) {
         prefs.hints = !prefs.hints;
     }
-    if let Some(code) = form.text(work.t("set.code"), &prefs.code, work.t("set.code.hint")) {
+    if let Some(code) = form.text("set.code", &prefs.code, work.t("set.code.hint")) {
         prefs.code = code.trim().to_owned();
     }
-    if let Some(letters) = form.number(work.t("set.letters"), prefs.letters, 0.05, [9.0, 28.0]) {
+    if let Some(letters) = form.number("set.letters", prefs.letters, 0.05, [9.0, 28.0]) {
         prefs.letters = letters.round();
     }
     work.prefs = prefs;
@@ -353,7 +359,8 @@ pub fn show(ui: &mut Ui, work: &mut Work) {
         head.take_left(6.0);
     }
     rest.take_top(8.0);
-    let mut form = Form { ui, rest };
+    let language = work.language;
+    let mut form = Form { ui, rest, language };
     match page {
         Page::Project => project(&mut form, work),
         Page::Export => crate::parcel::export(&mut form, work),

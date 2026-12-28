@@ -4,8 +4,11 @@ use crate::home::{read, write};
 use crate::links::{Link, Source, count_changes, gather, members, renew, roots};
 use crate::project::{PREFABS, slug_of};
 use std::path::Path;
+use std::sync::mpsc::{Receiver, TryRecvError, channel};
 use thrust_core::Error;
 use thrust_play::copies::{self, Prefabs};
+
+pub(super) type Fetched = Receiver<Option<Arc<Vec<Thing>>>>;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Bond {
@@ -189,6 +192,45 @@ impl Work {
         things
     }
 
+    pub(super) fn forget_sources(&mut self) {
+        self.sources.clear();
+        self.fetching = None;
+    }
+
+    fn seek_source(&mut self, name: &str) {
+        if self.fetching.as_ref().is_some_and(|(wanted, _)| wanted == name) {
+            return;
+        }
+        let (tell, news) = channel();
+        let (root, wanted) = (self.project.root.clone(), name.to_owned());
+        std::thread::spawn(move || {
+            let _ = tell.send(read_prefab(&root, &wanted).ok().map(Arc::new));
+        });
+        self.fetching = Some((name.to_owned(), news));
+    }
+
+    pub fn is_fetching(&self) -> bool {
+        self.fetching.is_some()
+    }
+
+    pub(super) fn poll_sources(&mut self) -> bool {
+        let Some((name, news)) = &self.fetching else {
+            return false;
+        };
+        match news.try_recv() {
+            Ok(things) => {
+                self.sources.insert(name.clone(), things);
+                self.fetching = None;
+            }
+            Err(TryRecvError::Disconnected) => {
+                self.sources.insert(name.clone(), None);
+                self.fetching = None;
+            }
+            Err(TryRecvError::Empty) => return false,
+        }
+        true
+    }
+
     pub fn bond_of(&self, id: u32) -> Option<(u32, String)> {
         let mut next = id;
         for _ in 0..32 {
@@ -205,6 +247,10 @@ impl Work {
         let (root, name) = self.bond_of(self.selection)?;
         let key = (self.document.edition, root);
         if self.counted.0 != key || self.counted.1.is_none() {
+            if !self.sources.contains_key(&name) {
+                self.seek_source(&name);
+                return Some((name, Some(0)));
+            }
             let source = self.source(&name);
             let count = source.map(|source| count_changes(&self.document.state, root, &name, &source));
             self.counted = (key, Some(count));
@@ -331,6 +377,7 @@ impl Work {
         for path in paths {
             count += renew_file(&path, &source)?;
         }
+        self.fetching = None;
         self.sources.insert(name.to_owned(), Some(Arc::new(new)));
         self.counted.1 = None;
         let text = format!("{}: {name}  ·  {count}", self.t("bond.pushed"));
@@ -341,7 +388,7 @@ impl Work {
     pub(super) fn relink(&mut self, old: &str, new: &str) -> Result<()> {
         self.document.relink(old, new);
         self.calm()?;
-        self.sources.clear();
+        self.forget_sources();
         self.counted.1 = None;
         let scenes = self.scenes.iter().filter(|scene| **scene != self.scene);
         let scenes = scenes.map(|scene| self.project.scene_path(scene));
