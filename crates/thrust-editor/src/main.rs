@@ -262,6 +262,8 @@ fn main() -> ExitCode {
     if let Some(code) = shim::run() {
         return code;
     }
+    #[cfg(target_os = "macos")]
+    launch::find_tools();
     match start() {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {

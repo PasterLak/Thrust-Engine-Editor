@@ -195,7 +195,87 @@ mod system {
     }
 }
 
-#[cfg(not(windows))]
+#[cfg(target_os = "macos")]
+#[allow(unsafe_code)]
+mod system {
+    use super::Dropped;
+    use objc2::rc::Retained;
+    use objc2::runtime::{AnyClass, AnyObject, Bool, Imp, NSObject, Sel};
+    use objc2::{class, msg_send, sel};
+    use objc2_foundation::{NSArray, NSPoint, NSRect, NSString, ns_string};
+    use std::path::PathBuf;
+    use std::sync::{Mutex, OnceLock};
+
+    type Take = unsafe extern "C-unwind" fn(&AnyObject, Sel, &AnyObject) -> Bool;
+
+    static WAITING: Mutex<Vec<Dropped>> = Mutex::new(Vec::new());
+    static FORMER: OnceLock<Imp> = OnceLock::new();
+
+    unsafe fn read(drag: &AnyObject) -> Option<Dropped> {
+        unsafe {
+            let board: Retained<NSObject> = msg_send![drag, draggingPasteboard];
+            let kind = ns_string!("NSFilenamesPboardType");
+            let names: Option<Retained<NSArray<NSString>>> = msg_send![&*board, propertyListForType: kind];
+            let files = names?
+                .iter()
+                .map(|name| PathBuf::from(name.to_string()))
+                .collect();
+            let window: Option<Retained<NSObject>> = msg_send![drag, draggingDestinationWindow];
+            let window = window?;
+            let view: Option<Retained<NSObject>> = msg_send![&*window, contentView];
+            let view = view?;
+            let place: NSPoint = msg_send![drag, draggingLocation];
+            let none: Option<&NSObject> = None;
+            let place: NSPoint = msg_send![&*view, convertPoint: place, fromView: none];
+            let bounds: NSRect = msg_send![&*view, bounds];
+            let from_top: Bool = msg_send![&*view, isFlipped];
+            let scale: f64 = msg_send![&*window, backingScaleFactor];
+            let down = if from_top.as_bool() {
+                place.y
+            } else {
+                bounds.size.height - place.y
+            };
+            let at = [place.x, down].map(|side| (side * scale) as f32);
+            Some(Dropped { files, at })
+        }
+    }
+
+    unsafe extern "C-unwind" fn take(owner: &AnyObject, name: Sel, drag: &AnyObject) -> Bool {
+        if let (Some(dropped), Ok(mut waiting)) = (unsafe { read(drag) }, WAITING.lock()) {
+            waiting.push(dropped);
+        }
+        let Some(former) = FORMER.get() else {
+            return Bool::YES;
+        };
+        unsafe { std::mem::transmute::<Imp, Take>(*former)(owner, name, drag) }
+    }
+
+    unsafe fn listen(class: &AnyClass) {
+        let Some(method) = class.instance_method(sel!(performDragOperation:)) else {
+            return;
+        };
+        FORMER.get_or_init(|| unsafe { method.set_implementation(std::mem::transmute::<Take, Imp>(take)) });
+    }
+
+    pub fn attach() {
+        unsafe {
+            let app: Retained<NSObject> = msg_send![class!(NSApplication), sharedApplication];
+            let windows: Retained<NSArray<NSObject>> = msg_send![&*app, windows];
+            for window in windows.iter() {
+                let owner: Option<Retained<NSObject>> = msg_send![&*window, delegate];
+                if let Some(owner) = owner {
+                    listen(owner.class());
+                }
+            }
+        }
+    }
+
+    pub fn poll() -> Option<Dropped> {
+        WAITING.lock().ok()?.pop()
+    }
+}
+
+#[cfg(not(any(windows, target_os = "macos")))]
 mod system {
     pub fn attach() {}
 

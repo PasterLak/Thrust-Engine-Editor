@@ -40,6 +40,8 @@ rustix = { version = "1.1", default-features = false, features = ["std", "fs", "
 glow = "0.18"
 lewton = "0.10"
 mlua = { version = "0.12", default-features = false, features = ["lua54", "vendored", "send"] }
+objc2 = "0.6"
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSArray", "NSEnumerator", "NSGeometry", "NSString", "objc2-core-foundation"] }
 png = "0.18"
 image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }
 rapier3d = { version = "0.36", default-features = false, features = ["dim3", "f32", "std"] }

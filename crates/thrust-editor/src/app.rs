@@ -407,7 +407,7 @@ impl App {
         if ui.take(Typed::End) {
             work.act(Act::Drop);
         }
-        if ui.take(Typed::Delete) {
+        if ui.take(Typed::Delete) || cfg!(target_os = "macos") && ui.take(Typed::Backspace) {
             work.act(Act::Delete);
         }
         if !ui.pointer.right

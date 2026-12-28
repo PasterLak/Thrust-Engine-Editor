@@ -1179,6 +1179,11 @@ const WORDS: &[(&str, &str, &str)] = &[
         "Нет компилятора шейдеров, запустите tools/setup-sdk.sh в ThrustEngine",
     ),
     (
+        "render.vulkan",
+        "This picture needs Vulkan, which this computer does not have. macOS never has it",
+        "Для этой картинки нужен Vulkan, на этом компьютере его нет. В macOS его не бывает",
+    ),
+    (
         "render.rays",
         "This graphics card cannot trace rays",
         "Эта видеокарта не умеет трассировать лучи",

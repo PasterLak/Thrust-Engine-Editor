@@ -828,6 +828,10 @@ pub const WORDS: &[(&str, &str)] = &[
         "render.compiler",
         "Der Shader-Compiler fehlt, starte tools/setup-sdk.sh in ThrustEngine",
     ),
+    (
+        "render.vulkan",
+        "Dieses Bild braucht Vulkan, das auf diesem Computer fehlt. macOS hat es nie",
+    ),
     ("render.rays", "Diese Grafikkarte kann kein Raytracing"),
     ("render.pick.camera", "Kamera"),
     ("render.pick.window", "Diese Ansicht"),

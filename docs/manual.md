@@ -27,7 +27,7 @@ F1 shows all keys inside the editor.
 | F7, F8, F9 | build, problems, files and library |
 | Right button, W A S D, Space, C | fly |
 | Middle button, with Shift, with Ctrl | go round the selection, move the view, closer or further |
-| F, F2, Delete, Ctrl+D | show, rename, delete, duplicate |
+| F, F2, Delete, Ctrl+D | show, rename, delete, duplicate. On a Mac the backspace key deletes too, and Cmd works as Ctrl |
 | End | drop to the surface below |
 | Shift or Ctrl + click | select several |
 | Drag over the ground | select with a frame; Shift or Ctrl adds to the selection |
@@ -698,7 +698,7 @@ The Files window shows everything the project consists of: the folders Scenes, S
 - Renaming and moving keep the game whole: all scenes, prefabs and materials get the new name, also those in the undo history. Buttons and connections that lead to a renamed scene follow it, and so do animations, bars, texts and connections that use a value of a renamed Lua or block script. Scripts are not rewritten; the editor names those that still use the old name.
 - Files that a glTF model needs stay together: move or rename the whole folder of the model.
 - Deleted files go to `.thrust/bin` in the project. `Bring back` returns the last one until the editor is closed. A deleted material comes back with undo.
-- Files dropped from Explorer land in the folder that is open.
+- Files dropped from Explorer or Finder land in the folder that is open.
 
 ## Search in the project
 

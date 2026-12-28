@@ -549,4 +549,22 @@ mod tests {
         assert!(lines.iter().any(|line| line == "/"), "{lines:?}");
         assert!(lines.iter().any(|line| line == "over"), "{lines:?}");
     }
+
+    #[test]
+    fn control_c_stops_a_program() {
+        let mut shell = Shell::new(1, Path::new("/"), [60, 10]);
+        shell.send(b"cat\r".to_vec());
+        let begun = Instant::now();
+        let mut last = begun;
+        while shell.link.is_some() && begun.elapsed() < Duration::from_secs(20) {
+            shell.poll("over");
+            if last.elapsed() > Duration::from_secs(1) {
+                last = Instant::now();
+                shell.send(b"\x03".to_vec());
+                shell.send(b"exit\r".to_vec());
+            }
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        assert!(shell.link.is_none());
+    }
 }

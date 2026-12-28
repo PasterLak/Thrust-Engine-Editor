@@ -102,6 +102,7 @@ impl Work {
             "failed" => {
                 let words = match text(message, "code") {
                     "shader.compiler" => self.t("render.compiler").to_owned(),
+                    "gpu.loader" => self.t("render.vulkan").to_owned(),
                     "render.rays" | "stage.rays" => self.t("render.rays").to_owned(),
                     "still.camera" => self.t("render.camera").to_owned(),
                     "still.flat" => self.t("render.flat").to_owned(),

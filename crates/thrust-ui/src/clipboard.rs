@@ -114,6 +114,11 @@ mod system {
     use std::io::Write;
     use std::process::{Command, Stdio};
 
+    const LETTERS: Option<(&str, &str)> = if cfg!(target_os = "macos") {
+        Some(("LC_CTYPE", "UTF-8"))
+    } else {
+        None
+    };
     const PUT: [&[&str]; 3] = [&["pbcopy"], &["wl-copy"], &["xclip", "-selection", "clipboard"]];
     const GET: [&[&str]; 3] = [
         &["pbpaste"],
@@ -125,6 +130,7 @@ mod system {
         for words in PUT {
             let child = Command::new(words[0])
                 .args(&words[1..])
+                .envs(LETTERS)
                 .stdin(Stdio::piped())
                 .spawn();
             if let Ok(mut child) = child {
@@ -139,7 +145,11 @@ mod system {
 
     pub fn get() -> Option<String> {
         GET.iter().find_map(|words| {
-            let output = Command::new(words[0]).args(&words[1..]).output().ok()?;
+            let output = Command::new(words[0])
+                .args(&words[1..])
+                .envs(LETTERS)
+                .output()
+                .ok()?;
             output
                 .status
                 .success()

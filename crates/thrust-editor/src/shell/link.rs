@@ -8,6 +8,8 @@ use thrust_core::{Error, Result};
 
 const PIECE: usize = 16 * 1024;
 const WAITING: usize = 64;
+#[cfg(unix)]
+const LEADER: &str = "POSIX::setsid(); ioctl(STDIN, 0x20007461, 0); exec {$ARGV[0]} @ARGV";
 
 pub struct Link {
     child: Child,
@@ -52,6 +54,10 @@ fn command() -> Command {
     if cfg!(target_os = "linux") && leader.exists() {
         let mut command = Command::new(leader);
         command.arg("--ctty").arg(own);
+        command
+    } else if cfg!(target_os = "macos") {
+        let mut command = Command::new("/usr/bin/perl");
+        command.args(["-MPOSIX", "-e", LEADER]).arg(own).arg("-l");
         command
     } else {
         Command::new(own)

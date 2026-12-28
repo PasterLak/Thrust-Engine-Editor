@@ -19,6 +19,9 @@ fn start(command: &mut Command) {
     }
 }
 
+#[cfg(target_os = "macos")]
+const TOOLS_FOUND: &str = "THRUST_EDITOR_TOOLS";
+
 pub fn folder(path: &Path) {
     let program = match std::env::consts::OS {
         "windows" => "explorer",
@@ -42,6 +45,36 @@ pub fn show(path: &Path) {
     start(Command::new("open").arg("-R").arg(path));
     #[cfg(not(any(windows, target_os = "macos")))]
     folder(path.parent().unwrap_or(path));
+}
+
+#[cfg(target_os = "macos")]
+pub fn find_tools() {
+    use std::os::unix::process::CommandExt;
+    let own = std::env::var_os("PATH").unwrap_or_default();
+    let mut folders: Vec<_> = std::env::split_paths(&own).collect();
+    let count = folders.len();
+    let home = std::env::var_os("HOME").map(|home| Path::new(&home).join(".cargo/bin"));
+    let usual = [
+        "/opt/homebrew/bin",
+        "/usr/local/bin",
+        "/usr/local/share/dotnet",
+        "/Applications/Visual Studio Code.app/Contents/Resources/app/bin",
+    ];
+    for folder in home.into_iter().chain(usual.map(Into::into)) {
+        if folder.is_dir() && !folders.contains(&folder) {
+            folders.push(folder);
+        }
+    }
+    if folders.len() == count || std::env::var_os(TOOLS_FOUND).is_some() {
+        return;
+    }
+    let (Ok(path), Ok(program)) = (std::env::join_paths(folders), std::env::current_exe()) else {
+        return;
+    };
+    let mut command = Command::new(program);
+    command.args(std::env::args_os().skip(1));
+    let error = command.env("PATH", path).env(TOOLS_FOUND, "1").exec();
+    eprintln!("{error}");
 }
 
 fn is_known(program: &str) -> bool {

@@ -12,5 +12,9 @@ bytemuck.workspace = true
 fontdue.workspace = true
 glow.workspace = true
 
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2.workspace = true
+objc2-foundation.workspace = true
+
 [lints]
 workspace = true
