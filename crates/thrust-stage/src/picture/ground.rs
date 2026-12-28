@@ -400,7 +400,7 @@ fn same(old: &Relief, new: &Relief, [left, up]: [usize; 2]) -> bool {
 }
 
 impl Show {
-    pub(super) fn lay_grounds(&mut self, world: &mut World, places: &HashMap<u32, Entity>) -> Result<()> {
+    pub(super) fn lay_grounds(&mut self, world: &mut World, places: &crate::eye::Known) -> Result<()> {
         let mut query = world.query::<(Entity, &Land), ()>()?;
         let entities: Vec<_> = query.on(world)?.iter().map(|(entity, _)| entity).collect();
         for entity in entities {

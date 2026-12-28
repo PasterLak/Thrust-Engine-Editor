@@ -63,7 +63,7 @@ impl Paths {
         })
     }
 
-    fn lay(&mut self, world: &mut World, places: &HashMap<u32, Entity>, physics: &Physics) -> Result<()> {
+    fn lay(&mut self, world: &mut World, places: &crate::eye::Known, physics: &Physics) -> Result<()> {
         let mut query = world.query::<(Entity, &Body, &Look), ()>()?;
         let found = query.on(world)?;
         let still = found.iter().filter(|(_, body, look)| {
@@ -135,7 +135,7 @@ impl Paths {
         Ok(())
     }
 
-    fn obstacles(&self, world: &mut World, places: &HashMap<u32, Entity>) -> Result<Vec<Obstacle>> {
+    fn obstacles(&self, world: &mut World, places: &crate::eye::Known) -> Result<Vec<Obstacle>> {
         let mut query =
             world.query::<(Entity, &Body, Option<&CharacterController>, Option<&Walker>), ()>()?;
         let found = query.on(world)?;
@@ -164,7 +164,7 @@ impl Paths {
 
 pub fn goal_of(
     world: &mut World,
-    places: &HashMap<u32, Entity>,
+    places: &crate::eye::Known,
     name: &str,
     from: Vec3,
 ) -> Result<Option<Vec3>> {
@@ -243,7 +243,7 @@ impl Ways {
 fn aim(
     paths: &mut Paths,
     world: &mut World,
-    places: &HashMap<u32, Entity>,
+    places: &crate::eye::Known,
     entity: Entity,
     delta: f32,
 ) -> Result<Option<Seen>> {

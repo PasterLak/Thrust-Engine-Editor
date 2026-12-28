@@ -59,7 +59,7 @@ fn coil(from: Vec3, to: Vec3, width: f32, flat: bool) -> Vec<Vec3> {
     std::iter::once(from).chain(ring).chain([to]).collect()
 }
 
-pub fn strands(world: &mut World, places: &HashMap<u32, Entity>, flat: bool) -> Result<Vec<Strand>> {
+pub fn strands(world: &mut World, places: &crate::eye::Known, flat: bool) -> Result<Vec<Strand>> {
     let mut query = world.query::<(Entity, &Joint), ()>()?;
     let shown = query.on(world)?;
     let shown = shown

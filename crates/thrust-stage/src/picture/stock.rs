@@ -1,7 +1,7 @@
 use super::things::is_short;
 use super::{ROOM, Show};
 use crate::loader::Surfaces;
-use std::collections::{BTreeSet, HashMap};
+use std::collections::BTreeSet;
 use std::time::{Duration, Instant};
 use thrust_core::Result;
 use thrust_ecs::{Entity, World};
@@ -28,7 +28,7 @@ pub(super) struct Rest {
 
 pub(super) struct Stand<'a> {
     pub world: &'a World,
-    pub places: &'a HashMap<u32, Entity>,
+    pub places: &'a crate::eye::Known,
     pub entities: &'a [Entity],
 }
 

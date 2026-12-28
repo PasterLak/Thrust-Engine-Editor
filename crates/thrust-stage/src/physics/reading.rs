@@ -1,5 +1,5 @@
 use super::{Form, Found, Key, State, colliders, layers};
-use std::collections::HashMap;
+use thrust_core::QuickMap;
 use thrust_ecs::Entity;
 use thrust_play::{Body, Collider, Figure, Look, Motion, Place, Shape, Sprite, Text, Thing, Tiles};
 
@@ -26,8 +26,8 @@ pub type Loose<'a> = (
 );
 
 pub struct Reader {
-    pub characters: HashMap<Entity, Form>,
-    pub shapes: HashMap<Entity, Collider>,
+    pub characters: QuickMap<Entity, Form>,
+    pub shapes: QuickMap<Entity, Collider>,
     pub flat: bool,
     pub edition: u32,
     pub layers: layers::Layers,

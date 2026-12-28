@@ -570,6 +570,7 @@ impl Server {
                 Err(RecvTimeoutError::Disconnected) => return Ok(()),
                 Err(RecvTimeoutError::Timeout) if !self.playing && busy.elapsed() > CALM => {
                     self.show.warm_buffers();
+                    self.session.physics.prepare(&mut self.session.world)?;
                 }
                 _ => {}
             }

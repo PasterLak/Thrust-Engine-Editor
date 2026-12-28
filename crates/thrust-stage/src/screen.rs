@@ -246,6 +246,10 @@ impl Screen {
         Ok(())
     }
 
+    pub fn waited(&self) -> Option<f32> {
+        self.solid.as_ref()?.waited()
+    }
+
     pub fn about(&self) -> String {
         self.solid.as_ref().map_or(String::from("flat"), Show::about)
     }
@@ -266,7 +270,7 @@ mod live {
     use crate::picture::Outline;
     use crate::picture::studio::Order;
     use serde_json::Value;
-    use std::collections::{HashMap, HashSet};
+    use std::collections::HashSet;
     use thrust_core::math::Vec3;
     use thrust_core::{Error, Result};
     use thrust_ecs::{Entity, World};
@@ -355,7 +359,7 @@ mod live {
         pub fn order_light(
             &mut self,
             world: &mut World,
-            places: &HashMap<u32, Entity>,
+            places: &crate::eye::Known,
             still: &HashSet<Entity>,
         ) -> Result<crate::picture::oven::Order> {
             match &mut self.solid {

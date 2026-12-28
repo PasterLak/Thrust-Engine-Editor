@@ -2,7 +2,6 @@ use crate::eye::Eye;
 use crate::screen::Screen;
 use crate::session::Session;
 use serde_json::Value;
-use std::collections::HashMap;
 use thrust_core::Result;
 use thrust_core::math::{Vec2, Vec3};
 use thrust_ecs::{Entity, World};
@@ -97,7 +96,7 @@ fn write_back(world: &mut World, registry: &Registry, name: &str, value: f32) ->
     }
 }
 
-pub fn above(world: &World, things: &HashMap<u32, Entity>, entity: Entity) -> Vec<Entity> {
+pub fn above(world: &World, things: &crate::eye::Known, entity: Entity) -> Vec<Entity> {
     let mut path = Vec::new();
     let mut next = world.get::<Thing>(entity).map_or(0, |thing| thing.parent);
     while let Some(parent) = things.get(&next).filter(|_| next != 0 && path.len() < 32) {

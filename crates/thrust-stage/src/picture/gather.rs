@@ -3,13 +3,12 @@ use super::cast::Playing;
 use super::key::Key;
 use crate::eye::matrix_of;
 use crate::loader::Wanted;
-use std::collections::HashMap;
 use thrust_core::Result;
 use thrust_ecs::{Entity, World};
 use thrust_play::{Actor, Clock, Look, Shape};
 
 impl Show {
-    pub(super) fn gather_actors(&mut self, world: &mut World, places: &HashMap<u32, Entity>) -> Result<()> {
+    pub(super) fn gather_actors(&mut self, world: &mut World, places: &crate::eye::Known) -> Result<()> {
         self.cast.playing.clear();
         self.previews = false;
         let mut query = world.query::<(Entity, &Actor, &Look), ()>()?;

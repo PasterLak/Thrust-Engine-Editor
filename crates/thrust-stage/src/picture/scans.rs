@@ -54,7 +54,7 @@ impl Scans {
 }
 
 impl Show {
-    pub(super) fn lay_scans(&mut self, world: &mut World, places: &HashMap<u32, Entity>) -> Result<()> {
+    pub(super) fn lay_scans(&mut self, world: &mut World, places: &crate::eye::Known) -> Result<()> {
         let Some(painter) = self.renderer.simple() else {
             return Ok(());
         };

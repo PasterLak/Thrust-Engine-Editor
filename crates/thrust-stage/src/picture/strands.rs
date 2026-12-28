@@ -1,10 +1,9 @@
 use super::key::Key;
 use super::{Actor, Show};
 use crate::strands::{Strand, strands};
-use std::collections::HashMap;
 use thrust_core::Result;
 use thrust_core::math::{Affine3A, Quat, Vec3};
-use thrust_ecs::{Entity, World};
+use thrust_ecs::World;
 use thrust_gl::{Instance, Motion, Visibility};
 use thrust_play::{Look, Shape};
 
@@ -36,7 +35,7 @@ impl Show {
         pieces.iter().try_for_each(|actor| self.drop_actor(actor))
     }
 
-    pub(super) fn stretch(&mut self, world: &mut World, places: &HashMap<u32, Entity>) -> Result<()> {
+    pub(super) fn stretch(&mut self, world: &mut World, places: &crate::eye::Known) -> Result<()> {
         let shown = strands(world, places, false)?;
         let mut old = std::mem::take(&mut self.strands);
         for strand in shown {

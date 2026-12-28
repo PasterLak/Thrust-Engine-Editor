@@ -1,10 +1,9 @@
 use super::Show;
 use super::key::Key;
 use crate::coarse;
-use crate::eye::matrix_of;
+use crate::eye::Above;
 use crate::loader::Wanted;
 use crate::wide::Field;
-use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 use thrust_core::Result;
@@ -70,11 +69,12 @@ impl Show {
         self.restless = Some(Instant::now());
     }
 
-    pub(super) fn strew(&mut self, world: &World, places: &HashMap<u32, Entity>) -> Result<()> {
+    pub(super) fn strew(&mut self, world: &World, places: &crate::eye::Known) -> Result<()> {
         let wanted = std::mem::take(&mut self.wide.scatters);
-        let outcome = wanted
-            .iter()
-            .try_for_each(|(entity, file)| self.strew_one(*entity, file, matrix_of(world, places, *entity)));
+        let mut above = Above::default();
+        let outcome = wanted.iter().try_for_each(|(entity, file)| {
+            self.strew_one(*entity, file, above.matrix(world, places, *entity))
+        });
         self.wide.scatters = wanted;
         outcome?;
         let round = self.round;

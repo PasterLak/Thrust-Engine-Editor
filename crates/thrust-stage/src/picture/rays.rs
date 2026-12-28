@@ -317,11 +317,24 @@ impl Rays {
         }
     }
 
+    pub fn waited(&self) -> f32 {
+        self.renderer.stats().wait_milliseconds
+    }
+
     pub fn about(&self) -> String {
         let (stats, settings) = (self.renderer.stats(), self.renderer.settings());
+        let passes = stats.passes.iter();
+        let passes: Vec<_> = passes
+            .map(|pass| format!("{} {:.2}", pass.name, pass.milliseconds))
+            .collect();
         format!(
-            "traced {:?} gpu {:.2} ms",
-            settings.upscaler, stats.gpu_milliseconds
+            "traced {:?} {}x{} gpu {:.2} ms ({}) wait {:.2} ms",
+            settings.upscaler,
+            stats.internal[0],
+            stats.internal[1],
+            stats.gpu_milliseconds,
+            passes.join(", "),
+            stats.wait_milliseconds
         )
     }
 

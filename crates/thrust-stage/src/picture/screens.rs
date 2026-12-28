@@ -67,7 +67,7 @@ fn begin(reel: &Reel, again: bool) -> Result<Playing> {
     })
 }
 
-fn key_of(world: &World, places: &HashMap<u32, Entity>, entity: Entity) -> Key {
+fn key_of(world: &World, places: &crate::eye::Known, entity: Entity) -> Key {
     let id = world.get::<Thing>(entity).map_or(0, |thing| thing.id);
     if places.get(&id) == Some(&entity) {
         Key::Kept(id)
@@ -108,7 +108,7 @@ impl Screens {
 }
 
 impl Show {
-    pub(super) fn lay_screens(&mut self, world: &mut World, places: &HashMap<u32, Entity>) -> Result<()> {
+    pub(super) fn lay_screens(&mut self, world: &mut World, places: &crate::eye::Known) -> Result<()> {
         self.screens.round += 1;
         self.screens.unsettled = self.screens.unsettled.saturating_sub(1);
         let mut query = world.query::<(Entity, &Screen), ()>()?;
@@ -137,7 +137,7 @@ impl Show {
     fn lay_screen(
         &mut self,
         world: &mut World,
-        places: &HashMap<u32, Entity>,
+        places: &crate::eye::Known,
         (key, entity): (Key, Entity),
     ) -> Result<()> {
         let round = self.screens.round;
@@ -257,7 +257,7 @@ impl Show {
     fn film_of(
         &mut self,
         world: &mut World,
-        places: &HashMap<u32, Entity>,
+        places: &crate::eye::Known,
         entity: Entity,
     ) -> Result<Option<Film>> {
         let Some(screen) = world

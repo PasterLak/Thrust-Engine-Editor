@@ -15,7 +15,6 @@ use crate::solids::Solids;
 use gpu::{Gpu, Mood, Quad};
 use letters::Letters;
 use pictures::{Pictures, Shown};
-use std::collections::HashMap;
 use std::path::Path;
 use thrust_core::Result;
 use thrust_core::math::{Affine3A, Vec2, Vec3};
@@ -355,7 +354,7 @@ impl Flat {
     pub fn sync(
         &mut self,
         world: &mut World,
-        places: &HashMap<u32, Entity>,
+        places: &crate::eye::Known,
         frame: &Frame,
         size: [u32; 2],
     ) -> Result<bool> {
@@ -719,7 +718,7 @@ fn seen_by(matrix: &Affine3A, frame: &Frame) -> [Vec2; 2] {
     }
 }
 
-fn foot_of(world: &World, places: &HashMap<u32, Entity>, entity: Entity) -> f32 {
+fn foot_of(world: &World, places: &crate::eye::Known, entity: Entity) -> f32 {
     let path = crate::widgets::above(world, places, entity);
     let root = path.last().copied().unwrap_or(entity);
     let matrix = matrix_of(world, places, root);

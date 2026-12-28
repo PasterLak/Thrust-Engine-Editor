@@ -59,7 +59,7 @@ impl Solids {
     pub fn shapes(
         &mut self,
         world: &mut World,
-        places: &HashMap<u32, Entity>,
+        places: &crate::eye::Known,
         only_fixed: bool,
     ) -> Result<Vec<Vec<Vec2>>> {
         let mut query = world.query::<(

@@ -200,6 +200,14 @@ impl Painter {
         }
     }
 
+    pub fn waited(&self) -> Option<f32> {
+        match self {
+            #[cfg(feature = "rays")]
+            Self::Rays(painter) => Some(painter.waited()),
+            _ => None,
+        }
+    }
+
     pub fn about(&self) -> String {
         match self {
             #[cfg(feature = "rays")]

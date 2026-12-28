@@ -14,7 +14,7 @@ fn has<T: thrust_ecs::Component>(world: &mut World) -> Result<bool> {
 
 pub(super) fn laid(
     world: &mut World,
-    places: &HashMap<u32, Entity>,
+    places: &crate::eye::Known,
     frame: &Frame,
 ) -> Result<HashMap<Entity, Laid>> {
     if !has::<Dock>(world)? && !has::<Rows>(world)? {
@@ -74,7 +74,7 @@ pub(super) fn styled(world: &mut World) -> Result<bool> {
     has::<Style>(world)
 }
 
-pub(super) fn style(world: &World, places: &HashMap<u32, Entity>, entity: Entity) -> Option<Style> {
+pub(super) fn style(world: &World, places: &crate::eye::Known, entity: Entity) -> Option<Style> {
     let own = std::iter::once(entity).chain(above(world, places, entity));
     let mut found = own.filter_map(|own| world.get::<Style>(own));
     found.next().copied()

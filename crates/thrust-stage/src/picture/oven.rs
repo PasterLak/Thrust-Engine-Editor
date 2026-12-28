@@ -120,7 +120,7 @@ impl Show {
     fn still_scene(
         &self,
         world: &World,
-        places: &HashMap<u32, Entity>,
+        places: &crate::eye::Known,
         still: &HashSet<Entity>,
     ) -> Result<(SceneDesc, Vec<Span>)> {
         let mut desc = SceneDesc::default();
@@ -188,7 +188,7 @@ impl Show {
         Ok((desc, spans))
     }
 
-    fn wanted_area(world: &mut World, places: &HashMap<u32, Entity>) -> Result<Option<(Span, f32)>> {
+    fn wanted_area(world: &mut World, places: &crate::eye::Known) -> Result<Option<(Span, f32)>> {
         let mut query = world.query::<(Entity, &Baked), ()>()?;
         let entities: Vec<_> = query.on(world)?.iter().map(|(entity, _)| entity).collect();
         let boxed = |entity: &Entity| {
@@ -201,7 +201,7 @@ impl Show {
     pub fn order_light(
         &self,
         world: &mut World,
-        places: &HashMap<u32, Entity>,
+        places: &crate::eye::Known,
         still: &HashSet<Entity>,
     ) -> Result<Order> {
         let wanted = Self::wanted_area(world, places)?;

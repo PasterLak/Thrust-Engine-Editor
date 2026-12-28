@@ -2,7 +2,7 @@ use serde_json::{Map, Value, json};
 #[cfg(feature = "live")]
 use std::cell::RefCell;
 #[cfg(feature = "live")]
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
 #[cfg(feature = "live")]
 use thrust_core::Error;
 use thrust_core::Result;
@@ -19,7 +19,7 @@ fn id_of(value: &Value) -> u32 {
 
 #[cfg(feature = "live")]
 thread_local! {
-    static FOUND: RefCell<HashMap<u32, Entity>> = RefCell::new(HashMap::new());
+    static FOUND: RefCell<crate::eye::Known> = RefCell::new(crate::eye::Known::default());
 }
 
 #[cfg(feature = "live")]
@@ -254,7 +254,7 @@ pub fn resources(world: &World, registry: &Registry) -> Value {
 }
 
 #[cfg(feature = "live")]
-pub fn still(world: &World, registry: &Registry, places: &HashMap<u32, Entity>) -> HashSet<Entity> {
+pub fn still(world: &World, registry: &Registry, places: &crate::eye::Known) -> HashSet<Entity> {
     const QUIET: [&str; 9] = [
         "Thing", "Name", "Place", "Look", "Lamp", "Land", "Sound", "Baked", "Collider",
     ];

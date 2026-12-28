@@ -160,7 +160,7 @@ A glTF model with a skeleton and animations plays them with the part `Moves of t
 - Games for Windows are exported with the rays too. The export compiles the shaders into `data/light.pack`; the first time takes two to three minutes. Such a game shows a line that fills while it prepares the light at its first start.
 - On a card without ray tracing, and in games for Linux, macOS and the headset, the ordinary light is used. Bake it, and light bounces there too.
 - **Upscaler** chooses DLSS, FSR or XeSS for an exported game with rays. **Picture quality** chooses its mode. The export puts the libraries of the maker with their licence beside the game: read it before you give the game to others. When the card does not fit, the game goes on without the upscaler.
-- `<game>.exe --frames 1000` closes the game after that many frames and writes the renderer and the usual and slowest time of a frame to its output.
+- `<game>.exe --frames 1000` closes the game after that many frames and writes the renderer and the usual and slowest time of a frame to its output. With traced light it also writes the resolution, the time of each pass and the time of a frame without the wait for the graphics card, and how much of it the steps of the game and preparing the picture take. Add `--after 300` to leave the first 300 frames, in which things still load, out of the time.
 
 ### Baked light
 

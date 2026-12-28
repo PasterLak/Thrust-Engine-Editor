@@ -3,12 +3,12 @@ use crate::eye::{Eye, places};
 use crate::finish::Finish;
 use crate::loader::{Loader, Surfaces};
 use crate::{physics, settings};
-use std::collections::{BTreeSet, HashMap, HashSet};
+use std::collections::BTreeSet;
 use std::path::Path;
 use std::sync::Arc;
 use thrust_asset::{Mesh, Model};
-use thrust_core::Result;
 use thrust_core::math::{Affine3A, Vec3};
+use thrust_core::{QuickMap, QuickSet, Result};
 use thrust_ecs::{Entity, World};
 #[cfg(feature = "live")]
 use thrust_gl::FrameStats;
@@ -110,30 +110,30 @@ pub struct Show {
     pub studio: studio::Studio,
     renderer: Painter,
     loader: Loader,
-    models: HashMap<String, Arc<Model>>,
-    finishes: HashMap<String, (u32, Finish)>,
+    models: QuickMap<String, Arc<Model>>,
+    finishes: QuickMap<String, (u32, Finish)>,
     pub dresses: Dresses,
     pub worn_out: bool,
     edition: u32,
     counted: u32,
-    model_editions: HashMap<String, u32>,
+    model_editions: QuickMap<String, u32>,
     batch: Option<Batch>,
     rest: Rest,
     restless: Option<std::time::Instant>,
-    movers: HashSet<Entity>,
-    strewn: HashMap<Entity, Bed>,
+    movers: QuickSet<Entity>,
+    strewn: QuickMap<Entity, Bed>,
     sighted: Option<Vec3>,
     wide: Wide,
-    tied: HashMap<String, usize>,
+    tied: QuickMap<String, usize>,
     known: BTreeSet<Surfaces>,
-    solids: HashMap<(Shape, String), Arc<Solid>>,
-    drawn: HashMap<Key, Drawn>,
-    actors: HashMap<Entity, Actor>,
-    strands: HashMap<Entity, Vec<Actor>>,
+    solids: QuickMap<(Shape, String), Arc<Solid>>,
+    drawn: QuickMap<Key, Drawn>,
+    actors: QuickMap<Entity, Actor>,
+    strands: QuickMap<Entity, Vec<Actor>>,
     cast: Cast,
     effects: Effects,
     grounds: ground::Grounds,
-    bodies: HashMap<String, Arc<Body>>,
+    bodies: QuickMap<String, Arc<Body>>,
     begun: std::time::Instant,
     pub near: Option<Entity>,
     pub previews: bool,
@@ -145,7 +145,7 @@ pub struct Show {
     #[cfg(feature = "live")]
     first: usize,
     #[cfg(feature = "live")]
-    worn: HashMap<usize, Finish>,
+    worn: QuickMap<usize, Finish>,
     fresh: bool,
     weather: [f32; 6],
     skies: skies::Skies,
@@ -192,30 +192,30 @@ impl Show {
             studio: studio::Studio::default(),
             renderer,
             loader: Loader::new(&root.join("assets"), cache)?,
-            models: HashMap::new(),
-            finishes: HashMap::new(),
+            models: QuickMap::default(),
+            finishes: QuickMap::default(),
             dresses: Dresses::new(root),
             worn_out: false,
             edition: 0,
             counted: 0,
-            model_editions: HashMap::new(),
+            model_editions: QuickMap::default(),
             batch: None,
             rest: Rest::default(),
             restless: None,
-            movers: HashSet::new(),
-            strewn: HashMap::new(),
+            movers: QuickSet::default(),
+            strewn: QuickMap::default(),
             sighted: None,
             wide: Wide::default(),
-            tied: HashMap::new(),
+            tied: QuickMap::default(),
             known: BTreeSet::new(),
-            solids: HashMap::new(),
-            drawn: HashMap::new(),
-            actors: HashMap::new(),
-            strands: HashMap::new(),
+            solids: QuickMap::default(),
+            drawn: QuickMap::default(),
+            actors: QuickMap::default(),
+            strands: QuickMap::default(),
             cast: Cast::default(),
             effects: Effects::default(),
             grounds: ground::Grounds::default(),
-            bodies: HashMap::new(),
+            bodies: QuickMap::default(),
             begun: std::time::Instant::now(),
             near: None,
             previews: false,
@@ -229,7 +229,7 @@ impl Show {
             #[cfg(feature = "live")]
             first: 0,
             #[cfg(feature = "live")]
-            worn: HashMap::new(),
+            worn: QuickMap::default(),
             fresh: true,
             weather: [f32::NAN; 6],
             skies: skies::Skies::default(),
@@ -298,7 +298,7 @@ impl Show {
         self.survey(world, &places)?;
         let mut query = world.query::<(Entity, &Place, &Look), ()>()?;
         let entities: Vec<_> = query.on(world)?.iter().map(|(entity, ..)| entity).collect();
-        let acting: HashSet<_> = self.cast.playing.iter().map(|playing| playing.entity).collect();
+        let acting: QuickSet<_> = self.cast.playing.iter().map(|playing| playing.entity).collect();
         let entities: Vec<_> = entities
             .into_iter()
             .filter(|entity| !acting.contains(entity))
@@ -425,6 +425,10 @@ impl Show {
     #[cfg(feature = "rays")]
     pub fn show_overlay(&mut self, canvas: Option<&thrust_scene::Canvas>) -> Result<()> {
         self.renderer.show_overlay(canvas)
+    }
+
+    pub fn waited(&self) -> Option<f32> {
+        self.renderer.waited()
     }
 
     pub fn about(&self) -> String {

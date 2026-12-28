@@ -29,6 +29,10 @@ struct Game {
     struck: u32,
     frames: Option<u32>,
     times: Vec<f32>,
+    early: u32,
+    work: Vec<f32>,
+    waited: Option<f32>,
+    parts: [Vec<f32>; 2],
     steady: bool,
     full: bool,
     free: bool,
@@ -49,7 +53,15 @@ fn failed(what: &str, error: &Error) {
     eprintln!("{what}: {error}");
 }
 
+fn argument(name: &str) -> Option<u32> {
+    let value = std::env::args().skip_while(|word| word != name).nth(1);
+    value.and_then(|value| value.parse().ok())
+}
+
 fn pace(times: &mut [f32]) -> String {
+    if times.is_empty() {
+        return "no frame was timed".into();
+    }
     times.sort_by(f32::total_cmp);
     let at = |share: usize| times[(times.len() * share / 100).min(times.len() - 1)] * 1000.0;
     format!("frame {:.2} ms, slowest hundredth {:.2} ms", at(50), at(99))
@@ -162,6 +174,7 @@ impl Host for Game {
         if self.free && !binding && input.pressed(Key::Escape) && !self.session.has_menu()? {
             return Ok(Flow::Exit);
         }
+        let begun = std::time::Instant::now();
         self.owed = (self.owed + delta).min(STEP * MOST_STEPS as f32);
         while self.owed >= STEP {
             self.owed -= STEP;
@@ -178,6 +191,7 @@ impl Host for Game {
                 Err(error) => eprintln!("{error}"),
             }
         }
+        let stepped = begun.elapsed().as_secs_f32();
         for (model, shape) in show.shapes.drain(..) {
             self.session.physics.learn(model, shape);
         }
@@ -200,13 +214,29 @@ impl Host for Game {
         sounds.hear(&mut self.session.world, &eye.ear())?;
         let time = self.session.at() as f32 * STEP;
         let world = &mut self.session.world;
+        let begun = std::time::Instant::now();
         show.draw(world, eye, [true, true], time, delta)?;
+        let drawn = begun.elapsed().as_secs_f32();
         show.present()?;
         if let Some(frames) = &mut self.frames {
             *frames = frames.saturating_sub(1);
-            self.times.push(delta);
+            if self.early > 0 {
+                self.early -= 1;
+            } else {
+                self.times.push(delta);
+                let work = self.waited.map(|waited| (delta - waited / 1000.0).max(0.0));
+                self.work.extend(work);
+                self.parts[0].push(stepped);
+                self.parts[1].push(drawn);
+            }
+            self.waited = show.waited();
             if *frames == 0 {
                 println!("{} {}", show.about(), pace(&mut self.times));
+                if !self.work.is_empty() {
+                    println!("without waiting for the graphics card: {}", pace(&mut self.work));
+                }
+                println!("steps of the game: {}", pace(&mut self.parts[0]));
+                println!("preparing the picture: {}", pace(&mut self.parts[1]));
                 println!("step {} things {}", self.session.at(), self.session.world.len());
                 return Ok(Flow::Exit);
             }
@@ -249,7 +279,6 @@ pub fn run(open: impl FnOnce(&Path) -> Result<Session>) -> Result<()> {
             Err(error) => eprintln!("{error}"),
         }
     }
-    let frames = std::env::args().skip_while(|word| word != "--frames").nth(1);
     let is_flat_scene = is_flat(&session.world);
     let mut game = Game {
         free: is_flat_scene,
@@ -264,7 +293,11 @@ pub fn run(open: impl FnOnce(&Path) -> Result<Session>) -> Result<()> {
         owed: 0.0,
         struck: 0,
         times: Vec::new(),
-        frames: frames.and_then(|frames| frames.parse().ok()),
+        work: Vec::new(),
+        waited: None,
+        parts: Default::default(),
+        early: argument("--after").unwrap_or(0),
+        frames: argument("--frames"),
         full: settings.get("fullscreen").and_then(Value::as_bool) == Some(true),
         steady: settings.get("vsync").and_then(Value::as_bool) != Some(false),
     };

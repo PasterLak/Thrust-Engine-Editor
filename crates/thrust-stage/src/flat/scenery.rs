@@ -2,7 +2,6 @@ use super::gpu::{LAMPS, Mood};
 use super::pictures::Shown;
 use super::{BRIGHT, Flat, Frame, PICTURE, PLAIN, Piece, quad};
 use crate::eye::matrix_of;
-use std::collections::HashMap;
 use thrust_core::Result;
 use thrust_core::math::{Affine3A, Vec2, Vec3};
 use thrust_ecs::{Entity, World};
@@ -126,7 +125,7 @@ impl Flat {
     pub(super) fn shine(
         &mut self,
         world: &mut World,
-        places: &HashMap<u32, Entity>,
+        places: &crate::eye::Known,
         frame: &Frame,
     ) -> Result<Mood> {
         let mut mood = Mood {

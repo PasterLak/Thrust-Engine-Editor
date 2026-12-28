@@ -1,9 +1,10 @@
 use crate::sound::Ear;
-use std::collections::HashMap;
-use thrust_core::Result;
 use thrust_core::math::{Affine3A, Vec3, Vec3A};
+use thrust_core::{QuickMap, Result};
 use thrust_ecs::{Entity, World};
 use thrust_play::{Camera, Place, Thing};
+
+pub type Known = QuickMap<u32, Entity>;
 
 const DEEPEST: usize = 32;
 
@@ -32,7 +33,7 @@ impl Eye {
     }
 }
 
-pub fn matrix_of(world: &World, places: &HashMap<u32, Entity>, entity: Entity) -> Affine3A {
+pub fn matrix_of(world: &World, places: &Known, entity: Entity) -> Affine3A {
     let own = |entity| {
         world
             .get::<Place>(entity)
@@ -50,8 +51,27 @@ pub fn matrix_of(world: &World, places: &HashMap<u32, Entity>, entity: Entity) -
     matrix
 }
 
-pub fn places(world: &mut World) -> Result<HashMap<u32, Entity>> {
-    let mut found = HashMap::new();
+#[derive(Default)]
+pub struct Above(QuickMap<u32, Affine3A>);
+
+impl Above {
+    pub fn matrix(&mut self, world: &World, places: &Known, entity: Entity) -> Affine3A {
+        let own = world.get::<Place>(entity);
+        let own = own.map_or(Affine3A::IDENTITY, Place::matrix);
+        let parent = world.get::<Thing>(entity).map_or(0, |thing| thing.parent);
+        if parent == 0 {
+            return own;
+        }
+        let above = self.0.entry(parent).or_insert_with(|| {
+            let parent = places.get(&parent);
+            parent.map_or(Affine3A::IDENTITY, |parent| matrix_of(world, places, *parent))
+        });
+        *above * own
+    }
+}
+
+pub fn places(world: &mut World) -> Result<Known> {
+    let mut found = Known::with_capacity_and_hasher(world.len(), Default::default());
     let mut query = world.query::<(Entity, &Thing), ()>()?;
     for (entity, thing) in query.on(world)?.iter() {
         if thing.id != 0 {

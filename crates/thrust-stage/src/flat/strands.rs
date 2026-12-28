@@ -1,13 +1,12 @@
 use super::{Flat, PLAIN, Piece, quad};
 use crate::strands::strands;
-use std::collections::HashMap;
 use thrust_core::Result;
 use thrust_core::math::{Affine3A, Quat, Vec2};
-use thrust_ecs::{Entity, World};
+use thrust_ecs::World;
 use thrust_play::Sprite;
 
 impl Flat {
-    pub(super) fn strands(&mut self, world: &mut World, places: &HashMap<u32, Entity>) -> Result<()> {
+    pub(super) fn strands(&mut self, world: &mut World, places: &crate::eye::Known) -> Result<()> {
         for strand in strands(world, places, true)? {
             let layer = world
                 .get::<Sprite>(strand.entity)

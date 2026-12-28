@@ -5,8 +5,8 @@ use crate::wide::{Field, Print};
 use std::collections::{BTreeMap, HashMap};
 use std::sync::Arc;
 use thrust_asset::LightProfile;
-use thrust_core::Result;
 use thrust_core::math::{Affine3A, Vec3};
+use thrust_core::{QuickMap, Result};
 use thrust_ecs::{Entity, World};
 use thrust_gl::{Decal, Material, Room, SceneDesc};
 use thrust_play::{Decals, Picture, Rooms, Scatter};
@@ -22,10 +22,10 @@ struct Shown {
 #[derive(Default)]
 pub(super) struct Wide {
     pub scatters: Vec<(Entity, String)>,
-    pub fields: HashMap<String, Arc<Field>>,
-    pub prints: HashMap<String, Arc<Vec<Print>>>,
-    pub rooms: HashMap<String, Arc<Vec<Room>>>,
-    pub glimmers: HashMap<String, Arc<Vec<u32>>>,
+    pub fields: QuickMap<String, Arc<Field>>,
+    pub prints: QuickMap<String, Arc<Vec<Print>>>,
+    pub rooms: QuickMap<String, Arc<Vec<Room>>>,
+    pub glimmers: QuickMap<String, Arc<Vec<u32>>>,
     pub profiles: BTreeMap<String, Arc<LightProfile>>,
     pub entered: usize,
     counted: u32,
@@ -58,7 +58,7 @@ impl Wide {
 }
 
 impl Show {
-    pub(super) fn survey(&mut self, world: &mut World, places: &HashMap<u32, Entity>) -> Result<()> {
+    pub(super) fn survey(&mut self, world: &mut World, places: &crate::eye::Known) -> Result<()> {
         self.count_editions();
         let mut query = world.query::<(Entity, &Scatter), ()>()?;
         let scatters = query.on(world)?;
@@ -82,7 +82,7 @@ impl Show {
         Ok(())
     }
 
-    fn wishes(&mut self, world: &mut World, places: &HashMap<u32, Entity>) -> Result<Shown> {
+    fn wishes(&mut self, world: &mut World, places: &crate::eye::Known) -> Result<Shown> {
         let mut shown = Shown::default();
         let mut query = world.query::<(Entity, &Decals), ()>()?;
         let found: Vec<_> = query.on(world)?.iter().map(|(entity, _)| entity).collect();

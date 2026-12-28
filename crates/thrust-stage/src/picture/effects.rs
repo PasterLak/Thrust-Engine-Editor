@@ -2,7 +2,6 @@ use super::Show;
 use crate::eye::matrix_of;
 use crate::finish::linear;
 use crate::widgets::above;
-use std::collections::HashMap;
 use thrust_core::Result;
 use thrust_core::math::Vec3;
 use thrust_ecs::{Entity, World};
@@ -96,7 +95,7 @@ impl Show {
     pub(super) fn throw(
         &mut self,
         world: &World,
-        places: &HashMap<u32, Entity>,
+        places: &crate::eye::Known,
         entities: &[Entity],
         delta: f32,
     ) -> Result<()> {

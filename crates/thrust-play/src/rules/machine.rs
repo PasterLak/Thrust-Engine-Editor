@@ -88,6 +88,7 @@ pub struct Named {
 
 pub struct Machine {
     named: Vec<Named>,
+    met: Option<usize>,
     pub edition: u64,
     rules: Rules,
     relations: HashMap<String, (Relation, usize)>,
@@ -125,6 +126,7 @@ impl Machine {
         let missing: Vec<_> = rules.undefined().map(str::to_owned).collect();
         let mut machine = Self {
             named: Vec::new(),
+            met: None,
             edition,
             rules,
             relations: HashMap::new(),
@@ -366,7 +368,10 @@ impl Machine {
     }
 
     pub fn look(&mut self, world: &World, registry: &Registry) -> Result<()> {
-        self.meet(world);
+        if !self.watched.is_empty() || self.met != Some(world.len()) {
+            self.meet(world);
+            self.met = Some(world.len());
+        }
         let named = std::mem::take(&mut self.named);
         let mut watched = std::mem::take(&mut self.watched);
         let done = watched.iter_mut().try_for_each(|own| {

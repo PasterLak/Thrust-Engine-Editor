@@ -269,12 +269,13 @@ impl Show {
     pub(super) fn place_all(
         &mut self,
         world: &World,
-        places: &std::collections::HashMap<u32, Entity>,
+        places: &crate::eye::Known,
         entities: &[Entity],
     ) -> Result<()> {
+        let mut above = crate::eye::Above::default();
         for entity in entities {
             if let Some(look) = world.get::<Look>(*entity).filter(|look| !look.hidden) {
-                let matrix = crate::eye::matrix_of(world, places, *entity);
+                let matrix = above.matrix(world, places, *entity);
                 self.place(world, *entity, look, matrix)?;
             }
         }

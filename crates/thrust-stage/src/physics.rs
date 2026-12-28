@@ -4,20 +4,21 @@ mod layers;
 mod near;
 mod oneway;
 mod reading;
+mod solid;
 mod stride;
 mod wheels;
 
-use crate::eye::{matrix_of, places};
+use crate::eye::{Above, Known, matrix_of, places};
 use rapier3d::prelude::{
     ActiveCollisionTypes, ColliderBuilder, ColliderHandle, InteractionGroups, PhysicsWorld, Pose,
     RigidBodyBuilder, RigidBodyHandle, Rotation, SharedShape, TriMeshFlags, Vector,
 };
 use reading::{Loose, Reader, Row};
+pub use solid::Solid;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
-use thrust_asset::Mesh;
-use thrust_core::Result;
 use thrust_core::math::{Affine3A, Quat, Vec3};
+use thrust_core::{QuickMap, Result};
 use thrust_ecs::{Entity, Without, World};
 use thrust_play::{
     Body, Car, CharacterController, Collider, Figure, Gravity, Land, Look, Motion, Place, Polygon, Relief,
@@ -29,11 +30,6 @@ const STEEPEST: f32 = 0.6;
 const SMALLEST: f32 = 0.001;
 const FLAT: f32 = 0.5;
 const ROUNDING: f32 = 1e-5;
-
-pub struct Solid {
-    points: Vec<Vec3>,
-    triangles: Vec<[u32; 3]>,
-}
 
 #[derive(Clone, Copy, PartialEq)]
 pub(crate) enum Form {
@@ -89,14 +85,16 @@ struct Found {
 #[derive(Default)]
 pub struct Physics {
     world: PhysicsWorld,
-    kept: HashMap<Entity, Kept>,
-    owners: HashMap<ColliderHandle, Entity>,
+    kept: QuickMap<Entity, Kept>,
+    owners: QuickMap<ColliderHandle, Entity>,
     pairs: HashSet<(Entity, Entity)>,
     met: Vec<stride::Met>,
     solids: HashMap<String, Arc<Solid>>,
     ties: joints::Ties,
     layers: layers::Layers,
     edition: u32,
+    #[cfg(feature = "live")]
+    prepared: u32,
     round: u32,
 }
 
@@ -119,19 +117,6 @@ fn plain(value: Vector) -> Vec3 {
 
 fn pose((position, turn): (Vec3, Quat)) -> Pose {
     Pose::from_parts(vector(position), Rotation::from_array(turn.to_array()))
-}
-
-impl Solid {
-    pub fn new<'a>(meshes: impl Iterator<Item = &'a Mesh>) -> Self {
-        let (mut points, mut triangles) = (Vec::new(), Vec::new());
-        for mesh in meshes {
-            let first = points.len() as u32;
-            points.extend(mesh.vertices.iter().map(|vertex| Vec3::from(vertex.position)));
-            let corners = mesh.indices.as_chunks::<3>().0;
-            triangles.extend(corners.iter().map(|corners| corners.map(|index| index + first)));
-        }
-        Self { points, triangles }
-    }
 }
 
 fn flat(figure: Figure, half: Vec3) -> Option<ColliderBuilder> {
@@ -245,16 +230,11 @@ fn shape(key: &Key, solid: Option<&Solid>) -> Option<ColliderBuilder> {
         Shape::Plane => ColliderBuilder::cuboid(half.x, THICK, half.z).translation(vector(Vec3::Y * -THICK)),
         Shape::Model => {
             let solid = solid?;
-            let points: Vec<_> = solid
-                .points
-                .iter()
-                .map(|point| vector(*point * key.size))
-                .collect();
-            if key.motion == Motion::Free {
-                ColliderBuilder::new(SharedShape::convex_hull(&points)?)
+            ColliderBuilder::new(if key.motion == Motion::Free {
+                SharedShape::convex_hull(&solid.grown(key.size))?
             } else {
-                ColliderBuilder::trimesh(points, solid.triangles.clone()).ok()?
-            }
+                solid.mesh(key.size)?
+            })
         }
     })
 }
@@ -284,7 +264,7 @@ impl Physics {
         };
     }
 
-    fn gather(&mut self, world: &mut World) -> Result<(Vec<Found>, HashMap<u32, Entity>)> {
+    fn gather(&mut self, world: &mut World) -> Result<(Vec<Found>, crate::eye::Known)> {
         let mut query = world.query::<(Entity, &CharacterController), ()>()?;
         let characters = query.on(world)?;
         let characters = characters.iter().map(|(entity, own)| {
@@ -295,10 +275,10 @@ impl Physics {
             };
             (entity, form)
         });
-        let characters: HashMap<_, _> = characters.collect();
+        let characters: QuickMap<_, _> = characters.collect();
         let mut query = world.query::<(Entity, &Collider), ()>()?;
         let shapes = query.on(world)?;
-        let shapes: HashMap<_, _> = shapes.iter().map(|(entity, own)| (entity, *own)).collect();
+        let shapes: QuickMap<_, _> = shapes.iter().map(|(entity, own)| (entity, *own)).collect();
         let flat = world.resource::<Space>().is_some_and(|space| space.flat);
         let mut reader = Reader {
             characters,
@@ -326,13 +306,14 @@ impl Physics {
         }
         let nested = reader.nested;
         self.layers = reader.layers;
-        let known = if nested { places(world)? } else { HashMap::new() };
+        let known = if nested { places(world)? } else { Known::default() };
+        let mut above = Above::default();
         for found in found.iter_mut().filter(|_| nested) {
             if world
                 .get::<Thing>(found.entity)
                 .is_some_and(|thing| thing.parent != 0)
             {
-                (found.key.size, found.state.place) = split(&matrix_of(world, &known, found.entity));
+                (found.key.size, found.state.place) = split(&above.matrix(world, &known, found.entity));
                 found.nested = true;
             }
         }
@@ -341,7 +322,7 @@ impl Physics {
         let bare = cars
             .iter()
             .filter(|(_, _, look, sprite)| look.is_none() && sprite.is_none());
-        let cars: HashMap<_, _> = bare.map(|(entity, car, ..)| (entity, car.size)).collect();
+        let cars: QuickMap<_, _> = bare.map(|(entity, car, ..)| (entity, car.size)).collect();
         let mut query = world.query::<(Entity, &Polygon), ()>()?;
         let polygons = query.on(world)?;
         let polygons = polygons.iter().map(|(entity, polygon)| {
@@ -351,10 +332,10 @@ impl Physics {
                 .map(|point| format!("{} {}", point.x, point.y));
             (entity, points.collect::<Vec<_>>().join(" "))
         });
-        let mut polygons: HashMap<_, _> = polygons.collect();
+        let mut polygons: QuickMap<_, _> = polygons.collect();
         let mut query = world.query::<(Entity, &Land), ()>()?;
         let lands = query.on(world)?;
-        let lands: HashMap<_, _> = lands.iter().collect();
+        let lands: QuickMap<_, _> = lands.iter().collect();
         for found in &mut found {
             if found.key.own.is_none()
                 && !matches!(found.key.form, Form::Character { .. })
