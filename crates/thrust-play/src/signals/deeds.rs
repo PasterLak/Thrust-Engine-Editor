@@ -1,6 +1,6 @@
-use super::{Deed, OTHER, Signal, Signals, name_of};
+use super::{Deed, OTHER, STAY, Signal, Signals, name_of};
 use crate::blocks::Me;
-use crate::{Body, Level, Look, Menu, Place, Screen, Sound, Sprite, Text, Thing, Track, Walker};
+use crate::{Binds, Body, Level, Look, Menu, Place, Screen, Sound, Sprite, Text, Thing, Track, Walker};
 use thrust_core::EventLog;
 use thrust_core::math::Vec3;
 use thrust_ecs::{Entity, World};
@@ -19,6 +19,27 @@ fn family(world: &World, top: Entity) -> Vec<Entity> {
         }
     }
     found
+}
+
+fn around(world: &World, own: Entity) -> Vec<Entity> {
+    let mut path = vec![own];
+    while let Some(Thing { parent, .. }) = path.last().and_then(|last| world.get::<Thing>(*last)) {
+        let is_parent = |one: &Entity| world.get::<Thing>(*one).is_some_and(|thing| thing.id == *parent);
+        let found = world.entities().find(is_parent).filter(|_| *parent != 0);
+        match found.filter(|found| !path.contains(found)) {
+            Some(found) => path.push(found),
+            None => break,
+        }
+    }
+    path
+}
+
+fn close(world: &mut World, list: Vec<Entity>) {
+    for entity in list {
+        if let Some(mut menu) = world.get_mut::<Menu>(entity) {
+            menu.open = false;
+        }
+    }
 }
 
 fn hidden(world: &World, list: &[Entity]) -> Option<bool> {
@@ -190,10 +211,11 @@ fn on_target(world: &mut World, registry: &Registry, own: Entity, target: Entity
         Deed::Copy => copy(world, registry, target, own),
         Deed::Open => {
             if let Some(mut menu) = world.get_mut::<Menu>(target) {
-                menu.open = !menu.open;
+                menu.open = what == STAY || !menu.open;
             }
         }
-        Deed::Tell | Deed::Scene | Deed::Quit => {}
+        Deed::Close => close(world, vec![target]),
+        Deed::Tell | Deed::Scene | Deed::Save | Deed::Load | Deed::Rebind | Deed::Quit => {}
     }
 }
 
@@ -216,6 +238,18 @@ pub(super) fn perform(
                 };
             }
             return;
+        }
+        Deed::Save => return Me::new(world, own, &[], [false; 2]).save_game(what),
+        Deed::Load => return Me::new(world, own, &[], [false; 2]).load_game(what),
+        Deed::Rebind => {
+            if let Some(mut binds) = world.resource_mut::<Binds>().filter(|_| !what.is_empty()) {
+                binds.wait_for(what);
+            }
+            return;
+        }
+        Deed::Close if signal.to.is_empty() => {
+            let list = around(world, own);
+            return close(world, list);
         }
         Deed::Quit => {
             if let Some(mut level) = world.resource_mut::<Level>() {

@@ -1,5 +1,5 @@
 use super::*;
-use crate::{Body, Lamp, Look, Place, Thing, Touch, Track, begin, engine_types};
+use crate::{Body, Lamp, Look, Menu, Place, Thing, Touch, Track, begin, engine_types};
 use thrust_core::math::Vec3;
 use thrust_ecs::WorldLimits;
 
@@ -191,4 +191,40 @@ fn a_copy_of_a_moving_thing_moves_where_it_was_made() {
     assert_eq!(places.len(), 1);
     assert_eq!(places[0].position.x, 5.0);
     assert_eq!(world.get::<Place>(coin).unwrap().position.x, 0.0);
+}
+
+#[test]
+fn a_menu_is_closed_from_inside_and_the_game_is_saved() {
+    let (mut world, registry) = stage();
+    let menu = named(&mut world, 1, 0, "Pause", Vec::new());
+    let other = named(&mut world, 2, 0, "Options", Vec::new());
+    for own in [menu, other] {
+        let open = Menu {
+            open: true,
+            ..Menu::default()
+        };
+        world.insert(own, (open,)).unwrap();
+    }
+    named(&mut world, 3, 1, "Row", Vec::new());
+    let list = vec![
+        signal(When::Click, "", Deed::Save, "", "one"),
+        signal(When::Click, "", Deed::Close, "", ""),
+        signal(When::Click, "", Deed::Open, "Options", STAY),
+        signal(When::Click, "", Deed::Rebind, "", "Jump"),
+        signal(When::Click, "", Deed::Scene, "", "Cave"),
+        signal(When::Click, "", Deed::Quit, "", ""),
+    ];
+    let button = named(&mut world, 4, 3, "Continue", list);
+    let press = Press {
+        clicked: true,
+        ..Press::default()
+    };
+    world.insert(button, (press,)).unwrap();
+    play_signals(&mut world, &registry, 0.1, true).unwrap();
+    let open = [menu, other].map(|menu| world.get::<Menu>(menu).unwrap().open);
+    assert_eq!(open, [false, true]);
+    assert_eq!(world.resource::<crate::Saves>().unwrap().save, "one");
+    assert_eq!(world.resource::<crate::Binds>().unwrap().waits(), Some("Jump"));
+    let level = world.resource::<crate::Level>().unwrap();
+    assert!(level.quit && level.next == "Cave");
 }

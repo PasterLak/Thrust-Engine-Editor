@@ -10,7 +10,7 @@ use thrust_ecs::{Entity, World};
 use thrust_play::lua::slots::{find_part, is_loose, part_name};
 #[cfg(feature = "live")]
 use thrust_play::{Body, Motion};
-use thrust_play::{Name, Thing, is_meant, reference, split_reference};
+use thrust_play::{Name, Thing, is_meant, reference, renew, split_reference};
 use thrust_reflect::{Reflect, Registry};
 
 fn id_of(value: &Value) -> u32 {
@@ -125,7 +125,9 @@ fn spawn(
         id: id_of(value),
         parent,
     },))?;
-    put_parts(world, registry, entity, value.get("parts"), problems);
+    let mut parts = value.get("parts").cloned();
+    parts.iter_mut().for_each(renew);
+    put_parts(world, registry, entity, parts.as_ref(), problems);
     Ok(entity)
 }
 
@@ -292,29 +294,12 @@ pub fn catalogue(registry: &Registry) -> Value {
     let entry = |name: &str, kind: String, value: Result<Value>| json!({ "name": name, "kind": kind, "value": value.unwrap_or(Value::Null) });
     let parts = registry.components().iter();
     let parts: Vec<_> = parts
-        .filter(|kind| !matches!(kind.name, "Thing" | "Speech"))
+        .filter(|kind| !thrust_play::INNER.contains(&kind.name))
         .map(|kind| entry(part_name(kind), (kind.kind)(), (kind.adapt)(&blank)))
         .collect();
     let world = registry.resources().iter();
     let world: Vec<_> = world
-        .filter(|kind| {
-            !matches!(
-                kind.name,
-                "Clock"
-                    | "Controls"
-                    | "Touches"
-                    | "Level"
-                    | "Radio"
-                    | "Mix"
-                    | "Answers"
-                    | "Saves"
-                    | "Rulebook"
-                    | "GraphicsState"
-                    | "Marks"
-                    | "Stream"
-                    | "Photo"
-            )
-        })
+        .filter(|kind| !thrust_play::INNER.contains(&kind.name))
         .map(|kind| entry(kind.name, (kind.kind)(), (kind.adapt)(&blank)))
         .collect();
     json!({ "say": "catalogue", "parts": parts, "world": world })

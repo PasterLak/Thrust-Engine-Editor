@@ -10,6 +10,26 @@ use thrust_reflect::Registry;
 
 const EVENTS: usize = 1024;
 
+pub const INNER: [&str; 17] = [
+    "Thing",
+    "Speech",
+    "Clock",
+    "Controls",
+    "Touches",
+    "Level",
+    "Radio",
+    "Mix",
+    "Answers",
+    "Saves",
+    "Rulebook",
+    "GraphicsState",
+    "Marks",
+    "Stream",
+    "Photo",
+    "Reel",
+    "FrameRate",
+];
+
 pub fn engine_types(registry: &mut Registry) {
     registry
         .component::<Thing>()

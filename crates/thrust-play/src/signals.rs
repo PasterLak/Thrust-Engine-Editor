@@ -7,6 +7,7 @@ use thrust_ecs::{Entity, World};
 use thrust_reflect::{Registry, reflect};
 
 pub const OTHER: &str = "@other";
+pub const STAY: &str = "open";
 const MOST_WAITING: usize = 64;
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
@@ -47,6 +48,10 @@ pub enum Deed {
     Push,
     Scene,
     Open,
+    Close,
+    Save,
+    Load,
+    Rebind,
     Quit,
 }
 reflect!(
@@ -65,6 +70,10 @@ reflect!(
         Push,
         Scene,
         Open,
+        Close,
+        Save,
+        Load,
+        Rebind,
         Quit,
     }
 );

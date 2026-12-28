@@ -2,7 +2,7 @@ use crate::view::Lens;
 use crate::work::{Mood, Work};
 use serde_json::{Value, json};
 use thrust_core::math::Vec3;
-use thrust_play::OTHER;
+use thrust_play::{ALL_BACK, OTHER, STAY};
 use thrust_ui::{Theme, Ui, with_alpha};
 use thrust_wire::text;
 
@@ -58,16 +58,18 @@ pub fn rows(work: &Work, value: &Value) -> Vec<(String, Row, Value)> {
         }
         put(
             "does",
-            kinds("Switch Show Hide Remove Copy Animate Gesture Halt Sound Tell Set Push Scene Open Quit"),
+            kinds(
+                "Switch Show Hide Remove Copy Animate Gesture Halt Sound Tell Set Push Open Close Scene Save Load Rebind Quit",
+            ),
         );
-        if !matches!(does, "Tell" | "Scene" | "Quit") {
+        if !matches!(does, "Tell" | "Scene" | "Save" | "Load" | "Rebind" | "Quit") {
             let first: &[&str] = if matches!(when, "Touch" | "Leave") {
                 &["", OTHER]
             } else {
                 &[""]
             };
             let own = names(work, |part| {
-                if does == "Open" {
+                if matches!(does, "Open" | "Close") {
                     part == "Menu"
                 } else {
                     part.is_empty()
@@ -77,7 +79,11 @@ pub fn rows(work: &Work, value: &Value) -> Vec<(String, Row, Value)> {
         }
         match does {
             "Scene" => put("what", pick(&[""], work.scenes.clone())),
-            "Tell" | "Set" | "Push" | "Sound" | "Animate" | "Gesture" => put("what", Row::Words),
+            "Open" => put("what", pick(&["", STAY], Vec::new())),
+            "Rebind" => put("what", pick(&[ALL_BACK], work.actions())),
+            "Save" | "Load" | "Tell" | "Set" | "Push" | "Sound" | "Animate" | "Gesture" => {
+                put("what", Row::Words)
+            }
             _ => {}
         }
         put("wait", Row::Number);
@@ -108,12 +114,28 @@ pub fn title(work: &Work, value: &Value, field: &str) -> String {
     work.word("signal", &name)
 }
 
+fn deed_at(work: &Work, field: &str) -> String {
+    let list = work.part(work.selection, PART);
+    let index = field
+        .split('.')
+        .next()
+        .and_then(|index| index.parse::<usize>().ok());
+    let signal = index.and_then(|index| list.as_ref()?.get("list")?.get(index));
+    signal.map_or("", |signal| text(signal, "does")).to_owned()
+}
+
 pub fn shown(work: &Work, field: &str, choice: &str) -> String {
     match field.rsplit('.').next().unwrap_or(field) {
+        "what" if choice == ALL_BACK => work.word("action", choice),
+        "what" => match (deed_at(work, field).as_str(), choice) {
+            ("Open", "") => work.t("signal.turn").into(),
+            ("Open", STAY) => work.t("signal.stay").into(),
+            (_, "") => work.t("signal.again").into(),
+            _ => choice.to_owned(),
+        },
         "when" | "does" => work.word("signal", choice),
         "of" if choice.is_empty() => work.t("signal.any").into(),
         "to" if choice.is_empty() => work.t("signal.own").into(),
-        "what" if choice.is_empty() => work.t("signal.again").into(),
         _ if choice == OTHER => work.t("signal.other").into(),
         _ => choice.to_owned(),
     }
@@ -139,10 +161,22 @@ fn changed(list: &[Value], field: &str, value: Value) -> Option<Vec<Value>> {
         }
     }
     if field == "does" && signal.get("does") != Some(&value) {
-        signal["what"] = if value == "Push" { "0 5 0" } else { "" }.into();
+        let usual = match value.as_str().unwrap_or_default() {
+            "Push" => "0 5 0",
+            "Save" | "Load" => "game",
+            "Rebind" => ALL_BACK,
+            _ => "",
+        };
+        signal["what"] = usual.into();
     }
     signal[field] = value;
     Some(list)
+}
+
+pub fn connection(when: &str, does: &str, what: &str) -> Value {
+    json!({
+        "when": when, "of": "", "does": does, "to": "", "what": what, "wait": 0.0, "once": false,
+    })
 }
 
 fn guess(from: &serde_json::Map<String, Value>, to: &serde_json::Map<String, Value>) -> [&'static str; 2] {
@@ -197,9 +231,7 @@ impl Work {
     pub fn blank_signal(&self) -> Value {
         let solid = self.has_part(self.selection, "Body") && !self.has_part(self.selection, "Press");
         let when = if solid { "Touch" } else { "Click" };
-        json!({
-            "when": when, "of": "", "does": "Switch", "to": "", "what": "", "wait": 0.0, "once": false,
-        })
+        connection(when, "Switch", "")
     }
 
     pub fn wire(&mut self, from: u32, index: Option<usize>, to: u32) {

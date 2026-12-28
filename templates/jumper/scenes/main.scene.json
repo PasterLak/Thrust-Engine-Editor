@@ -971,8 +971,19 @@
           "layer": 101,
           "on_screen": true
         },
-        "Press": {
-          "scene": "menu"
+        "Press": {},
+        "Signals": {
+          "list": [
+            {
+              "when": "Click",
+              "of": "",
+              "does": "Scene",
+              "to": "",
+              "what": "menu",
+              "wait": 0.0,
+              "once": false
+            }
+          ]
         }
       }
     }

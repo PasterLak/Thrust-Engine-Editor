@@ -1,4 +1,5 @@
 use super::*;
+use crate::document::read_parts;
 use crate::home::{read, write};
 use crate::links::{Link, Source, count_changes, gather, renew, roots};
 use crate::project::slug_of;
@@ -24,11 +25,7 @@ fn read_prefab(path: &Path) -> Result<Vec<Thing>> {
     let things = things.into_iter().flatten().map(|thing| Thing {
         id: number(thing, "id") as u32,
         parent: number(thing, "parent") as u32,
-        parts: thing
-            .get("parts")
-            .and_then(Value::as_object)
-            .cloned()
-            .unwrap_or_default(),
+        parts: read_parts(thing),
         link: None,
         order: Vec::new(),
     });

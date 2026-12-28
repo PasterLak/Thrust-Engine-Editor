@@ -134,16 +134,10 @@
         },
         "Press": {
           "clicked": false,
-          "closes": false,
           "down": false,
           "grow": 0.08,
-          "loads": "",
           "message": "",
-          "opens": "",
-          "over": false,
-          "quits": false,
-          "saves": "",
-          "scene": "main"
+          "over": false
         },
         "Sprite": {
           "color": [
@@ -176,6 +170,19 @@
           "on_screen": true,
           "size": 0.5,
           "words": "Play"
+        },
+        "Signals": {
+          "list": [
+            {
+              "when": "Click",
+              "of": "",
+              "does": "Scene",
+              "to": "",
+              "what": "main",
+              "wait": 0.0,
+              "once": false
+            }
+          ]
         }
       }
     }

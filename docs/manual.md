@@ -419,7 +419,9 @@ The part `When… then…` ties things together without code: the button is pres
 
 - Drag the round sign beside `With` onto a thing in the scene or in the list. Or choose two things and take **Edit > Connect: when… then…**; the one chosen last is acted upon. Arrows in the scene show the connections of the chosen thing.
 - **When:** it is clicked, it is touched, the touch ends, the game begins, a message is sent, a key is pressed, again and again.
-- **Then:** show, hide, remove, copy, play or stop its animation, play a sound, send a message, change a value, push, go to a scene, open a menu, quit the game.
+- **Then:** show, hide, remove, copy, play or stop its animation, play a sound, send a message, change a value, push, go to a scene, open or close a menu, save or load the game, let the player change a key, quit the game.
+- `Close a menu` with `Itself` closes the menu that the button lies in. `Open or close a menu` switches it, or only opens it.
+- Projects from before kept such actions in the part `Button` (`Quits`, `Goes to the scene`, `Opens`…). They are turned into connections when a scene, a prefab or a saved game is read, and saved that way.
 - `Change a value` takes a line such as `Look.glow = 2`, `Look.glow + 0.5` or `coins + 1` for a variable of the game.
 - `After, seconds` waits first, `Only once` never does it again. `Who` limits a touch to one name; `Whoever touches` acts on the thing that came.
 - A 3D thing needs a `Body` to be clicked. While the mouse turns the view, the middle of the screen clicks.
@@ -443,7 +445,7 @@ The part `When… then…` ties things together without code: the button is pres
 | Blocks | the action stands in the list of keys |
 | When… then… | `A key is pressed` |
 
-To let the player change a key, give a button `Changes the key of` with the action. After a click the next key counts; when another action had it, the two swap. `{Keys.Jump}` in a text shows the present key. The choice is kept with the saved games.
+To let the player change a key, give a button the part `When… then…` with `Let the player change a key` and the action. After a click the next key counts; when another action had it, the two swap. `{Keys.Jump}` in a text shows the present key. The choice is kept with the saved games.
 
 ## Collision shapes
 
@@ -911,7 +913,7 @@ World properties, `2D`: `2D scene` turns the scene flat, with a background color
   - Tiles with a collision shape in Tiled become solid, triangles become slopes. The property `solid` on a layer, a tile or an object does the same.
   - Rectangles become hidden things of the same size, points empty things, both with their names for scripts.
   - Not taken over: polygons and lines (only their place), templates, isometric and hexagonal maps, zstd packing, own properties. Dropping the file again adds a new copy.
-- `Create`, `Button` makes a button, in 2D and over a 3D game. Its part goes to a scene or tells all block scripts a message, without code; scripts read `Press.clicked`, blocks use `when I am clicked`. In a 3D scene with a button the mouse stays free.
+- `Create`, `Interface`, `Button` makes a button, in 2D and over a 3D game. Its part `Button` can tell all scripts a message; what else a click does is set with `When… then…`, without code; scripts read `Press.clicked`, blocks use `when I am clicked`. In a 3D scene with a button the mouse stays free.
 - `Create`, `Sparks` throws particles in 2D; the block `burst into % sparks` makes a flash of them.
 - Right button moves the view, the wheel zooms. `Camera`, `Height in 2D` is how much the game shows.
 - An own font: `assets/font.ttf`.
@@ -922,7 +924,7 @@ World properties, `2D`: `2D scene` turns the scene flat, with a background color
 
 | Piece | What it does |
 | --- | --- |
-| Button | goes to a scene, tells all scripts a message, opens a menu, closes its own menu, ends the game |
+| Button | tells all scripts a message; with `When… then…` it goes to a scene, opens or closes a menu, saves, loads, ends the game |
 | Bar | shows a number between `Least` and `Most`: health, loading |
 | Slider | a bar that can be dragged, with `Step`. `Changes` ties it to the volume of the game, of music or of effects |
 | Text field | takes typed text. `Tell everyone` is sent with Enter |
@@ -1004,7 +1006,7 @@ Pieces can place themselves, so an interface fits every screen.
 
 ## Saved games
 
-`Save` and `Load` in the pause menu work at once. Any button can do it: fill in `Saves the game as` or `Loads the game` with a name.
+`Save` and `Load` in the pause menu work at once. Any button, touch or key can do it: `When… then…` with `Save the game` or `Load a saved game` and a name.
 
 - A saved game holds everything: the scene, all things with all their parts, values of scripts, variables of blocks, weather and time. Loading brings the player to the right scene and closes the menus.
 - Besides that, a game can remember single values between runs, such as a best score. They stay when a game is loaded. A text shows them in braces: `Best: {best}`.

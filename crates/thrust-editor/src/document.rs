@@ -224,6 +224,15 @@ fn note_of(old: &State, new: &State, messages: &[Value]) -> Note {
     }
 }
 
+pub fn read_parts(item: &Value) -> Map<String, Value> {
+    let mut parts = item.get("parts").cloned().unwrap_or_default();
+    thrust_play::renew(&mut parts);
+    match parts {
+        Value::Object(parts) => parts,
+        _ => Map::new(),
+    }
+}
+
 impl State {
     pub fn show(&self) -> Value {
         let things: Vec<_> = self.things.iter().map(|thing| thing.show()).collect();
@@ -241,11 +250,10 @@ impl State {
         let mut taken = HashSet::new();
         for item in list.ok_or_else(|| damaged("the scene has no things"))? {
             let number = |name: &str| item.get(name).and_then(Value::as_u64).unwrap_or(0) as u32;
-            let parts = item.get("parts").and_then(Value::as_object);
             let thing = Thing {
                 id: number("id"),
                 parent: number("parent"),
-                parts: parts.cloned().unwrap_or_default(),
+                parts: read_parts(item),
                 link: item.get("link").and_then(Link::read),
                 order: item
                     .get("order")

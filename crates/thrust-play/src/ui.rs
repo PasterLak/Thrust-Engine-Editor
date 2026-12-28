@@ -4,14 +4,7 @@ use thrust_ecs::Entity;
 use thrust_reflect::reflect;
 
 pub struct Press {
-    pub scene: String,
     pub message: String,
-    pub opens: String,
-    pub closes: bool,
-    pub quits: bool,
-    pub saves: String,
-    pub loads: String,
-    pub rebinds: String,
     pub grow: f32,
     pub over: bool,
     pub down: bool,
@@ -19,14 +12,7 @@ pub struct Press {
     pub choose: bool,
 }
 part!(Press {
-    scene: String::new(),
     message: String::new(),
-    opens: String::new(),
-    closes: false,
-    quits: false,
-    saves: String::new(),
-    loads: String::new(),
-    rebinds: String::new(),
     grow: 0.08,
     over: false,
     down: false,

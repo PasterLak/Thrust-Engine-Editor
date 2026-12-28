@@ -1102,16 +1102,10 @@
         },
         "Press": {
           "clicked": false,
-          "closes": true,
           "down": false,
           "grow": 0.08,
-          "loads": "",
           "message": "",
-          "opens": "",
-          "over": false,
-          "quits": false,
-          "saves": "",
-          "scene": ""
+          "over": false
         },
         "Sprite": {
           "color": [
@@ -1144,6 +1138,19 @@
           "on_screen": true,
           "size": 0.5,
           "words": "Continue"
+        },
+        "Signals": {
+          "list": [
+            {
+              "when": "Click",
+              "of": "",
+              "does": "Close",
+              "to": "",
+              "what": "",
+              "wait": 0.0,
+              "once": false
+            }
+          ]
         }
       }
     },
@@ -1275,16 +1282,10 @@
         },
         "Press": {
           "clicked": false,
-          "closes": false,
           "down": false,
           "grow": 0.08,
-          "loads": "",
           "message": "",
-          "opens": "",
-          "over": false,
-          "quits": true,
-          "saves": "",
-          "scene": ""
+          "over": false
         },
         "Sprite": {
           "color": [
@@ -1317,6 +1318,19 @@
           "on_screen": true,
           "size": 0.5,
           "words": "Leave the game"
+        },
+        "Signals": {
+          "list": [
+            {
+              "when": "Click",
+              "of": "",
+              "does": "Quit",
+              "to": "",
+              "what": "",
+              "wait": 0.0,
+              "once": false
+            }
+          ]
         }
       }
     },
@@ -1346,16 +1360,10 @@
         },
         "Press": {
           "clicked": false,
-          "closes": true,
           "down": false,
           "grow": 0.08,
-          "loads": "",
           "message": "",
-          "opens": "",
-          "over": false,
-          "quits": false,
-          "saves": "game",
-          "scene": ""
+          "over": false
         },
         "Sprite": {
           "color": [
@@ -1388,6 +1396,28 @@
           "on_screen": true,
           "size": 0.5,
           "words": "Save"
+        },
+        "Signals": {
+          "list": [
+            {
+              "when": "Click",
+              "of": "",
+              "does": "Save",
+              "to": "",
+              "what": "game",
+              "wait": 0.0,
+              "once": false
+            },
+            {
+              "when": "Click",
+              "of": "",
+              "does": "Close",
+              "to": "",
+              "what": "",
+              "wait": 0.0,
+              "once": false
+            }
+          ]
         }
       }
     },
@@ -1417,16 +1447,10 @@
         },
         "Press": {
           "clicked": false,
-          "closes": false,
           "down": false,
           "grow": 0.08,
-          "loads": "game",
           "message": "",
-          "opens": "",
-          "over": false,
-          "quits": false,
-          "saves": "",
-          "scene": ""
+          "over": false
         },
         "Sprite": {
           "color": [
@@ -1459,6 +1483,19 @@
           "on_screen": true,
           "size": 0.5,
           "words": "Load"
+        },
+        "Signals": {
+          "list": [
+            {
+              "when": "Click",
+              "of": "",
+              "does": "Load",
+              "to": "",
+              "what": "game",
+              "wait": 0.0,
+              "once": false
+            }
+          ]
         }
       }
     },
