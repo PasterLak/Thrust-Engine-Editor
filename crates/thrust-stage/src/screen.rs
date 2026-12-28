@@ -164,6 +164,10 @@ impl Screen {
         self.gather() | std::mem::take(&mut self.stale)
     }
 
+    pub fn fetch(&mut self, models: &[String]) -> bool {
+        self.solid.as_mut().is_none_or(|solid| solid.fetch(models))
+    }
+
     fn gather(&mut self) -> bool {
         let mut changed = self.flat.collect();
         #[cfg(feature = "rays")]

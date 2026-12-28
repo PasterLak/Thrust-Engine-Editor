@@ -9,6 +9,7 @@ mod films;
 mod finish;
 mod flat;
 mod flat_ways;
+mod footing;
 #[cfg(feature = "vr")]
 mod headset;
 #[cfg(feature = "live")]

@@ -315,7 +315,9 @@ impl Game {
         let frame = self.show.look(&self.session.world, &eye, true);
         let look = [stick(&head.hands[1]).x * TURNING * head.delta, 0.0];
         self.session.feed(held(&head.hands), look, [0.0; 2], &frame);
-        self.owed = (self.owed + head.delta).min(STEP * MOST_STEPS);
+        let waits = self.session.waits(&mut self.show)?;
+        let passed = if waits { 0.0 } else { head.delta };
+        self.owed = (self.owed + passed).min(STEP * MOST_STEPS);
         while self.owed >= STEP {
             self.owed -= STEP;
             self.session.step()?;

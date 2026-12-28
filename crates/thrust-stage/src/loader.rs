@@ -276,7 +276,6 @@ impl Loader {
         !gone
     }
 
-    #[cfg(feature = "live")]
     pub fn has_failed(&self, model: &str) -> bool {
         self.failed
             .iter()

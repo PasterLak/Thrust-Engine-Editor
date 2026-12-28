@@ -1,5 +1,6 @@
 use crate::films::Films;
 use crate::flat::Frame;
+use crate::footing::Footing;
 #[cfg(feature = "live")]
 use crate::history::History;
 #[cfg(feature = "live")]
@@ -64,6 +65,7 @@ pub struct Session {
     rules: Library,
     root: PathBuf,
     pub(crate) shelf: Shelf,
+    pub(crate) footing: Footing,
 }
 
 fn jobs() -> Result<Jobs> {
@@ -96,6 +98,7 @@ impl Session {
             rules,
             root: root.to_owned(),
             shelf,
+            footing: Footing::default(),
         })
     }
 
@@ -183,6 +186,7 @@ impl Session {
         #[cfg(feature = "live")]
         self.history.clear();
         self.physics.clear();
+        self.footing = Footing::default();
         self.ways.clear();
         self.sounds.silence();
         let (world, registry) = self.parts();

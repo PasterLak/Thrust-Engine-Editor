@@ -315,6 +315,11 @@ impl Server {
     }
 
     fn play(&mut self) -> Result<()> {
+        if self.session.waits(&mut self.show)? {
+            self.last = Instant::now();
+            self.dirty = true;
+            return Ok(());
+        }
         self.owed += self.last.elapsed().as_secs_f32() * self.speed;
         self.last = Instant::now();
         let mut steps = 0;

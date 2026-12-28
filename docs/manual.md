@@ -450,6 +450,7 @@ To let the player change a key, give a button `Changes the key of` with the acti
 - A new shape is a box around the look. `Offset`, `Rotation` and `Size` are shares of the thing, so the shape grows with it. `Model` takes the shape of the look.
 - The green lines show it in the scene. The pencil in the head of the card, or **Drag the collision shape** with `Ctrl+K`, shows points: drag a side to make it larger or smaller, or the middle to move it. `Ctrl` turns the steps on or off.
 - Without a **Body** the shape stands still and stops others, also when nothing is seen there. With a **Body** it moves with it and can be a trigger.
+- A scene begins only when the models that things can stand on or bump into are loaded, so nobody falls through a floor that is still coming. The game waits 20 seconds at most. A hidden model stops others too.
 - A character controller, a landscape and tiles keep their own shapes. In 2D the shapes are a rectangle, a circle for `Ball` and a triangle for `Cone`.
 
 ## Joints

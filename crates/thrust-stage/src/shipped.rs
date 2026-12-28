@@ -175,7 +175,8 @@ impl Host for Game {
             return Ok(Flow::Exit);
         }
         let begun = std::time::Instant::now();
-        self.owed = (self.owed + delta).min(STEP * MOST_STEPS as f32);
+        let passed = if self.session.waits(show)? { 0.0 } else { delta };
+        self.owed = (self.owed + passed).min(STEP * MOST_STEPS as f32);
         while self.owed >= STEP {
             self.owed -= STEP;
             self.struck = 0;

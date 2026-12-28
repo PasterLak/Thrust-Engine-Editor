@@ -1,7 +1,7 @@
 use crate::actors::Moves;
 use crate::eye::{Eye, places};
 use crate::finish::Finish;
-use crate::loader::{Loader, Surfaces};
+use crate::loader::{Loader, Surfaces, Wanted};
 use crate::{physics, settings};
 use std::collections::BTreeSet;
 use std::path::Path;
@@ -294,6 +294,17 @@ impl Show {
     pub fn unlearn(&mut self, name: &str) {
         self.edition += 1;
         self.finishes.remove(name);
+    }
+
+    pub fn fetch(&mut self, models: &[String]) -> bool {
+        let mut coming = false;
+        for model in models {
+            if !self.loader.has_failed(model) {
+                self.loader.ask(Wanted::Model(model.clone()));
+                coming = true;
+            }
+        }
+        coming
     }
 
     pub fn sync(&mut self, world: &mut World, delta: f32) -> Result<()> {
