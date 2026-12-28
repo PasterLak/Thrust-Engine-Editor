@@ -1,0 +1,34 @@
+house = "red"
+guards = ""
+captain = false
+speed = 3.5
+home_x = 0
+home_y = 0
+
+when start {
+    home_x = x
+    home_y = y
+}
+
+function run_to(to_x, to_y) {
+    way = vec(to_x - x, to_y - y)
+    if way.length() > 0.1 {
+        way = way.unit()
+        set_velocity(way.x * speed, way.y * speed)
+    } else {
+        set_velocity(0, 0)
+    }
+}
+
+every step {
+    foe = find_fact(attacks(me, Who))
+    if foe = "" {
+        run_to(home_x, home_y)
+    } else {
+        run_to(thing(foe).x, thing(foe).y)
+    }
+}
+
+when known(attacks(me, _)) { say("Halt!", 1) }
+
+when known(caught(me)) { put(home_x, home_y) }

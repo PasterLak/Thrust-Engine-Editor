@@ -193,7 +193,9 @@ mod tests {
     use std::sync::{Mutex, PoisonError};
     use std::time::Duration;
 
+    mod castle;
     mod decisions;
+    mod detective;
     mod paused;
     mod told;
 

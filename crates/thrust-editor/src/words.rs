@@ -338,6 +338,18 @@ const WORDS: &[(&str, &str, &str)] = &[
         "Tiles, coins, a lift: blocks and Lua together",
         "Плитки, монеты, подъёмник: блоки и Lua вместе",
     ),
+    ("template.castle", "Castle of Facts", "Замок фактов"),
+    (
+        "template.castle.hint",
+        "Power, knights and laws you change yourself: all decided by rules (Datalog)",
+        "Ток, рыцари и законы, которые меняет сам игрок: всё решают правила (Datalog)",
+    ),
+    ("template.detective", "The Vane Case", "Дело Вейна"),
+    (
+        "template.detective.hint",
+        "A new murder each time; rules (Datalog) find who lies and prove who did it",
+        "Каждый раз новое убийство; правила (Datalog) находят, кто лжёт, и доказывают вину",
+    ),
     ("template.empty", "Empty 3D", "Пустой 3D"),
     ("template.flat", "Empty 2D", "Пустой 2D"),
     (

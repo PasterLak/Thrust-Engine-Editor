@@ -1,0 +1,19 @@
+when known(talked(me)) {
+    know(says(me, find_fact(was(me, Room))))
+    for one in find_facts(saw(me, Who, _)) {
+        know(says_of(me, one, find_fact(saw(me, one, Room))))
+    }
+}
+
+when known(talked(me)) {
+    room = find_fact(was(me, Room))
+    say("I was in the {room}.", 2.5)
+    wait(2.6)
+    for one in find_facts(saw(me, Who, _)) {
+        room = find_fact(saw(me, one, Room))
+        say("I saw {one} in the {room}.", 2.5)
+        wait(2.6)
+    }
+}
+
+when known(verdict(me, _)) { say("The court finds me guilty!", 3) }

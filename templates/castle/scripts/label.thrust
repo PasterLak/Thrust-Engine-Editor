@@ -1,0 +1,3 @@
+of = ""
+
+every step { put(thing(of).x, thing(of).y - 0.7) }

@@ -1,0 +1,2132 @@
+{
+ "version": 1,
+ "world": {
+  "Space": {
+   "flat": true,
+   "back": [
+    0.05,
+    0.055,
+    0.085
+   ],
+   "crisp": true
+  },
+  "Gravity": {
+   "pull": [
+    0,
+    0,
+    0
+   ]
+  }
+ },
+ "things": [
+  {
+   "id": 1,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Camera"
+    },
+    "Place": {
+     "position": [
+      10.17,
+      0,
+      10
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Camera": {
+     "height": 12.0
+    },
+    "Eye": {}
+   }
+  },
+  {
+   "id": 2,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Floor"
+    },
+    "Place": {
+     "position": [
+      -0.5,
+      5.5,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Tiles": {
+     "picture": "pictures/tiles.png",
+     "columns": 5,
+     "rows": 1,
+     "map": "0000000000000001111111111111112222222222222224444444444444444\n0000000000000001111111111111112222222222222224444444444444444\n0000000000000001111111111111112222222222222224444444444444444\n0000000000000001111111111111112222222222222224444444444444444\n0000000000000001111111111111112222222222222224444444444444444\n0000000000000001111111111111112222222222222224444444444444444\n0000000000000001111111111111112222222222222224444444444444444\n0000000000000001111111111111112222222222222224444444444444444\n0000000000000001111111111111112222222222222224444444444444444\n0000000000000001111111111111112222222222222224444444444444444\n0000000000000001111111111111112222222222222224444444444444444",
+     "layer": -10
+    }
+   }
+  },
+  {
+   "id": 3,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Walls"
+    },
+    "Place": {
+     "position": [
+      -0.5,
+      5.5,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Tiles": {
+     "picture": "pictures/tiles.png",
+     "columns": 5,
+     "rows": 1,
+     "map": "3333333333333333333333333333333333333333333333333333333333333\n3..............3..............3..............3..........3...3\n3..............3..............3..............3..........3...3\n3..............3..............3..............3..........3...3\n3...........................................................3\n3...........................................................3\n3...........................................................3\n3..............3..............3..............3..........3...3\n3..............3..............3..............3..........3...3\n3..............3..............3..............3..........3...3\n3333333333333333333333333333333333333333333333333333333333333",
+     "layer": -5
+    },
+    "Body": {
+     "motion": "Fixed",
+     "friction": 0.0
+    }
+   }
+  },
+  {
+   "id": 4,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Player"
+    },
+    "Place": {
+     "position": [
+      2,
+      -3,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      0.9,
+      0.9,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/hero.png",
+     "columns": 1,
+     "rows": 1,
+     "layer": 5
+    },
+    "Body": {
+     "upright": true,
+     "friction": 0.0,
+     "bounce": 0.0
+    },
+    "Hero": {}
+   }
+  },
+  {
+   "id": 5,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Generator"
+    },
+    "Place": {
+     "position": [
+      2,
+      3,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1.2,
+      1.2,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/generator.png",
+     "columns": 1,
+     "rows": 1,
+     "layer": 2
+    },
+    "Body": {
+     "motion": "Fixed"
+    },
+    "Source": {}
+   }
+  },
+  {
+   "id": 6,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Pole A"
+    },
+    "Place": {
+     "position": [
+      4.5,
+      3,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/pole.png",
+     "columns": 1,
+     "rows": 1,
+     "layer": 2
+    },
+    "Body": {
+     "motion": "Fixed"
+    },
+    "Conductor": {}
+   }
+  },
+  {
+   "id": 7,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Pole B"
+    },
+    "Place": {
+     "position": [
+      9,
+      3,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/pole.png",
+     "columns": 1,
+     "rows": 1,
+     "layer": 2
+    },
+    "Body": {
+     "motion": "Fixed"
+    },
+    "Conductor": {}
+   }
+  },
+  {
+   "id": 8,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Pole C"
+    },
+    "Place": {
+     "position": [
+      12.5,
+      0.5,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/pole.png",
+     "columns": 1,
+     "rows": 1,
+     "layer": 2
+    },
+    "Body": {
+     "motion": "Fixed"
+    },
+    "Conductor": {}
+   }
+  },
+  {
+   "id": 9,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Crate A"
+    },
+    "Place": {
+     "position": [
+      5,
+      -1.5,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      0.95,
+      0.95,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/crate.png",
+     "columns": 1,
+     "rows": 1,
+     "layer": 3
+    },
+    "Body": {
+     "upright": true,
+     "friction": 0.0,
+     "bounce": 0.0,
+     "drag": 10.0
+    },
+    "Conductor": {}
+   }
+  },
+  {
+   "id": 10,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Crate B"
+    },
+    "Place": {
+     "position": [
+      9,
+      -2,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      0.95,
+      0.95,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/crate.png",
+     "columns": 1,
+     "rows": 1,
+     "layer": 3
+    },
+    "Body": {
+     "upright": true,
+     "friction": 0.0,
+     "bounce": 0.0,
+     "drag": 10.0
+    },
+    "Conductor": {}
+   }
+  },
+  {
+   "id": 11,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Iron Gate"
+    },
+    "Place": {
+     "position": [
+      15,
+      0,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      3,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/gate.png",
+     "columns": 1,
+     "rows": 1,
+     "layer": 4,
+     "color": [
+      0.9,
+      0.9,
+      1
+     ]
+    },
+    "Body": {
+     "motion": "Fixed"
+    },
+    "Gate": {
+     "power": true,
+     "treaty": false
+    }
+   }
+  },
+  {
+   "id": 12,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Blue Gate"
+    },
+    "Place": {
+     "position": [
+      30,
+      0,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      3,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/gate.png",
+     "columns": 1,
+     "rows": 1,
+     "layer": 4,
+     "color": [
+      0.45,
+      0.65,
+      1
+     ]
+    },
+    "Body": {
+     "motion": "Fixed"
+    },
+    "Gate": {
+     "power": false,
+     "treaty": false
+    }
+   }
+  },
+  {
+   "id": 13,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Great Gate"
+    },
+    "Place": {
+     "position": [
+      45,
+      0,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      3,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/gate.png",
+     "columns": 1,
+     "rows": 1,
+     "layer": 4,
+     "color": [
+      0.75,
+      1,
+      0.8
+     ]
+    },
+    "Body": {
+     "motion": "Fixed"
+    },
+    "Gate": {
+     "power": false,
+     "treaty": true
+    }
+   }
+  },
+  {
+   "id": 14,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Gold Gate"
+    },
+    "Place": {
+     "position": [
+      56,
+      0,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      3,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/gate.png",
+     "columns": 1,
+     "rows": 1,
+     "layer": 4,
+     "color": [
+      1,
+      0.8,
+      0.35
+     ]
+    },
+    "Body": {
+     "motion": "Fixed"
+    },
+    "Gate": {
+     "power": true,
+     "treaty": false
+    }
+   }
+  },
+  {
+   "id": 15,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Red Cloak"
+    },
+    "Place": {
+     "position": [
+      18,
+      3,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      0.9,
+      0.9,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/cloak.png",
+     "columns": 1,
+     "rows": 1,
+     "layer": 2,
+     "color": [
+      1,
+      0.42,
+      0.4
+     ]
+    },
+    "Item": {},
+    "Cloak": {
+     "house": "red"
+    }
+   }
+  },
+  {
+   "id": 16,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Blue Cloak"
+    },
+    "Place": {
+     "position": [
+      21,
+      -3,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      0.9,
+      0.9,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/cloak.png",
+     "columns": 1,
+     "rows": 1,
+     "layer": 2,
+     "color": [
+      0.45,
+      0.65,
+      1
+     ]
+    },
+    "Item": {},
+    "Cloak": {
+     "house": "blue"
+    }
+   }
+  },
+  {
+   "id": 17,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Letter"
+    },
+    "Place": {
+     "position": [
+      34,
+      0,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      0.9,
+      0.9,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/letter.png",
+     "columns": 1,
+     "rows": 1,
+     "layer": 2
+    },
+    "Item": {}
+   }
+  },
+  {
+   "id": 18,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Treasure"
+    },
+    "Place": {
+     "position": [
+      58,
+      0,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1.3,
+      1.3,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/treasure.png",
+     "columns": 1,
+     "rows": 1,
+     "layer": 2
+    }
+   }
+  },
+  {
+   "id": 19,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Red Knight"
+    },
+    "Place": {
+     "position": [
+      22.5,
+      -3,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/knight.png",
+     "columns": 1,
+     "rows": 1,
+     "layer": 5,
+     "color": [
+      1,
+      0.42,
+      0.4
+     ]
+    },
+    "Body": {
+     "upright": true,
+     "friction": 0.0,
+     "bounce": 0.0
+    },
+    "Knight": {
+     "house": "red",
+     "guards": "Blue Cloak",
+     "captain": false
+    }
+   }
+  },
+  {
+   "id": 20,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Blue Knight"
+    },
+    "Place": {
+     "position": [
+      28.3,
+      1.6,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/knight.png",
+     "columns": 1,
+     "rows": 1,
+     "layer": 5,
+     "color": [
+      0.45,
+      0.65,
+      1
+     ]
+    },
+    "Body": {
+     "upright": true,
+     "friction": 0.0,
+     "bounce": 0.0
+    },
+    "Knight": {
+     "house": "blue",
+     "guards": "Blue Gate",
+     "captain": false
+    }
+   }
+  },
+  {
+   "id": 21,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Red Captain"
+    },
+    "Place": {
+     "position": [
+      37,
+      3.2,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/captain.png",
+     "columns": 1,
+     "rows": 1,
+     "layer": 5,
+     "color": [
+      1,
+      0.42,
+      0.4
+     ]
+    },
+    "Body": {
+     "upright": true,
+     "friction": 0.0,
+     "bounce": 0.0
+    },
+    "Knight": {
+     "house": "red",
+     "guards": "",
+     "captain": true
+    }
+   }
+  },
+  {
+   "id": 22,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Blue Captain"
+    },
+    "Place": {
+     "position": [
+      37,
+      -3.2,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/captain.png",
+     "columns": 1,
+     "rows": 1,
+     "layer": 5,
+     "color": [
+      0.45,
+      0.65,
+      1
+     ]
+    },
+    "Body": {
+     "upright": true,
+     "friction": 0.0,
+     "bounce": 0.0
+    },
+    "Knight": {
+     "house": "blue",
+     "guards": "",
+     "captain": true
+    }
+   }
+  },
+  {
+   "id": 23,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Old Knight"
+    },
+    "Place": {
+     "position": [
+      55,
+      2.4,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/knight.png",
+     "columns": 1,
+     "rows": 1,
+     "layer": 5,
+     "color": [
+      1,
+      0.42,
+      0.4
+     ]
+    },
+    "Body": {
+     "upright": true,
+     "friction": 0.0,
+     "bounce": 0.0
+    },
+    "Knight": {
+     "house": "red",
+     "guards": "",
+     "captain": false
+    }
+   }
+  },
+  {
+   "id": 24,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Dynamo"
+    },
+    "Place": {
+     "position": [
+      47.9,
+      2.6,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1.2,
+      1.2,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/generator.png",
+     "columns": 1,
+     "rows": 1,
+     "layer": 2
+    },
+    "Body": {
+     "motion": "Fixed"
+    },
+    "Source": {
+     "on": true
+    }
+   }
+  },
+  {
+   "id": 25,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Pool"
+    },
+    "Place": {
+     "position": [
+      50.5,
+      2.1,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      2.6,
+      1.8,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Rounded",
+     "color": [
+      0.2,
+      0.45,
+      0.8
+     ],
+     "layer": 1
+    },
+    "Body": {
+     "motion": "Fixed"
+    },
+    "Pool": {}
+   }
+  },
+  {
+   "id": 26,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Pole D"
+    },
+    "Place": {
+     "position": [
+      53.1,
+      0.9,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/pole.png",
+     "columns": 1,
+     "rows": 1,
+     "layer": 2
+    },
+    "Body": {
+     "motion": "Fixed"
+    },
+    "Conductor": {}
+   }
+  },
+  {
+   "id": 27,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Left Altar"
+    },
+    "Place": {
+     "position": [
+      47.4,
+      -1.2,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1.3,
+      1.3,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/altar.png",
+     "columns": 1,
+     "rows": 1,
+     "layer": 1
+    },
+    "Altar": {}
+   }
+  },
+  {
+   "id": 28,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Right Altar"
+    },
+    "Place": {
+     "position": [
+      47.4,
+      -3.6,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1.3,
+      1.3,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/altar.png",
+     "columns": 1,
+     "rows": 1,
+     "layer": 1
+    },
+    "Altar": {}
+   }
+  },
+  {
+   "id": 29,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Stone of Water"
+    },
+    "Place": {
+     "position": [
+      50.6,
+      -1.2,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      0.9,
+      0.9,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/stone.png",
+     "columns": 1,
+     "rows": 1,
+     "layer": 6
+    },
+    "Stone": {
+     "law": "water"
+    }
+   }
+  },
+  {
+   "id": 30,
+   "parent": 0,
+   "parts": {
+    "Place": {
+     "position": [
+      50.6,
+      -1.9,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Text": {
+     "words": "Water carries power",
+     "size": 0.24,
+     "color": [
+      0.95,
+      0.9,
+      0.75
+     ],
+     "layer": 7
+    },
+    "Label": {
+     "of": "Stone of Water"
+    }
+   }
+  },
+  {
+   "id": 31,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Stone of Armour"
+    },
+    "Place": {
+     "position": [
+      53.9,
+      -1.2,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      0.9,
+      0.9,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/stone.png",
+     "columns": 1,
+     "rows": 1,
+     "layer": 6
+    },
+    "Stone": {
+     "law": "armour"
+    }
+   }
+  },
+  {
+   "id": 32,
+   "parent": 0,
+   "parts": {
+    "Place": {
+     "position": [
+      53.9,
+      -1.9,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Text": {
+     "words": "Knights carry power",
+     "size": 0.24,
+     "color": [
+      0.95,
+      0.9,
+      0.75
+     ],
+     "layer": 7
+    },
+    "Label": {
+     "of": "Stone of Armour"
+    }
+   }
+  },
+  {
+   "id": 33,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Stone of Heroes"
+    },
+    "Place": {
+     "position": [
+      50.6,
+      -3.4,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      0.9,
+      0.9,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/stone.png",
+     "columns": 1,
+     "rows": 1,
+     "layer": 6
+    },
+    "Stone": {
+     "law": "heroes"
+    }
+   }
+  },
+  {
+   "id": 34,
+   "parent": 0,
+   "parts": {
+    "Place": {
+     "position": [
+      50.6,
+      -4.1,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Text": {
+     "words": "The hero carries power",
+     "size": 0.24,
+     "color": [
+      0.95,
+      0.9,
+      0.75
+     ],
+     "layer": 7
+    },
+    "Label": {
+     "of": "Stone of Heroes"
+    }
+   }
+  },
+  {
+   "id": 35,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Stone of War"
+    },
+    "Place": {
+     "position": [
+      53.9,
+      -3.4,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      0.9,
+      0.9,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/stone.png",
+     "columns": 1,
+     "rows": 1,
+     "layer": 6
+    },
+    "Stone": {
+     "law": "war"
+    }
+   }
+  },
+  {
+   "id": 36,
+   "parent": 0,
+   "parts": {
+    "Place": {
+     "position": [
+      53.9,
+      -4.1,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Text": {
+     "words": "No treaty holds",
+     "size": 0.24,
+     "color": [
+      0.95,
+      0.9,
+      0.75
+     ],
+     "layer": 7
+    },
+    "Label": {
+     "of": "Stone of War"
+    }
+   }
+  },
+  {
+   "id": 37,
+   "parent": 0,
+   "parts": {
+    "Place": {
+     "position": [
+      47.9,
+      2.6,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      3,
+      3,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "opacity": 0.16,
+     "layer": -1
+    },
+    "Ring": {
+     "of": "Dynamo"
+    }
+   }
+  },
+  {
+   "id": 38,
+   "parent": 0,
+   "parts": {
+    "Place": {
+     "position": [
+      50.5,
+      2.1,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      3,
+      3,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "opacity": 0.16,
+     "layer": -1
+    },
+    "Ring": {
+     "of": "Pool"
+    }
+   }
+  },
+  {
+   "id": 39,
+   "parent": 0,
+   "parts": {
+    "Place": {
+     "position": [
+      53.1,
+      0.9,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      3,
+      3,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "opacity": 0.16,
+     "layer": -1
+    },
+    "Ring": {
+     "of": "Pole D"
+    }
+   }
+  },
+  {
+   "id": 40,
+   "parent": 0,
+   "parts": {
+    "Place": {
+     "position": [
+      55,
+      2.4,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      3,
+      3,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "opacity": 0.16,
+     "layer": -1
+    },
+    "Ring": {
+     "of": "Old Knight"
+    }
+   }
+  },
+  {
+   "id": 41,
+   "parent": 0,
+   "parts": {
+    "Place": {
+     "position": [
+      56,
+      0,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      3,
+      3,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "opacity": 0.16,
+     "layer": -1
+    },
+    "Ring": {
+     "of": "Gold Gate"
+    }
+   }
+  },
+  {
+   "id": 42,
+   "parent": 0,
+   "parts": {
+    "Place": {
+     "position": [
+      2,
+      3,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      3,
+      3,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "opacity": 0.16,
+     "layer": -1
+    },
+    "Ring": {
+     "of": "Generator"
+    }
+   }
+  },
+  {
+   "id": 43,
+   "parent": 0,
+   "parts": {
+    "Place": {
+     "position": [
+      4.5,
+      3,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      3,
+      3,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "opacity": 0.16,
+     "layer": -1
+    },
+    "Ring": {
+     "of": "Pole A"
+    }
+   }
+  },
+  {
+   "id": 44,
+   "parent": 0,
+   "parts": {
+    "Place": {
+     "position": [
+      9,
+      3,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      3,
+      3,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "opacity": 0.16,
+     "layer": -1
+    },
+    "Ring": {
+     "of": "Pole B"
+    }
+   }
+  },
+  {
+   "id": 45,
+   "parent": 0,
+   "parts": {
+    "Place": {
+     "position": [
+      12.5,
+      0.5,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      3,
+      3,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "opacity": 0.16,
+     "layer": -1
+    },
+    "Ring": {
+     "of": "Pole C"
+    }
+   }
+  },
+  {
+   "id": 46,
+   "parent": 0,
+   "parts": {
+    "Place": {
+     "position": [
+      5,
+      -1.5,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      3,
+      3,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "opacity": 0.16,
+     "layer": -1
+    },
+    "Ring": {
+     "of": "Crate A"
+    }
+   }
+  },
+  {
+   "id": 47,
+   "parent": 0,
+   "parts": {
+    "Place": {
+     "position": [
+      9,
+      -2,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      3,
+      3,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "opacity": 0.16,
+     "layer": -1
+    },
+    "Ring": {
+     "of": "Crate B"
+    }
+   }
+  },
+  {
+   "id": 48,
+   "parent": 0,
+   "parts": {
+    "Place": {
+     "position": [
+      15,
+      0,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      3,
+      3,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "opacity": 0.16,
+     "layer": -1
+    },
+    "Ring": {
+     "of": "Iron Gate"
+    }
+   }
+  },
+  {
+   "id": 49,
+   "parent": 0,
+   "parts": {
+    "Place": {
+     "position": [
+      6.667,
+      0.0,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      4.45,
+      10.167,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Square",
+     "color": [
+      0.075,
+      0.08,
+      0.125
+     ],
+     "layer": 50,
+     "on_screen": true
+    }
+   }
+  },
+  {
+   "id": 50,
+   "parent": 0,
+   "parts": {
+    "Place": {
+     "position": [
+      6.667,
+      2.792,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      4.0,
+      0.025,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Square",
+     "color": [
+      0.25,
+      0.28,
+      0.4
+     ],
+     "layer": 51,
+     "on_screen": true
+    }
+   }
+  },
+  {
+   "id": 51,
+   "parent": 0,
+   "parts": {
+    "Place": {
+     "position": [
+      6.667,
+      -3.417,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      4.0,
+      0.025,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Square",
+     "color": [
+      0.25,
+      0.28,
+      0.4
+     ],
+     "layer": 51,
+     "on_screen": true
+    }
+   }
+  },
+  {
+   "id": 52,
+   "parent": 0,
+   "parts": {
+    "Place": {
+     "position": [
+      4.667,
+      4.542,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Text": {
+     "words": "CASTLE OF FACTS",
+     "size": 0.217,
+     "color": [
+      0.55,
+      0.6,
+      0.75
+     ],
+     "align": "Left",
+     "layer": 60,
+     "on_screen": true
+    }
+   }
+  },
+  {
+   "id": 53,
+   "parent": 0,
+   "parts": {
+    "Place": {
+     "position": [
+      4.667,
+      3.958,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Text": {
+     "words": "",
+     "size": 0.275,
+     "color": [
+      1,
+      0.86,
+      0.45
+     ],
+     "align": "Left",
+     "layer": 60,
+     "on_screen": true
+    },
+    "Board": {
+     "shows": "goal"
+    }
+   }
+  },
+  {
+   "id": 54,
+   "parent": 0,
+   "parts": {
+    "Place": {
+     "position": [
+      4.667,
+      3.458,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Text": {
+     "words": "",
+     "size": 0.225,
+     "color": [
+      0.86,
+      0.88,
+      0.94
+     ],
+     "align": "Left",
+     "layer": 60,
+     "on_screen": true
+    },
+    "Board": {
+     "shows": "hint"
+    }
+   }
+  },
+  {
+   "id": 55,
+   "parent": 0,
+   "parts": {
+    "Place": {
+     "position": [
+      4.667,
+      2.5,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Text": {
+     "words": "WHY? The proof of the rules",
+     "size": 0.2,
+     "color": [
+      0.55,
+      0.6,
+      0.75
+     ],
+     "align": "Left",
+     "layer": 60,
+     "on_screen": true
+    }
+   }
+  },
+  {
+   "id": 56,
+   "parent": 0,
+   "parts": {
+    "Place": {
+     "position": [
+      4.667,
+      -0.625,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Text": {
+     "words": "",
+     "size": 0.158,
+     "color": [
+      0.6,
+      0.95,
+      0.75
+     ],
+     "align": "Left",
+     "layer": 60,
+     "on_screen": true
+    },
+    "Board": {
+     "shows": "proof"
+    }
+   }
+  },
+  {
+   "id": 57,
+   "parent": 0,
+   "parts": {
+    "Place": {
+     "position": [
+      4.667,
+      -3.833,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Text": {
+     "words": "",
+     "size": 0.283,
+     "color": [
+      1,
+      0.86,
+      0.45
+     ],
+     "align": "Left",
+     "layer": 60,
+     "on_screen": true
+    },
+    "Board": {
+     "shows": "offer"
+    }
+   }
+  },
+  {
+   "id": 58,
+   "parent": 0,
+   "parts": {
+    "Place": {
+     "position": [
+      4.667,
+      -4.5,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Text": {
+     "words": "WASD   E do   Q cloak   F drop   R again",
+     "size": 0.183,
+     "color": [
+      0.55,
+      0.6,
+      0.75
+     ],
+     "align": "Left",
+     "layer": 60,
+     "on_screen": true
+    }
+   }
+  }
+ ]
+}

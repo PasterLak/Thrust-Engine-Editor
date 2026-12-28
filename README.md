@@ -17,7 +17,7 @@ Blocks, ThrustScript, Lua, Rust and C# · live code · a timeline that goes back
 - **Play in the scene.** Press F5, change values while the game runs, drag the timeline back and go on from there.
 - **Live code.** Save a script and the running game takes it without a restart.
 - **Five ways to script.** Blocks as in Scratch, whose shapes show what fits where, with own blocks and named inputs, new blocks written in Lua and kept as files, Lua, Rust, and C#. ThrustScript is made for beginners. They work together in one project, and blocks, nodes and Lua turn into each other.
-- **Rules.** Say "whoever has the key that fits may open the door" once; blocks, nodes, Lua, Rust and C# ask for what follows, and *why* tells the reason.
+- **Rules.** Say "whoever has the key that fits may open the door" once; blocks, nodes, Lua, Rust and C# ask for what follows, and *why* tells the reason. Two example games, **Castle of Facts** and the murder mystery **The Vane Case**, are decided by rules alone and [show what they are good at](docs/manual.md#games-made-of-rules).
 - **Minds.** What a character does next, in a few readable lines: conditions that interrupt, wishes that compete, deeds done by the engine or by a script in any language. Links keep one value equal to a formula of others.
 - **Maps by sample.** Draw a small tile map and get new ones of any size that look like it.
 - **ThrustScript.** A small language of its own: `when touch("Player") { coins += 1 }`. No types, no semicolons, one `=`, and mistakes that say what to write instead.

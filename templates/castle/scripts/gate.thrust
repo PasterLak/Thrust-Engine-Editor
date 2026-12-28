@@ -1,0 +1,9 @@
+power = false
+treaty = false
+
+every step {
+    opened = known(open(me))
+    set("Body.trigger", opened)
+    see_through(0)
+    if opened { see_through(80) }
+}

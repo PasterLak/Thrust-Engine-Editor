@@ -1,0 +1,7 @@
+law = "water"
+
+every step {
+    if known(has(player, me)) { put(thing("Player").x, thing("Player").y + 0.9) }
+    altar = find_fact(lies(me, Altar))
+    if altar != "" { go_to(altar) }
+}

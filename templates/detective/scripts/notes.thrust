@@ -1,0 +1,10 @@
+of = ""
+
+every step {
+    put(thing(of).x, thing(of).y + 0.85)
+    line = ""
+    for one in find_facts(mark(of, What)) {
+        if line = "" { line = one } else { line = "{line}, {one}" }
+    }
+    write(line)
+}

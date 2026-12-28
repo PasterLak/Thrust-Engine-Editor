@@ -1,0 +1,41 @@
+speed = 5
+shared about = ""
+shared offer = ""
+
+function closest(names, most) {
+    best = ""
+    far = most
+    for one in names {
+        if distance_to(one) < far {
+            far = distance_to(one)
+            best = one
+        }
+    }
+    return best
+}
+
+every step {
+    way = steer()
+    set_velocity(way.x * speed, -way.z * speed)
+    if way.x != 0 { mirror(way.x < 0) }
+    offer = closest(find_facts(offers(Thing, _)), 1.9)
+    about = closest(find_facts(suspect(Who)), 1.9)
+}
+
+when key("E") {
+    if offer != "" {
+        if known(suspect(offer)) { know(talked(offer)) } else { know(found(offer)) }
+    }
+}
+
+when key("Q") {
+    if about != "" and known(open(case)) and not known(over(case)) {
+        change_fact(accused(about))
+    }
+}
+
+when known(refused(_)) {
+    say("The court wants a proof!", 2)
+    wait(2)
+    if known(refused(_)) { forget(accused(_)) }
+}

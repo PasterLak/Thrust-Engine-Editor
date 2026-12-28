@@ -1,0 +1,14 @@
+[
+  {"new": {"folder": "@ROOT@", "name": "Castle", "template": "castle"}},
+  {"wait": {"at": "/pictures", "above": 0}, "seconds": 50},
+  {"file": {"path": "rules/castle.rules", "line": 1}},
+  {"expect": {"at": "/desk/file", "is": "castle.rules"}},
+  {"act": "game"},
+  {"act": "play"},
+  {"frames": 300},
+  {"write": {"file": "@ROOT@/Castle/rules/castle.rules", "swap": "% leads_power(player)", "text": "leads_power(player)"}},
+  {"frames": 60},
+  {"wait": {"at": "/problems", "is": []}, "seconds": 10},
+  {"shot": "@ROOT@/castle.png"},
+  {"act": "stop"}
+]

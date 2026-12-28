@@ -1,0 +1,15 @@
+tells = ""
+
+every step {
+    room = find_fact(lies_in(me, Room))
+    if room = "" {
+        hide()
+    } else {
+        show()
+        put(thing(room).x - 1, thing(room).y - 0.9)
+        see_through(0)
+        if known(found(me)) { see_through(55) }
+    }
+}
+
+when known(found(me)) { say(tells, 4) }
