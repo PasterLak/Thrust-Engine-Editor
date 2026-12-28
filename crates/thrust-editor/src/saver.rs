@@ -1,6 +1,7 @@
 use crate::document::State;
 use crate::edits::merged;
 use crate::home::{read, write_through};
+use crate::project::material_path;
 use crate::work::blank_material;
 use serde_json::{Map, Value};
 use std::path::{Path, PathBuf};
@@ -33,7 +34,7 @@ pub struct Saver {
 
 struct Desk {
     path: PathBuf,
-    folder: PathBuf,
+    root: PathBuf,
     known: Materials,
     seen: Arc<Mutex<u64>>,
 }
@@ -62,8 +63,12 @@ pub fn print_of(path: &Path) -> u64 {
 }
 
 impl Desk {
+    fn file_of(&self, name: &str) -> PathBuf {
+        material_path(&self.root, name)
+    }
+
     fn is_foreign(&self, name: &str, value: Option<&Value>) -> bool {
-        let path = self.folder.join(format!("{name}.json"));
+        let path = self.file_of(name);
         if !path.is_file() {
             return false;
         }
@@ -100,15 +105,15 @@ impl Desk {
                 return Ok(false);
             }
         }
-        let text = format!("{:#}\n", state.show());
+        let text = crate::document::text_of(&self.path, state);
         write_through(&self.path, text.as_bytes())?;
         *seen = Fnv::default().write(text.as_bytes()).finish();
         for (name, value) in fresh {
             let text = format!("{value:#}\n");
-            write_through(&self.folder.join(format!("{name}.json")), text.as_bytes())?;
+            write_through(&self.file_of(name), text.as_bytes())?;
         }
         for name in gone {
-            let _ = std::fs::remove_file(self.folder.join(format!("{name}.json")));
+            let _ = std::fs::remove_file(self.file_of(name));
         }
         self.known.clone_from(&state.materials);
         Ok(true)
@@ -122,7 +127,7 @@ impl Saver {
         let seen = Arc::new(Mutex::new(seen));
         let mut desk = Desk {
             path: path.clone(),
-            folder: root.join("materials"),
+            root: root.to_owned(),
             known,
             seen: seen.clone(),
         };

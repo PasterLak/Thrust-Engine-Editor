@@ -64,7 +64,7 @@ impl Work {
                 }
             }
             "picked" => {
-                let id = number(&message, "id") as u32;
+                let id = self.outer(number(&message, "id") as u32);
                 match text(&message, "why") {
                     "add" | "select" if self.take_pointed(id) => {}
                     "add" => self.select_more(id),
@@ -244,7 +244,10 @@ impl Work {
             if let Some(minds) = changes.minds {
                 self.meet_texts(Tongue::Minds, minds);
             }
-            if changes.materials || changes.scenes.is_some() {
+            if let Some(files) = &changes.materials {
+                self.shelve_materials(files);
+            }
+            if changes.materials.is_some() || changes.scenes.is_some() {
                 self.versions.look();
                 self.poll_saver();
                 self.meet_outside();
@@ -253,6 +256,10 @@ impl Work {
                 self.meet_settings();
             }
             self.facts.clear();
+            if let Some(folders) = changes.folders {
+                self.folders = folders;
+                self.enter(&self.folder.clone());
+            }
             if let Some(scenes) = changes.scenes {
                 self.scenes = scenes;
             }
@@ -274,8 +281,6 @@ impl Work {
                     }
                 }
                 self.assets = assets;
-                self.folders = changes.folders;
-                self.enter(&self.folder.clone());
                 self.thumbs.forget(&self.project.root);
                 let assets = self.project.root.join("assets");
                 for file in &changes.touched {

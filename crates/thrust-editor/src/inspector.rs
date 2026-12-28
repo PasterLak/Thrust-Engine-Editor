@@ -558,6 +558,10 @@ fn bond(ui: &mut Ui, work: &mut Work, rest: &mut Rect) {
     if ui.icon_button("bond-all", more, Icon::Target, quiet, work.t("bond.all")) {
         work.act(Act::Bond(Bond::All));
     }
+    let place = row.take_right(26.0);
+    if ui.icon_button("bond-open", place, Icon::Film, quiet, work.t("bond.open")) {
+        work.act(Act::Bond(Bond::Open));
+    }
     if count != Some(0) {
         let place = row.take_right(26.0);
         if ui.icon_button("bond-pull", place, Icon::Undo, quiet, work.t("bond.pull")) {

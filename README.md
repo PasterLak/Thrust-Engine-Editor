@@ -61,7 +61,7 @@ Blocks, ThrustScript, Lua, Rust and C# · live code · a timeline that goes back
 - **Landscapes.** Raise hills, paint earth, sand and snow, scatter trees with a brush. Grass grows by itself.
 - **They find their way.** Characters follow, stroll and walk around walls without a line of code.
 - **Fire, smoke, fountains.** Particles on the GPU, seen while you change them.
-- **Linked prefabs.** Change one copy, press one button, and all copies in all scenes follow.
+- **Prefabs that are scenes.** Open one alone, put prefabs into prefabs, change one and all copies in all scenes follow. In the main scene each is one row.
 - **Files that stay connected.** Rename or move anything with a right click, scenes and materials follow.
 - **A game that crashes does not take the editor along.** The game runs in its own process.
 - **Opens games written purely in code** too: build, run, tests, output.

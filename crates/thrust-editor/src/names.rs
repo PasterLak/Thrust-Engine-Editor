@@ -21,12 +21,13 @@ fn is_among<'a>(mut known: impl Iterator<Item = &'a String>, name: &str) -> bool
 }
 
 pub fn suggested(work: &Work, mode: &Mode) -> String {
-    let scene = |name: &str| is_among(work.scenes.iter(), &file_name(name));
-    let on_disk =
-        |folder: &str, name: &str| work.project.root.join("assets").join(folder).join(name).exists();
+    let place = work.folder_for("scenes");
+    let place = place.strip_prefix("scenes/").unwrap_or_default();
+    let scene = |name: &str| is_among(work.scenes.iter(), &crate::work::inside(place, &file_name(name)));
+    let on_disk = |folder: &str, name: &str| work.project.root.join(folder).join(name).exists();
     match mode {
         Mode::Scene => free("Scene", "", scene),
-        Mode::SceneCopy => free(&base(&work.scene).replace('_', " "), "", scene),
+        Mode::SceneCopy => free(&base(crate::work::last(&work.scene)).replace('_', " "), "", scene),
         Mode::Material => {
             let known = &work.document.state.materials;
             free("Material", "", |name| is_among(known.keys(), &file_name(name)))

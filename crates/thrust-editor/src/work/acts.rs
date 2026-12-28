@@ -104,6 +104,7 @@ impl Work {
             Act::NewFolder(folder, name) => self.new_folder(&folder, &name),
             Act::NewFile(folder, name) => self.new_file(&folder, name.trim()),
             Act::Enter(folder) => self.enter(&folder),
+            Act::Back => self.go_back(),
             Act::Disk(deed, spot) => self.deed(deed, spot),
             Act::Restore => self.restore(),
             Act::FoldAll(folded) => self.fold_all(folded),

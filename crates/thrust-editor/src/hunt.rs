@@ -234,11 +234,15 @@ impl Work {
                 let name = crate::project::scene_name(&path);
                 self.open_scene(&name);
                 if self.scene == name && self.document.state.find(*thing).is_some() {
+                    self.bare_around(*thing);
                     self.select(*thing);
                     self.act(Act::Focus);
                 }
             }
-            (Kind::Prefab, _) => self.act(Act::Reveal(path)),
+            (Kind::Prefab, _) => {
+                let name = self.prefab_scene(&path);
+                self.act(Act::OpenScene(name));
+            }
             (_, Spot::Line(line)) => self.act(Act::OpenFile(path, *line)),
             _ => self.act(Act::OpenFile(path, 1)),
         }

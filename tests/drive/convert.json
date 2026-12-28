@@ -21,7 +21,7 @@
   {"miss": "player.blocks"},
   {"see": "Turn into blocks"},
   {"wait": {"at": "/problems", "is": []}, "seconds": 20},
-  {"press": "Scripts"},
+  {"press": "scripts"},
   {"frames": 10},
   {"click": [700, 800], "right": true},
   {"frames": 5},

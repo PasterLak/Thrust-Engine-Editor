@@ -106,7 +106,11 @@ impl Work {
         if !self.unsaved() || self.abandoned {
             return;
         }
-        let name = format!("{}-{}.scene.json", self.project.slug, self.scene);
+        let name = format!(
+            "{}-{}.scene.json",
+            self.project.slug,
+            self.scene.replace('/', "-")
+        );
         let path = crate::home::folder().join("rescued").join(name);
         let text = format!("{:#}\n", self.document.state.show());
         match write(&path, text.as_bytes()) {
@@ -153,11 +157,13 @@ impl Work {
             return;
         };
         let path = self.project.scene_path(&format!("{}_{number}", self.scene));
-        let text = format!("{:#}\n", self.document.state.show());
+        let text = crate::document::text_of(&path, &self.document.state);
         match write(&path, text.as_bytes()) {
             Ok(()) => {
-                self.scenes.push(scene_name(&path));
-                self.scenes.sort();
+                if !self.is_prefab_open() {
+                    self.scenes.push(scene_name(&path));
+                    self.scenes.sort();
+                }
                 self.take_theirs();
                 let words = format!("{}: {}", self.t("clash.copied"), scene_name(&path));
                 self.tell(words, Mood::Good);

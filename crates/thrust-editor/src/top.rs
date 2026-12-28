@@ -1,7 +1,7 @@
 use crate::builder::Job;
 use crate::document::Kind;
 use crate::settings::Page;
-use crate::work::{Act, Work};
+use crate::work::{Act, Work, last};
 use crate::{menu, palette, signs};
 use thrust_ui::{Icon, Rect, Theme, Tone, Ui, id, with_alpha};
 use thrust_wire::number;
@@ -43,7 +43,20 @@ pub fn bar(ui: &mut Ui, work: &mut Work, rect: Rect) {
         }
     }
     rest.take_left(12.0);
-    let scene = format!("{}  /  {}", work.project.name, work.scene);
+    if let Some(back) = work.trail.last().map(|name| last(name).replace('_', " ")) {
+        let place = rest.take_left(30.0);
+        let held = ui.touch(id("scene-back"), place);
+        if held.over {
+            ui.draw.fill(place, Theme::RADIUS, Theme::raised());
+        }
+        ui.icon(Icon::Left, place.center(), 13.0, Theme::accent());
+        ui.tooltip(held, place, &format!("{}: {back}", work.t("scene.back")));
+        if held.clicked {
+            work.act(Act::Back);
+        }
+        rest.take_left(6.0);
+    }
+    let scene = format!("{}  /  {}", work.project.name, last(&work.scene));
     let wide = (ui.draw.width(&scene, Theme::SIZE) + 56.0).min(260.0);
     let place = rest.take_left(wide);
     let held = ui.touch(id("scene-choice"), place);
@@ -57,7 +70,12 @@ pub fn bar(ui: &mut Ui, work: &mut Work, rect: Rect) {
     let mark = inner.take_right(12.0);
     ui.icon(Icon::Down, mark.center(), 9.0, Theme::soft());
     let mark = inner.take_left(14.0);
-    ui.icon(Icon::Film, mark.center(), 13.0, Theme::accent());
+    let shape = if work.is_prefab_open() {
+        Icon::Keep
+    } else {
+        Icon::Film
+    };
+    ui.icon(shape, mark.center(), 13.0, Theme::accent());
     inner.take_left(7.0);
     ui.draw.label(inner, &scene, Theme::SIZE, Theme::text(), 0.0);
     ui.tooltip(held, place, work.t("hint.scene"));

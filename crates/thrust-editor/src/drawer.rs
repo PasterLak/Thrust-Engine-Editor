@@ -9,8 +9,8 @@ use std::path::PathBuf;
 use thrust_ui::{Color, Icon, Rect, Theme, Ui, id};
 use thrust_wire::{numbers, text};
 
-pub use cards::Room;
-use cards::{Card, every_file, files, library, materials, scenes, scripts};
+use cards::{Card, every_file, files, library};
+pub use cards::{Room, top_of};
 
 const CARD: [f32; 2] = [100.0, 118.0];
 const LINE: f32 = 28.0;
@@ -30,6 +30,9 @@ pub enum Tab {
 
 fn face(ui: &mut Ui, work: &mut Work, card: &Card, place: Rect) {
     let cell = card.picture.as_ref().and_then(|path| work.thumbs.get(path));
+    if let Some(tongue) = card.tongue {
+        return crate::badge::draw(ui, tongue, place);
+    }
     match (cell, card.ink) {
         (Some(cell), _) => ui.draw.thumb(place, cell),
         (None, Some(ink)) if matches!(card.icon, Icon::Folder) => {
@@ -48,8 +51,10 @@ fn face(ui: &mut Ui, work: &mut Work, card: &Card, place: Rect) {
 fn receive(ui: &mut Ui, work: &mut Work, tab: Tab, rect: Rect) {
     let room = Room::of(&work.folder);
     let fits = |cargo: &Cargo| match (tab, room) {
-        (Tab::Files, None) => matches!(cargo, Cargo::Files(_) | Cargo::Thing(_) | Cargo::Library(_)),
-        (Tab::Files, Some(Room::Materials)) => {
+        (Tab::Files, Room::Root | Room::Assets | Room::Prefabs) => {
+            matches!(cargo, Cargo::Files(_) | Cargo::Thing(_) | Cargo::Library(_))
+        }
+        (Tab::Files, Room::Materials) => {
             matches!(cargo, Cargo::Texture(_) | Cargo::Thing(_) | Cargo::Files(_))
         }
         (Tab::Files, _) => matches!(cargo, Cargo::Files(_)),
@@ -63,7 +68,7 @@ fn receive(ui: &mut Ui, work: &mut Work, tab: Tab, rect: Rect) {
             if !work.is_chosen(id) {
                 work.select(id);
             }
-            if room.is_none() {
+            if room != Room::Materials {
                 work.act(Act::SavePrefab);
             } else {
                 work.act(Act::Ask(Mode::Material));
@@ -74,28 +79,34 @@ fn receive(ui: &mut Ui, work: &mut Work, tab: Tab, rect: Rect) {
     }
 }
 
-fn asset_of(cargo: &Cargo) -> Option<&String> {
-    match cargo {
+fn spot_of(work: &Work, cargo: &Cargo) -> Option<Spot> {
+    Some(match cargo {
         Cargo::Model(path)
         | Cargo::Texture(path)
         | Cargo::Sound(path)
         | Cargo::Sky(path)
         | Cargo::Scan(path)
-        | Cargo::Film(path)
-        | Cargo::Folder(path) => Some(path),
-        _ => None,
-    }
+        | Cargo::Film(path) => Spot::Asset(path.clone()),
+        Cargo::Folder(path) => Spot::Folder(path.clone()),
+        Cargo::Material(name) => Spot::Material(name.clone()),
+        Cargo::Scene(name) => Spot::Scene(name.clone()),
+        Cargo::Prefab(path) => Spot::Prefab(path.clone()),
+        Cargo::Part(name) => Spot::Script(work.script_of(name)?),
+        _ => return None,
+    })
 }
 
 fn take_in(ui: &mut Ui, work: &mut Work, place: Rect, folder: &str) {
-    if Room::of(folder).is_some() {
+    if folder.is_empty() || work.cargo.is_none() {
         return;
     }
-    let fits = |cargo: &Cargo| asset_of(cargo).is_some_and(|path| path != folder && above(path) != folder);
-    if let Some(cargo) = carry::accept(ui, work, place, fits)
-        && let Some(path) = asset_of(&cargo)
-    {
-        let spot = Spot::Asset(path.clone());
+    let spot = work.cargo.as_ref().and_then(|(cargo, _)| spot_of(work, cargo));
+    let Some(spot) = spot else { return };
+    let path = work.path_of(&spot);
+    let own = path.strip_prefix(&work.project.root).unwrap_or(&path);
+    let own = own.to_string_lossy().replace('\\', "/");
+    let fits = own != folder && above(&own) != folder && top_of(&own) == top_of(folder);
+    if carry::accept(ui, work, place, |_| fits).is_some() {
         work.act(Act::Disk(Deed::Move(folder.to_owned()), spot));
     }
 }
@@ -103,15 +114,11 @@ fn take_in(ui: &mut Ui, work: &mut Work, place: Rect, folder: &str) {
 fn trail(ui: &mut Ui, work: &mut Work, head: &mut Rect) {
     let folder = work.folder.clone();
     let mut steps = vec![(String::new(), work.t("drawer.root").to_owned())];
-    let room = Room::ALL.iter().find(|(_, own, ..)| *own == folder);
-    if let Some((_, own, name, _)) = room {
-        steps.push(((*own).to_owned(), work.t(name).to_owned()));
-    }
     for (at, _) in folder
         .match_indices('/')
         .chain(std::iter::once((folder.len(), "")))
     {
-        if !folder.is_empty() && room.is_none() {
+        if !folder.is_empty() {
             steps.push((folder[..at].to_owned(), last(&folder[..at]).to_owned()));
         }
     }
@@ -235,7 +242,11 @@ fn grid(ui: &mut Ui, work: &mut Work, tab: Tab, cards: &[Card], rect: Rect) {
                 card.spot.as_ref(),
             ));
         }
-        if held.clicked && !ui.travelled() {
+        let opens = matches!(card.cargo, Some(Cargo::Prefab(_)));
+        if held.clicked && !ui.travelled() && !opens {
+            work.act(card.act.clone());
+        }
+        if held.doubled && opens {
             work.act(card.act.clone());
         }
     }
@@ -266,9 +277,8 @@ fn arranged(work: &mut Work, cards: Vec<Card>, wanted: &str) -> Vec<Card> {
     let cards = places
         .into_iter()
         .filter_map(|place| cards.get_mut(place)?.take());
-    let is_room = |card: &Card| matches!(&card.act, Act::Enter(folder) if Room::of(folder).is_some());
-    let (rooms, rest): (Vec<_>, Vec<_>) = cards.partition(is_room);
-    rooms.into_iter().chain(rest).collect()
+    let (makers, rest): (Vec<_>, Vec<_>) = cards.partition(|card| card.icon == Icon::Plus);
+    makers.into_iter().chain(rest).collect()
 }
 
 fn ask_menu(ui: &Ui, work: &mut Work, tab: Tab, rect: Rect) {
@@ -319,12 +329,12 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect, tab: Tab, filter: &mut Str
     if tab == Tab::Files {
         trail(ui, work, &mut head);
     }
-    let room = Room::of(&work.folder).filter(|_| tab == Tab::Files);
-    let hint = match room {
+    let hint = match Room::of(&work.folder) {
         _ if work.library.is_busy() => work.t("drawer.busy"),
-        Some(Room::Scenes) => work.t("drawer.scenes.hint"),
-        Some(Room::Materials) => work.t("drawer.materials.hint"),
-        Some(Room::Scripts) => work.t("drawer.scripts.hint"),
+        Room::Scenes if tab == Tab::Files => work.t("drawer.scenes.hint"),
+        Room::Materials if tab == Tab::Files => work.t("drawer.materials.hint"),
+        Room::Scripts if tab == Tab::Files => work.t("drawer.scripts.hint"),
+        Room::Prefabs if tab == Tab::Files => work.t("drawer.prefabs.hint"),
         _ => work.t("drawer.hint"),
     };
     let sorted = !matches!(tab, Tab::Library);
@@ -334,12 +344,9 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect, tab: Tab, filter: &mut Str
     if ui.draw.width(hint, Theme::SMALL) <= head.w {
         ui.draw.label(head, hint, Theme::SMALL, Theme::faint(), 0.0);
     }
-    let mut cards = match (tab, room) {
-        (Tab::Library, _) => library(work),
+    let mut cards = match tab {
+        Tab::Library => library(work),
         _ if !wanted.is_empty() || work.only.is_some() => every_file(work),
-        (_, Some(Room::Scenes)) => scenes(work),
-        (_, Some(Room::Materials)) => materials(work),
-        (_, Some(Room::Scripts)) => scripts(work),
         _ => files(work),
     };
     if !wanted.is_empty() {
@@ -360,7 +367,7 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect, tab: Tab, filter: &mut Str
     if cards.is_empty() {
         let text = if !wanted.is_empty() || (tab == Tab::Files && work.only.is_some()) {
             work.t("shelf.nothing").to_owned()
-        } else if tab == Tab::Files && work.folder.is_empty() {
+        } else if tab == Tab::Files && work.folder == "assets" {
             work.t("drawer.empty").to_owned()
         } else if tab == Tab::Files {
             work.t("folder.empty").to_owned()

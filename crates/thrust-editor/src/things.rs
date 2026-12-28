@@ -2,7 +2,7 @@ use crate::library::Cargo;
 use crate::menu::for_selection;
 use crate::palette::Mode;
 use crate::tree::{Row, branch};
-use crate::work::{Act, Work};
+use crate::work::{Act, Bond, Work};
 use crate::{carry, signs};
 use serde_json::Value;
 use std::collections::HashSet;
@@ -13,6 +13,7 @@ use thrust_wire::text;
 const STEP: f32 = 16.0;
 const ARROW: f32 = 14.0;
 const MARK: f32 = 18.0;
+const BAR: f32 = 11.0;
 
 pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect, filter: &mut String) {
     ui.draw.fill(rect, 0.0, Theme::panel());
@@ -68,11 +69,13 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect, filter: &mut String) {
     follow(ui, work, &list, rest);
     let offset = ui.scroll("things", rest, (list.len() + extra) as f32 * Theme::ROW);
     ui.draw.push_clip(rest);
+    let scrolls = (list.len() + extra) as f32 * Theme::ROW > rest.h;
+    let wide = rest.w - if scrolls { BAR } else { 0.0 };
     let place = |index: usize| {
         Rect::new(
             rest.x,
             rest.y + index as f32 * Theme::ROW - offset,
-            rest.w,
+            wide,
             Theme::ROW,
         )
     };
@@ -185,7 +188,10 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect, filter: &mut String) {
         }
         dropped = dropped.or_else(|| landing(ui, work, rect, row));
         if held.doubled && !modifiers.control && !modifiers.shift {
-            work.act(Act::Focus);
+            work.act(match row.linked && row.crowd.is_none() {
+                true => Act::Bond(Bond::Open),
+                false => Act::Focus,
+            });
         }
     }
     for (eye, ink) in eyes {
