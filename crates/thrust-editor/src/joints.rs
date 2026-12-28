@@ -7,8 +7,6 @@ use thrust_core::math::{Affine3A, Vec3};
 use thrust_ui::{Theme, Ui, with_alpha};
 use thrust_wire::{numbers, text};
 
-pub const KINDS: [&str; 4] = ["door", "swing", "spring", "chain"];
-
 const NEAR: f32 = 9.0;
 const QUARTER: f32 = 0.25;
 const LINKS: usize = 7;

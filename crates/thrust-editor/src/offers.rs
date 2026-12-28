@@ -2,10 +2,12 @@ use crate::dock::Pane;
 use crate::drawer::{Room, Tab};
 use crate::library::Cargo;
 use crate::limbs::Limb;
-use crate::menu::{Item, Menu, item};
+use crate::making::add;
+use crate::menu::{Item, Menu, item, nested};
 use crate::palette::{Mode, is_picture};
 use crate::tongue::Tongue;
 use crate::work::{Act, Aim, Deed, Spot, Work};
+use thrust_ui::Icon;
 
 const WIDTH: f32 = 270.0;
 
@@ -162,14 +164,7 @@ fn of_tab(work: &Work, tab: Tab) -> Groups {
                 own("folder.new", Act::Ask(Mode::Folder(work.folder.clone()))),
                 fresh(work, &work.folder),
             ],
-            vec![
-                scene(),
-                script(),
-                material(),
-                own("make.shader", Act::Ask(Mode::Shader)),
-                own("make.rules", Act::Ask(Mode::Rules)),
-                own("make.mind", Act::Ask(Mode::Mind)),
-            ],
+            vec![crate::making::files(work)],
             back,
             show(root.join("assets").join(&work.folder)),
         ],
@@ -193,37 +188,6 @@ pub fn ground(work: &Work, at: [f32; 2], tab: Tab) -> Menu {
     Menu::new(at, WIDTH, of_tab(work, tab))
 }
 
-fn add(work: &Work, kind: &'static str, inside: bool) -> Item {
-    let act = if inside {
-        Act::AddInside(kind)
-    } else {
-        Act::Add(kind)
-    };
-    item(work.word("add", kind), "", act)
-}
-
-fn solids(work: &Work) -> &'static [&'static str] {
-    if work.flat {
-        &crate::plane::KINDS
-    } else {
-        &crate::palette::SHAPES
-    }
-}
-
-pub fn adding(work: &Work, at: [f32; 2], inside: bool) -> Menu {
-    let all = |kinds: &[&'static str]| kinds.iter().map(|kind| add(work, kind, inside)).collect();
-    let mut groups: Groups = vec![all(&["empty"]), all(solids(work))];
-    groups.push(all(&["lamp", "camera", "sound", "sparks"]));
-    if !work.flat {
-        groups.push(all(&crate::effects::KINDS));
-    }
-    if !inside {
-        groups.push(all(&["person", "car", "text", "button"]));
-        groups.push(vec![item(work.t("things.more"), "", Act::Ask(Mode::Add))]);
-    }
-    Menu::new(at, 220.0, groups)
-}
-
 pub fn things(work: &Work, at: [f32; 2]) -> Menu {
     let own = |key: &'static str, keys: &'static str, act: Act| item(work.t(key), keys, act);
     let solid = if work.flat { "Square" } else { "Box" };
@@ -233,8 +197,9 @@ pub fn things(work: &Work, at: [f32; 2]) -> Menu {
             title: format!("{}: {}", work.t("things.new"), work.word("add", kind)),
             ..add(work, kind, false)
         });
+    let all = crate::making::things(work, false);
     let quick = quick
-        .chain([own("things.other", "", Act::Adding(false))])
+        .chain([nested(work.t("things.other"), Icon::Plus, all)])
         .collect();
     let mut held = Vec::new();
     if work.has_copies() {

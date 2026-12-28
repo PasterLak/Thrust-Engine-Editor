@@ -164,7 +164,7 @@ pub enum Act {
     Buffer(&'static str),
     Add(&'static str),
     AddInside(&'static str),
-    Adding(bool),
+    Nested(thrust_ui::Icon),
     Hide(bool),
     Put(Cargo),
     Copy,
