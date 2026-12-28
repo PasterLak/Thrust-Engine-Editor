@@ -11,16 +11,17 @@ use crate::settings::{self, Page};
 use crate::stage::{Spare, Stage};
 use crate::start::{Preparing, Start, Wish};
 use crate::viewport::{self, Flying};
-use crate::work::{Act, Work};
+use crate::work::{Act, Opened, Work};
 use crate::{carry, code_view, colors, desk, drawer, inspector, keys, menu, question, things, top};
 use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
-use std::sync::mpsc::Receiver;
+use std::sync::mpsc::{Receiver, TryRecvError};
 use std::time::Duration;
 use thrust_core::{Error, Result};
 use thrust_platform::{Input, Key};
 use thrust_ui::{Gpu, Pointer, Theme, Typed, Ui};
 
+const STILL: f64 = 0.5;
 const LAST_WAIT: Duration = Duration::from_secs(3);
 const BUTTONS: [(Key, u32); 13] = [
     (Key::Forward, 0),
@@ -63,6 +64,12 @@ pub struct App {
     last: Option<Moment>,
     quiet: u32,
     sdk: Option<Receiver<Step>>,
+    coming: Option<Coming>,
+}
+
+struct Coming {
+    opened: Receiver<Result<Opened>>,
+    asked: f64,
 }
 
 impl Moment {
@@ -124,6 +131,7 @@ impl App {
             last: None,
             quiet: 0,
             sdk: Some(sdk::prepare_aside()),
+            coming: None,
         })
     }
 
@@ -212,12 +220,41 @@ impl App {
     }
 
     pub fn open(&mut self, project: Result<Project>, now: f64) {
-        let root = project.as_ref().ok().map(|project| project.root.clone());
-        let known = |root: &PathBuf| self.home.trusted.contains(root);
-        let trusted = root.as_ref().is_some_and(known);
-        let opened = project.and_then(|project| {
+        match project {
+            Ok(project) => {
+                self.start.trouble = None;
+                self.coming = Some(Coming {
+                    opened: Opened::aside(project),
+                    asked: now,
+                });
+            }
+            Err(error) => self.start.trouble = Some(error.message),
+        }
+    }
+
+    pub fn is_opening(&self) -> bool {
+        self.coming.is_some()
+    }
+
+    fn poll_opening(&mut self, now: f64) -> bool {
+        let told = self.coming.as_ref().map(|coming| coming.opened.try_recv());
+        let opened = match told {
+            None | Some(Err(TryRecvError::Empty)) => return false,
+            Some(Ok(opened)) => opened,
+            Some(Err(TryRecvError::Disconnected)) => {
+                Err(Error::new("editor.project", "the project could not be read"))
+            }
+        };
+        self.coming = None;
+        self.enter(opened, now);
+        true
+    }
+
+    fn enter(&mut self, opened: Result<Opened>, now: f64) {
+        let opened = opened.and_then(|opened| {
+            let trusted = self.home.trusted.contains(&opened.project.root);
             Work::open(
-                project,
+                opened,
                 self.home.language,
                 self.home.library.clone(),
                 self.home.prefs.clone(),
@@ -229,16 +266,15 @@ impl App {
         match opened {
             Ok(mut work) => {
                 work.fold_crowds();
-                let place = root.as_ref().map(|root| root.to_string_lossy().into_owned());
-                let views = place.and_then(|place| self.home.views.get(&place)?.as_object().cloned());
+                let root = work.project.root.clone();
+                let views = self.home.views.get(&*root.to_string_lossy());
+                let views = views.and_then(|views| views.as_object().cloned());
                 work.views = views.unwrap_or_default();
                 self.work = Some(work);
                 self.start.again();
                 self.start.trouble = None;
                 self.filter.clear();
-                if let Some(root) = root {
-                    self.remember(&root);
-                }
+                self.remember(&root);
             }
             Err(error) => self.start.trouble = Some(error.message),
         }
@@ -288,15 +324,16 @@ impl App {
     }
 
     pub fn is_active(&self) -> bool {
-        self.work.as_ref().is_some_and(|work| {
-            work.playing
-                || work.reel.going
-                || work.rendering.is_busy()
-                || work.library.is_busy()
-                || work.building.job.is_some()
-                || !work.has_stage()
-                || self.ui.is_dragging()
-        })
+        self.is_opening()
+            || self.work.as_ref().is_some_and(|work| {
+                work.playing
+                    || work.reel.going
+                    || work.rendering.is_busy()
+                    || work.library.is_busy()
+                    || work.building.job.is_some()
+                    || !work.has_stage()
+                    || self.ui.is_dragging()
+            })
     }
 
     pub fn is_in_game(&self) -> bool {
@@ -541,10 +578,18 @@ impl App {
 
     pub fn frame(&mut self, moment: Moment) -> bool {
         let idle = self.work.is_none() && self.code.is_none();
-        let news = self.poll_sdk()
+        let news = self.poll_opening(moment.now)
+            | self.poll_sdk()
             | (idle && self.start.poll(&self.home))
             | self.work.as_mut().is_some_and(|work| work.poll(moment.now))
             | self.code.as_mut().is_some_and(|code| code.poll(moment.now));
+        if self
+            .coming
+            .as_ref()
+            .is_some_and(|coming| moment.now - coming.asked < STILL)
+        {
+            return false;
+        }
         let same = self.last.as_ref().is_some_and(|last| moment.same(last));
         self.quiet = if same && !news { self.quiet + 1 } else { 0 };
         let delta = self

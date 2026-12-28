@@ -17,6 +17,7 @@ use thrust_ui::{Gpu, Modifiers, Pointer, Stroke, Typed};
 use thrust_wire::{number, numbers, text};
 
 const PAUSE: Duration = Duration::from_millis(3);
+const SLOW: f32 = 16.0;
 
 struct Driver {
     app: App,
@@ -28,7 +29,7 @@ struct Driver {
     down: Vec<&'static str>,
     look: [f32; 2],
     stick: [f32; 2],
-    times: Vec<f32>,
+    times: Vec<[f32; 2]>,
 }
 
 fn bytes_of(hex: &str) -> Vec<u8> {
@@ -144,9 +145,21 @@ impl Driver {
         let start = Instant::now();
         if self.app.frame(moment) {
             self.app.paint(&mut self.gpu, self.size)?;
-            self.times.push(start.elapsed().as_secs_f32() * 1000.0);
+            self.note(start);
         }
         std::thread::sleep(PAUSE);
+        Ok(())
+    }
+
+    fn note(&mut self, start: Instant) {
+        let ended = self.begun.elapsed().as_secs_f32();
+        self.times.push([start.elapsed().as_secs_f32() * 1000.0, ended]);
+    }
+
+    fn wait_open(&mut self) -> Result<()> {
+        while self.app.is_opening() {
+            self.frame()?;
+        }
         Ok(())
     }
 
@@ -339,9 +352,9 @@ impl Driver {
 
     fn times(&mut self) {
         let mut times = std::mem::take(&mut self.times);
-        times.sort_by(f32::total_cmp);
+        times.sort_by(|[one, _], [two, _]| one.total_cmp(two));
         if let Some(last) = times.len().checked_sub(1) {
-            let at = |part: f32| times[(last as f32 * part) as usize];
+            let at = |part: f32| times[(last as f32 * part) as usize][0];
             println!(
                 "editor frames {}: median {:.2} ms, p99 {:.2} ms, worst {:.2} ms",
                 times.len(),
@@ -349,6 +362,13 @@ impl Driver {
                 at(0.99),
                 at(1.0)
             );
+            let slow = times.iter().rev().take(6).filter(|[own, _]| *own > SLOW);
+            let slow: Vec<_> = slow
+                .map(|[own, at]| format!("{own:.0} ms at {at:.2} s"))
+                .collect();
+            if !slow.is_empty() {
+                println!("  slow frames: {}", slow.join(", "));
+            }
         }
     }
 
@@ -375,6 +395,7 @@ impl Driver {
                     self.app.home.trusted.push(project.root.clone());
                 }
                 self.app.open(project, now);
+                self.wait_open()?;
             }
             "block" | "unblock" => {
                 let path = Path::new(word);
@@ -390,7 +411,12 @@ impl Driver {
                 order.args(["-STOP", &pid.to_string()]);
                 order.status().map_err(Error::wrap("drive", "kill"))?;
             }
-            "open" => self.app.open_folder(Path::new(word), now),
+            "open" => {
+                let start = Instant::now();
+                self.app.open_folder(Path::new(word), now);
+                self.note(start);
+                self.wait_open()?;
+            }
             "code" => self.code(value)?,
             "wait" => self.wait(step)?,
             "expect" => {

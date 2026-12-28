@@ -5,6 +5,7 @@ mod disk;
 mod extra;
 mod files;
 mod link;
+mod opening;
 mod pace;
 mod packs;
 mod rules;
@@ -45,6 +46,7 @@ use crate::{gizmo, launch};
 pub use bonds::Bond;
 pub use disk::{Deed, Spot, above, last};
 pub use files::{MATERIAL, blank_material};
+pub use opening::{Materials, Opened};
 use serde_json::{Map, Value, json};
 pub use shades::usual as usual_of;
 use std::collections::{HashMap, HashSet};
@@ -372,7 +374,7 @@ pub fn local_of(place: &Value) -> [Vec3; 3] {
 
 impl Work {
     pub fn open(
-        project: Project,
+        opened: Opened,
         language: Language,
         library: PathBuf,
         prefs: Prefs,
@@ -380,13 +382,16 @@ impl Work {
         spare: Option<Spare>,
         trusted: bool,
     ) -> Result<Self> {
-        let seen = crate::saver::print_of(&project.scene);
-        let mut document = Document::open(&project.scene)?;
-        document.state.materials = Self::materials_of(&project).0;
+        let Opened {
+            project,
+            document,
+            seen,
+            broken,
+            versions,
+            built,
+        } = opened;
         let project_scene = project.scene_name();
         let builder = Builder::new(&project.root, &project.slug, &project.name)?;
-        let versions = crate::versions::Versions::new(&project.root)?;
-        let built = crate::sdk::is_built(&project.root, &project.slug);
         thrust_play_build::blocks::packs::load(&project.root);
         let desk = Desk::new(&project.root, prefs.autosave, prefs.letters);
         let mut work = Self {
@@ -556,7 +561,7 @@ impl Work {
         if built && !work.is_foreign() {
             work.start_stage();
         }
-        work.flag_materials();
+        work.flag_materials(broken);
         Ok(work)
     }
 
@@ -595,11 +600,17 @@ impl Work {
         }
     }
 
+    fn say_later(&mut self, making: impl FnOnce() -> Value + Send + 'static) {
+        if let Some(stage) = &mut self.stage {
+            stage.say_later(Box::new(making));
+        }
+    }
+
     fn send_scene(&mut self) {
         self.away = false;
         self.put_out();
-        let scene = self.document.state.show();
-        self.say(json!({ "do": "scene", "scene": scene, "name": self.scene }));
+        let (state, name) = (self.document.state.clone(), self.scene.clone());
+        self.say_later(move || json!({ "do": "scene", "scene": state.show(), "name": name }));
         self.watch();
         self.tell_graphs();
         self.show_buffer(self.buffer);
@@ -822,6 +833,7 @@ impl Work {
             "catalogue": self.catalogue, "assets": self.assets, "files": files, "palette": self.palette.is_some(), "scene": self.scene, "scenes": self.scenes, "materials": *self.document.state.materials, "material": self.material, "away": self.away, "settings": self.settings.is_some(), "game": self.project.settings, "names": self.document.state.things.iter().map(|thing| thing.name()).collect::<Vec<_>>(),
         });
         state["fps"] = json!(self.pace.rate(self.now));
+        state["speeds"] = self.speeds.describe();
         state["shaping"] = json!(self.shaping);
         state["doing"] = self.doing_now().into();
         state["question"] = json!(self.question.as_ref().map(|asked| format!("{:?}", asked.matter)));

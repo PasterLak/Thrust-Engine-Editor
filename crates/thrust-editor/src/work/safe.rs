@@ -122,7 +122,7 @@ impl Work {
             Ok(document) => document.state,
             Err(error) => return self.tell(error.message, Mood::Bad),
         };
-        let (materials, _) = Self::materials_of(&self.project);
+        let (materials, _) = Self::materials_of(&self.project.root);
         match Saver::new(path, seen, &self.project.root, materials.clone()) {
             Ok(saver) => self.saver = saver,
             Err(error) => return self.tell(error.message, Mood::Bad),
@@ -169,13 +169,14 @@ impl Work {
         }
     }
 
-    pub(super) fn meet_outside(&mut self) {
-        self.flag_materials();
+    pub(super) fn meet_outside(&mut self, (materials, broken): Materials) {
+        self.flag_materials(broken);
         if self.clash || self.unsaved() {
             return;
         }
-        let (materials, _) = Self::materials_of(&self.project);
-        if self.saver.is_outside() || !alike(&materials, &self.document.state.materials) {
+        let own = &self.document.state.materials;
+        let differs = !alike(&materials, own) && !alike(&Self::materials_of(&self.project.root).0, own);
+        if differs || self.saver.is_outside() {
             self.take_theirs();
         }
     }
@@ -198,8 +199,7 @@ impl Work {
         }
     }
 
-    pub(super) fn flag_materials(&mut self) {
-        let (_, broken) = Self::materials_of(&self.project);
+    pub(super) fn flag_materials(&mut self, broken: Vec<String>) {
         for name in broken {
             self.event(true, format!("{}: {name}", self.t("material.broken")));
         }

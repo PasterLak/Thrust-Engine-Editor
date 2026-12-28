@@ -101,6 +101,18 @@ pub fn quiet(command: &mut Command) -> &mut Command {
     crate::outfit::dress(command).creation_flags(NO_WINDOW)
 }
 
+#[cfg(windows)]
+fn calm(command: &mut Command) -> &mut Command {
+    use std::os::windows::process::CommandExt;
+    const NO_WINDOW_AND_BELOW_NORMAL: u32 = 0x0800_4000;
+    command.creation_flags(NO_WINDOW_AND_BELOW_NORMAL)
+}
+
+#[cfg(not(windows))]
+fn calm(command: &mut Command) -> &mut Command {
+    command
+}
+
 #[cfg(not(windows))]
 pub fn quiet(command: &mut Command) -> &mut Command {
     crate::outfit::dress(command)
@@ -226,7 +238,7 @@ pub fn compile(
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
-    let mut child = match quiet(command).spawn() {
+    let mut child = match calm(quiet(command)).spawn() {
         Ok(child) => child,
         Err(error) => return (false, vec![plain(format!("cargo: {error}"))], Vec::new()),
     };

@@ -223,31 +223,27 @@ impl Work {
                 if self.watching {
                     self.order(Job::Live);
                 }
-                let marked = |path: &PathBuf| {
-                    let text = std::fs::read_to_string(path).unwrap_or_default();
-                    Tongue::of(path).parts(path, &text)
-                };
-                let known = |path: &PathBuf| Tongue::known(path);
-                let scripts = scripts
-                    .into_iter()
-                    .filter(known)
-                    .map(|path| (path.clone(), marked(&path)));
-                self.scripts = scripts.collect();
+                self.scripts = scripts;
                 self.watching = true;
             }
             if let Some(shaders) = changes.shaders {
                 self.meet_shaders(shaders);
             }
+            let learns = changes.rules.is_some() || changes.minds.is_some();
             if let Some(rules) = changes.rules {
                 self.meet_texts(Tongue::Rules, rules);
             }
             if let Some(minds) = changes.minds {
                 self.meet_texts(Tongue::Minds, minds);
             }
-            if changes.materials || changes.scenes.is_some() {
+            if learns {
+                self.learn_words();
+                self.desk.refresh();
+            }
+            if let Some(materials) = changes.materials {
                 self.versions.look();
                 self.poll_saver();
-                self.meet_outside();
+                self.meet_outside(materials);
             }
             if changes.settings {
                 self.meet_settings();

@@ -317,13 +317,14 @@ impl Work {
 
     pub(super) fn material_messages(&mut self) {
         let materials = self.document.state.materials.clone();
-        for (name, value) in materials.iter() {
-            self.say(json!({ "do": "material", "name": name, "value": value }));
+        for name in materials.keys() {
+            let (name, materials) = (name.clone(), materials.clone());
+            self.say_later(move || json!({ "do": "material", "name": name, "value": materials.get(&name) }));
         }
     }
 
-    pub(super) fn materials_of(project: &Project) -> (Arc<Map<String, Value>>, Vec<String>) {
-        let (known, broken) = read_materials(&project.root);
+    pub fn materials_of(root: &std::path::Path) -> Materials {
+        let (known, broken) = read_materials(root);
         let whole = |(name, value)| (name, merged(blank_material(), &value));
         (Arc::new(known.into_iter().map(whole).collect()), broken)
     }

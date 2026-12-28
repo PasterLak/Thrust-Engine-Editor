@@ -10,7 +10,7 @@ use std::sync::mpsc::{Receiver, Sender, channel};
 use std::thread;
 use std::time::{Duration, Instant};
 use thrust_core::{Error, Result};
-use thrust_wire::{ADDRESS, Link, Message, TOKEN, listen};
+use thrust_wire::{ADDRESS, Link, Making, Message, TOKEN, listen};
 
 pub struct Spare {
     coming: Receiver<Result<Stage>>,
@@ -54,7 +54,7 @@ pub struct Stage {
     pub loose: bool,
     links: Receiver<Link>,
     link: Option<Link>,
-    waiting: Vec<Value>,
+    waiting: Vec<Making>,
     pub complaints: Receiver<(bool, String)>,
     pub started: Instant,
 }
@@ -189,7 +189,14 @@ impl Stage {
     pub fn say(&mut self, message: Value) {
         match &self.link {
             Some(link) => link.say(message),
-            None => self.waiting.push(message),
+            None => self.waiting.push(Box::new(move || message)),
+        }
+    }
+
+    pub fn say_later(&mut self, making: Making) {
+        match &self.link {
+            Some(link) => link.say_later(making),
+            None => self.waiting.push(making),
         }
     }
 
@@ -197,7 +204,7 @@ impl Stage {
         if self.link.is_none()
             && let Ok(link) = self.links.try_recv()
         {
-            self.waiting.drain(..).for_each(|message| link.say(message));
+            self.waiting.drain(..).for_each(|making| link.say_later(making));
             self.link = Some(link);
         }
         let link = self.link.iter();

@@ -91,18 +91,25 @@ pub fn read(input: &mut impl Read, spare: &mut Vec<Vec<u8>>) -> io::Result<Messa
     Ok(Message::Picture(Picture { size, view, rgba }))
 }
 
+pub type Making = Box<dyn FnOnce() -> Value + Send>;
+
+enum Parcel {
+    Ready(Message),
+    Later(Making),
+}
+
 #[derive(Clone)]
-pub struct Voice(Sender<Message>);
+pub struct Voice(Sender<Parcel>);
 
 impl Voice {
     pub fn say(&self, value: Value) -> bool {
-        self.0.send(Message::Text(value)).is_ok()
+        self.0.send(Parcel::Ready(Message::Text(value))).is_ok()
     }
 }
 
 pub struct Link {
     pub incoming: Receiver<Message>,
-    outgoing: Sender<Message>,
+    outgoing: Sender<Parcel>,
     recycle: Sender<Vec<u8>>,
     stream: TcpStream,
 }
@@ -114,7 +121,7 @@ impl Link {
         let reader = stream.try_clone().map_err(wrap())?;
         let writer = stream.try_clone().map_err(wrap())?;
         let (deliver, incoming) = channel();
-        let (outgoing, pending) = channel::<Message>();
+        let (outgoing, pending) = channel::<Parcel>();
         let (recycle, spare) = channel::<Vec<u8>>();
         let spawn = |name: &str, work: Box<dyn FnOnce() + Send>| {
             thread::Builder::new()
@@ -152,6 +159,10 @@ impl Link {
                             message
                         }
                     };
+                    let message = match message {
+                        Parcel::Ready(message) => message,
+                        Parcel::Later(making) => Message::Text(making()),
+                    };
                     if write(&mut out, &message).is_err() {
                         break;
                     }
@@ -174,7 +185,11 @@ impl Link {
     }
 
     pub fn say(&self, value: Value) {
-        let _ = self.outgoing.send(Message::Text(value));
+        let _ = self.outgoing.send(Parcel::Ready(Message::Text(value)));
+    }
+
+    pub fn say_later(&self, making: Making) {
+        let _ = self.outgoing.send(Parcel::Later(making));
     }
 
     pub fn voice(&self) -> Voice {
@@ -207,7 +222,7 @@ impl Link {
     }
 
     pub fn show(&self, picture: Picture) {
-        let _ = self.outgoing.send(Message::Picture(picture));
+        let _ = self.outgoing.send(Parcel::Ready(Message::Picture(picture)));
     }
 
     pub fn give_back(&self, buffer: Vec<u8>) {

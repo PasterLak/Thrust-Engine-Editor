@@ -1,5 +1,5 @@
 use crate::work::{Act, Work};
-use serde_json::Value;
+use serde_json::{Value, json};
 use std::collections::VecDeque;
 use thrust_ui::{Color, Rect, Theme, Ui, with_alpha};
 
@@ -61,6 +61,18 @@ impl Speed {
         }
         self.steps.drain(..self.steps.len().saturating_sub(KEPT));
         self.frames.drain(..self.frames.len().saturating_sub(KEPT));
+    }
+
+    pub fn describe(&self) -> Value {
+        let laps = self.names.iter().enumerate();
+        let laps: serde_json::Map<_, _> = laps
+            .map(|(lap, name)| (name.clone(), self.row(lap).into()))
+            .collect();
+        let frames = |at: usize| average(self.frames.iter().map(|frame| frame[at]));
+        json!({
+            "laps": laps, "step": average(self.steps.iter().map(sum)),
+            "draw": frames(0), "read": frames(1), "gpu": frames(2),
+        })
     }
 
     fn row(&self, lap: usize) -> [f32; 2] {

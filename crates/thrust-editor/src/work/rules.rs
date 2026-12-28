@@ -38,8 +38,6 @@ impl Work {
             Tongue::Minds => self.minds = paths,
             _ => self.rules = paths,
         }
-        self.learn_words();
-        self.desk.refresh();
     }
 
     pub(super) fn make_text(&mut self, tongue: Tongue, name: &str) {
