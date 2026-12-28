@@ -42,18 +42,28 @@ fn read_prefab(path: &Path) -> Result<Vec<Thing>> {
     Ok(things)
 }
 
+pub(super) fn own_name(folder: &Path, path: &Path) -> String {
+    let inner = path.strip_prefix(folder).unwrap_or(path);
+    let inner = if inner.is_absolute() {
+        Path::new(inner.file_name().unwrap_or_default())
+    } else {
+        inner
+    };
+    inner.with_extension("").to_string_lossy().replace('\\', "/")
+}
+
 impl Work {
     pub fn put_prefab(&mut self, path: &Path, at: Option<Vec3>) {
         let mut things = match read_prefab(path) {
             Ok(things) => things,
             Err(error) => return self.tell(error.message, Mood::Bad),
         };
-        let name = path.file_stem().unwrap_or_default().to_string_lossy();
+        let name = own_name(&self.project.root.join("prefabs"), path);
         let at = at.unwrap_or_else(|| self.spot());
         if things.iter().filter(|thing| thing.parent == 0).count() == 1 {
             for thing in &mut things {
                 thing.link = Some(Link {
-                    prefab: name.to_string(),
+                    prefab: name.clone(),
                     id: thing.id,
                     top: thing.parent == 0,
                 });
@@ -284,4 +294,17 @@ fn renew_file(path: &Path, source: &Source) -> Result<usize> {
         write(path, format!("{:#}\n", state.show()).as_bytes())?;
     }
     Ok(found.len())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_prefab_in_a_folder_keeps_the_folder_in_its_name() {
+        let folder = Path::new("game").join("prefabs");
+        let name = |path: &str| own_name(&folder, &folder.join(path));
+        assert_eq!(name("lamp.json"), "lamp");
+        assert_eq!(name("world/street_lamp.json"), "world/street_lamp");
+    }
 }

@@ -272,7 +272,10 @@ impl Screen {
         Ok(())
     }
 
-    #[cfg(feature = "rays")]
+    pub fn is_restless(&self) -> bool {
+        self.solid.as_ref().is_some_and(Show::is_restless)
+    }
+
     pub fn is_loading(&self) -> bool {
         self.solid.as_ref().is_some_and(Show::is_loading)
     }
@@ -296,7 +299,15 @@ impl Screen {
     }
 
     pub fn effort(&self) -> (f32, [u32; 2]) {
-        self.solid.as_ref().map_or(Default::default(), Show::effort)
+        let effort = self.solid.as_ref().map(Show::effort);
+        let (card, inner, scale) = effort.unwrap_or((0.0, None, 1.0));
+        let whole = || self.size.map(|side| (side as f32 * scale).round() as u32);
+        (card, inner.unwrap_or_else(whole))
+    }
+
+    pub fn veil(&mut self, canvas: &thrust_scene::Canvas) -> Result<()> {
+        self.flat.veil(canvas, self.size)?;
+        self.flat.present(self.size)
     }
 
     pub fn about(&self) -> String {

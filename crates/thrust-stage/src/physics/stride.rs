@@ -136,7 +136,19 @@ impl Mover<'_> {
     }
 
     fn below(&self, at: Vec3, reach: f32) -> Option<Hit> {
-        self.cast(at, Vec3::NEG_Y * reach).filter(|hit| self.holds(hit))
+        let mut from = at;
+        for _ in 0..ESCAPES {
+            let hit = self.cast(from, Vec3::NEG_Y * reach)?;
+            if self.holds(&hit) {
+                return Some(hit);
+            }
+            let aside = sideways(hit.normal);
+            if hit.far > SKIN || aside.length() < self.level {
+                return None;
+            }
+            from += aside.normalize() * SKIN;
+        }
+        None
     }
 
     fn walk(&self, from: Vec3, way: Vec3, [floor, high]: [Vec3; 2], hits: &mut Vec<Hit>) -> (Vec3, bool) {

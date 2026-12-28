@@ -11,18 +11,28 @@ const SCALES: [f32; 2] = [0.4, 3.0];
 const APPROACH: f32 = 0.2;
 const LONG_WAIT: u64 = 3;
 const PATIENCE: Duration = Duration::from_secs(20);
+const CALMING: Duration = Duration::from_secs(1);
+const FIRST_STEPS: u32 = 2;
 const BLACK: [u8; 4] = [0, 0, 0, 255];
 const TRACK: [u8; 4] = [44, 44, 48, 255];
 const FULL: [u8; 4] = [235, 235, 240, 255];
 const BRIGHT: [u8; 4] = [240, 243, 245, 255];
 const DIM: [u8; 4] = [150, 160, 170, 255];
 
+#[cfg_attr(not(feature = "rays"), allow(dead_code))]
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Stage {
     Device,
     Shaders([u32; 2]),
     Scene,
     Light,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Hold {
+    Waits,
+    Steps,
+    Gone,
 }
 
 struct Words {
@@ -42,6 +52,8 @@ pub struct Curtain {
     canvas: Option<Canvas>,
     begun: Instant,
     scene: Option<Instant>,
+    steps: u32,
+    stepped: Option<Instant>,
     shown: f32,
 }
 
@@ -107,18 +119,42 @@ impl Curtain {
             canvas: None,
             begun: Instant::now(),
             scene: None,
+            steps: 0,
+            stepped: None,
             shown: 0.0,
         }
     }
 
-    pub fn hangs(&mut self, loading: bool) -> bool {
-        loading && self.scene.get_or_insert_with(Instant::now).elapsed() < PATIENCE
+    pub fn hangs(&mut self, loading: bool, restless: bool) -> Hold {
+        if self.scene.get_or_insert_with(Instant::now).elapsed() >= PATIENCE {
+            return Hold::Gone;
+        }
+        if loading {
+            return Hold::Waits;
+        }
+        if self.steps < FIRST_STEPS {
+            self.steps += 1;
+            return Hold::Steps;
+        }
+        let since = *self.stepped.get_or_insert_with(Instant::now);
+        if restless && since.elapsed() < CALMING {
+            Hold::Waits
+        } else {
+            Hold::Gone
+        }
     }
 
+    #[cfg(feature = "rays")]
     pub fn show(&mut self, window: &Window, stage: Stage) {
+        if let Some(canvas) = self.paint(window, stage) {
+            window.show_picture(canvas.pixels(), canvas.size);
+        }
+    }
+
+    pub fn paint(&mut self, window: &Window, stage: Stage) -> Option<&Canvas> {
         let [width, height] = window.size().map(|side| side as f32);
         if width < 1.0 || height < 1.0 {
-            return;
+            return None;
         }
         let scale = (height / DESIGN).min(width / SIZE[0]).clamp(SCALES[0], SCALES[1]);
         let size = SIZE.map(|side| (side * scale) as u32);
@@ -127,10 +163,9 @@ impl Curtain {
         }
         self.shown += (share(stage) - self.shown).max(0.0) * APPROACH;
         let status = self.words.status(stage, self.begun.elapsed().as_secs());
-        if let Some(canvas) = &mut self.canvas {
-            draw(canvas, scale, (self.shown, self.full), [&self.title, &status]);
-            window.show_picture(canvas.pixels(), size);
-        }
+        let canvas = self.canvas.as_mut()?;
+        draw(canvas, scale, (self.shown, self.full), [&self.title, &status]);
+        Some(canvas)
     }
 }
 
@@ -172,6 +207,17 @@ mod tests {
             words.status(Stage::Shaders([7, 60]), 12),
             "Preparing shaders 7 / 60, 12 s, only on the first start"
         );
+    }
+
+    #[test]
+    fn it_waits_for_models_and_lets_the_game_take_its_first_steps() {
+        let mut curtain = Curtain::new("Game", &Value::Null, Path::new("."));
+        assert_eq!(curtain.hangs(true, false), Hold::Waits);
+        assert_eq!(curtain.hangs(false, false), Hold::Steps);
+        assert_eq!(curtain.hangs(true, false), Hold::Waits);
+        assert_eq!(curtain.hangs(false, true), Hold::Steps);
+        assert_eq!(curtain.hangs(false, true), Hold::Waits);
+        assert_eq!(curtain.hangs(false, false), Hold::Gone);
     }
 
     #[test]

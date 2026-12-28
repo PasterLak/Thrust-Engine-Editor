@@ -1,7 +1,6 @@
 mod bars;
 mod gpu;
 mod letters;
-#[cfg(feature = "rays")]
 pub use letters::font_bytes;
 mod lists;
 mod pictures;
@@ -28,6 +27,7 @@ use thrust_play::{
     Align, Answers, Backdrop, Bar, Clock, Field, Figure, Laid, Menu, Polygon, Press, Rows, SCREEN, Space,
     Sparks, Speech, Sprite, Text, Tiles, Widget, anchored, inside_of,
 };
+use thrust_scene::Canvas;
 
 const TOP: i32 = i32::MAX;
 const LINE: f32 = 1.2;
@@ -656,6 +656,33 @@ impl Flat {
     #[cfg(feature = "live")]
     pub fn counts(&self) -> [usize; 2] {
         [self.runs, self.quads.len()]
+    }
+
+    pub fn veil(&mut self, canvas: &Canvas, size: [u32; 2]) -> Result<()> {
+        let rgba: Vec<u8> = canvas
+            .pixels()
+            .iter()
+            .flat_map(|pixel| pixel.to_le_bytes())
+            .collect();
+        let picture = self.gpu.picture(canvas.size, &rgba, true, false)?;
+        let [wide, high] = canvas.size.map(|side| side as f32 * 0.5);
+        let quad = Quad {
+            axes: [wide, 0.0, 0.0, high],
+            place: [0.0, 0.0, PICTURE, 0.0],
+            source: [0.0, 0.0, 1.0, 1.0],
+            color: [1.0; 4],
+        };
+        let mood = Mood {
+            light: 1.0,
+            places: Vec::new(),
+            colors: Vec::new(),
+            shade: Vec::new(),
+        };
+        let view = [0.0, 0.0, size[0].max(1) as f32 * 0.5, size[1].max(1) as f32 * 0.5];
+        let runs = [(Some(&picture), 1)];
+        let drawn = self.gpu.draw(size, Some([0.0; 3]), view, &mood, &[quad], &runs);
+        self.gpu.forget(&picture);
+        drawn
     }
 
     pub fn present(&mut self, size: [u32; 2]) -> Result<()> {

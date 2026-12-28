@@ -1,3 +1,4 @@
+use super::bonds::own_name;
 use super::swap::{Swap, moved};
 use super::*;
 use crate::edits::merged;
@@ -267,9 +268,11 @@ impl Work {
             Spot::Script(path) => self.rename_script(&path, name),
             Spot::Prefab(path) => {
                 let new = file_name(name);
-                rename(&path, &path.with_file_name(format!("{new}.json")))?;
+                let renamed = path.with_file_name(format!("{new}.json"));
+                rename(&path, &renamed)?;
                 self.mention(&stem(&path));
-                self.relink(&stem(&path), &new)
+                let folder = self.project.root.join("prefabs");
+                self.relink(&own_name(&folder, &path), &own_name(&folder, &renamed))
             }
         }
     }

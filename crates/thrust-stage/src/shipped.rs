@@ -1,5 +1,4 @@
-#[cfg(feature = "rays")]
-use crate::curtain::{Curtain, Stage};
+use crate::curtain::{Curtain, Hold, Stage};
 use crate::eye::Eye;
 use crate::keys;
 use crate::saves::{album, home};
@@ -26,11 +25,11 @@ struct Game {
     show: Option<Screen>,
     #[cfg(feature = "rays")]
     coming: Option<crate::traced::Coming>,
-    #[cfg(feature = "rays")]
     curtain: Option<Curtain>,
     named: String,
     paced: [f32; 3],
     title: String,
+    plain: bool,
     #[cfg(feature = "rays")]
     traced: bool,
     last: std::time::Instant,
@@ -115,6 +114,11 @@ impl Game {
         self.trouble = error.message.to_string();
     }
 
+    fn new_curtain(&self) -> Curtain {
+        let settings = read(&self.folder.join("thrust.json")).unwrap_or_default();
+        Curtain::new(&self.title, &settings, &self.folder)
+    }
+
     fn open_plain(&mut self, window: &Window) -> Result<()> {
         let context = GlContext::for_window(
             window,
@@ -125,7 +129,16 @@ impl Game {
             },
         )?;
         let cache = self.folder.join("cache");
-        let show = Screen::new(context, None, window.size(), &self.folder, &cache)?;
+        let mut show = Screen::new(context, None, window.size(), &self.folder, &cache)?;
+        self.plain = true;
+        self.curtain = None;
+        if !is_flat(&self.session.world) {
+            let mut curtain = self.new_curtain();
+            if let Some(canvas) = curtain.paint(window, Stage::Scene) {
+                show.veil(canvas)?;
+            }
+            self.curtain = Some(curtain);
+        }
         self.open(show);
         Ok(())
     }
@@ -154,7 +167,6 @@ impl Game {
         };
         self.curtain = self.coming.take().map(crate::traced::Coming::curtain);
         if let Err(error) = rays.and_then(|rays| self.open_traced(window, rays)) {
-            self.curtain = None;
             self.fall_back(&error);
             self.open_plain(window)?;
         }
@@ -178,8 +190,7 @@ impl Host for Game {
         window.set_fullscreen(self.full);
         #[cfg(feature = "rays")]
         if self.traced {
-            let settings = read(&self.folder.join("thrust.json")).unwrap_or_default();
-            let curtain = Curtain::new(&self.title, &settings, &self.folder);
+            let curtain = self.new_curtain();
             match crate::traced::Coming::begin(window, &self.folder, self.steady, curtain) {
                 Ok(coming) => {
                     self.coming = Some(coming);
@@ -229,20 +240,29 @@ impl Host for Game {
             return Ok(Flow::Exit);
         }
         let begun = std::time::Instant::now();
-        #[cfg_attr(not(feature = "rays"), allow(unused_mut))]
         let mut waits = self.session.waits(show)?;
-        #[cfg(feature = "rays")]
+        let (mut stage, mut steps) = (Stage::Scene, false);
         if let Some(curtain) = &mut self.curtain {
-            if curtain.hangs(waits || !show.drawn || show.is_loading()) {
-                let ready = show.drawn && !waits;
-                curtain.show(window, if ready { Stage::Light } else { Stage::Scene });
-                waits = true;
+            let hold = curtain.hangs(waits || !show.drawn || show.is_loading(), show.is_restless());
+            if hold != Hold::Gone {
+                if show.drawn && !waits {
+                    stage = Stage::Light;
+                }
+                #[cfg(feature = "rays")]
+                if !self.plain {
+                    curtain.show(window, stage);
+                }
+                waits = hold == Hold::Waits;
+                steps = !waits;
             } else {
                 self.curtain = None;
             }
         }
         let passed = if waits { 0.0 } else { delta };
         self.owed = (self.owed + passed).min(STEP * MOST_STEPS as f32);
+        if steps {
+            self.owed = STEP;
+        }
         if self.session.films_now() {
             self.owed = STEP;
         }
@@ -289,12 +309,15 @@ impl Host for Game {
         show.draw(world, eye, [true, true], time, delta)?;
         let drawn = begun.elapsed().as_secs_f32();
         self.session.film(show);
-        #[cfg(feature = "rays")]
-        let hidden = self.curtain.is_some();
-        #[cfg(not(feature = "rays"))]
-        let hidden = false;
-        if !hidden {
-            show.present()?;
+        let curtained = self.curtain.is_some();
+        match &mut self.curtain {
+            None => show.present()?,
+            Some(curtain) if self.plain => {
+                if let Some(canvas) = curtain.paint(window, stage) {
+                    show.veil(canvas)?;
+                }
+            }
+            Some(_) => {}
         }
         if let Some(frames) = &mut self.frames {
             *frames = frames.saturating_sub(1);
@@ -319,7 +342,11 @@ impl Host for Game {
                 return Ok(Flow::Exit);
             }
         }
-        self.tell_pace(delta);
+        if curtained {
+            self.last = std::time::Instant::now();
+        } else {
+            self.tell_pace(delta);
+        }
         self.name(window);
         Ok(Flow::Continue)
     }
@@ -366,11 +393,11 @@ pub fn run(open: impl FnOnce(&Path) -> Result<Session>) -> Result<()> {
         session,
         #[cfg(feature = "rays")]
         coming: None,
-        #[cfg(feature = "rays")]
         curtain: None,
         named: title.to_owned(),
         paced: [0.0; 3],
         title: title.to_owned(),
+        plain: false,
         #[cfg(feature = "rays")]
         traced: !is_flat_scene && crate::traced::is_wanted(&folder, &settings),
         folder,

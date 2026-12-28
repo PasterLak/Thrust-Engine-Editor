@@ -346,3 +346,18 @@ fn a_kicking_character_is_not_stopped_and_sends_things_flying() {
     );
     assert!(trial.at().y < 0.05, "it does not climb the thing");
 }
+
+#[test]
+fn a_character_that_pushes_against_a_wall_stays_on_the_floor() {
+    for way in [Vec3::NEG_Z, Vec3::new(1.0, 0.0, -1.0), Vec3::new(1.0, 0.0, -0.2)] {
+        let mut trial = Trial::new(0.0, CharacterController::default());
+        trial.wall(Vec3::new(0.0, 1.0, -1.5), Vec3::new(20.0, 4.0, 1.0), 0.0);
+        trial.wall(Vec3::new(3.0, 1.0, 0.0), Vec3::new(1.0, 4.0, 20.0), 0.0);
+        trial.go(way * 3.0, 30);
+        for step in 0..120 {
+            trial.go(way * 3.0, 1);
+            let body = trial.world.get::<Body>(trial.own).unwrap();
+            assert!(body.grounded, "{way} step {step}");
+        }
+    }
+}

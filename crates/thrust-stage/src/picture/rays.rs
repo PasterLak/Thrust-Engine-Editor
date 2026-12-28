@@ -410,9 +410,9 @@ impl Rays {
         self.renderer.stats().wait_milliseconds
     }
 
-    pub fn effort(&self) -> (f32, [u32; 2]) {
+    pub fn effort(&self) -> (f32, Option<[u32; 2]>, f32) {
         let stats = self.renderer.stats();
-        (stats.gpu_milliseconds, stats.internal)
+        (stats.gpu_milliseconds, Some(stats.internal), 1.0)
     }
 
     pub fn about(&self) -> String {

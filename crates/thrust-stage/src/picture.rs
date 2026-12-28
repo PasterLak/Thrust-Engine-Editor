@@ -310,7 +310,10 @@ impl Show {
         self.finishes.remove(name);
     }
 
-    #[cfg(feature = "rays")]
+    pub fn is_restless(&self) -> bool {
+        self.restless.is_some()
+    }
+
     pub fn is_loading(&self) -> bool {
         self.loader.is_busy()
     }
@@ -468,7 +471,7 @@ impl Show {
         self.renderer.waited()
     }
 
-    pub fn effort(&self) -> (f32, [u32; 2]) {
+    pub fn effort(&self) -> (f32, Option<[u32; 2]>, f32) {
         self.renderer.effort()
     }
 

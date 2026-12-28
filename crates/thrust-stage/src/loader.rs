@@ -254,7 +254,6 @@ impl Loader {
         }
     }
 
-    #[cfg(feature = "rays")]
     pub fn is_busy(&self) -> bool {
         self.left > 0
     }

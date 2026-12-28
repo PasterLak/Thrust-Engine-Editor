@@ -235,11 +235,16 @@ impl Painter {
         }
     }
 
-    pub fn effort(&self) -> (f32, [u32; 2]) {
+    pub fn effort(&self) -> (f32, Option<[u32; 2]>, f32) {
         match self {
             #[cfg(feature = "rays")]
             Self::Rays(painter) => painter.effort(),
-            _ => Default::default(),
+            #[cfg(feature = "live")]
+            Self::Draft(_) => (0.0, None, 1.0),
+            Self::Plain(painter) => {
+                let stats = painter.stats();
+                (stats.gpu_milliseconds.unwrap_or(0.0), None, stats.render_scale)
+            }
         }
     }
 

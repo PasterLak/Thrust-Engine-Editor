@@ -236,7 +236,7 @@ The group **Graphics** of **World** says how finely the game is drawn. Untouched
 - With OpenGL a change of the quality or the resolution loads the scene into the graphics card again, which stops the picture for a moment. Do it from a menu, not in every step.
 - In Rust: `graphics: ResMut<Graphics>` and `graphics.quality = Grade::High`. In Lua: `self:set("Graphics.quality", "High")`.
 - `GraphicsState` tells the game what became of it: `traced`, the `upscaling` in use, `offers` with the upscalers this computer has (`dlss`, `fsr`, `xess`) and `trouble` with the reason when something could not be turned on. In that case the old value stays in use. The view in the editor has no DLSS, FSR or XeSS, so try these in the exported game.
-- `FrameRate` tells an exported game how fast it runs, twice a second: `shown` frames a second, the `worst` frame and the time of the graphics card (`card`) in ms, and `width` and `height` of the picture before upscaling. The last three stay 0 with OpenGL.
+- `FrameRate` tells an exported game how fast it runs, twice a second: `shown` frames a second, the `worst` frame and the time of the graphics card (`card`) in ms, and `width` and `height` of the picture before upscaling.
 - `Graphics.buffer` shows one of the pictures the traced light is made of, 1 to 3, to look for faults. 0 is the finished picture.
 - Saved games do not contain these values. Keep them with `remember` and `recall`.
 
@@ -947,7 +947,7 @@ A Rust script can make sound itself, sample by sample: wind that follows the wea
 ### Window title and loading picture
 
 - `level.title = "..."` in a script writes the title of the game window. Empty, it stays the name of the game.
-- While a game with traced light starts, its window shows the name, a bar and what it is doing. The first start prepares shaders and takes longest. Other words are set with `loading` in `thrust.json`: `{ "device": "...", "shaders": "...", "scene": "...", "light": "...", "of": "of", "color": "#E8B05C", "first": "only on the first start" }`. `of` stands between the numbers, `color` is the bar.
+- While a 3D game starts, its window shows the name, a bar and what it is doing, until all models and pictures of the first scene are there (20 seconds at most). With traced light the first start also prepares shaders and takes longest. Other words are set with `loading` in `thrust.json`: `{ "device": "...", "shaders": "...", "scene": "...", "light": "...", "of": "of", "color": "#E8B05C", "first": "only on the first start" }`. `of` stands between the numbers, `color` is the bar.
 - On a graphics card without ray tracing the game uses ordinary light. `trouble` of the resource `GraphicsState` then says why, so a menu can show it.
 
 ### Photos
