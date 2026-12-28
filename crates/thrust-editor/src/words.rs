@@ -747,6 +747,12 @@ const WORDS: &[(&str, &str, &str)] = &[
     ("field.rain", "Rain", "Дождь"),
     ("field.snow", "Snow", "Снег"),
     ("field.wind", "Wind", "Ветер"),
+    ("field.wind_turn", "Wind turn", "Поворот ветра"),
+    ("field.snowfall", "Falling snow", "Снегопад"),
+    ("field.wetness", "Wet ground", "Мокрая земля"),
+    ("field.aurora", "Northern lights", "Северное сияние"),
+    ("field.autumn", "Autumn", "Осень"),
+    ("field.rainbow", "Rainbow", "Радуга"),
     ("field.speed", "Speed", "Скорость"),
     ("state.building", "Building", "Сборка"),
     (

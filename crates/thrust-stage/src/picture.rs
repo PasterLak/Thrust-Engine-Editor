@@ -51,6 +51,7 @@ mod things;
 #[cfg(feature = "rays")]
 mod tuning;
 mod warmth;
+mod weather;
 
 use cast::{Body, Cast};
 use dresses::Dresses;
@@ -152,7 +153,7 @@ pub struct Show {
     #[cfg(feature = "live")]
     worn: QuickMap<usize, Finish>,
     fresh: bool,
-    weather: [f32; 6],
+    weather: Option<Environment>,
     skies: skies::Skies,
     plain: graphics::Plain,
     scans: scans::Scans,
@@ -238,7 +239,7 @@ impl Show {
             #[cfg(feature = "live")]
             worn: QuickMap::default(),
             fresh: true,
-            weather: [f32::NAN; 6],
+            weather: None,
             skies: skies::Skies::default(),
             plain: graphics::Plain::default(),
             scans: scans::Scans::default(),
@@ -339,29 +340,12 @@ impl Show {
     fn surroundings(&mut self, world: &World) -> (Environment, bool) {
         let fallback = Weather::default();
         let weather = world.resource::<Weather>().unwrap_or(&fallback);
-        let now = [
-            weather.hour,
-            weather.clouds,
-            weather.mist,
-            weather.rain,
-            weather.snow,
-            weather.wind,
-        ];
-        let reset = std::mem::take(&mut self.fresh) || now != self.weather;
-        self.weather = now;
-        let environment = Environment {
-            hour: weather.hour.rem_euclid(24.0),
-            cloud_cover: weather.clouds.clamp(0.0, 1.0),
-            rain: weather.rain.clamp(0.0, 1.0),
-            wetness: weather.rain.clamp(0.0, 1.0),
-            wind: weather.wind.max(0.0),
-            wind_heading: [1.0, 0.0],
-            mist: weather.mist.max(0.0),
-            aurora: 0.0,
-            snow: weather.snow.clamp(0.0, 1.0),
-            snowfall: weather.snow.clamp(0.0, 1.0),
-            ..Environment::default()
-        };
+        let environment = weather::environment(weather);
+        let jumped = self
+            .weather
+            .is_none_or(|before| weather::jumped(&before, &environment));
+        let reset = std::mem::take(&mut self.fresh) || jumped;
+        self.weather = Some(environment);
         (environment, reset)
     }
 

@@ -6,7 +6,9 @@ fn range(part: &str, field: &str) -> Option<[f64; 2]> {
     let share = [0.0, 1.0];
     let above = [0.0, f64::INFINITY];
     Some(match (part, field) {
-        ("Weather", "clouds" | "rain" | "snow") => share,
+        ("Weather", "clouds" | "rain" | "snow" | "autumn" | "rainbow") => share,
+        ("Weather", "snowfall" | "wetness") => [-1.0, 1.0],
+        ("Weather", "aurora") => [0.0, 2.0],
         ("Weather", "mist" | "wind") => above,
         ("Picture", "occlusion" | "softness" | "shafts" | "blur") => share,
         ("Picture", "warmth" | "tint") => [-1.0, 1.0],

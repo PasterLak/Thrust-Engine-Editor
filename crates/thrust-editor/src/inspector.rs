@@ -262,14 +262,14 @@ fn speed(field: &str) -> f64 {
         "hour" => 0.03,
         "power" | "speed" => 0.1,
         "tiles" => 0.01,
-        "sky_turn" => 0.5,
+        "sky_turn" | "wind_turn" => 0.5,
         "brightness" => 0.01,
         "contrast" | "saturation" | "exposure" | "warmth" | "tint" | "occlusion" | "softness" | "shafts"
         | "blur" | "subsurface" => 0.004,
         "scatter" => 0.0001,
         "bulb" | "clearance" | "ior" => 0.005,
         "roughness" | "coat" | "sheen" | "brushed" | "verge" | "metal" | "clouds" | "mist" | "rain"
-        | "snow" | "wind" => 0.004,
+        | "snow" | "wind" | "snowfall" | "wetness" | "aurora" | "autumn" | "rainbow" => 0.004,
         _ => 0.02,
     }
 }

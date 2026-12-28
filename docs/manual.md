@@ -202,6 +202,21 @@ Choose **World**: the group **Picture** holds what concerns the whole picture. E
 - **Subsurface light** in a material lets light through the edge of a shadow, as in skin, wax or leaves.
 - Traced light has its own shadows, corners, shafts and mirrors. Of this group it uses the sky, the exposure and the motion blur.
 
+### More weather
+
+The group **Weather** of **World** has more than clouds and rain. All values can change while the game runs.
+
+| Field | What |
+|---|---|
+| Snow | Snow that lies on everything |
+| Falling snow | Snow in the air. -1: as much as lies on the ground. 0: a clear winter day |
+| Wet ground | Wet roads and puddles. -1: as much as it rains. Keep it above 0 after the rain and the ground dries slowly |
+| Northern lights | 0 to 2, seen at night under few clouds |
+| Autumn, Rainbow | 0 to 1. The rainbow stands across from the sun |
+| Wind turn | Where the wind blows, in degrees. 0 is to the right (X) |
+
+Northern lights, autumn and the rainbow show only with traced light.
+
 ### Graphics settings inside the game
 
 The group **Graphics** of **World** says how finely the game is drawn. Untouched, it leaves everything as the project settings say. Scripts, blocks and the timeline can change every value while the game runs, so a game can have its own settings menu.

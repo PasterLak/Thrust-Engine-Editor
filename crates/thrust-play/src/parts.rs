@@ -156,6 +156,12 @@ pub struct Weather {
     pub rain: f32,
     pub snow: f32,
     pub wind: f32,
+    pub wind_turn: f32,
+    pub snowfall: f32,
+    pub wetness: f32,
+    pub aurora: f32,
+    pub autumn: f32,
+    pub rainbow: f32,
 }
 resource!(Weather {
     hour: 10.0,
@@ -163,7 +169,13 @@ resource!(Weather {
     mist: 0.1,
     rain: 0.0,
     snow: 0.0,
-    wind: 0.3
+    wind: 0.3,
+    wind_turn: 0.0,
+    snowfall: -1.0,
+    wetness: -1.0,
+    aurora: 0.0,
+    autumn: 0.0,
+    rainbow: 0.0
 });
 
 pub struct Scan {
