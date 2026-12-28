@@ -1,0 +1,28 @@
+% Does the case fit the house? scripts/case.thrust deals people, rooms and clues by name.
+% Rename Ada in the scene, and the case would speak of somebody who does not exist. The game would
+% not stop, it would only be impossible to solve. The editor sees it here, without starting anything.
+
+% mentions(Script, Word) is a fact of the editor: the script has this word in quotes.
+dealt(X) :- mentions('scripts/case.thrust', X), not key(X).
+key(e).
+key(r).
+
+wrong_about('scripts/case.thrust', 'deals a name that is not in the scene', X) :- dealt(X), not thing(X).
+wrong(X, 'the case never deals this suspect') :- suspect(X), not dealt(X).
+wrong(X, 'the case never deals this clue') :- clue(X), not dealt(X).
+
+% A dealt thing that is nobody and no clue is a room. The player has to get into every one,
+% because a clue may lie in any of them.
+room(X) :- dealt(X), thing(X), not suspect(X), not clue(X).
+wrong(X, 'the player cannot get into this room') :- room(X), not can_reach(X).
+wrong(X, 'the player cannot get to this suspect') :- suspect(X), not can_reach(X).
+
+% Who talks needs a place where the notes appear.
+noted(X) :- notes_of(_, X).
+wrong(X, 'nobody writes notes about this suspect') :- suspect(X), not noted(X).
+wrong_about(X, 'notes about somebody who is not in the scene', Y) :- notes_of(X, Y), not suspect(Y).
+wrong(X, 'this clue says nothing') :- clue(X), not clue_tells(X, _).
+
+% The rules know things by name, so two things with one name are one thing for them.
+wrong(X, 'two things have this name') :- twice(X).
+wrong(X, 'one camera is enough') :- camera(X), camera(Y), X != Y.

@@ -11,6 +11,7 @@ mod bricks;
 mod builder;
 mod carry;
 mod cars;
+mod checks;
 mod code;
 mod code_view;
 mod colliders;
@@ -236,6 +237,14 @@ fn start() -> Result<()> {
     }
     if let Some(system) = argument("--export") {
         return export(&system);
+    }
+    if let Some(root) = argument("--check") {
+        let clean = checks::report(&PathBuf::from(root));
+        return if clean {
+            Ok(())
+        } else {
+            Err(Error::new("editor.check", "the checks found mistakes"))
+        };
     }
     if let Some(script) = argument("--drive") {
         return drive::run(&PathBuf::from(script), size, (&font, mono.as_deref()));

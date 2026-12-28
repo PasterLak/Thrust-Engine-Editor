@@ -145,6 +145,7 @@ fn of_tab(work: &Work, tab: Tab) -> Groups {
                         script(),
                         own("make.shader", Act::Ask(Mode::Shader)),
                         own("make.rules", Act::Ask(Mode::Rules)),
+                        own("make.check", Act::Ask(Mode::Check)),
                         own("make.mind", Act::Ask(Mode::Mind)),
                     ],
                     vec![own("act.build", Act::Build), own("act.outside", Act::OpenOutside)],
@@ -156,6 +157,7 @@ fn of_tab(work: &Work, tab: Tab) -> Groups {
                     material(),
                     own("make.shader", Act::Ask(Mode::Shader)),
                     own("make.rules", Act::Ask(Mode::Rules)),
+                    own("make.check", Act::Ask(Mode::Check)),
                     own("make.mind", Act::Ask(Mode::Mind)),
                 ]],
             };

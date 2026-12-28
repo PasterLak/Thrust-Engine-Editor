@@ -175,6 +175,11 @@ pub fn status(ui: &mut Ui, work: &mut Work, rect: Rect) {
         None if work.light == "preparing" => (Theme::warn(), work.t("state.light").to_owned()),
         None if work.bakery.is_busy() => (Theme::warn(), work.baking_now()),
         None if work.doing.1 > 0 => (Theme::warn(), work.doing_now()),
+        None if work.checks.severe() > 0 => {
+            let count = work.checks.severe();
+            let text = format!("{}  {}: {count}", work.t("state.ready"), work.t("state.checks"));
+            (Theme::warn(), text)
+        }
         None => match crate::sdk::aside() {
             Some(name) => (Theme::live(), format!("{}  {name}", work.t("sdk.aside"))),
             None => (Theme::live(), work.t("state.ready").to_owned()),

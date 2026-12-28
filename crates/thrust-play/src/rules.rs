@@ -5,7 +5,7 @@ mod scene;
 
 pub use doubt::words_of;
 pub use machine::{Wrong, check, placed};
-pub use say::{plain, word};
+pub use say::{plain, snake, word};
 
 use crate::resource;
 use machine::Machine;

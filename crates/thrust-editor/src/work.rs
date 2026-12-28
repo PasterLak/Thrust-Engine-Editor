@@ -105,6 +105,8 @@ pub enum Act {
     Settings(Page),
     Import(String),
     MakeText(Tongue, String),
+    MakeCheck(String),
+    Show(crate::checks::Place),
     MakeShader(String, &'static str),
     Save,
     Snap,
@@ -271,6 +273,7 @@ pub struct Work {
     pub easel: crate::shades::Easel,
     pub rooms: crate::rooms::Rooms,
     pub hunt: crate::hunt::Hunt,
+    pub checks: crate::checks::Checks,
     pub board: Option<crate::board::Board>,
     pub graphs: Vec<Graph>,
     pub rows: Option<Rows>,
@@ -409,6 +412,7 @@ impl Work {
                 document.state.materials.clone(),
             )?,
             changes: watch(&project.root)?,
+            checks: crate::checks::Checks::new(&project.root),
             builder,
             document,
             project,
@@ -775,6 +779,7 @@ impl Work {
         let busy = self.easel.wakes(now)
             | self.poll_rooms()
             | self.poll_hunt()
+            | self.poll_checks()
             | self.shells.poll(ended)
             | self.poll_stage()
             | self.poll_sources()
@@ -859,6 +864,7 @@ impl Work {
         state["buffer"] = self.buffer.into();
         state["rooms"] = self.rooms.describe();
         state["hunt"] = self.hunt.describe();
+        state["checks"] = self.checks.describe();
         state["board"] = self.is_board().into();
         state["folders"] = json!(self.project.settings.get("folders"));
         state["picker"] = json!(self.picker.as_ref().map(crate::colors::Picker::color));

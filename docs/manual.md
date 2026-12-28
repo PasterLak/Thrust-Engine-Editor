@@ -591,7 +591,7 @@ Windows also exports for Linux, and Linux for Windows. A game with C# gets the .
 - Settings in the same window: start on the whole screen, an icon for the program, a largest side for all pictures, and leaving out files nobody uses.
 - The icon is any picture in `assets`. It is put only into programs for Windows that are exported on Windows.
 - A file counts as used when a scene, a material, a prefab or a script names its whole path in quotes. A path that a script puts together from pieces is not found: leave the switch off then.
-- Without a window: `thrust-editor --export linux <folder of the project>`.
+- Without a window: `thrust-editor --export linux <folder of the project>`. `--check <folder of the project>` runs its [checks](#checks-rules-about-your-own-project) first.
 
 ## Versions
 
@@ -1257,6 +1257,41 @@ The scene tells facts by itself, once a step, as soon as a rule asks for them:
 
 What scripts told is saved with the game, goes back with the timeline and stays when the scene changes. A game without rules pays nothing for them. With rules, the facts they ask for are read in every step: rules about 500 bodies and who is near whom take 0.1 ms a step on the test PC, 0.35 ms while all of them move. A question takes less than a tenth of a microsecond. So rules suit decisions about hundreds of things, for many thousands take Rust.
 
+### Checks: rules about your own project
+
+A game can be broken without a single mistake in its scripts: the key lies behind the door it opens, a script speaks of a thing that was renamed, a texture is gone. Say as rules what must never happen, and the editor looks for it by itself, about half a second after every change and without starting the game. Saving a check is enough, nothing is built.
+
+![The blue cloak lies behind the gate it opens](pictures/checks.jpg)
+
+**New check** in the menu *Create* makes a file in the folder `checks`:
+
+```
+wrong(X, 'the player can never take it') :- key(X), not can_reach(X).
+hint(X, 'is this lamp meant to be off?') :- lamp(X), lamp_power(X, 0).
+```
+
+`wrong(Thing, 'text')` is a mistake, `hint(Thing, 'text')` a remark. `wrong_about(Thing, 'text', Other)` and `hint_about(...)` name a second thing. All of them stand in **Output**, **Checks**, mistakes also under *Problems* and in the line at the bottom. A click selects the thing in the scene, opens another scene if it lies there, and unfolds the reason: first what is missing, then what is true. The name of the file on the right leads to the rule.
+
+| Facts for checks | |
+| --- | --- |
+| `thing(X)`, `part_of(X, Y)`, `near(X, Y)`, `scene(Name)`, `lamp(X)`, `lamp_power(X, P)` | the same as in [rules](#rules), read from the scene as it is saved, together with the usual values of parts |
+| `can_reach(X)` | in a flat scene with solid tiles: a way leads from *Player* to X. Things with a fixed body stand in the way, unless you say `lets_through(X) :- door(X).` |
+| `area(X, Area)`, `borders(X, Area)` | the room a thing is in, the rooms a solid thing touches |
+| `twice(X)` | two things have this name |
+| `points_at(X, Y)`, `leads_to(X, Scene)`, `scene_file(Scene)` | a field that names another thing; a signal that opens a scene; the scenes there are |
+| `file(F)`, `uses(Who, F)`, `missing(Who, F)`, `unused(F)`, `script_file(F)` | which thing, material, prefab or script needs which file, written as `'assets/pictures/tiles.png'` |
+| `mentions(Script, Word)` | a script has this word in quotes |
+
+The rules in `rules/` are known to checks as well, but what scripts tell while the game runs is not. `can_reach` knows areas, not jumps or a tight corner.
+
+The editor brings a few checks along: a file that a thing needs is gone, a signal leads to a scene that is not there, a field names a thing that is not there, nobody uses a file. `quiet(X).` or `quiet('assets/old.png').` keeps them silent about one thing or file. When you delete a file that is still needed, the message says by whom.
+
+A file named only by a path that a script puts together out of pieces counts as unused. Check before deleting it.
+
+Without a window, for example on a build server: `thrust-editor --check <folder of the project>` prints everything and ends with an error if there are mistakes. The folder `checks` is not part of an exported game.
+
+Both example games below have checks. In **Castle of Facts** `checks/castle.rules` proves that the castle can be won: every gate on the way opens, and no cloak lies behind the gate it is needed for. In **The Vane Case** `checks/case.rules` compares the names that `scripts/case.thrust` deals with the people, clues and rooms of the scene.
+
 ### Games made of rules
 
 Two example games for 2D in the start window are decided by rules alone. Short ThrustScript files only move, paint and tell what the player did.
@@ -1360,6 +1395,7 @@ It is work for the start of a level: a small map takes some thousandths of a sec
 | `scripts/*.rs`, `scripts/*.cs` | parts and systems; new ones start from `templates/scripts` |
 | `shaders/*.glsl` | shaders for materials |
 | `rules/*.rules` | facts and rules for all scripts |
+| `checks/*.rules` | checks of the project, only for the editor |
 | `minds/*.mind` | what characters do next |
 | `assets`, `prefabs` | models, textures, sounds, saved groups of things |
 | `scenes/*.light` | baked light of the scene with the same name |

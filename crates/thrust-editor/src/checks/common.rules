@@ -1,0 +1,10 @@
+wrong_about(X, 'check.missing', File) :- missing(X, File), not script_file(X), not quiet(X).
+hint_about(X, 'check.missing', File) :- missing(X, File), script_file(X), not quiet(X).
+wrong_about(X, 'check.scene', Scene) :- leads_to(X, Scene), not scene_file(Scene), not quiet(X).
+hint_about(X, 'check.points', Other) :- points_at(X, Other), not thing(Other), not quiet(X).
+hint(File, 'check.unused') :- unused(File), not quiet(File).
+begins(player) :- thing(player).
+way_into(Area) :- begins(X), area(X, Area).
+way_into(Area) :- way_into(From), borders(Gate, From), borders(Gate, Area), lets_through(Gate).
+can_reach(X) :- area(X, Area), way_into(Area).
+can_reach(X) :- borders(X, Area), way_into(Area).

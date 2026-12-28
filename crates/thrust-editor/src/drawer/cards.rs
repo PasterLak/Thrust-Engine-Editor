@@ -23,7 +23,7 @@ impl Room {
             "scenes" => Self::Scenes,
             "materials" => Self::Materials,
             "prefabs" => Self::Prefabs,
-            "scripts" | "shaders" | "rules" | "minds" => Self::Scripts,
+            "scripts" | "shaders" | "rules" | "checks" | "minds" => Self::Scripts,
             _ => Self::Assets,
         }
     }
@@ -193,6 +193,7 @@ pub(super) fn files(work: &Work) -> Vec<Card> {
             let (key, mode) = match top_of(folder) {
                 "shaders" => ("make.shader", Mode::Shader),
                 "rules" => ("make.rules", Mode::Rules),
+                "checks" => ("make.check", Mode::Check),
                 "minds" => ("make.mind", Mode::Mind),
                 _ => ("make.script", Mode::Script),
             };

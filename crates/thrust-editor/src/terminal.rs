@@ -1,3 +1,4 @@
+use crate::checks::{Finding, Place};
 use crate::work::{Act, Work};
 use std::collections::VecDeque;
 use thrust_ui::{Color, Icon, Rect, Theme, Tone, Ui, id};
@@ -19,6 +20,7 @@ pub enum Filter {
     #[default]
     All,
     Bad,
+    Checks,
     Only(Voice),
 }
 
@@ -36,6 +38,7 @@ pub struct Terminal {
     pub lines: VecDeque<Line>,
     pub filter: Filter,
     pub wanted: String,
+    pub unfolded: Option<Finding>,
 }
 
 fn plain(text: &str) -> String {
@@ -97,6 +100,7 @@ impl Terminal {
             let own = match self.filter {
                 Filter::All => true,
                 Filter::Bad => line.bad,
+                Filter::Checks => false,
                 Filter::Only(voice) => line.voice == voice,
             };
             own && (wanted.is_empty() || line.text.to_lowercase().contains(&wanted))
@@ -110,7 +114,7 @@ impl Terminal {
 }
 
 pub fn spot(text: &str) -> Option<(&str, u32)> {
-    let start = ["scripts/", "shaders/", "rules/", "minds/"]
+    let start = ["scripts/", "shaders/", "rules/", "checks/", "minds/"]
         .iter()
         .filter_map(|folder| text.find(folder));
     let rest = &text[start.min()?..];
@@ -136,10 +140,12 @@ fn ink_of(voice: Voice) -> Color {
 
 fn head(ui: &mut Ui, work: &mut Work, mut bar: Rect) {
     let voices = [Voice::Game, Voice::Build, Voice::Editor].map(Filter::Only);
-    for filter in [Filter::All, Filter::Bad].into_iter().chain(voices) {
+    let own = [Filter::All, Filter::Bad, Filter::Checks];
+    for filter in own.into_iter().chain(voices) {
         let key = match filter {
             Filter::All => "log.all",
             Filter::Bad => "log.bad",
+            Filter::Checks => "log.checks",
             Filter::Only(Voice::Game) => "log.game",
             Filter::Only(Voice::Build) => "log.build",
             Filter::Only(Voice::Editor) => "log.editor",
@@ -147,10 +153,14 @@ fn head(ui: &mut Ui, work: &mut Work, mut bar: Rect) {
         let mut words = work.t(key).to_owned();
         if filter == Filter::Bad {
             let severe = work.problems.iter().filter(|problem| problem.severe).count();
+            let severe = severe + work.checks.severe();
             let bad = severe + work.terminal.lines.iter().filter(|line| line.bad).count();
             if bad > 0 {
                 words = format!("{words}  {bad}");
             }
+        }
+        if filter == Filter::Checks && !work.checks.found.is_empty() {
+            words = format!("{words}  {}", work.checks.found.len());
         }
         let tone = if work.terminal.filter == filter {
             Tone::Main
@@ -185,6 +195,55 @@ fn head(ui: &mut Ui, work: &mut Work, mut bar: Rect) {
     } else {
         ui.text_field("log-find", field, &work.terminal.wanted, hint);
     }
+}
+
+fn finding(ui: &mut Ui, work: &mut Work, index: usize, mut place: Rect) -> Option<Act> {
+    let own = work.checks.found.get(index)?.clone();
+    let whole = place;
+    let held = ui.touch(id(("finding", index)), place);
+    if held.over {
+        ui.draw.fill(place, 3.0, Theme::raised());
+    }
+    let ink = if own.severe { Theme::bad() } else { Theme::warn() };
+    ui.draw.dot([place.x + 7.0, place.center()[1]], 4.0, ink);
+    place.take_left(16.0);
+    if let Some((file, line)) = &own.rule {
+        let short = file.rsplit('/').next().unwrap_or_default();
+        let tail = format!("{short}:{line}");
+        let wide = ui.draw.width(&tail, Theme::SMALL) + 12.0;
+        let tail_place = place.take_right(wide);
+        ui.draw
+            .label(tail_place, &tail, Theme::SMALL, Theme::accent(), 1.0);
+        if held.clicked && tail_place.contains(ui.pointer.at) {
+            return Some(Act::OpenFile(work.project.root.join(file), *line));
+        }
+    }
+    let text = own.line(work.language);
+    ui.draw.label(place, &text, SIZE, Theme::text(), 0.0);
+    if ui.draw.width(&text, SIZE) > place.w {
+        ui.tooltip(held, whole, &text);
+    }
+    if !held.clicked {
+        return None;
+    }
+    let shown = (own.place != Place::Nowhere).then(|| Act::Show(own.place.clone()));
+    let same = work.terminal.unfolded.as_ref() == Some(&own);
+    work.terminal.unfolded = (!same).then_some(own);
+    shown
+}
+
+fn reason(ui: &mut Ui, text: &str, mut place: Rect) {
+    let deep = text.len() - text.trim_start().len();
+    place.take_left(32.0 + deep as f32 * 8.0);
+    ui.draw
+        .label(place, text.trim_start(), Theme::SMALL, Theme::soft(), 0.0);
+}
+
+#[derive(Clone, Copy)]
+enum Row {
+    Told(usize),
+    Found(usize),
+    Why(usize, usize),
 }
 
 fn row(ui: &mut Ui, work: &Work, index: usize, mut place: Rect) -> Option<Act> {
@@ -253,12 +312,32 @@ fn row(ui: &mut Ui, work: &Work, index: usize, mut place: Rect) -> Option<Act> {
     None
 }
 
+fn found_rows(work: &Work, wanted: &str) -> Vec<Row> {
+    let (all, only_severe) = match work.terminal.filter {
+        Filter::Checks => (true, false),
+        Filter::All | Filter::Bad => (true, true),
+        Filter::Only(_) => (false, true),
+    };
+    let mut rows = Vec::new();
+    let found = work.checks.found.iter().enumerate();
+    for (index, own) in found.filter(|(_, own)| all && (own.severe || !only_severe)) {
+        if !own.line(work.language).to_lowercase().contains(wanted) {
+            continue;
+        }
+        rows.push(Row::Found(index));
+        if work.terminal.unfolded.as_ref() == Some(own) {
+            rows.extend((0..own.why.lines().count()).map(|line| Row::Why(index, line)));
+        }
+    }
+    rows
+}
+
 pub fn show(ui: &mut Ui, work: &mut Work, mut inner: Rect) {
     head(ui, work, inner.take_top(26.0));
     inner.take_top(6.0);
     let problems = match work.terminal.filter {
         Filter::All | Filter::Bad | Filter::Only(Voice::Build) => work.problems.len(),
-        Filter::Only(_) => 0,
+        Filter::Checks | Filter::Only(_) => 0,
     };
     let wanted = work.terminal.wanted.to_lowercase();
     let fits = |index: &usize| {
@@ -270,16 +349,27 @@ pub fn show(ui: &mut Ui, work: &mut Work, mut inner: Rect) {
         .terminal
         .seen()
         .into_iter()
-        .map(|line| known + line)
+        .map(|line| Row::Told(known + line))
         .collect();
-    rows.extend((0..problems).filter(fits));
+    rows.extend(found_rows(work, &wanted));
+    rows.extend((0..problems).filter(fits).map(Row::Told));
     if rows.is_empty() {
-        let words = work.t("log.empty");
+        let key = if work.terminal.filter == Filter::Checks {
+            "log.clean"
+        } else {
+            "log.empty"
+        };
+        let words = work.t(key);
         ui.draw
             .label(inner.take_top(ROW), words, Theme::SIZE, Theme::faint(), 0.0);
         return;
     }
-    let offset = ui.scroll_from_end("log", inner, rows.len() as f32 * ROW);
+    let tall = rows.len() as f32 * ROW;
+    let offset = if work.terminal.filter == Filter::Checks {
+        ui.scroll("log-checks", inner, tall)
+    } else {
+        ui.scroll_from_end("log", inner, tall)
+    };
     ui.draw.push_clip(inner);
     let first = (offset / ROW) as usize;
     let count = (inner.h / ROW) as usize + 2;
@@ -287,7 +377,17 @@ pub fn show(ui: &mut Ui, work: &mut Work, mut inner: Rect) {
     for (line, index) in rows.iter().enumerate().skip(first).take(count) {
         let y = inner.y + line as f32 * ROW - offset;
         let place = Rect::new(inner.x, y, inner.w - 8.0, ROW);
-        asked = row(ui, work, *index, place).or(asked);
+        let own = match *index {
+            Row::Told(index) => row(ui, work, index, place),
+            Row::Found(index) => finding(ui, work, index, place),
+            Row::Why(index, line) => {
+                let own = work.checks.found.get(index);
+                let text = own.and_then(|own| own.why.lines().nth(line));
+                reason(ui, text.unwrap_or_default(), place);
+                None
+            }
+        };
+        asked = own.or(asked);
     }
     ui.draw.pop_clip();
     if let Some(act) = asked {

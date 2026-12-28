@@ -1,5 +1,6 @@
 use super::*;
 use crate::project::slug_of;
+use std::path::Path;
 
 pub fn wrong(tongue: Tongue, files: &[PathBuf]) -> Option<Problem> {
     let read = |path: &PathBuf| std::fs::read_to_string(path).unwrap_or_default();
@@ -23,6 +24,64 @@ pub fn wrong(tongue: Tongue, files: &[PathBuf]) -> Option<Problem> {
 }
 
 impl Work {
+    pub(super) fn poll_checks(&mut self) -> bool {
+        let edition = self.document.edition;
+        self.checks.poll(
+            &self.scene,
+            &self.document.state,
+            edition,
+            &self.catalogue,
+            self.now,
+        )
+    }
+
+    pub(super) fn make_check(&mut self, name: &str) {
+        let name = slug_of(name);
+        let folder = self.folder_for(crate::checks::FOLDER);
+        match self.project.add_check(&folder, &name) {
+            Ok(path) => {
+                self.open_code(&path, 1);
+                let text = format!("{}: {name}", self.t("check.made"));
+                self.tell(text, Mood::Good);
+            }
+            Err(error) => self.tell(error.message, Mood::Bad),
+        }
+    }
+
+    pub(super) fn show_place(&mut self, place: crate::checks::Place) {
+        use crate::checks::Place;
+        match place {
+            Place::Nowhere => {}
+            Place::Thing(scene, id) => {
+                self.open_scene(&scene);
+                if self.scene == scene && self.document.state.find(id).is_some() {
+                    self.act(Act::Select(id));
+                }
+            }
+            Place::File(path) => {
+                let file = self.project.root.join(&path);
+                if Tongue::known(&file) {
+                    return self.act(Act::OpenFile(file, 1));
+                }
+                self.enter(above(&path));
+                self.act(Act::Open(Tab::Files));
+            }
+        }
+    }
+
+    pub(super) fn needed_by(&self, path: &Path) -> Option<String> {
+        const SHOWN: usize = 3;
+        let short = path.strip_prefix(&self.project.root).ok()?;
+        let short = short.to_string_lossy().replace('\\', "/");
+        let who = self.checks.users(&short);
+        let more = who.len().saturating_sub(SHOWN);
+        let mut text = who.iter().take(SHOWN).cloned().collect::<Vec<_>>().join(", ");
+        if more > 0 {
+            text = format!("{text} +{more}");
+        }
+        (!text.is_empty()).then_some(text)
+    }
+
     pub(super) fn meet_texts(&mut self, tongue: Tongue, mut paths: Vec<PathBuf>) {
         paths.retain(|path| Tongue::of(path) == tongue);
         paths.sort();

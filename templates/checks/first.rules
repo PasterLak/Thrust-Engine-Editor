@@ -1,0 +1,17 @@
+% Checks of this project. The editor asks them by itself after each change, the game never sees them.
+% wrong(Thing, 'text') is a mistake, hint(Thing, 'text') only a remark. A click on it shows the thing.
+% The rules of the game in rules/ are known here too, so a check may ask what the game asks.
+
+% wrong(X, 'nobody gave it words') :- text(X), not text_words(X, _).
+
+% In a flat scene with walls of tiles the editor knows the areas between them:
+%   can_reach(X)        the way from Player to X is free
+%   lets_through(Gate)  say which things open a way: lets_through(X) :- door(X).
+% wrong(X, 'cannot be reached') :- coin(X), not can_reach(X).
+%
+% More facts:
+%   thing(X)  part_of(X, Y)  near(X, Y)  scene(Name)
+%   lamp(X)  lamp_power(X, P)       parts and their values, as in rules/
+%   area(X, Area)  borders(X, Area) where a thing stands, and what a solid thing touches
+%   uses(Who, File)  unused(File)  missing(Who, File)  mentions(Script, Word)
+%   quiet(X).                       no remarks of the editor about X

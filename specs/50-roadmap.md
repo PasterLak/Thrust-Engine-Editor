@@ -56,6 +56,7 @@ See the reports of `tools/drive.sh`. The list in `docs/manual.md` holds only wha
 | Linux games exported from Windows: on a real desktop with sound and gamepads | Started in Ubuntu 24.04 on a hidden screen with a software renderer |
 | Windows programs exported from Linux started on Windows | Built and their imports checked, not run |
 | Rules: built out of blocks, a pane with all facts and their reasons, things with the same name told apart, an own reach for `near` | `thrust-play/src/rules/scene.rs`; `why` gives the reason as text |
+| Checks: areas for scenes in space and scenes without tiles, a reason for what is not true that goes deeper than one step (`Rules::explain` of the engine would have to tell it) | `thrust-editor/src/checks` |
 | Minds: built out of blocks, the running line shown in the file, a question for a free line of sight, tile maps by sample from the menu and with fixed places | `thrust-play/src/minds`, `thrust-play/src/maps.rs`; `Pattern::grow` already takes fixed cells |
 | Lua: things as values and not only names, spawning from nothing, checked hints | `20-languages.md` |
 | C#: NativeAOT export, a project file for other editors, debugger | See `20-languages.md` |

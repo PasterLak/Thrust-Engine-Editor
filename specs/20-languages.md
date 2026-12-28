@@ -93,6 +93,15 @@ NativeAOT would remove the runtime from exports. It needs the ILCompiler package
 - A relation or a name that nobody has said, but that is one or two letters away from a known one, gives the event `rules.hint` once. Words are compared only when a question is read for the first time, at most 2048 words and 8 hints.
 - Questions are read once and kept, so asking again is one look into a table. Names are compared with those of the last step instead of being looked up. Measured with `cargo run --release -p thrust-play --example rules_cost` on a Core i7-12700K: 37 ns a step without rules, 10 us with 500 things and rules that do not read the scene, 99 us when they read bodies and neighbours, 350 us while all move, 75 ns for a question, 1.2 us for a new fact with the question after it.
 
+## Checks as built
+
+- `checks/*.rules` belong to the editor alone: `thrust-editor/src/checks.rs`. The stage never reads them and exports leave them out.
+- A thread of its own gets the things of the open scene, half a second after the last change. It reads files, script defaults and the other scenes only when files have changed or another scene was opened.
+- One set of rules is made of `checks/common.rules` of the editor, `rules/` and `checks/` of the project, once per scene. If that cannot be read, `rules/` is left out, so a mistake there does not silence the checks. `facts.rs` gives only facts that some rule asks for.
+- `areas.rs` fills the space between solid tiles on a grid of half a unit. A solid thing ends an area and borders on those beside it, so whether a way is open is decided by rules.
+- `Rules::explain` tells only what is true. `absent.rs` reads the `not` parts from the text of the rule, because for a check they are the reason. It fills in names that stand on the left side of the rule.
+- `files.rs` finds uses with the search of the export (`only_used`), and words in quotes in scripts.
+
 ## Minds as built
 
 - `minds/*.mind` go the same way as rules: `thrust-stage/src/rules.rs` reads them, `thrust-minds` of the engine walks through them. `thrust-play/src/minds/actor.rs` answers questions and does the deeds of the engine.
