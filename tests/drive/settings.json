@@ -8,7 +8,7 @@
   {"frames": 30},
   {"wait": {"at": "/rooms/known", "is": true}, "seconds": 20},
   {"frames": 10},
-  {"press": "Clean"},
+  {"press": "Clean", "after": "Work files of the compiler"},
   {"frames": 5},
   {"see": "Really clean?"}
 ]

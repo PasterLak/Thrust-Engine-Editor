@@ -182,4 +182,4 @@ The editor holds nothing for export, so it stays small and a new game plays at o
 
 ## State
 
-The editor is young. It is developed on Windows and was tested on Fedora 44 with Wayland, X11 and an AMD GPU. Windows programs exported from Linux are built but were not started on Windows yet. macOS is untested. What is missing is listed in the [plans](specs/50-roadmap.md).
+The editor is young. It is developed on Windows and was tested on Fedora 44 with Wayland, X11 and an AMD GPU. Windows programs exported from Linux are built but were not started on Windows yet. On macOS 26 all stored scenarios pass on an Intel Mac, Apple chips are untested. Files can be dropped on the window only on Windows. What is missing is listed in the [plans](specs/50-roadmap.md).

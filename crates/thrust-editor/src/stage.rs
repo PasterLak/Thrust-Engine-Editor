@@ -69,7 +69,20 @@ fn is_used(program: &str) -> bool {
         .split('-')
         .nth(1)
         .and_then(|word| word.parse::<u32>().ok());
-    editor.is_some_and(|editor| std::path::Path::new(&format!("/proc/{editor}")).exists())
+    editor.is_some_and(runs)
+}
+
+#[cfg(target_os = "macos")]
+fn runs(process: u32) -> bool {
+    let mut asked = Command::new("/bin/kill");
+    asked.args(["-0", &process.to_string()]);
+    asked.stdout(Stdio::null()).stderr(Stdio::null());
+    asked.status().is_ok_and(|status| status.success())
+}
+
+#[cfg(not(target_os = "macos"))]
+fn runs(process: u32) -> bool {
+    Path::new(&format!("/proc/{process}")).exists()
 }
 
 fn listen_to(pipe: impl Read + Send + 'static, bad: bool, tell: Sender<(bool, String)>) {
@@ -217,7 +230,7 @@ impl Drop for Stage {
     }
 }
 
-#[cfg(all(test, target_os = "linux"))]
+#[cfg(all(test, unix))]
 mod tests {
     use super::*;
 

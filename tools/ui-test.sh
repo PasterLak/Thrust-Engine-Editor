@@ -10,13 +10,21 @@ cleanup() {
 trap cleanup EXIT
 export THRUST_EDITOR_SILENT=1 GIT_CONFIG_GLOBAL=$root/gitconfig GIT_CONFIG_NOSYSTEM=1
 printf '[user]\n\tname = Tester\n\temail = tester@example.com\n' >"$GIT_CONFIG_GLOBAL"
+limited() {
+    if command -v timeout >/dev/null; then
+        timeout 400 "$@"
+    else
+        perl -e 'alarm 400; exec @ARGV' "$@"
+    fi
+}
+export -f limited
 one() {
     local name place
     name=$(basename "$1" .json)
     place=$root/$name
     mkdir -p "$place/home"
     sed "s|@ROOT@|$place|g" "$1" >"$place/steps.json"
-    if THRUST_EDITOR_HOME=$place/home timeout 400 bash ../ThrustEngine/tools/gpu.sh share \
+    if THRUST_EDITOR_HOME=$place/home limited bash ../ThrustEngine/tools/gpu.sh share --limit 400 \
         ./target/debug/thrust-editor --drive "$place/steps.json" >"$place/log" 2>&1; then
         echo "ok      $name"
     else
@@ -33,7 +41,7 @@ ready() {
     printf '[{"new":{"folder":"%s","name":"Ready","template":"blocks"}},{"wait":{"at":"/pictures","above":0},"seconds":50}]' \
         "$place" >"$place/steps.json"
     for _ in 1 2 3 4; do
-        THRUST_EDITOR_HOME=$place/home timeout 400 bash ../ThrustEngine/tools/gpu.sh share \
+        THRUST_EDITOR_HOME=$place/home limited bash ../ThrustEngine/tools/gpu.sh share --limit 400 \
             ./target/debug/thrust-editor --drive "$place/steps.json" >"$place/log" 2>&1 && return
         rm -rf "$place/Ready"
     done
