@@ -927,7 +927,7 @@ World properties, `2D`: `2D scene` turns the scene flat, with a background color
 - `Stops the game` in a `Menu` stops time, physics, rules, animations and scripts while it is open. With `Scripts go on meanwhile` the scripts still run in each step, for menus with behaviour of their own. Time stands for them: `delta` is 0, waits do not end, touches do not come. So move things by `delta`, and never divide by it. Messages sent meanwhile reach scripts, not rules.
 - `Shows the variable` ties a bar to a number: `coins` for a shared variable, or `Player.Body.friction` for a value of a thing. A slider also writes it.
 - Texts can hold values in braces: `{coins} coins`, `{Name.Text.words}`.
-- `From the last to the first` in a `Menu` lets the keys go on at the other end of the list. A script chooses a button with `press.choose = true`.
+- `From the last to the first` in a `Menu` lets the keys go on at the other end of the list. A script chooses a button with `press.choose = true`; it is chosen as soon as it can be seen.
 - With two pieces or more on the screen, arrows and W A S D choose one, Enter or Space presses it, left and right move a slider. A gamepad does the same with its stick and buttons.
 - Blocks: `set my bar to %`, `my bar`, `my text`, `open menu %`, `close menu %`, `set the % of the game to % percent`, `end the game`. Scripts read `Bar.value`, `Bar.changed`, `Press.clicked`, `Field.done`.
 - `Is music` in a `Sound` puts it under the music volume, everything else is effects. Sounds are 16-bit WAV or OGG Vorbis.

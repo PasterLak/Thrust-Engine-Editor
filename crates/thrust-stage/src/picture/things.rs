@@ -1,6 +1,7 @@
 use super::key::Key;
 use super::{Actor, Drawn, Show, Solid};
 use crate::finish::Finish;
+use crate::footing::stops;
 use crate::loader::{Surfaces, Wanted};
 use crate::shapes;
 use std::sync::Arc;
@@ -285,9 +286,14 @@ impl Show {
     ) -> Result<()> {
         let mut above = crate::eye::Above::default();
         for entity in entities {
-            if let Some(look) = world.get::<Look>(*entity).filter(|look| !look.hidden) {
+            let Some(look) = world.get::<Look>(*entity) else {
+                continue;
+            };
+            if !look.hidden {
                 let matrix = above.matrix(world, places, *entity);
                 self.place(world, *entity, look, matrix)?;
+            } else if stops(look, world.get(*entity), world.get(*entity)) {
+                self.fetch(std::slice::from_ref(&look.model));
             }
         }
         Ok(())

@@ -149,11 +149,12 @@ impl Session {
         widgets.chosen = widgets.chosen.filter(|own| shown(*own));
         for entity in all::<Press>(&mut self.world)? {
             let asks = self.world.get::<Press>(entity).is_some_and(|press| press.choose);
-            if asks && let Some(mut press) = self.world.get_mut::<Press>(entity) {
+            if asks
+                && widgets.list.iter().any(|own| own.entity == entity)
+                && let Some(mut press) = self.world.get_mut::<Press>(entity)
+            {
                 press.choose = false;
-                if widgets.list.iter().any(|own| own.entity == entity) {
-                    (widgets.chosen, widgets.by_keys) = (Some(entity), true);
-                }
+                (widgets.chosen, widgets.by_keys) = (Some(entity), true);
             }
         }
         let over = if widgets.by_keys { widgets.chosen } else { under };

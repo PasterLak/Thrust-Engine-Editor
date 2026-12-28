@@ -15,15 +15,17 @@ pub struct Footing {
     is_sure: bool,
 }
 
+pub fn stops(look: &Look, body: Option<&Body>, own: Option<&Collider>) -> bool {
+    let stops = own.map_or(body.is_some(), |own| own.shape == Shape::Model);
+    stops && look.shape == Shape::Model && !look.model.is_empty()
+}
+
 fn unknown(world: &mut World, physics: &Physics) -> Result<Vec<String>> {
     let mut query = world.query::<(&Look, Option<&Body>, Option<&Collider>), ()>()?;
     let rows = query.on(world)?;
     let mut models: Vec<_> = rows
         .iter()
-        .filter(|(look, body, own)| {
-            let stops = own.map_or(body.is_some(), |own| own.shape == Shape::Model);
-            stops && look.shape == Shape::Model && !look.model.is_empty()
-        })
+        .filter(|(look, body, own)| stops(look, *body, *own))
         .map(|(look, ..)| &look.model)
         .filter(|model| coarse::parted(model).1 == 0 && physics.solid(model).is_none())
         .cloned()
