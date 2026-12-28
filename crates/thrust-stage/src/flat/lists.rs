@@ -77,6 +77,7 @@ pub(super) fn laid(
                 .map_or(Affine3A::IDENTITY, Place::matrix),
             drawn: sprite.is_some(),
             words,
+            align: text.map_or(0.0, |text| text.align.way()),
             fixed: sprite.map(|own| own.on_screen).or(text.map(|own| own.on_screen)),
             hidden: sprite.map_or(text.is_some_and(|own| own.hidden), |own| own.hidden),
             dock: world.get::<Dock>(*entity).copied(),

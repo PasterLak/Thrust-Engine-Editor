@@ -42,6 +42,10 @@ impl Work {
         None
     }
 
+    fn lean(&self, id: u32) -> f32 {
+        self.part(id, "Text").as_ref().map_or(0.0, crate::lists::align) * 0.5
+    }
+
     pub fn piece_box(&self, id: u32, rect: Rect) -> Option<Rect> {
         let laid = self.laid.get(&id);
         let (place, shrink, free) = match laid {
@@ -51,7 +55,8 @@ impl Work {
         };
         let (scale, _, at) = place.to_scale_rotation_translation();
         let mut size = Vec2::ZERO;
-        if is_fixed(self.part(id, "Sprite").as_ref()) {
+        let is_drawn = is_fixed(self.part(id, "Sprite").as_ref());
+        if is_drawn {
             size = scale.truncate().abs();
         }
         if let Some(text) = self.part(id, "Text").filter(|text| is_fixed(Some(text))) {
@@ -66,6 +71,7 @@ impl Work {
             return None;
         }
         let unit = rect.h / SCREEN;
+        let away = if is_drawn { 0.0 } else { size.x * self.lean(id) };
         let size = (size * unit).max(Vec2::splat(12.0));
         let middle = Vec2::from(rect.center());
         let x = if free {
@@ -73,7 +79,7 @@ impl Work {
         } else {
             at.x
         };
-        let center = middle + Vec2::new(x, -at.y) * unit;
+        let center = middle + Vec2::new(x - away, -at.y) * unit;
         Some(Rect::new(
             center.x - size.x * 0.5,
             center.y - size.y * 0.5,
@@ -122,6 +128,12 @@ impl Work {
             self.dock_at(id, to, size, Vec2::new(half, SCREEN * 0.5), step);
             return;
         }
+        let is_drawn = is_fixed(self.part(id, "Sprite").as_ref());
+        let away = self
+            .piece_box(id, rect)
+            .filter(|_| !is_drawn)
+            .map_or(0.0, |place| place.w * self.lean(id) * SCREEN / rect.h.max(1.0));
+        let to = Vec2::new(to.x + away, to.y);
         let wanted = (Vec2::new(released(to.x, half), to.y) * step).round() / step;
         let own = self.global(id).translation;
         let away = wanted - Vec2::new(own.x, own.y);

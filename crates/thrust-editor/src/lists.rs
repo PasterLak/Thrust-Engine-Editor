@@ -61,6 +61,14 @@ fn rows(part: &Value) -> Rows {
     }
 }
 
+pub fn align(text: &Value) -> f32 {
+    match thrust_wire::text(text, "align") {
+        "Left" => -1.0,
+        "Right" => 1.0,
+        _ => 0.0,
+    }
+}
+
 fn tidy(value: f32) -> f64 {
     (f64::from(value) * 1000.0).round() / 1000.0
 }
@@ -115,6 +123,7 @@ impl Work {
                 place,
                 drawn: sprite.is_some(),
                 words,
+                align: text.as_ref().map_or(0.0, align),
                 fixed: look.map(|look| flag(look, "on_screen")),
                 hidden: look.is_some_and(|look| flag(look, "hidden")),
                 dock: part("Dock").as_ref().map(dock),
@@ -155,7 +164,14 @@ impl Work {
 
     pub fn slip(&mut self, id: u32, list: u32, to: Vec2) {
         let key = |id: u32| match self.laid.get(&id) {
-            Some(Laid::At(own, _)) => Some(own.translation.truncate()),
+            Some(Laid::At(own, shrink)) => {
+                let text = self.part(id, "Text").filter(|_| !self.has_part(id, "Sprite"));
+                let away = text.map_or(0.0, |text| {
+                    let words = thrust_wire::text(&text, "words");
+                    align(&text) * size_of_words(words, number(&text, "size")).x * 0.5
+                });
+                Some(own.translation.truncate() - Vec2::X * away * *shrink)
+            }
             _ => None,
         };
         let things = &self.document.state.things;

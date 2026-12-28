@@ -109,6 +109,12 @@ reflect!(
     }
 );
 
+impl Align {
+    pub fn way(self) -> f32 {
+        self as u32 as f32 - 1.0
+    }
+}
+
 pub struct Text {
     pub words: String,
     pub size: f32,

@@ -931,6 +931,7 @@ World properties, `2D`: `2D scene` turns the scene flat, with a background color
 - What lies in the list below a thing with the part `Menu` is seen only while the menu is open. In the editor it shows while it, or something in it, is selected. While a menu is open, only its own pieces react.
 - `Stops the game` in a `Menu` stops time, physics, rules, animations and scripts while it is open. With `Scripts go on meanwhile` the scripts still run in each step, for menus with behaviour of their own. Time stands for them: `delta` is 0, waits do not end, touches do not come. So move things by `delta`, and never divide by it. Messages sent meanwhile reach scripts, not rules.
 - `Shows the variable` ties a bar to a number: `coins` for a shared variable, or `Player.Body.friction` for a value of a thing. A slider also writes it.
+- `Align` of a text: a free text begins (`Left`), has its middle or ends (`Right`) at its place. In a list, on a button or docked it begins or ends at the edge of its box.
 - Texts can hold values in braces: `{coins} coins`, `{Name.Text.words}`.
 - `From the last to the first` in a `Menu` lets the keys go on at the other end of the list. A script chooses a button with `press.choose = true`; it is chosen as soon as it can be seen.
 - With two pieces or more on the screen, arrows and W A S D choose one, Enter or Space presses it, left and right move a slider. A gamepad does the same with its stick and buttons.

@@ -287,16 +287,17 @@ fn sprite(cast: &mut Cast, root: &Path, own: &Value, place: &Affine3A) {
     cast.add_all(&shape, place, paint);
 }
 
-fn text(cast: &mut Cast, own: &Value, place: &Affine3A) {
+fn text(cast: &mut Cast, own: &Value, place: &Affine3A, is_inside: bool) {
     let size = number(own, "size", 0.6);
     let letters = word(own, "words").chars().take(24).count() as f32;
-    let shift = match word(own, "align") {
-        "Left" => 0.5,
-        "Right" => -0.5,
-        _ => 0.0,
-    };
     let wide = Vec3::new(size * 0.5 * letters.max(1.0), size * 0.45, 1.0);
-    let bar = Affine3A::from_scale_rotation_translation(wide, Quat::IDENTITY, Vec3::X * shift * wide.x);
+    let room = if is_inside {
+        (1.0 - wide.x).max(0.0)
+    } else {
+        -wide.x
+    };
+    let shift = Vec3::X * crate::lists::align(own) * room * 0.5;
+    let bar = Affine3A::from_scale_rotation_translation(wide, Quat::IDENTITY, shift);
     let mut paint = Paint::plain(color(own, 1.0));
     paint.flat = Some(number(own, "layer", 10.0) as i32);
     cast.add_all(&shapes::figure("Square", false), &(*place * bar), paint);
@@ -333,7 +334,7 @@ fn prefab(path: &Path) -> Option<Cast> {
             sprite(&mut cast, root, own, &place);
         }
         if let Some(own) = shown("Text") {
-            text(&mut cast, own, &place);
+            text(&mut cast, own, &place, shown("Sprite").is_some());
         }
     }
     Some(cast)

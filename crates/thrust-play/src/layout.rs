@@ -122,6 +122,7 @@ pub struct Slot {
     pub place: Affine3A,
     pub drawn: bool,
     pub words: Vec2,
+    pub align: f32,
     pub fixed: Option<bool>,
     pub hidden: bool,
     pub dock: Option<Dock>,
@@ -169,6 +170,12 @@ impl Rows {
         } else {
             lines.saturating_sub(self.shown)
         }
+    }
+}
+
+impl Slot {
+    fn is_words(&self) -> bool {
+        !self.drawn && self.rows.is_none()
     }
 }
 
@@ -264,7 +271,11 @@ impl Plan<'_> {
         let (scale, turn, _) = slot.place.to_scale_rotation_translation();
         let scale = if slot.drawn { size.extend(scale.z) } else { scale };
         let own = Affine3A::from_scale_rotation_translation(scale * shrink, turn, middle);
-        self.laid[of] = Laid::At(own, shrink);
+        let mut seen = own;
+        if slot.is_words() {
+            seen.translation.x += slot.align * size.x * 0.5 * shrink;
+        }
+        self.laid[of] = Laid::At(seen, shrink);
         if depth >= DEEPEST {
             return;
         }
@@ -296,7 +307,7 @@ impl Plan<'_> {
             };
             let away = begin + Vec2::new(before(&lines.wide, *column), -before(&lines.high, *line));
             let mut own = self.size(*child, depth + 1);
-            if rows.stretch {
+            if rows.stretch || slots[*child].is_words() {
                 own.x = lines.wide[*column];
             }
             let at = middle + (away * shrink).extend(0.0);
@@ -408,6 +419,7 @@ mod tests {
             place: flat_place(Vec2::ZERO, size),
             drawn: true,
             words: Vec2::ZERO,
+            align: 0.0,
             fixed: Some(true),
             hidden: false,
             dock: None,
@@ -436,6 +448,24 @@ mod tests {
         assert!(at(laid[2]).0.distance(Vec2::new(0.0, -0.6)) < 1e-4);
         slots[2].place = flat_place(Vec2::new(-1.0, 0.0), Vec2::new(2.0, 1.0));
         assert!(at(lay(&slots, WIDE)[2]).0.y > 0.0);
+    }
+
+    #[test]
+    fn words_begin_or_end_at_the_edge_of_their_box() {
+        let mut slots = vec![slot(1, None, Vec2::ONE)];
+        slots[0].rows = Some(Rows::default());
+        slots.push(slot(2, Some(0), Vec2::new(6.0, 1.0)));
+        slots.push(slot(3, Some(0), Vec2::ONE));
+        (slots[2].drawn, slots[2].words) = (false, Vec2::new(2.0, 1.0));
+        for (align, x) in [(-1.0, -3.0), (0.0, 0.0), (1.0, 3.0)] {
+            slots[2].align = align;
+            assert!((at(lay(&slots, WIDE)[2]).0.x - x).abs() < 1e-4);
+        }
+        let mut alone = slot(1, None, Vec2::ONE);
+        (alone.drawn, alone.words, alone.align) = (false, Vec2::new(2.0, 1.0), -1.0);
+        alone.dock = Some(Dock::default());
+        let own = lay(&[alone], WIDE)[0];
+        assert!((at(own).0.x - (0.4 - WIDE.x)).abs() < 1e-4);
     }
 
     #[test]

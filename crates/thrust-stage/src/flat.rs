@@ -32,6 +32,7 @@ use thrust_scene::Canvas;
 const TOP: i32 = i32::MAX;
 const LINE: f32 = 1.2;
 const LIST_CORNER: f32 = 0.35;
+const GAP: f32 = 0.4;
 const PLAIN: f32 = 0.0;
 const PICTURE: f32 = 3.0;
 const LETTER: f32 = 4.0;
@@ -510,6 +511,7 @@ impl Flat {
             let text = world.get::<Text>(entity);
             if let Some(text) = text.filter(|text| !text.hidden && (text.on_screen || !frame.only_screen)) {
                 let mut matrix = self.placed(matrix, text.on_screen, is_laid, frame);
+                let room = matrix.matrix3.x_axis.length() * 0.5;
                 if sprite.is_some() {
                     let size = Vec3::splat(press * shrink).to_array().map(|size| {
                         size * if text.on_screen && frame.game {
@@ -540,6 +542,12 @@ impl Flat {
                     (None, Some(answers)) if text.words.contains('{') => answers.fill(&text.words),
                     _ => text.words.clone(),
                 };
+                if sprite.is_some() {
+                    let across = matrix.matrix3.x_axis;
+                    let room = room - look.0 * GAP * across.length();
+                    let away = across.normalize_or_zero() * room.max(0.0);
+                    matrix.translation += away * text.align.way();
+                }
                 let [low, high] = self.words(&matrix, &words, look, pixel);
                 self.settle(from, foot, text.on_screen);
                 from = self.pieces.len();
