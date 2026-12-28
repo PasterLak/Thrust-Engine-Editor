@@ -7,6 +7,7 @@ pub enum Tongue {
     Sharp,
     Blocks,
     Lua,
+    Thrust,
     Shader,
     Rules,
     Minds,
@@ -161,6 +162,12 @@ const LUA: &[&str] = &[
     "nil", "not", "or", "part", "repeat", "return", "self", "shared", "then", "true", "until", "while",
 ];
 
+const THRUST: &[&str] = &[
+    "and", "break", "down", "else", "every", "false", "for", "forever", "function", "if", "in", "me", "not",
+    "nothing", "or", "other", "per", "repeat", "return", "second", "shared", "step", "stop", "to", "true",
+    "when", "while",
+];
+
 const SHADER: &[&str] = &[
     "bool", "break", "const", "continue", "else", "false", "float", "for", "if", "in", "inout", "int",
     "mat2", "mat3", "mat4", "out", "return", "true", "uniform", "vec2", "vec3", "vec4", "void", "while",
@@ -276,7 +283,7 @@ fn word(text: &str) -> String {
 }
 
 impl Tongue {
-    pub const ALL: [Self; 4] = [Self::Blocks, Self::Rust, Self::Sharp, Self::Lua];
+    pub const ALL: [Self; 5] = [Self::Blocks, Self::Thrust, Self::Lua, Self::Rust, Self::Sharp];
 
     pub fn known(path: &Path) -> bool {
         let end = path.extension().and_then(|end| end.to_str());
@@ -314,6 +321,7 @@ impl Tongue {
             Self::Sharp => "cs",
             Self::Blocks => "blocks",
             Self::Lua => "lua",
+            Self::Thrust => "thrust",
             Self::Shader => "glsl",
             Self::Rules => "rules",
             Self::Minds => "mind",
@@ -326,6 +334,7 @@ impl Tongue {
             Self::Sharp => "C#",
             Self::Blocks => "Blocks",
             Self::Lua => "Lua",
+            Self::Thrust => "ThrustScript",
             Self::Shader => "GLSL",
             Self::Rules => "Rules",
             Self::Minds => "Mind",
@@ -337,6 +346,7 @@ impl Tongue {
             Self::Rust => RUST,
             Self::Sharp => SHARP,
             Self::Lua => LUA,
+            Self::Thrust => THRUST,
             Self::Shader => SHADER,
             Self::Rules => RULES,
             Self::Minds => MINDS,
@@ -352,7 +362,7 @@ impl Tongue {
             Self::Shader => SHADER_COMMON,
             Self::Rules => RULES_COMMON,
             Self::Minds => MINDS_COMMON,
-            Self::Blocks => &[],
+            Self::Blocks | Self::Thrust => &[],
         }
     }
 
@@ -365,7 +375,7 @@ impl Tongue {
     }
 
     pub fn is_named_by_file(self) -> bool {
-        matches!(self, Self::Blocks | Self::Lua)
+        matches!(self, Self::Blocks | Self::Lua | Self::Thrust)
     }
 
     pub fn parts(self, path: &Path, text: &str) -> Vec<String> {
@@ -375,7 +385,7 @@ impl Tongue {
         };
         match self {
             Self::Shader | Self::Rules | Self::Minds => Vec::new(),
-            Self::Blocks => own(),
+            Self::Blocks | Self::Thrust => own(),
             Self::Lua => {
                 let mut lines = text
                     .lines()
@@ -414,6 +424,12 @@ mod tests {
                 let text = text.replace("@KIND@", "Door");
                 if tongue == Tongue::Blocks {
                     thrust_play_build::blocks::Program::read(&text).unwrap();
+                    continue;
+                }
+                if tongue == Tongue::Thrust {
+                    let path = Path::new("scripts/door.thrust");
+                    thrust_play_build::loose::read(&[(path, &text)]).unwrap();
+                    assert_eq!(tongue.parts(path, &text), ["Door"]);
                     continue;
                 }
                 if tongue == Tongue::Lua {

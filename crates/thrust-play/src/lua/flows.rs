@@ -1,3 +1,5 @@
+mod keeps;
+
 use super::names::{Names, declared};
 use super::tree::{Block, Do, Expr, Function, Read, Stat, Trouble, What, read};
 use std::fmt::Write;
@@ -5,6 +7,7 @@ use std::fmt::Write;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Step {
     Run(usize),
+    Clear(u32, u32),
     Wait(usize, u32),
     Waits,
     Glide(usize, u32, u32),
@@ -27,6 +30,7 @@ pub struct Woven {
     pub text: String,
     pub states: Vec<Vec<Step>>,
     pub places: Vec<Vec<u32>>,
+    pub outs: Vec<Vec<u32>>,
 }
 
 struct Piece {
@@ -52,6 +56,7 @@ struct Weaver<'a> {
     slots: u32,
     ends: Vec<u32>,
     called: bool,
+    keeps: bool,
 }
 
 pub const PAUSES: [&str; 2] = ["glide", "turn_slowly"];
@@ -171,6 +176,7 @@ pub fn weave(text: &str) -> Read<Woven> {
         slots: 0,
         ends: Vec::new(),
         called: false,
+        keeps: text.contains(keeps::MARK),
     };
     for name in waiting_names(&block) {
         let entry = weaver.state();
@@ -270,7 +276,19 @@ impl Weaver<'_> {
         self.lost.clear();
         self.ends.clear();
         let end = if self.called { Step::Back } else { Step::Stop };
-        if let Some(last) = self.arm(&own.body, entry)? {
+        let mut body = own.body.clone();
+        if let Some(Do::Local(names, values)) = body.list.first().map(|own| &own.what)
+            && self.keeps
+            && values.is_empty()
+        {
+            let (start, count) = (self.slots, names.len() as u32);
+            let names = names.iter().map(|(name, _)| name.clone());
+            self.inputs.extend(names.zip(start..));
+            self.slots += count;
+            self.put(entry, Step::Clear(start, count));
+            body.list.remove(0);
+        }
+        if let Some(last) = self.arm(&body, entry)? {
             self.put(last, end);
         }
         Ok(())
@@ -291,16 +309,29 @@ impl Weaver<'_> {
     }
 
     fn piece(&mut self, from: usize, to: usize, gives: bool) -> usize {
+        self.work((from, to), gives, &[])
+    }
+
+    fn work(&mut self, (from, to): (usize, usize), gives: bool, outs: &[String]) -> usize {
         self.out
             .places
             .push(self.inputs.iter().map(|(_, place)| *place).collect());
+        let kept = |name: &String| self.inputs.iter().find(|(own, _)| own == name);
+        let kept: Vec<_> = outs.iter().filter_map(kept).cloned().collect();
+        self.out.outs.push(kept.iter().map(|(_, place)| *place).collect());
         let number = self.out.places.len();
         let mut head = format!("[{number}] = function({}", self.me);
         for (name, _) in &self.inputs {
             let _ = write!(head, ", {name}");
         }
         head.push_str(if gives { ") return " } else { ") " });
-        let text = format!("{head}{} end, ", &self.text[from..to]);
+        let names: Vec<_> = kept.into_iter().map(|(name, _)| name).collect();
+        let last = if names.is_empty() {
+            String::new()
+        } else {
+            format!(" return {}", names.join(", "))
+        };
+        let text = format!("{head}{}{last} end, ", &self.text[from..to]);
         self.pieces.push(Piece {
             from,
             to,
@@ -328,7 +359,7 @@ impl Weaver<'_> {
         let (Some(first), Some(last)) = (held.first(), held.last()) else {
             return Ok(());
         };
-        for own in held.iter() {
+        for own in held.iter().filter(|_| !self.keeps) {
             if let Do::Set(targets, _) = &own.what {
                 for target in targets {
                     if let What::Name(name) = &target.what
@@ -342,7 +373,11 @@ impl Weaver<'_> {
         }
         self.check(|names| held.iter().for_each(|own| names.stat(own)))?;
         let (from, to) = (first.from, last.to);
-        let work = self.piece(from, to, false);
+        let mut outs = Vec::new();
+        if self.keeps {
+            held.iter().for_each(|own| keeps::changed(own, &mut outs));
+        }
+        let work = self.work((from, to), false, &outs);
         self.put(now, Step::Run(work));
         let names = held.iter().flat_map(|own| declared(own)).cloned();
         self.lost.extend(names);

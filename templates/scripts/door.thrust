@@ -1,0 +1,10 @@
+height = 3
+seconds = 2
+
+when start {
+    low = y
+    forever {
+        glide(x: x, y: low + height, seconds: seconds)
+        glide(x: x, y: low, seconds: seconds)
+    }
+}

@@ -1,0 +1,5 @@
+speed = 5
+
+every step {
+    walk(speed)
+}

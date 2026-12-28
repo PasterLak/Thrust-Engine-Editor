@@ -33,7 +33,7 @@ pub fn float(value: &Value) -> Option<f32> {
     value.is_finite().then_some(value)
 }
 
-fn axes(value: &Value) -> Option<Vec<f32>> {
+pub fn axes(value: &Value) -> Option<Vec<f32>> {
     let table = value.as_table()?;
     let mut found = Vec::new();
     for key in ["x", "y", "z", "w"] {

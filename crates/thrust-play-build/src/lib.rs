@@ -11,10 +11,12 @@ pub mod script {
     pub mod lexer;
     pub mod names;
     pub mod print;
+    pub mod thrust;
     pub mod tree;
 }
 mod shapes;
 mod sharp;
+pub mod told;
 
 use glue::World;
 use join::{block_scripts, everyone, lua_scripts};
@@ -407,7 +409,7 @@ pub fn scan(folder: &str) -> io::Result<()> {
             let text = spoken.unwrap_or(text);
             let list = match end {
                 "cs" => &mut sources,
-                "lua" => &mut tables,
+                "lua" | "thrust" => &mut tables,
                 _ => &mut visual,
             };
             list.push(Source {
@@ -425,9 +427,18 @@ pub fn scan(folder: &str) -> io::Result<()> {
             let mistake = |text: String| fail(source, &Trouble { line: 1, text });
             programs.push(blocks::Program::read(&source.text).map_err(mistake)?);
         }
-        let texts: Vec<_> = tables
-            .iter()
-            .map(|source: &Source| (source.module.as_str(), source.text.as_str()))
+        let mut tales = Vec::new();
+        for source in &tables {
+            let tale = if source.path.extension().is_some_and(|end| end == "blocks") {
+                told::tell(Path::new(""), &source.text)
+            } else {
+                told::tell(&source.path, &source.text)
+            };
+            tales.push(tale.map_err(|trouble| fail(source, &trouble))?);
+        }
+        let texts = tables.iter().zip(&tales);
+        let texts: Vec<_> = texts
+            .map(|(source, tale)| (source.module.as_str(), &*tale.text))
             .collect();
         let sheets = lua::read(&texts).map_err(|(index, trouble)| fail(&tables[index], &trouble))?;
         let own = programs.len();
@@ -435,6 +446,14 @@ pub fn scan(folder: &str) -> io::Result<()> {
             variables: sheet.shared.clone(),
             ..blocks::Program::default()
         }));
+        let known = programs.iter().flat_map(|program| &program.variables);
+        let known = known.filter(|own| own.shared).map(|own| blocks::field(&own.name));
+        let known: Vec<_> = known.collect();
+        for (source, tale) in tables.iter().zip(&tales) {
+            if let Some(trouble) = told::missing(&tale.wanted, &known) {
+                return Err(fail(source, &trouble));
+            }
+        }
         shared = everyone(first, &programs, !tables.is_empty(), &mut scripts)?;
         out.push_str(&shared);
         out.push_str(&block_scripts(&visual, &programs[..own], &mut scripts)?);

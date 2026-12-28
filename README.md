@@ -4,7 +4,7 @@
 
 **Make 3D and 2D games for [ThrustEngine](https://github.com/PasterLak/Thrust-Engine) in a fast editor that is written on the engine itself.**
 
-Blocks, Lua, Rust and C# · live code · a timeline that goes back · export without a trace of the editor
+Blocks, ThrustScript, Lua, Rust and C# · live code · a timeline that goes back · export without a trace of the editor
 
 [Start](#start) · [What it does](#what-it-does) · [Manual](docs/manual.md) · [Plans](specs/50-roadmap.md) · [License](LICENSE)
 
@@ -16,11 +16,12 @@ Blocks, Lua, Rust and C# · live code · a timeline that goes back · export wit
 
 - **Play in the scene.** Press F5, change values while the game runs, drag the timeline back and go on from there.
 - **Live code.** Save a script and the running game takes it without a restart.
-- **Four ways to script.** Blocks as in Scratch, whose shapes show what fits where, with own blocks and named inputs, new blocks written in Lua and kept as files, Lua, Rust, and C#. They work together in one project, and blocks, nodes and Lua turn into each other.
+- **Five ways to script.** Blocks as in Scratch, whose shapes show what fits where, with own blocks and named inputs, new blocks written in Lua and kept as files, Lua, Rust, and C#. ThrustScript is made for beginners. They work together in one project, and blocks, nodes and Lua turn into each other.
 - **Rules.** Say "whoever has the key that fits may open the door" once; blocks, nodes, Lua, Rust and C# ask for what follows, and *why* tells the reason.
 - **Minds.** What a character does next, in a few readable lines: conditions that interrupt, wishes that compete, deeds done by the engine or by a script in any language. Links keep one value equal to a formula of others.
 - **Maps by sample.** Draw a small tile map and get new ones of any size that look like it.
-- **Lua without a build.** Save the file, and a quarter of a second later the running game does something else.
+- **ThrustScript.** A small language of its own: `when touch("Player") { coins += 1 }`. No types, no semicolons, one `=`, and mistakes that say what to write instead.
+- **Lua and ThrustScript without a build.** Save the file, and a quarter of a second later the running game does something else.
 - **Keys you know from Blender.** `G X 2`, `R Z 45`, `Shift+D`, middle button to look around. F1 shows them all.
 - **Rendered pictures.** One button makes a picture of the scene by tracing its light, as in Blender, up to 8K.
 - **VR.** Play the scene in a headset from the editor, or look through six simulated ones without wearing any. Hands, grabbing and throwing are in the template.
@@ -115,6 +116,8 @@ Blocks, Lua, Rust and C# · live code · a timeline that goes back · export wit
 | **Terminal.** A real shell in the folder of the project | **References.** A field points at one certain thing |
 | ![The page for headsets](docs/pictures/headset.jpg) | ![What both eyes see](docs/pictures/headset-eyes.jpg) |
 | **Headset.** Start the game in it, or measure it for six models | **Both eyes.** A VR scene as a Quest 3 would show it |
+| ![A mistake in ThrustScript with a hint](docs/pictures/thrust_script.jpg) | ![Rules beside the scene](docs/pictures/rules.jpg) |
+| **ThrustScript.** Every mistake names its line and what is meant | **Rules.** What follows from what, asked by every language |
 
 ## Start
 
@@ -127,9 +130,9 @@ cd ThrustEditor
 cargo run --release -p thrust-editor
 ```
 
-`bash tools/release.sh` builds the editor together with the compiled engine (`ready/`, about 40 MB). Then projects without scripts or with only blocks and Lua open at once and need no build; the editor builds the engine for Rust and C# scripts in the background. Without `ready/` the first start compiles the engine once for all projects into `sdk/`. After that a project with Rust or C# scripts compiles only these. C# scripts also need the .NET SDK 8 or newer.
+`bash tools/release.sh` builds the editor together with the compiled engine (`ready/`, about 40 MB). Then projects without scripts or with only blocks, ThrustScript and Lua open at once and need no build; the editor builds the engine for Rust and C# scripts in the background. Without `ready/` the first start compiles the engine once for all projects into `sdk/`. After that a project with Rust or C# scripts compiles only these. C# scripts also need the .NET SDK 8 or newer.
 
-`tools/package-windows.sh` builds a ready zip for Windows x64 on Linux: `target/windows-package/ThrustEditor-windows-x64.zip`. It brings the engine compiled, so projects without scripts or with only blocks and Lua open and are exported for Windows at once, without the internet and without Rust. Keep `thrust-editor.exe` next to the folders `ThrustEditor` and `ThrustEngine`. The rest is downloaded into `sdk/tools` when a project needs it, without administrator rights and without changing the system:
+`tools/package-windows.sh` builds a ready zip for Windows x64 on Linux: `target/windows-package/ThrustEditor-windows-x64.zip`. It brings the engine compiled, so projects without scripts or with only blocks, ThrustScript and Lua open and are exported for Windows at once, without the internet and without Rust. Keep `thrust-editor.exe` next to the folders `ThrustEditor` and `ThrustEngine`. The rest is downloaded into `sdk/tools` when a project needs it, without administrator rights and without changing the system:
 
 | What | When | Download |
 | --- | --- | --- |

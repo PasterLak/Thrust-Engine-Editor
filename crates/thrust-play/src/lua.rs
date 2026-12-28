@@ -3,9 +3,11 @@ mod heads;
 pub mod lexer;
 pub mod names;
 mod ops;
+mod others;
 pub mod print;
 mod rows;
 pub mod slots;
+pub mod thrust;
 pub mod tree;
 mod value;
 
@@ -28,6 +30,7 @@ use thrust_reflect::{Reflect, Registry};
 use value::Given;
 
 const PRELUDE: &str = include_str!("lua/prelude.lua");
+const KIT: &str = include_str!("lua/kit.lua");
 const LOOK: Duration = Duration::from_millis(250);
 const PIECE: u32 = 100_000;
 const PIECES: u32 = 500;
@@ -76,6 +79,7 @@ struct Engine {
     machine: Machine,
     registry: Registry,
     roads: Roads,
+    cache: RefCell<crate::minds::Cache>,
     stamps: Vec<Option<SystemTime>>,
     looked: Instant,
 }
@@ -92,8 +96,14 @@ fn plain(error: &mlua::Error) -> String {
     text.lines().next().unwrap_or_default().to_owned()
 }
 
+fn is_thrust(file: &File) -> bool {
+    thrust::is_thrust(std::path::Path::new(file.show))
+}
+
 fn placed(file: &File, text: String) -> String {
-    if text.contains(".lua:") || text.starts_with(file.show) {
+    if is_thrust(file) {
+        thrust::friendly(file.show, &text)
+    } else if text.contains(".lua:") || text.starts_with(file.show) {
         text
     } else {
         format!("{}:1: {text}", file.show)
@@ -116,10 +126,16 @@ impl Machine {
             Err(mlua::Error::runtime(format!("{name}:{line}: this never ends")))
         })?;
         let tools: Table = lua.load(PRELUDE).set_name("=thrust").call(())?;
+        lua.load(KIT).set_name("=thrust").call::<()>(&tools)?;
         let (mut broken, mut woven) = (Vec::new(), Vec::new());
         for (file, text) in files.iter().zip(texts) {
             let place: Table = tools.get::<Function>("place")?.call(file.name)?;
-            let own = match flows::weave(text) {
+            let told = if is_thrust(file) {
+                thrust::speak(text).map(|own| own.lua)
+            } else {
+                Ok(text.clone())
+            };
+            let own = match told.and_then(|text| flows::weave(&text)) {
                 Ok(own) => own,
                 Err(wrong) => {
                     broken.push(Some(format!("{}:{}: {}", file.show, wrong.line, wrong.text)));
@@ -218,6 +234,7 @@ impl Engine {
             machine,
             registry,
             roads: Roads::default(),
+            cache: RefCell::default(),
             stamps,
             looked: Instant::now(),
         })
@@ -317,6 +334,7 @@ fn work<T: Script>(engine: &Engine, world: &mut World, mine: &[Entity]) -> Done<
     let heard = heard.unwrap_or_default();
     let desk = Desk {
         roads: &engine.roads,
+        cache: &engine.cache,
         registry: &engine.registry,
         own: T::name(),
     };
@@ -337,6 +355,22 @@ fn work<T: Script>(engine: &Engine, world: &mut World, mine: &[Entity]) -> Done<
             let done = desk.set(&mut me.borrow_mut(), &path.to_str()?, &value);
             told(lua, "set", done.map(|()| Value::Nil))
         })?;
+        let other = scope.create_function(|lua, (id, name, given): (i64, mlua::LuaString, MultiValue)| {
+            let (name, given) = (name.to_str()?, Given::new(given));
+            let mut me = me.borrow_mut();
+            if others::of_id(id) == Some(me.own) {
+                return Ok((Value::Nil, Value::Nil, true));
+            }
+            let answer = desk.other(lua, &mut me, (id, &name), &given);
+            let (bad, found) = match answer {
+                Ok(found) => (Value::Nil, found),
+                Err(text) => (text.into_lua(lua)?, Value::Nil),
+            };
+            Ok((bad, found, false))
+        })?;
+        if is_thrust(file) {
+            tools.get::<Function>("hands")?.call::<()>((other, &row))?;
+        }
         tools.get::<Function>("bind")?.call::<()>((
             ask,
             get,
@@ -407,7 +441,9 @@ fn work<T: Script>(engine: &Engine, world: &mut World, mine: &[Entity]) -> Done<
                 };
                 let mut all = MultiValue::new();
                 all.push_back(Value::Table(row.clone()));
-                all.push_back(delta);
+                if !is_thrust(file) {
+                    all.push_back(delta);
+                }
                 for word in given {
                     all.push_back(word.into_lua(lua)?);
                 }

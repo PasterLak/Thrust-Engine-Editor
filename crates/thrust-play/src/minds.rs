@@ -6,7 +6,7 @@ mod tests;
 use crate::blocks::Me;
 use crate::{part, rules};
 use actor::Actor;
-use cache::Cache;
+pub(crate) use cache::Cache;
 use thrust_core::{EventLog, QuickMap, QuickSet, Result};
 use thrust_ecs::{Entity, World};
 use thrust_minds::{Formula, LEVELS, Mind as Plan, State, read};

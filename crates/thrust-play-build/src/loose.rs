@@ -1,5 +1,6 @@
 use crate::blocks::{self, Program, Type, Variable};
 use crate::lua::{self, Sheet, Start, module_of};
+use crate::told;
 use std::path::Path;
 
 pub type Mistake = (usize, u32, String);
@@ -22,7 +23,7 @@ pub struct Loose {
 
 pub fn runs(path: &Path) -> bool {
     path.extension()
-        .is_some_and(|end| end == "lua" || end == "blocks")
+        .is_some_and(|end| end == "blocks" || told::is_table(path))
 }
 
 fn start(variable: &Variable) -> Start {
@@ -88,8 +89,7 @@ pub fn speak(path: &Path, text: &str) -> Result<Option<String>, String> {
 }
 
 fn sheets(files: &[(&Path, &str, bool)]) -> Result<Vec<Option<Sheet>>, Mistake> {
-    let is_lua = |path: &Path| path.extension().is_some_and(|end| end == "lua");
-    let places = (0..files.len()).filter(|index| files[*index].2 || is_lua(files[*index].0));
+    let places = (0..files.len()).filter(|index| files[*index].2 || told::is_table(files[*index].0));
     let places: Vec<_> = places.collect();
     let names: Vec<_> = places.iter().map(|index| module_of(files[*index].0)).collect();
     let texts = names.iter().zip(&places);
@@ -106,16 +106,31 @@ fn sheets(files: &[(&Path, &str, bool)]) -> Result<Vec<Option<Sheet>>, Mistake> 
 }
 
 pub fn read(files: &[(&Path, &str)]) -> Result<Loose, Mistake> {
+    let (found, wanted) = scan(files)?;
+    let known: Vec<_> = found.shared.iter().map(|(name, _)| name.clone()).collect();
+    for (index, wanted) in wanted.iter().enumerate() {
+        if let Some(trouble) = told::missing(wanted, &known) {
+            return Err((index, trouble.line as u32, trouble.text));
+        }
+    }
+    Ok(found)
+}
+
+type Wanted = Vec<(String, usize)>;
+
+pub fn scan(files: &[(&Path, &str)]) -> Result<(Loose, Vec<Wanted>), Mistake> {
     let mut pages: Vec<Page> = Vec::new();
     let mut shared: Vec<Variable> = Vec::new();
-    let mut spoken = Vec::new();
+    let (mut spoken, mut tales) = (Vec::new(), Vec::new());
     for (index, (path, text)) in files.iter().enumerate() {
         spoken.push(speak(path, text).map_err(|text| (index, 1, text))?);
+        let tale = told::tell(path, text);
+        tales.push(tale.map_err(|trouble| (index, trouble.line as u32, trouble.text))?);
     }
     let own: Vec<_> = files
         .iter()
-        .zip(&spoken)
-        .map(|((path, text), lua)| (*path, lua.as_deref().unwrap_or(text), lua.is_some()))
+        .zip(spoken.iter().zip(&tales))
+        .map(|((path, _), (lua, tale))| (*path, lua.as_deref().unwrap_or(&tale.text), lua.is_some()))
         .collect();
     let sheets = if files.is_empty() {
         Vec::new()
@@ -163,7 +178,8 @@ pub fn read(files: &[(&Path, &str)]) -> Result<Loose, Mistake> {
     }
     let shared = shared.iter();
     let shared = shared.map(|own| (blocks::field(&own.name), start(own))).collect();
-    Ok(Loose { pages, shared })
+    let wanted = tales.into_iter().map(|tale| tale.wanted).collect();
+    Ok((Loose { pages, shared }, wanted))
 }
 
 #[cfg(test)]

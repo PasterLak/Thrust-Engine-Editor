@@ -3,6 +3,7 @@ pub mod ink;
 mod mind;
 pub mod text;
 mod think;
+mod told;
 mod view;
 
 use crate::builder::Problem;
@@ -423,8 +424,10 @@ impl Desk {
         }
         let text = &mut page.text;
         let before = text.edition;
-        let note = Tongue::of(&page.path).note();
+        let tongue = Tongue::of(&page.path);
+        let note = tongue.note();
         match typed {
+            Typed::Text('=') if tongue == Tongue::Thrust && told::is_double(text) => {}
             Typed::Text(letter) if !letter.is_control() => text.type_letter(letter, now),
             Typed::Enter => text.enter(now),
             Typed::Tab => text.indent(shift, now),

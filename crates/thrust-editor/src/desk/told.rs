@@ -1,0 +1,216 @@
+use super::text::{Text, is_word};
+use super::think::{Call, FUNCTIONS, Offer, Word};
+use super::{Desk, OFFERS};
+use crate::tongue::Tongue;
+use thrust_play_build::script::thrust::known::{self, Command};
+
+const OPENED: [(&str, &str); 9] = [
+    ("start", "when start { }"),
+    ("copied", "when copied { }"),
+    ("touch", "when touch(\"Player\") { }"),
+    ("apart", "when apart(\"Player\") { }"),
+    ("key", "when key(\"space\") { }"),
+    ("click", "when click { }"),
+    ("mouse", "when mouse(\"pointed at\") { }"),
+    ("hear", "when hear(\"go\") { }"),
+    ("step", "every step { }"),
+];
+const OF_LISTS: [&str; 4] = ["add", "remove", "remove_at", "clear"];
+
+fn of_command(command: &Command) -> Word {
+    Word::made(command.name, &command.shown(), FUNCTIONS[0])
+}
+
+fn plain_line(text: &Text) -> &str {
+    let start = text.start(text.line_of(text.caret));
+    &text.text[start..text.caret]
+}
+
+pub fn in_text(line: &str) -> bool {
+    let (mut inside, mut skip, mut depth) = (false, false, 0_u32);
+    let mut before = ' ';
+    for letter in line.chars() {
+        match letter {
+            _ if skip => skip = false,
+            '\\' if inside => skip = true,
+            '{' if inside => depth += 1,
+            '}' if inside => depth = depth.saturating_sub(1),
+            '"' if depth == 0 => inside = !inside,
+            '/' if !inside && before == '/' => return true,
+            _ => {}
+        }
+        before = letter;
+    }
+    inside && depth == 0
+}
+
+pub fn is_double(text: &Text) -> bool {
+    let line = plain_line(text);
+    let signs = ["==", "!=", "<=", ">=", "+=", "-=", "*=", "/="];
+    let single = line.ends_with('=') && !signs.iter().any(|sign| line.ends_with(sign));
+    text.caret == text.mark && single && !in_text(line)
+}
+
+pub fn words(text: &Text) -> Vec<Word> {
+    let line = plain_line(text);
+    let from = line
+        .rfind(|letter| !is_word(letter))
+        .map_or(0, |at| at + line[at..].chars().next().map_or(1, char::len_utf8));
+    let (before, start) = line.split_at(from);
+    if in_text(line) || start.starts_with(|letter: char| letter.is_ascii_digit()) {
+        return Vec::new();
+    }
+    let low = start.to_lowercase();
+    let mut all: Vec<Word> = Vec::new();
+    if before.trim() == "when" || before.trim() == "every" {
+        let own = OPENED
+            .iter()
+            .filter(|(_, shown)| shown.starts_with(before.trim()));
+        all.extend(own.map(|(name, shown)| Word::made(name, shown, 0)));
+    }
+    if before.ends_with('.') {
+        let lists = OF_LISTS.iter().filter_map(|name| known::OF_VALUES.get(name));
+        all.extend(lists.map(of_command));
+        all.push(Word::made("count", "", 0));
+        all.extend(known::OF_THINGS.values().map(of_command));
+        all.extend(known::PROPERTIES.iter().map(|(name, ..)| Word::made(name, "", 0)));
+    } else if start.is_empty() {
+        return all;
+    } else {
+        let [from, to] = text.word_at(text.caret);
+        let around = [&text.text[..from], &text.text[to..]];
+        let near = around
+            .into_iter()
+            .flat_map(|part| part.split(|letter| !is_word(letter)));
+        let near = near.filter(|word| known::find(word).is_none() && word.chars().count() > 1);
+        all.extend(near.map(|word| Word::made(word, "", 0)));
+        if before.trim() != "every" {
+            all.extend(known::commands().map(of_command));
+            all.extend(known::PROPERTIES.iter().map(|(name, ..)| Word::made(name, "", 0)));
+            all.extend(Tongue::Thrust.keys().iter().map(|word| Word::made(word, "", 0)));
+        }
+    }
+    let mut found: Vec<Word> = Vec::new();
+    for word in all {
+        let fits = word.text != start && word.text.to_lowercase().starts_with(&low);
+        if fits && !found.iter().any(|known| known.text == word.text) {
+            found.push(word);
+        }
+    }
+    found.sort_by_key(|word| (!word.text.starts_with(start), word.text.chars().count()));
+    found.truncate(OFFERS);
+    found
+}
+
+pub fn call(text: &Text) -> Option<Call> {
+    let line = plain_line(text);
+    let (mut open, mut inside, mut skip) = (Vec::new(), false, false);
+    for (at, letter) in line.char_indices() {
+        match letter {
+            _ if skip => skip = false,
+            '\\' if inside => skip = true,
+            '"' => inside = !inside,
+            '(' | '[' if !inside => open.push((letter, at, 0)),
+            ')' | ']' if !inside => {
+                open.pop();
+            }
+            ',' if !inside => {
+                if let Some((.., count)) = open.last_mut() {
+                    *count += 1;
+                }
+            }
+            _ => {}
+        }
+    }
+    let (_, at, count) = open.pop().filter(|(sign, ..)| *sign == '(')?;
+    let name = line[..at].rsplit(|letter| !is_word(letter)).next()?;
+    let command = known::find(name).or_else(|| known::OF_VALUES.get(name))?;
+    if command.inputs.is_empty() {
+        return None;
+    }
+    let label = command.shown();
+    let given = line[at + 1..].rsplit(',').next().unwrap_or_default();
+    let named = given.split_once(':').map(|(name, _)| name.trim());
+    let named = named.and_then(|name| command.inputs.iter().position(|input| input.name == name));
+    let mut from = command.name.len() + 1;
+    let mut part = None;
+    for (index, input) in command.inputs.iter().enumerate() {
+        let to = from + input.name.len() + usize::from(!input.needed);
+        if index == named.unwrap_or(count) {
+            part = Some([from, to]);
+        }
+        from = to + 2;
+    }
+    Some(Call { label, part })
+}
+
+impl Desk {
+    pub(super) fn is_told(&self) -> bool {
+        let page = self.pages.get(self.shown);
+        page.is_some_and(|page| Tongue::of(&page.path) == Tongue::Thrust)
+    }
+
+    pub(super) fn offer_told(&mut self) {
+        let Some(page) = self.pages.get(self.shown) else {
+            return;
+        };
+        let words = words(&page.text);
+        self.thought.call = call(&page.text);
+        self.offer = (!words.is_empty()).then(|| Offer {
+            words,
+            ..Offer::default()
+        });
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn at_end(line: &str) -> Text {
+        let mut text = Text::new(line.to_owned());
+        text.place(line.len(), false);
+        text
+    }
+
+    fn names(line: &str) -> Vec<String> {
+        words(&at_end(line)).into_iter().map(|word| word.text).collect()
+    }
+
+    #[test]
+    fn commands_events_and_own_names_are_offered() {
+        assert!(names("gli").contains(&"glide".to_owned()));
+        assert_eq!(names("when to"), ["touch", "touches"]);
+        assert!(names("when ").contains(&"start".to_owned()));
+        assert_eq!(names("every s"), ["step"]);
+        assert!(names("bag.a").contains(&"add".to_owned()));
+        assert!(names("shield = 1\nshi").contains(&"shield".to_owned()));
+        assert_eq!(names("say(\"gli"), Vec::<String>::new());
+        assert_eq!(names("// gli"), Vec::<String>::new());
+        assert!(names("say(\"{gli").contains(&"glide".to_owned()));
+        let glide = words(&at_end("glid")).remove(0);
+        assert_eq!(glide.detail, "glide(seconds, x, y)");
+    }
+
+    #[test]
+    fn the_value_that_is_written_now_is_shown() {
+        let part = |line: &str| {
+            let call = call(&at_end(line))?;
+            let [from, to] = call.part?;
+            Some(call.label[from..to].to_owned())
+        };
+        assert_eq!(part("glide(").as_deref(), Some("seconds"));
+        assert_eq!(part("glide(1, random(1, 2), ").as_deref(), Some("y"));
+        assert_eq!(part("glide(x: 5, seconds: ").as_deref(), Some("seconds"));
+        assert_eq!(part("say(\"a, b (\", ").as_deref(), Some("seconds?"));
+        assert_eq!(part("say(\"a\")"), None);
+        assert_eq!(part("bag[1, "), None);
+    }
+
+    #[test]
+    fn a_second_equals_sign_is_not_written() {
+        let double = |line: &str| is_double(&at_end(line));
+        assert!(double("if a =") && double("a="));
+        assert!(!double("if a !=") && !double("say(\"a =") && !double("a +=") && !double("if a "));
+    }
+}

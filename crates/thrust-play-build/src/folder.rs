@@ -3,7 +3,7 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 const DEEPEST: u32 = 8;
-const ENDS: [&str; 4] = ["rs", "cs", "blocks", "lua"];
+const ENDS: [&str; 5] = ["rs", "cs", "blocks", "lua", "thrust"];
 
 fn look(folder: &Path, deep: u32, found: &mut Vec<PathBuf>) {
     for entry in std::fs::read_dir(folder).into_iter().flatten().flatten() {

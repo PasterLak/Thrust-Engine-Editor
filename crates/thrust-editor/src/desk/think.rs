@@ -9,7 +9,7 @@ use thrust_ui::Rect;
 
 const REST: f64 = 0.45;
 const MOST: usize = 60;
-const FUNCTIONS: [u64; 2] = [2, 3];
+pub(super) const FUNCTIONS: [u64; 2] = [2, 3];
 
 #[derive(Clone, Default, PartialEq, Eq, Debug)]
 pub struct Word {
@@ -54,6 +54,14 @@ impl Word {
         Self {
             text: text.to_owned(),
             ..Self::default()
+        }
+    }
+
+    pub(super) fn made(text: &str, detail: &str, kind: u64) -> Self {
+        Self {
+            detail: detail.to_owned(),
+            kind,
+            ..Self::plain(text)
         }
     }
 
@@ -292,6 +300,9 @@ impl Desk {
     }
 
     pub fn offer(&mut self) {
+        if self.is_told() {
+            return self.offer_told();
+        }
         self.offer = None;
         let Some(page) = self.pages.get(self.shown) else {
             return;
@@ -376,6 +387,10 @@ impl Desk {
             let inside = page.text.caret - 1;
             page.text.place(inside, false);
             self.ask(Ask::Call, inside);
+        }
+        if self.is_told() {
+            self.offer_told();
+            self.offer = None;
         }
         true
     }

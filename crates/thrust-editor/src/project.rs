@@ -315,10 +315,8 @@ impl Project {
             })
             .collect();
         let path = self.root.join("scripts").join(match tongue {
-            Tongue::Rust | Tongue::Blocks | Tongue::Lua | Tongue::Shader | Tongue::Rules | Tongue::Minds => {
-                format!("{module}.{}", tongue.end())
-            }
             Tongue::Sharp => format!("{kind}.cs"),
+            _ => format!("{module}.{}", tongue.end()),
         });
         if path.exists() {
             return Err(Error::new("editor.exists", format!("{} exists", path.display())));

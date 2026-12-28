@@ -3,10 +3,12 @@
   {"wait": {"at": "/pictures", "above": 0}, "seconds": 40},
   {"wait": {"at": "/events", "has": "Finished"}, "seconds": 45},
   {"write": {"file": "@ROOT@/Mixed/scripts/climb.blocks", "text": "{\"version\": 1, \"variables\": [{\"name\": \"n\", \"kind\": \"number\", \"start\": \"1\"}], \"stacks\": [{\"at\": [20, 20], \"blocks\": [{\"is\": \"when_start\"}, {\"is\": \"wait\", \"slots\": [\"0.2\"]}, {\"is\": \"lua\", \"slots\": [\"local far = 5 self.n = self.n + far print(\\\"climbed \\\" .. self.n)\"]}]}]}"}},
+  {"write": {"file": "@ROOT@/Mixed/scripts/tell.thrust", "text": "n = 1\n\nwhen start {\n    word = \"told\"\n    wait(0.2)\n    n += 5\n    print(\"{word} {n}\")\n}\n"}},
   {"wait": {"at": "/reloads", "above": 0}, "seconds": 50},
-  {"write": {"file": "@ROOT@/Mixed/scenes/main.scene.json", "swap": "\"Place\":", "text": "\"Climb\": {}, \"Place\":"}},
+  {"write": {"file": "@ROOT@/Mixed/scenes/main.scene.json", "swap": "\"Place\":", "text": "\"Climb\": {}, \"Tell\": {}, \"Place\":"}},
   {"frames": 60},
   {"act": "play"},
   {"wait": {"at": "/events", "has": "climbed 6"}, "seconds": 10},
+  {"wait": {"at": "/events", "has": "told 6"}, "seconds": 10},
   {"expect": {"at": "/problems", "is": []}}
 ]

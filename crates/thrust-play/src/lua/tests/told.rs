@@ -1,0 +1,227 @@
+use super::*;
+use crate::{Name, Radio};
+
+const TOP: &str = "speed = 2\nseen = \"\"\naim = vec(0, 0, 0)\nshared coins = 0\n";
+
+fn kit(body: &str) -> &'static Kit {
+    let text = Box::leak(format!("{TOP}{body}").into_boxed_str());
+    let file = File {
+        name: "hero",
+        show: "scripts/hero.thrust",
+        path: "",
+        text,
+        shape: "fields.aim vec3,fields.seen text,fields.speed number,shared.coins number",
+    };
+    Box::leak(Box::new(Kit {
+        files: Box::leak(Box::new([file])),
+        types,
+        copies: &[copy::<Hero>],
+        live: true,
+    }))
+}
+
+fn play(world: &mut World, kit: &'static Kit, steps: usize) -> Vec<(f32, String)> {
+    let mut seen = Vec::new();
+    for _ in 0..steps {
+        if let Err(error) = run::<Hero>(world, kit) {
+            panic!("{}", error.message);
+        }
+        if let Some((speed, text, ..)) = heroes(world).into_iter().next() {
+            seen.push((speed, text));
+        }
+    }
+    seen
+}
+
+fn texts(body: &str, steps: usize) -> Vec<String> {
+    let mut world = world_with(1);
+    let seen = play(&mut world, kit(body), steps);
+    seen.into_iter().map(|(_, text)| text).collect()
+}
+
+fn send(world: &mut World, words: &[&str]) {
+    let mut radio = world.resource_mut::<Radio>().unwrap();
+    words.iter().for_each(|word| radio.send(word));
+    radio.turn();
+}
+
+fn add(world: &mut World, name: &str, x: f32) -> Entity {
+    let name = Name { text: name.into() };
+    let place = Place::at(Vec3::new(x, 0.0, 0.0));
+    world.spawn((name, place, Hero::default())).unwrap()
+}
+
+#[test]
+fn values_events_and_texts_work() {
+    let seen = texts(
+        "when start {
+    speed += 1
+    coins += 2
+}
+every step {
+    x += 2 per second
+    seen = \"{speed} {coins} {x} {grounded()}\"
+}",
+        2,
+    );
+    assert_eq!(seen, ["3 2 1 false", "3 2 2 false"]);
+}
+
+#[test]
+fn a_value_of_an_event_lives_through_waiting() {
+    let seen = texts(
+        "function mark(text) {
+    seen = \"{seen}{text}\"
+    wait(0.5)
+}
+when start {
+    word = \"a\"
+    bag = [1, \"b\"]
+    place = vec(1, 2, 3)
+    for item in bag {
+        mark(item)
+        word = \"{word}{item}\"
+    }
+    bag.add(\"c\")
+    wait(0.5)
+    mark(\"{word} {bag.count} {bag[3]} {place.z}\")
+    for n in 3 down to 1 {
+        if n = 2 { break }
+        mark(n)
+    }
+    mark(empty_text(5))
+}
+function empty_text(number) {
+    if number > 3 { return \"!\" }
+    return \"?\"
+}",
+        8,
+    );
+    assert_eq!(seen[1], "1b");
+    assert_eq!(seen[7], "1ba1b 3 c 33!", "{seen:?}");
+}
+
+#[test]
+fn a_running_event_skips_the_same_event() {
+    let body = "when hear(\"go\") {
+    seen = \"{seen}a\"
+    wait(1)
+    seen = \"{seen}b\"
+}
+when hear { seen = \"{seen}{message}\" }";
+    let mut world = world_with(1);
+    let kit = kit(body);
+    send(&mut world, &["go"]);
+    play(&mut world, kit, 1);
+    send(&mut world, &["go", "stay"]);
+    play(&mut world, kit, 1);
+    send(&mut world, &[]);
+    assert_eq!(play(&mut world, kit, 2)[1].1, "agogostayb");
+}
+
+#[test]
+fn every_few_seconds_keeps_its_pace() {
+    let mut world = world_with(1);
+    if let Some(mut clock) = world.resource_mut::<crate::Clock>() {
+        clock.delta = 0.3;
+    }
+    let seen = play(&mut world, kit("every 1 { speed += 1 }"), 101);
+    let last = seen.last().unwrap().0;
+    assert!((last - 32.0).abs() <= 1.0, "{last}");
+}
+
+#[test]
+fn other_things_are_read_changed_and_removed() {
+    let mut world = world_with(0);
+    let hero = add(&mut world, "Hero", 0.0);
+    for (name, x) in [("Robot", 5.0), ("Robot 2", 2.0), ("Door", 9.0)] {
+        add(&mut world, name, x);
+    }
+    let body = "when start {
+    if name != \"Hero\" { stop }
+    robot = nearest(\"Robot\")
+    robot.speed -= 10
+    robot.y = 4
+    wait(0.5)
+    seen = \"{robot} {robot.speed} {robot.y} {all(\"Robot\").count} {distance_to(robot) > 4}\"
+    for one in all(\"Robot\") {
+        one.aim = vec(1, 1, 1)
+        coins += one.speed
+    }
+    if robot = \"Robot\" and robot in [\"Door\", \"Robot\"] { coins += 100 }
+    robot.remove()
+    thing(\"Door\").seen = \"open\"
+    if nearest(\"Ghost\") = nothing { coins += 1000 }
+    me.speed = 7
+}";
+    let kit = kit(body);
+    play(&mut world, kit, 3);
+    let own = world.get::<Hero>(hero).unwrap();
+    assert_eq!((own.seen.as_str(), own.speed), ("Robot 2 -8 4 2 true", 7.0));
+    assert_eq!(world.resource::<Common>().unwrap().coins, 1094.0);
+    let left: Vec<_> = heroes(&mut world);
+    assert_eq!(left.len(), 3);
+    assert!(left.iter().any(|(_, seen, ..)| seen == "open"));
+    assert!(left.iter().any(|(_, _, aim, _)| *aim == Vec3::ONE));
+}
+
+#[test]
+fn a_touch_gives_the_touched_thing_once() {
+    let mut world = world_with(0);
+    let hero = add(&mut world, "Hero", 0.0);
+    let (one, two) = (add(&mut world, "Robot", 0.5), add(&mut world, "Robot 2", -0.5));
+    let body = "when touch(\"Robot\") {
+    if name = \"Hero\" {
+        other.speed -= 1
+        coins += 1
+    }
+}";
+    play(&mut world, kit(body), 3);
+    let speed = |entity: Entity| world.get::<Hero>(entity).unwrap().speed;
+    assert_eq!([hero, one, two].map(speed), [2.0, 1.0, 1.0]);
+    assert_eq!(world.resource::<Common>().unwrap().coins, 2.0);
+}
+
+#[test]
+fn mistakes_while_playing_name_the_line_and_the_reason() {
+    let said = |body: &str| {
+        let error = run::<Hero>(&mut world_with(1), kit(&format!("when start {{\n{body}\n}}")));
+        error.unwrap_err().message.to_string()
+    };
+    for (body, words) in [
+        (
+            "robot = nearest(\"Robot\")\nrobot.speed = 1",
+            "hero.thrust:7: `robot` is nothing here",
+        ),
+        (
+            "bag = [1]\nsay(bag[3])",
+            "hero.thrust:7: the list has 1 item, there is no item 3",
+        ),
+        (
+            "thing(\"Door\").x = 1",
+            "hero.thrust:6: there is no `Door` in the scene",
+        ),
+        ("while true { }", "hero.thrust:6: this never ends"),
+        (
+            "me.wrong = 1\nsay(me.wrong2)",
+            "hero.thrust:7: there is no value `wrong2`",
+        ),
+        ("healt = 1\nfoo()", "hero.thrust:7: there is no command `foo`"),
+    ] {
+        let text = said(body);
+        assert!(text.contains(words), "{body}: {text}");
+    }
+}
+
+#[test]
+fn a_wait_of_nothing_still_lets_the_game_go_on() {
+    let seen = texts(
+        "every 0 { speed += 1 }
+when start { forever { wait(0) coins += 1 } }
+every step { seen = \"{speed} {coins}\" }"
+            .replace("wait(0) ", "wait(0)\n")
+            .as_str(),
+        5,
+    );
+    assert!(seen[4].starts_with('6') || seen[4].starts_with('5'), "{seen:?}");
+}

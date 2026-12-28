@@ -311,7 +311,7 @@ for _, name in ipairs({ "glide", "turn_slowly" }) do
     end
 end
 
-local heads = { start = 0, copied = 0, step = 0, key = 1, mouse = 0, touch = 1, apart = 1, hear = 1 }
+local heads = { start = 0, copied = 0, step = 0, key = 1, mouse = 0, touch = 1, apart = 1, hear = 1, meet = 0, news = 0 }
 
 function tools.when(_, what, ...)
     local given = { ... }
@@ -330,6 +330,10 @@ function tools.when(_, what, ...)
     current.whens[#current.whens + 1] = {
         what = what, given = given, entry = plain and 0 or work.entry, work = plain and work or nil,
     }
+end
+
+function tools.calm()
+    current.calm = true
 end
 
 local blocks = {}
@@ -496,5 +500,7 @@ function tools.shape(name)
     table.sort(words)
     return table.concat(words, ",")
 end
+
+tools.base, tools.methods, tools.vector, tools.ask = base, methods, vector, ask
 
 return tools

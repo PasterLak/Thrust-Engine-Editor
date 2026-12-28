@@ -574,11 +574,11 @@ The tab `Versions` keeps versions of the whole project with Git, which must be i
 
 ## Without a build
 
-- Projects without scripts or with only blocks and Lua scripts (up to 64 files) need no build: they run in the engine that comes with the editor. New parts, variables and fields appear while the game runs.
+- Projects without scripts or with only blocks, ThrustScript and Lua scripts (up to 64 files) need no build: they run in the engine that comes with the editor. New parts, variables and fields appear while the game runs.
 - Scripts of every kind may lie in folders below `scripts`, such as `scripts/life/gulls.rs`. Folders are only for order: a script is known by its file name alone, so two scripts in different folders need different names.
 - What takes time is always shown: in the middle of the scene while there is no picture yet, on the left of the bottom line, and on the start page. The first project after an update of the editor takes some seconds longer, because the graphics card prepares its programs once.
-- When the engine next to an editor built from sources has changed, projects of blocks and Lua open with the engine built before, and the new one is built in the background. The bottom line shows it.
-- Rust and C# scripts need Rust, and so do blocks and Lua in the same project as them. On Windows the editor downloads it into `sdk/tools` for the first such project if the PC has none that works, and .NET for the first C# script. This needs the internet once and takes several minutes.
+- When the engine next to an editor built from sources has changed, projects of blocks, ThrustScript and Lua open with the engine built before, and the new one is built in the background. The bottom line shows it.
+- Rust and C# scripts need Rust, and so do blocks, ThrustScript and Lua in the same project as them. On Windows the editor downloads it into `sdk/tools` for the first such project if the PC has none that works, and .NET for the first C# script. This needs the internet once and takes several minutes.
 - The zip for Windows also brings a compiled player, so such a project is exported for Windows at once and without Rust. Its scripts lie readable in `data/scripts` of the game. An icon of your own, another system, and an editor built from its sources still need Rust for the export.
 - If a download fails, open the project again. Delete `sdk/tools` to get the space back.
 
@@ -683,7 +683,7 @@ The Files window shows everything the project consists of: the folders Scenes, S
 | a model | also import settings: size and turn when it is added |
 | the tab of a window | the same as its empty place, whole width, close, usual layout |
 
-- `New file` asks for a name with its ending. `notes.txt`, `data.json` or any other ending makes an empty file in the open folder. `door.lua`, `.blocks`, `.rs` and `.cs` make a script in Scripts, `.glsl` a shader, `.scene.json` a scene, each with a first content and opened at once.
+- `New file` asks for a name with its ending. `notes.txt`, `data.json` or any other ending makes an empty file in the open folder. `door.lua`, `.thrust`, `.blocks`, `.rs` and `.cs` make a script in Scripts, `.glsl` a shader, `.scene.json` a scene, each with a first content and opened at once.
 - Drag a file or folder onto a folder, or onto the path above, to move it.
 - Renaming and moving keep the game whole: all scenes, prefabs and materials get the new name, also those in the undo history. Buttons and connections that lead to a renamed scene follow it, and so do animations, bars, texts and connections that use a value of a renamed Lua or block script. Scripts are not rewritten; the editor names those that still use the old name.
 - Files that a glTF model needs stay together: move or rename the whole folder of the model.
@@ -973,6 +973,76 @@ public static class HoverScript
 - Keep the state in parts. A `static` field is not rewound, saved or carried into new code.
 - In the editor C# runs without optimization, so an exception names its exact line; an exported game is optimized.
 
+## ThrustScript
+
+The language of this editor, made for people who have never programmed. Nothing has to be installed, saving the file changes the running game at once, and a mistake is told before the game runs. The file gives the part its name: `scripts/coin.thrust` makes the part `Coin`.
+
+```
+shared coins = 0
+turn_speed = 90
+
+every step {
+    turn(turn_speed per second)
+}
+
+when touch("Player") {
+    coins += 1
+    say("Coins: {coins}")
+    remove()
+}
+```
+
+Three rules carry the whole language: a command always has brackets, `when` and `every` tell when something is done, and one `=` both sets and compares.
+
+| | |
+| --- | --- |
+| Values of the thing | `speed = 5` at the top of the file. They are seen and changed in the properties: numbers, texts, `true`, `false`, `vec(1, 2, 3)`, lists |
+| Values of the whole game | `shared coins = 0` in one file, `shared coins` in every other one that uses it. They are the shared variables of blocks and Lua |
+| Values of an event | a name that is first set inside of an event belongs to it, also while the event waits |
+| Texts | `"Coins: {coins}"`, a plain bracket is `\{` |
+| Lists | `bag = ["key", "map"]`, `bag[1]` is the first, `bag.count`, `bag.add("coin")`, `bag.remove("key")`, `bag.remove_at(2)`, `bag.clear()` |
+| Events | `when start`, `when copied`, `when click`, `when touch`, `when touch("Player")`, `when apart("Player")`, `when key("space")`, `when key("space", "released")`, `when mouse("pointed at")`, `when hear("open")`, or any question: `when health <= 0 { }` runs when it becomes true |
+| Again and again | `every step { }` in each step, `every 3 { }` every three seconds |
+| Choose | `if coins > 3 { } else if coins = 0 { } else { }`, `=  !=  <  >  <=  >=`, also `6 < hour < 20`, joined by `and`, `or`, `not` and `in`: `if other in ["Spikes", "Fire"] { }` |
+| Repeat | `repeat 3 { }`, `for n in 1 to 3 { }`, `for n in 3 down to 1 { }`, `for item in bag { }`, `while y < 5 { }`, `forever { }`. `break` leaves the loop, `stop` ends the event |
+| Time | `wait(2)`, `wait_until(grounded())`, `90 per second` is the same speed on every PC |
+| Own commands | `function heal(amount) { health += amount }`, `return` gives a value back |
+| Notes | `// everything after two slashes` |
+
+- An event that still waits is not started a second time. A door that is opening ignores further clicks.
+- `forever` never hangs the game, it goes on in the next step at the latest.
+- The commands and questions are [those of Lua](#lua) without `self:`, `glide` and `turn_slowly` among them. The values may be named, then their order does not matter: `glide(x: 5, y: 3, seconds: 2)`. `x`, `y`, `z`, `direction`, `size`, `words`, `value`, `name` and `time` are there without being written at the top.
+- More tools: `random(1, 6)`, `round`, `floor`, `ceil`, `abs`, `sqrt`, `min`, `max`, `sin` and `cos` in degrees, `length`, `text`, `number`, `print`.
+
+**Other things.** A thing can be held in a name like any other value:
+
+| | |
+| --- | --- |
+| `other` | what was touched, inside of `when touch` |
+| `thing("Red door")` | the thing with this name; a mistake if there is none |
+| `nearest("Robot")` | the nearest of them, or `nothing` |
+| `all("Robot")` | a list of all: `for robot in all("Robot") { robot.remove() }` |
+| `me` | this thing itself |
+
+`other.health -= 10` changes a value of its scripts, `other.x` its place, `other.remove()` gives it a command, and `if other = "Player"` compares its name.
+
+**Rules.** Facts are written as they are in [rules](#rules): `know(has_key(player, red_key))`, `if known(can_open(player, me)) { }`, `forget(...)`, `change_fact(...)`, `find_fact(...)`, `find_facts(...)`, `count_facts(...)`, `why(...)`. A word that is a value of the script is replaced by it, every other word stays as it is.
+
+**Mistakes** name the line, what is wrong and what to write instead:
+
+| Written | Told |
+| --- | --- |
+| `healt -= 1` | there is no value `healt`, maybe you mean `health` |
+| `if other = "Spikes" or "Fire" { }` | "Fire" is not a question. Write: other in ["Spikes", "Fire"] |
+| `say("Coins: " + coins)` | + adds numbers. To join texts write "coins: {coins}" |
+| `remove` | a command needs brackets: remove() |
+| `shared coints` | no script has a shared `coints`, maybe you mean `coins` |
+
+![A mistake in ThrustScript with its line and a hint](pictures/thrust_script.jpg)
+
+- In the editor the values that stay have their own colour, so a mistyped name is seen at once. While typing, commands, events and names are offered, and above the line stands what a command wants. A second `=` is not written.
+- A script runs in the same machine as Lua and costs the same time. Scripts of all languages work together in one project.
+
 ## Lua
 
 Nothing has to be installed. A script is one file, and the file gives the part its name: `scripts/hover.lua` makes the part `Hover`.
@@ -1131,6 +1201,7 @@ Every other word is a deed of your own. The scripts of the thing do it and say w
 | | Do | Over |
 | --- | --- | --- |
 | Lua | `function Guard:flee(delta, from)` is called in each step while the mind wants it | `return true` when it is done, `return false` when it failed |
+| ThrustScript | `function flee(from) { }` is called in each step while the mind wants it | `return true` when it is done, `return false` when it failed |
 | Blocks, nodes, group *Rules* | *am I doing flee*, *word 1 of what I do* | *what I do is done*, *what I do has failed* |
 | Rust | `mind.is_doing("flee")` of the part `Mind` | `mind.end(true)` |
 | C# | `game.IsDoing(self, "flee")`, `game.DeedWords(self)` | `game.DeedDone(self)`, `game.DeedFailed(self)` |

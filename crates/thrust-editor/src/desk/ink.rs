@@ -1,5 +1,6 @@
 mod lua;
 mod rules;
+mod told;
 
 use super::text::is_word;
 use crate::tongue::Tongue;
@@ -164,6 +165,9 @@ pub fn paint_all<'a>(lines: impl Iterator<Item = &'a str>, tongue: Tongue) -> Ve
     if tongue == Tongue::Lua {
         let mut open = None;
         return lines.map(|line| lua::paint(line, &mut open, keys)).collect();
+    }
+    if tongue == Tongue::Thrust {
+        return told::paint_all(lines, keys);
     }
     if tongue == Tongue::Minds {
         return lines.map(rules::paint_mind).collect();

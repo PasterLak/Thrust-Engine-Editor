@@ -1,0 +1,281 @@
+local tools = ...
+local base, methods, vector, ask = tools.base, tools.methods, tools.vector, tools.ask
+local text = base.blocks.text
+local kit, thing, deeds = {}, {}, {}
+local mine, on = nil, function()
+    return "this works only while the game runs"
+end
+base.kit = kit
+
+function tools.hands(work, row)
+    on, mine = work, row
+end
+
+function base.__calm()
+    tools.calm()
+end
+
+local function is_thing(value)
+    return getmetatable(value) == thing
+end
+
+function base.__thing(id)
+    return setmetatable({ id = id }, thing)
+end
+
+local function deed(name)
+    local own = deeds[name]
+    if not own then
+        own = function(other, ...)
+            local bad, found, self = on(other.id, name, ...)
+            if bad then
+                error(bad, 2)
+            elseif self then
+                return methods[name](mine, ...)
+            end
+            return found
+        end
+        deeds[name] = own
+    end
+    return own
+end
+
+thing.__index = function(other, key)
+    if methods[key] then
+        return deed(key)
+    end
+    local bad, found, self = on(rawget(other, "id"), "=get", key)
+    if bad then
+        error(bad, 2)
+    elseif self then
+        return mine[key]
+    end
+    return found
+end
+
+thing.__newindex = function(other, key, value)
+    if is_thing(value) then
+        value = tostring(value)
+    end
+    local bad, _, self = on(rawget(other, "id"), "=set", key, value)
+    if bad then
+        error(bad, 2)
+    elseif self then
+        mine[key] = value
+    end
+end
+
+thing.__eq = function(one, two)
+    return rawget(one, "id") == rawget(two, "id")
+end
+
+thing.__tostring = function(other)
+    local bad, found, self = on(rawget(other, "id"), "=get", "name")
+    return bad and "nothing" or self and mine.name or found
+end
+
+function kit.text(value)
+    if value == nil then
+        return "nothing"
+    elseif type(value) == "boolean" then
+        return value and "true" or "false"
+    elseif type(value) == "table" and not getmetatable(value) then
+        local words = {}
+        for place, item in ipairs(value) do
+            words[place] = kit.text(item)
+        end
+        return table.concat(words, ", ")
+    end
+    return text(value)
+end
+
+function kit.held(value)
+    if type(value) == "number" then
+        return math.type(value) == "integer" and tostring(value) or ("%.7g"):format(value)
+    end
+    return value
+end
+
+local function opened(value)
+    if type(value) == "string" then
+        local number = tonumber(value)
+        if number and kit.held(number) == value then
+            return number
+        end
+    end
+    return value
+end
+
+local function called(own, name)
+    own = tostring(own)
+    return own == name or own:match("^(.*) %d+$") == name
+end
+
+function kit.same(one, two)
+    if one == two then
+        return true
+    elseif is_thing(one) then
+        return type(two) == "string" and called(one, two)
+    elseif is_thing(two) then
+        return type(one) == "string" and called(two, one)
+    elseif type(one) == "number" and type(two) == "string" then
+        return kit.held(one) == two
+    elseif type(one) == "string" and type(two) == "number" then
+        return kit.held(two) == one
+    end
+    return false
+end
+
+local function listed(list, level)
+    if type(list) ~= "table" or getmetatable(list) then
+        error(("a list is expected here, not %s"):format(kit.text(list)), (level or 2) + 1)
+    end
+    return list
+end
+
+function kit.has(list, wanted)
+    for _, item in ipairs(listed(list)) do
+        if kit.same(item, wanted) then
+            return true
+        end
+    end
+    return false
+end
+
+local function spot(list, place, more)
+    listed(list, 3)
+    place = type(place) == "number" and math.floor(place + 0.5) or 0
+    if place < 1 or place > #list + (more or 0) then
+        local count = #list == 1 and "1 item" or ("%d items"):format(#list)
+        error(("the list has %s, there is no item %s"):format(count, kit.text(place)), 3)
+    end
+    return place
+end
+
+function kit.item(list, place)
+    return opened(list[spot(list, place)])
+end
+
+function kit.put(list, place, value)
+    list[spot(list, place, 1)] = kit.held(value)
+end
+
+function kit.add(list, value)
+    listed(list)
+    list[#list + 1] = kit.held(value)
+end
+
+function kit.remove(list, wanted)
+    if is_thing(list) then
+        return list:remove()
+    end
+    for place, item in ipairs(listed(list)) do
+        if kit.same(item, wanted) then
+            return table.remove(list, place)
+        end
+    end
+end
+
+function kit.remove_at(list, place)
+    table.remove(list, spot(list, place))
+end
+
+function kit.clear(list)
+    listed(list)
+    for place = #list, 1, -1 do
+        list[place] = nil
+    end
+end
+
+function kit.count(value)
+    if type(value) == "table" and not getmetatable(value) then
+        return #value
+    end
+    return value.count
+end
+
+function kit.length(value)
+    if type(value) == "string" then
+        return utf8.len(value) or #value
+    elseif getmetatable(value) == vector then
+        return value:length()
+    end
+    return #listed(value)
+end
+
+function kit.all_of(list)
+    local copy = {}
+    for place, item in ipairs(listed(list)) do
+        copy[place] = opened(item)
+    end
+    return copy
+end
+
+function kit.number(value)
+    local found = type(value) == "boolean" and (value and 1 or 0) or tonumber(value)
+    if not found then
+        error(("`%s` is not a number"):format(kit.text(value)), 2)
+    end
+    return found
+end
+
+function kit.round(value)
+    return math.floor(value + 0.5)
+end
+
+function kit.sqrt(value)
+    return math.max(value, 0) ^ 0.5
+end
+
+function kit.sin(degrees)
+    return math.sin(math.rad(degrees))
+end
+
+function kit.cos(degrees)
+    return math.cos(math.rad(degrees))
+end
+
+function kit.print(value)
+    base.print(kit.text(value))
+end
+
+function kit.who(value)
+    if is_thing(value) then
+        return ("\1%d"):format(rawget(value, "id"))
+    elseif value == nil then
+        error("this thing is nothing: there is no such thing", 2)
+    end
+    return tostring(value)
+end
+
+function kit.word(value)
+    return ask("fact_word", kit.text(value))
+end
+
+local function made(id)
+    return id and base.__thing(id)
+end
+
+function kit.me()
+    return made(ask("own_id"))
+end
+
+function kit.nearest(name)
+    return made(ask("nearest_id", kit.who(name)))
+end
+
+function kit.thing(name)
+    local found = made(ask("nearest_id", kit.who(name)))
+    if not found then
+        error(("there is no `%s` in the scene"):format(kit.text(name)), 2)
+    end
+    return found
+end
+
+function kit.all(name)
+    local list = ask("all_ids", kit.who(name))
+    for place, id in ipairs(list) do
+        list[place] = made(id)
+    end
+    return list
+end

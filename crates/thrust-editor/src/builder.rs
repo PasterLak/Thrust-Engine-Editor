@@ -175,7 +175,7 @@ fn sharp_problem(line: &str) -> Option<Problem> {
     let (path, spot) = place.strip_suffix(')')?.rsplit_once('(')?;
     let (code, text) = text.split_once(": ")?;
     let number = spot.split(',').next()?.parse().ok()?;
-    let own = path.ends_with(".lua")
+    let own = [".lua", ".thrust"].iter().any(|end| path.ends_with(end))
         || code == "THRUST"
         || path.ends_with(".cs") && !path.ends_with("Glue.cs") && !path.ends_with("Thrust.cs");
     Some(Problem {

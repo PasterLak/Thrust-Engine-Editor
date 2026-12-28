@@ -7,7 +7,8 @@ use std::sync::mpsc::{Receiver, channel};
 use std::thread;
 use std::time::SystemTime;
 
-const TONGUES: [(&str, &str); 4] = [
+const TONGUES: [(&str, &str); 5] = [
+    (".thrust", "ThrustScript"),
     (".rs", "Rust"),
     (".cs", "C#"),
     (".lua", "Lua"),

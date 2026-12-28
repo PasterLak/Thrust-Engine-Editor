@@ -1,0 +1,5 @@
+speed = 1
+
+every step {
+    y += speed per second
+}

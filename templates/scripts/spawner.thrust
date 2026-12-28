@@ -1,0 +1,10 @@
+what = "Ball"
+pause = 1
+most = 20
+
+every pause {
+    if most > 0 {
+        most -= 1
+        copy(what)
+    }
+}

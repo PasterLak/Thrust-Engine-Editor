@@ -1,11 +1,13 @@
 use crate::blocks::{self, Type, Variable};
 use crate::sharp::Trouble;
+use crate::told::tell;
 use mlua::{Function, HookTriggers, Lua, LuaOptions, StdLib, Table, Value};
 use std::fmt::Write;
 use std::path::Path;
 use std::sync::atomic::{AtomicU32, Ordering};
 
 const PRELUDE: &str = include_str!("../../thrust-play/src/lua/prelude.lua");
+const KIT: &str = include_str!("../../thrust-play/src/lua/kit.lua");
 const PIECE: u32 = 100_000;
 const PIECES: u32 = 100;
 const KEYWORDS: [&str; 40] = [
@@ -223,7 +225,8 @@ fn start() -> mlua::Result<(Lua, Table)> {
         let line = spot.current_line().unwrap_or(1);
         Err(mlua::Error::runtime(format!("{name}:{line}: this never ends")))
     })?;
-    let tools = lua.load(PRELUDE).set_name("=thrust").call(())?;
+    let tools: Table = lua.load(PRELUDE).set_name("=thrust").call(())?;
+    lua.load(KIT).set_name("=thrust").call::<()>(&tools)?;
     Ok((lua, tools))
 }
 
@@ -271,11 +274,13 @@ pub fn module_of(path: &Path) -> String {
 
 pub fn outline(files: &[(&Path, &str)]) -> Result<String, (usize, u32, String)> {
     let names: Vec<_> = files.iter().map(|(path, _)| module_of(path)).collect();
-    let texts: Vec<_> = names
-        .iter()
-        .zip(files)
-        .map(|(name, (_, text))| (name.as_str(), *text))
-        .collect();
+    let mut tales = Vec::new();
+    for (index, (path, text)) in files.iter().enumerate() {
+        let tale = tell(path, text);
+        tales.push(tale.map_err(|trouble| (index, trouble.line as u32, trouble.text))?);
+    }
+    let texts = names.iter().zip(&tales);
+    let texts: Vec<_> = texts.map(|(name, tale)| (name.as_str(), &*tale.text)).collect();
     let sheets = read(&texts).map_err(|(index, trouble)| (index, trouble.line as u32, trouble.text))?;
     let mut out = String::new();
     for (index, (name, sheet)) in names.iter().zip(&sheets).enumerate() {

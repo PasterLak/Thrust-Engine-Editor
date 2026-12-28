@@ -50,7 +50,7 @@ impl Cache {
         *self = Self::default();
     }
 
-    pub fn owner<'r>(&mut self, registry: &'r Registry, me: &Me, name: &str) -> Option<Goal<'r>> {
+    fn learn(&mut self, registry: &Registry, name: &str) {
         if !self.owners.contains_key(name) {
             let ours = |path: &str| path.starts_with("thrust_play::") && !path.contains("Slot<");
             let parts = registry.components().iter().enumerate();
@@ -65,6 +65,21 @@ impl Cache {
             let found = found.into_iter().map(|(_, owner)| owner).collect();
             self.owners.insert(name.to_owned(), found);
         }
+    }
+
+    pub fn field<'r>(&mut self, registry: &'r Registry, me: &Me, name: &str) -> Option<Goal<'r>> {
+        self.learn(registry, name);
+        self.owners.get(name)?.iter().find_map(|owner| match owner {
+            Owner::Part(at) => {
+                let kind = registry.components().get(*at)?;
+                (kind.has)(me.world, me.own).then_some(Goal::Part(kind, me.own))
+            }
+            Owner::World(_) => None,
+        })
+    }
+
+    pub fn owner<'r>(&mut self, registry: &'r Registry, me: &Me, name: &str) -> Option<Goal<'r>> {
+        self.learn(registry, name);
         self.owners.get(name)?.iter().find_map(|owner| match owner {
             Owner::Part(at) => {
                 let kind = registry.components().get(*at)?;

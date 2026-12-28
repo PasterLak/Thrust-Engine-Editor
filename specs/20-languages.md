@@ -1,6 +1,6 @@
 # Script languages
 
-Status: Rust, C#, blocks and Lua work. The first sections are the original plan; what was built is described below, from "C# as built" on. All languages came without dynamic components in the engine, because the parts of every script become ordinary Rust parts.
+Status: Rust, C#, blocks, Lua and ThrustScript work. The first sections are the original plan; what was built is described below, from "C# as built" on. All languages came without dynamic components in the engine, because the parts of every script become ordinary Rust parts.
 
 ## What every language shares
 
@@ -70,6 +70,16 @@ NativeAOT would remove the runtime from exports. It needs the ILCompiler package
 - In the editor the game library looks at the files four times a second. New text is taken when it runs and declares the same values (`shape`). `thrust-editor/src/builder/quick.rs` decides the same way that no build is needed. First values are compared only there, because the library holds them.
 - Waiting has no coroutine, which could not be saved or rewound. `lua/flows.rs` cuts a function given to `when` into states before the machine reads the file, `lua/heads.rs` runs them with the same `Flow` as blocks: a number, a timer and a few kept numbers in `Memory`.
 - The linker leaves the virtual machine out of a game without Lua: checked by searching an exported program.
+
+## ThrustScript as built
+
+- `thrust-play/src/lua/thrust.rs` turns a `.thrust` file into the text of a Lua script and is used by the game and by `thrust-play-build`. Every line stays on its line, so mistakes need no map. From there on everything is Lua: the same machine, the same states for waiting, the same replacement while the game runs, and the same cost.
+- `words.rs` cuts the text, `parse.rs`, `event.rs` and `terms.rs` build the tree of `syntax.rs`, `names.rs` finds out which names are fields, shared or of an event, `value.rs` and `check.rs` compare kinds and inputs with the tables of `known.rs`, `speak.rs` writes the Lua. The editor takes its hints and colours from the same tables.
+- Kinds are guessed, never asked for: a mistake is told only when it is certain, everything else is decided while the game runs. `friendly.rs` rewrites what the machine says then.
+- `lua/kit.lua` holds the helpers: comparing, texts, lists that begin at 1 and complain, and things as values. A thing is a table with its number; `lua/others.rs` reads, changes and commands it in Rust.
+- The text begins with `__calm()`. In such a file an event that still waits is not begun again, unlike in Lua and blocks, and `lua/flows/keeps.rs` gives every name of a waiting event a place in `Flow`, so that it outlives the wait and is saved and rewound with the thing.
+- `wait` counts from the moment the last wait was over, not from the step in which it was noticed, so `every 1 { }` runs 60 times in a minute.
+- `shared coins` without a value is checked against all scripts of the project by `thrust-play-build/src/told.rs`.
 
 ## Rules as built
 

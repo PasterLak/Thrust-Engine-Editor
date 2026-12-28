@@ -16,6 +16,7 @@ pub type Roads = RefCell<HashMap<String, Arc<Road>>>;
 
 pub struct Desk<'r> {
     pub roads: &'r Roads,
+    pub cache: &'r RefCell<crate::minds::Cache>,
     pub registry: &'r Registry,
     pub own: &'static str,
 }
@@ -179,7 +180,10 @@ impl<'r> Desk<'r> {
             }
             "know" | "forget" | "change_fact" | "is_true" | "count_facts" | "find_fact" | "find_facts"
             | "why" => Self::rule(lua, me, name, &given.fact()?),
-            _ => self.show(lua, me, name, given),
+            _ => match self.known(lua, me, name, given) {
+                Some(answer) => answer,
+                None => self.show(lua, me, name, given),
+            },
         }
     }
 

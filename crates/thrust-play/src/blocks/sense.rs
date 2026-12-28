@@ -1,13 +1,14 @@
 use super::Me;
 use crate::{
-    Body, Button, Controls, Figure, Place, Press, Radio, SCREEN, Sprite, Stroke, Text, Thing, TileKind,
-    Tiles, anchored, is_meant,
+    Body, Button, Controls, Figure, Name, Place, Press, Radio, SCREEN, Sprite, Stroke, Text, Thing, TileKind,
+    Tiles, Touches, anchored, is_meant,
 };
 use thrust_core::math::{Affine3A, Mat3, Vec2, Vec3};
 use thrust_ecs::Entity;
 
 const NEAR: f32 = 0.04;
 const DEEPEST: usize = 16;
+const EXACT: char = '\u{1}';
 
 fn button(name: &str) -> Option<Button> {
     Some(match name {
@@ -82,10 +83,57 @@ impl Me<'_> {
         self.flat && sprite.is_some_and(|sprite| sprite.figure == Figure::Circle)
     }
 
-    pub(super) fn named<'a>(&'a self, name: &'a str) -> impl Iterator<Item = Entity> + 'a {
+    pub(crate) fn named<'a>(&'a self, name: &'a str) -> impl Iterator<Item = Entity> + 'a {
+        let exact = name.strip_prefix(EXACT).and_then(|id| id.parse().ok());
+        let exact = exact.and_then(Entity::from_bits);
         let own = self.own;
         let same = move |entity: &Entity| *entity != own && is_meant(self.world, *entity, name);
-        self.world.entities().filter(same)
+        let all = exact.is_none().then(|| self.world.entities().filter(same));
+        let exact = exact.filter(|entity| *entity != own && self.world.contains(*entity));
+        exact.into_iter().chain(all.into_iter().flatten())
+    }
+
+    pub(crate) fn itself(&self, name: &str) -> Option<Entity> {
+        is_meant(self.world, self.own, name).then_some(self.own)
+    }
+
+    pub(crate) fn shown(&self) -> String {
+        let name = self.world.get::<Name>(self.own);
+        name.map_or_else(|| "this thing".into(), |name| format!("`{}`", name.text))
+    }
+
+    pub(crate) fn all_heard(&self) -> Vec<String> {
+        let radio = self.world.resource::<Radio>();
+        radio.map(|radio| radio.heard.clone()).unwrap_or_default()
+    }
+
+    pub(crate) fn met(&self, name: &str, near: &mut Vec<Entity>) -> Vec<Entity> {
+        let physical = self.world.get::<Body>(self.own).is_some();
+        let mut now: Vec<Entity> = if !name.is_empty() {
+            self.named(name).filter(|other| self.meets(*other)).collect()
+        } else if physical {
+            Vec::new()
+        } else {
+            let others = self.world.entities().filter(|other| *other != self.own);
+            let seen = others.filter(|other| self.world.get::<Sprite>(*other).is_some());
+            seen.filter(|other| self.meets(*other)).collect()
+        };
+        if physical && let Some(touches) = self.world.resource::<Touches>() {
+            let others = touches.list.iter().filter_map(|touch| touch.other(self.own));
+            let others = others.filter(|other| name.is_empty() || is_meant(self.world, *other, name));
+            for other in others {
+                if !now.contains(&other) {
+                    now.push(other);
+                }
+            }
+        }
+        let fresh = now
+            .iter()
+            .copied()
+            .filter(|other| !near.contains(other))
+            .collect();
+        *near = now;
+        fresh
     }
 
     pub(crate) fn find(&self, name: &str) -> Option<Entity> {

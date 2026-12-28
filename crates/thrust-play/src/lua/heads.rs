@@ -18,6 +18,7 @@ pub struct Heads {
     list: Vec<Head>,
     woven: Woven,
     works: Vec<Option<Function>>,
+    calm: bool,
     pub mark: u32,
 }
 
@@ -57,6 +58,7 @@ impl Heads {
             list,
             woven,
             works,
+            calm: file.raw_get::<Option<bool>>("calm")?.unwrap_or(false),
         })
     }
 
@@ -118,7 +120,10 @@ impl Heads {
     }
 
     fn follow(&self, head: &Head, flow: &mut Flow, me: &RefCell<Me>, row: &Table) -> Done<()> {
-        let begins = Self::starts(head, flow, me, row)?;
+        if matches!(head.what.as_str(), "meet" | "news") {
+            return self.greet(head, flow, me, row);
+        }
+        let begins = Self::starts(head, flow, me, row)? && !(self.calm && flow.at != 0);
         if let Value::Function(work) = &head.work {
             return if begins { work.call(row) } else { Ok(()) };
         }
@@ -126,6 +131,44 @@ impl Heads {
             flow.start();
             flow.at = head.entry;
         }
+        self.advance(flow, me, row)
+    }
+
+    fn greet(&self, head: &Head, flow: &mut Flow, me: &RefCell<Me>, row: &Table) -> Done<()> {
+        let guests: Vec<(f32, String)> = if head.what == "news" {
+            let heard = me.borrow().all_heard();
+            heard.iter().map(|text| (0.0, format!("{TEXT}{text}"))).collect()
+        } else {
+            let name = shown(head.given.first(), "", row)?;
+            if matches!(name.as_str(), "mouse" | "edge") {
+                let now = me.borrow().touches(&name);
+                let begins = flow.turned(now);
+                begins.then(|| (0.0, NIL.to_owned())).into_iter().collect()
+            } else {
+                let met = me.borrow().met(&name, &mut flow.near);
+                met.into_iter().map(|other| (0.0, thing(other))).collect()
+            }
+        };
+        for (number, text) in guests {
+            if flow.at != 0 || me.borrow().gone {
+                break;
+            }
+            if let Value::Function(work) = &head.work {
+                work.call::<()>((row, Given(number, text)))?;
+                continue;
+            }
+            flow.start();
+            flow.say(0, text);
+            flow.at = head.entry;
+            self.advance(flow, me, row)?;
+        }
+        if flow.at != 0 {
+            return self.advance(flow, me, row);
+        }
+        Ok(())
+    }
+
+    fn advance(&self, flow: &mut Flow, me: &RefCell<Me>, row: &Table) -> Done<()> {
         let delta = me.borrow().delta;
         let mut turns = 0;
         while flow.at != 0 && !me.borrow().gone {
@@ -175,15 +218,36 @@ impl Heads {
     fn step(&self, step: Step, flow: &mut Flow, own: (&RefCell<Me>, f32), row: &Table) -> Done<Then> {
         let (me, delta) = own;
         match step {
+            Step::Clear(from, count) => {
+                for place in from..from + count {
+                    flow.say(place as usize, NIL.to_owned());
+                }
+                return Ok(Then::On);
+            }
             Step::Run(work) => {
-                self.call(work, flow, row)?;
+                let found = self.call(work, flow, row)?;
+                for (place, value) in self.woven.outs[work].iter().zip(&found) {
+                    let (number, text) = kept(value)?;
+                    flow.keep(*place as usize, number);
+                    flow.say(*place as usize, text);
+                }
                 if me.borrow().gone {
                     return Ok(Then::Rest);
                 }
                 return Ok(Then::On);
             }
             Step::Wait(work, next) => {
+                let late = if self.calm {
+                    flow.wait.clamp(-delta, 0.0) + delta
+                } else {
+                    0.0
+                };
                 [flow.wait] = self.numbers(work, flow, row)?;
+                if self.calm {
+                    let least = if flow.wait > 0.0 { delta * LEAST } else { delta };
+                    flow.wait = flow.wait.max(least);
+                }
+                flow.wait += late;
                 flow.at = next;
             }
             Step::Waits => return Ok(rest(flow, delta)),
@@ -296,7 +360,7 @@ impl IntoLua for Given {
             YES => Value::Boolean(true),
             NO => Value::Boolean(false),
             NIL => Value::Nil,
-            text => Value::String(lua.create_string(text.strip_prefix(TEXT).unwrap_or(text))?),
+            text => return opened(lua, text),
         })
     }
 }
@@ -304,13 +368,79 @@ impl IntoLua for Given {
 const YES: &str = "yes";
 const NO: &str = "no";
 const NIL: &str = "nil";
+const LEAST: f32 = 0.05;
 const TEXT: &str = "=";
+const NUMBER: &str = "#";
+const THING: &str = "@";
+const VECTOR: &str = "<";
+const LIST: &str = "[";
+const COMMA: char = '\u{1f}';
+
+fn thing(entity: thrust_ecs::Entity) -> String {
+    format!("{THING}{}", entity.to_bits())
+}
+
+fn opened(lua: &Lua, text: &str) -> Done<Value> {
+    if let Some(id) = text.strip_prefix(THING) {
+        let id = id.parse::<u64>().unwrap_or_default() as i64;
+        return lua.globals().raw_get::<Function>("__thing")?.call(id);
+    }
+    if let Some(axes) = text.strip_prefix(VECTOR) {
+        let axes = axes.split(COMMA).map(|axis| number(axis.parse().unwrap_or(0.0)));
+        let axes: MultiValue = axes.collect();
+        return lua.globals().raw_get::<Function>("vec")?.call(axes);
+    }
+    if let Some(items) = text.strip_prefix(LIST) {
+        let table = lua.create_table()?;
+        for item in items.split(COMMA).filter(|item| !item.is_empty()) {
+            table.raw_push(match item {
+                YES => Value::Boolean(true),
+                NO => Value::Boolean(false),
+                item => opened(lua, item)?,
+            })?;
+        }
+        return Ok(Value::Table(table));
+    }
+    if let Some(own) = text.strip_prefix(NUMBER) {
+        return Ok(number(own.parse().unwrap_or(0.0)));
+    }
+    Ok(Value::String(
+        lua.create_string(text.strip_prefix(TEXT).unwrap_or(text))?,
+    ))
+}
+
+fn table(own: &Table) -> Done<Option<String>> {
+    if let Some(id) = own.raw_get::<Option<i64>>("id")? {
+        return Ok(Some(format!("{THING}{}", id as u64)));
+    }
+    if let Some(axes) = super::value::axes(&Value::Table(own.clone())) {
+        let axes: Vec<_> = axes.iter().map(f32::to_string).collect();
+        return Ok(Some(format!("{VECTOR}{}", axes.join(&COMMA.to_string()))));
+    }
+    if own.metatable().is_some() {
+        return Ok(None);
+    }
+    let mut items = Vec::new();
+    for item in own.sequence_values::<Value>() {
+        let (number, text) = kept(&item?)?;
+        if text.starts_with([LIST, VECTOR].map(|sign| sign.chars().next().unwrap_or('['))) {
+            return Ok(None);
+        }
+        items.push(if text.is_empty() {
+            format!("{NUMBER}{number}")
+        } else {
+            text
+        });
+    }
+    Ok(Some(format!("{LIST}{}", items.join(&COMMA.to_string()))))
+}
 
 fn kept(value: &Value) -> Done<(f32, String)> {
     let text = match value {
         Value::Boolean(flag) => (if *flag { YES } else { NO }).to_owned(),
         Value::Nil => NIL.to_owned(),
         Value::String(text) => format!("{TEXT}{}", text.to_str()?),
+        Value::Table(own) if let Some(text) = table(own)? => text,
         _ => {
             let number = super::value::float(value).ok_or_else(|| {
                 mlua::Error::runtime(format!(

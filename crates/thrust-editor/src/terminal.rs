@@ -114,7 +114,7 @@ pub fn spot(text: &str) -> Option<(&str, u32)> {
         .iter()
         .filter_map(|folder| text.find(folder));
     let rest = &text[start.min()?..];
-    let end = [".cs:", ".rs:", ".lua:", ".glsl:", ".rules:", ".mind:"]
+    let end = [".cs:", ".rs:", ".lua:", ".thrust:", ".glsl:", ".rules:", ".mind:"]
         .iter()
         .find_map(|end| Some(rest.find(end)? + end.len() - 1))?;
     let line: String = rest[end + 1..].chars().take_while(char::is_ascii_digit).collect();
@@ -304,6 +304,7 @@ mod tests {
         let text = "script.error  a::b: scripts/Bad One.cs:12: IndexOutOfRangeException: x";
         assert_eq!(spot(text), Some(("scripts/Bad One.cs", 12)));
         assert_eq!(spot("x: scripts/a.lua:3: b"), Some(("scripts/a.lua", 3)));
+        assert_eq!(spot("scripts/a.thrust:4: b"), Some(("scripts/a.thrust", 4)));
         assert_eq!(spot("rules/a.rules:2: b"), Some(("rules/a.rules", 2)));
         assert_eq!(spot("shaders/a.glsl:7: b"), Some(("shaders/a.glsl", 7)));
         assert_eq!(spot("build  Live 2.2 s"), None);

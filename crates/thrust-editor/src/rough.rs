@@ -249,6 +249,7 @@ fn any_order_of_edits_keeps_the_text_whole() {
         Tongue::Rust,
         Tongue::Sharp,
         Tongue::Lua,
+        Tongue::Thrust,
         Tongue::Shader,
         Tongue::Blocks,
     ];
