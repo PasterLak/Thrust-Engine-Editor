@@ -260,9 +260,13 @@ reflect!(
 pub struct Body {
     pub motion: Motion,
     pub density: f32,
+    pub mass: f32,
     pub friction: f32,
     pub bounce: f32,
     pub drag: f32,
+    pub spin_drag: f32,
+    pub buoyancy: f32,
+    pub asleep: bool,
     pub upright: bool,
     pub trigger: bool,
     pub one_way: bool,
@@ -276,9 +280,13 @@ pub struct Body {
 part!(Body {
     motion: Motion::Free,
     density: 1.0,
+    mass: 0.0,
     friction: 0.6,
     bounce: 0.1,
     drag: 0.05,
+    spin_drag: -1.0,
+    buoyancy: 0.0,
+    asleep: false,
     upright: false,
     trigger: false,
     one_way: false,
@@ -320,9 +328,11 @@ impl Sound {
 
 pub struct Gravity {
     pub pull: Vec3,
+    pub water_level: f32,
 }
 resource!(Gravity {
-    pull: Vec3::new(0.0, -9.81, 0.0)
+    pull: Vec3::new(0.0, -9.81, 0.0),
+    water_level: 0.0,
 });
 
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -356,11 +366,13 @@ pub struct Level {
     pub name: String,
     pub next: String,
     pub quit: bool,
+    pub title: String,
 }
 resource!(Level {
     name: String::new(),
     next: String::new(),
     quit: false,
+    title: String::new(),
 });
 
 impl Level {

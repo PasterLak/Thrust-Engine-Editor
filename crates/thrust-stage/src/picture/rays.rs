@@ -3,7 +3,7 @@ use super::draft::Draft;
 use super::tuning::Tuned;
 use crate::settings::Fineness;
 use std::sync::Arc;
-use thrust_asset::{AssetStore, Backdrop};
+use thrust_asset::{AssetStore, Backdrop, Vertex};
 use thrust_core::math::Affine3A;
 use thrust_core::{Error, Result, ScaleController, ScaleLimits};
 #[cfg(feature = "live")]
@@ -33,6 +33,7 @@ pub struct Rays {
     shot: Option<(View, Environment)>,
     size: [u32; 2],
     left: u32,
+    gathers: bool,
     pace: Option<ScaleController>,
     pub(super) tuned: Tuned,
 }
@@ -148,6 +149,7 @@ impl Rays {
             looks,
             size,
             left: SETTLED,
+            gathers: false,
             pace: pace(scale),
         })
     }
@@ -277,7 +279,7 @@ impl Rays {
     }
 
     pub fn render(&mut self, view: &View, environment: &Environment) -> Result<()> {
-        if self.window.is_some() || self.left == SETTLED {
+        if !self.gathers && (self.window.is_some() || self.left == SETTLED) {
             self.keep_pace()?;
         }
         self.left = self.left.saturating_sub(1);
@@ -288,8 +290,46 @@ impl Rays {
         commands.submit()
     }
 
+    pub(super) fn focus_at(&mut self, distance: f32) {
+        self.renderer.focus_at((distance > 0.0).then_some(distance));
+    }
+
+    pub fn trace_paths(&mut self, wanted: bool) {
+        self.gathers = wanted;
+        self.renderer.trace_paths(wanted);
+    }
+
+    pub fn path_samples(&self) -> u32 {
+        self.renderer.path_samples()
+    }
+
+    pub fn expose(&mut self) -> Result<Vec<u8>> {
+        if self.renderer.settings().paper_white.is_some() {
+            return Err(Error::new(
+                "stage.photo",
+                "pictures cannot be saved while the screen shows HDR",
+            ));
+        }
+        let missing = || Error::new("stage.photo", "no picture is drawn yet");
+        let (view, environment) = self.shot.ok_or_else(missing)?;
+        self.renderer.show_overlay(&mut self.gpu, None)?;
+        let back = self.gpu.create_buffer(bytes(self.size), BufferKind::Readback)?;
+        let view = View { delta: 0.0, ..view };
+        let mut commands = self.renderer.render(&mut self.gpu, &view, &environment)?;
+        commands.copy_to_buffer(self.renderer.screen(), back)?;
+        commands.submit()?;
+        self.gpu.wait_idle()?;
+        let pixels = self.gpu.read(back, bytes(self.size) as usize);
+        self.gpu.release_buffer(back)?;
+        pixels
+    }
+
     pub fn show_overlay(&mut self, canvas: Option<&Canvas>) -> Result<()> {
         self.renderer.show_overlay(&mut self.gpu, canvas)
+    }
+
+    pub fn pose_mesh(&mut self, mesh: usize, part: usize) -> Option<&mut [Vertex]> {
+        self.renderer.pose(mesh, part)
     }
 
     #[cfg(feature = "live")]

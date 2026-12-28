@@ -17,10 +17,26 @@ const MOST_MADE: usize = 8;
 #[cfg(feature = "live")]
 const MOST_PREPARED: usize = 256;
 
+type Made = Mutex<VecDeque<(Vec3, SharedShape)>>;
+
+fn kept(made: &Made, size: Vec3, make: impl FnOnce() -> Option<SharedShape>) -> Option<SharedShape> {
+    let mut made = made.lock().unwrap_or_else(PoisonError::into_inner);
+    if let Some((_, shape)) = made.iter().find(|(known, _)| *known == size) {
+        return Some(shape.clone());
+    }
+    let shape = make()?;
+    if made.len() >= MOST_MADE {
+        made.pop_front();
+    }
+    made.push_back((size, shape.clone()));
+    Some(shape)
+}
+
 pub struct Solid {
     pub(super) points: Vec<Vec3>,
     pub(super) triangles: Vec<[u32; 3]>,
-    made: Mutex<VecDeque<(Vec3, SharedShape)>>,
+    made: Made,
+    hulls: Made,
 }
 
 impl Solid {
@@ -36,24 +52,22 @@ impl Solid {
             points,
             triangles,
             made: Mutex::default(),
+            hulls: Mutex::default(),
         }
     }
 
-    pub(super) fn grown(&self, size: Vec3) -> Vec<Vector> {
+    fn grown(&self, size: Vec3) -> Vec<Vector> {
         self.points.iter().map(|point| vector(*point * size)).collect()
     }
 
     pub(super) fn mesh(&self, size: Vec3) -> Option<SharedShape> {
-        let mut made = self.made.lock().unwrap_or_else(PoisonError::into_inner);
-        if let Some((_, shape)) = made.iter().find(|(known, _)| *known == size) {
-            return Some(shape.clone());
-        }
-        let shape = SharedShape::trimesh(self.grown(size), self.triangles.clone()).ok()?;
-        if made.len() >= MOST_MADE {
-            made.pop_front();
-        }
-        made.push_back((size, shape.clone()));
-        Some(shape)
+        kept(&self.made, size, || {
+            SharedShape::trimesh(self.grown(size), self.triangles.clone()).ok()
+        })
+    }
+
+    pub(super) fn hull(&self, size: Vec3) -> Option<SharedShape> {
+        kept(&self.hulls, size, || SharedShape::convex_hull(&self.grown(size)))
     }
 }
 
@@ -96,6 +110,7 @@ mod tests {
             points: vec![Vec3::ZERO, Vec3::X, Vec3::Z],
             triangles: vec![[0, 1, 2]],
             made: Mutex::default(),
+            hulls: Mutex::default(),
         };
         let first = solid.mesh(Vec3::ONE).unwrap();
         let again = solid.mesh(Vec3::ONE).unwrap();

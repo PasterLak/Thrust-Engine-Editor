@@ -8,7 +8,7 @@ use thrust_asset::{Channel, Rig};
 use thrust_core::math::{Affine3A, Vec3};
 use thrust_ecs::Entity;
 use thrust_gl::{Instance, Material, Motion, SceneDesc, SceneMesh, Skin, Visibility};
-use thrust_play::{Actor, Look, soft};
+use thrust_play::{Actor, Bone, Bones, Look, soft};
 
 const AWAY: Vec3 = Vec3::new(0.0, -5000.0, 0.0);
 
@@ -38,6 +38,7 @@ pub struct Playing {
     over: Blend,
     gesture_from: String,
     in_place: bool,
+    bones: Vec<Affine3A>,
 }
 
 struct Group {
@@ -137,7 +138,12 @@ impl Playing {
             },
             gesture_from: actor.gesture_from.clone(),
             in_place: actor.in_place,
+            bones: Vec::new(),
         }
+    }
+
+    pub fn bend(&mut self, own: &Bones) {
+        self.bones.extend(own.list.iter().map(Bone::matrix));
     }
 
     pub fn preview(&mut self, actor: &Actor, time: f32, body: &Body) {
@@ -259,6 +265,9 @@ impl Cast {
                 renderer.guide(slot, Some(playing.matrix));
                 if let Some(actor) = renderer.actor(slot) {
                     pose.matrices(&group.body.rig.skeleton, actor.bones);
+                    for (own, given) in actor.bones.iter_mut().zip(&playing.bones) {
+                        *own = *given;
+                    }
                     for (own, value) in actor.morphs.iter_mut().zip(&pose.morphs) {
                         *own = *value;
                     }

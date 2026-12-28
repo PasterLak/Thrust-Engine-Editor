@@ -14,7 +14,7 @@ use thrust_core::math::{Vec2, Vec3};
 use thrust_ecs::{Entity, World};
 use thrust_platform::GlContext;
 use thrust_play::shade::Flaw;
-use thrust_play::{Space, Widget};
+use thrust_play::{Photo, Space, Widget};
 
 type Shapes = Vec<(String, Arc<crate::physics::Solid>)>;
 
@@ -34,6 +34,9 @@ pub struct Screen {
     over: bool,
     stale: bool,
     learned: HashMap<String, serde_json::Value>,
+    pub album: PathBuf,
+    pub trouble: String,
+    pub drawn: bool,
     pub shapes: Shapes,
     pub moves: Vec<(String, crate::actors::Moves)>,
     pub lengths: Vec<(String, f32)>,
@@ -56,6 +59,9 @@ impl Screen {
         Ok(Self {
             flat: Flat::new(context.clone(), root)?,
             context,
+            album: root.join(".cache").join("photos"),
+            trouble: String::new(),
+            drawn: false,
             root: root.to_owned(),
             cache: cache.to_owned(),
             solid,
@@ -223,17 +229,38 @@ impl Screen {
                 self.flat.draw(&self.frame, size, Some(back))?;
             }
         } else {
+            let size = self.size;
+            let frozen = world.resource::<Photo>().is_some_and(|photo| photo.frozen);
+            let trouble = std::mem::take(&mut self.trouble);
             let show = self.solid()?;
-            show.sync(world, delta)?;
+            if !trouble.is_empty() {
+                show.trouble = trouble;
+            }
+            show.sync(world, if frozen { 0.0 } else { delta })?;
             let unsettled = show.follow(&eye, shown);
+            show.hold(world, &eye, delta);
             show.render(world, eye, time, delta)?;
+            if let Some(solid) = &mut self.solid
+                && solid.expose(world, size, &self.album)?
+            {
+                #[cfg(feature = "rays")]
+                if let Some(overlay) = &mut self.overlay {
+                    overlay.gone();
+                }
+            }
             self.stale |= unsettled;
             if !self.lay_over(None)? && self.over {
                 self.flat.draw(&self.frame, size, None)?;
             }
         }
         self.stale |= self.gather();
+        self.drawn = true;
         Ok(())
+    }
+
+    #[cfg(feature = "rays")]
+    pub fn is_loading(&self) -> bool {
+        self.solid.as_ref().is_some_and(Show::is_loading)
     }
 
     #[cfg(feature = "vr")]

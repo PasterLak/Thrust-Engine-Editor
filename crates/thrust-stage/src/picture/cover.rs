@@ -180,6 +180,7 @@ impl Show {
             self.renderer.dress(material, None, [0.0; 8])?;
         }
         self.cast.dress(&mut self.renderer)?;
+        self.drapes.dress(&mut self.renderer)?;
         self.cover_all()?;
         for (material, finish) in &worn {
             self.dress(finish, &[*material])?;

@@ -14,14 +14,16 @@ const START: &str = "save-";
 const END: &str = ".json";
 const OLD: &str = "old";
 const MEMORY: &str = "memory.json";
-const PASSING: [&str; 10] = [
+const PASSING: [&str; 12] = [
     "Answers",
     "Controls",
     "Graphics",
     "GraphicsState",
     "Level",
     "Marks",
+    "Stream",
     "Mix",
+    "Photo",
     "Radio",
     "Saves",
     "Touches",
@@ -67,6 +69,17 @@ fn is_whole(path: &Path) -> bool {
 
 fn read_kept(path: &Path) -> Result<Value> {
     read(path).or_else(|error| read(&path.with_extension(OLD)).map_err(|_| error))
+}
+
+pub fn album(game: &str) -> Option<PathBuf> {
+    let base = if cfg!(windows) { "USERPROFILE" } else { "HOME" };
+    let pictures = PathBuf::from(std::env::var_os(base)?).join("Pictures");
+    let name: String = game
+        .chars()
+        .filter(|sign| !sign.is_control() && !"<>:\"/\\|?*".contains(*sign))
+        .collect();
+    let name = name.trim_matches(['.', ' ']);
+    (pictures.is_dir() && !name.is_empty()).then(|| pictures.join(name))
 }
 
 pub fn home(game: &str) -> Option<PathBuf> {

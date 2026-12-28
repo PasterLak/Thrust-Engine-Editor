@@ -1,5 +1,5 @@
 use std::sync::Arc;
-use thrust_asset::{AssetStore, Backdrop};
+use thrust_asset::{AssetStore, Backdrop, Vertex};
 #[cfg(feature = "vr")]
 use thrust_core::HostLayer;
 use thrust_core::Result;
@@ -123,6 +123,16 @@ impl Painter {
             Self::Rays(painter) => painter.actor(instance),
             #[cfg(feature = "live")]
             Self::Draft(draft) => draft.actor(instance),
+        }
+    }
+
+    pub fn pose(&mut self, mesh: usize, part: usize) -> Option<&mut [Vertex]> {
+        match self {
+            Self::Plain(painter) => painter.pose(mesh, part),
+            #[cfg(feature = "rays")]
+            Self::Rays(painter) => painter.pose_mesh(mesh, part),
+            #[cfg(feature = "live")]
+            Self::Draft(draft) => draft.pose(mesh, part),
         }
     }
 

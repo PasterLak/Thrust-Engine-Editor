@@ -376,7 +376,7 @@ fn control(
                     )
                     | ("Rooms", "light")
                     | ("Picture", "sky" | "snow_material")
-                    | ("Sprite" | "Tiles", "picture")
+                    | ("Sprite" | "Tiles" | "Lens", "picture")
                     | ("Material", "texture" | "normal" | "arm" | "height")
             ) {
                 let mut rest = rect;
@@ -736,6 +736,7 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect) {
                 | "Decals"
                 | "Rooms"
                 | "Profile"
+                | "Lens"
                 | "Traits"
                 | "Tracked"
                 | "Weather"
@@ -765,6 +766,8 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect) {
                 | "Effect"
                 | "Plume"
                 | "Stir"
+                | "Cloth"
+                | "Bones"
                 | "Walker"
                 | "Mind"
                 | "Formulas"

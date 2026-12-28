@@ -1,3 +1,4 @@
+use crate::curtain::{Curtain, Stage};
 use crate::picture::rays::Rays;
 use crate::picture::shader_sources;
 use crate::settings;
@@ -6,27 +7,18 @@ use serde_json::Value;
 use std::path::Path;
 use std::sync::Arc;
 use std::sync::mpsc::{Receiver, TryRecvError, channel};
-use std::time::Instant;
 use thrust_asset::AssetStore;
 use thrust_core::{Error, Result};
 use thrust_gl::MaterialFlags;
 use thrust_gpu::{Gpu, GpuConfig, Pacing, PipelineProgress};
 use thrust_platform::Window;
-use thrust_scene::Canvas;
 
 pub const PACK: &str = "light.pack";
-const BAR: [u32; 2] = [480, 6];
-const DARK: [u8; 4] = [0, 0, 0, 255];
-const TRACK: [u8; 4] = [40, 40, 44, 255];
-const FULL: [u8; 4] = [235, 235, 240, 255];
-const APPROACH: f32 = 0.08;
-const SLOW: f32 = 6.0;
 
 pub struct Coming {
     rays: Receiver<Result<Rays>>,
     progress: Arc<PipelineProgress>,
-    begun: Instant,
-    shown: f32,
+    curtain: Curtain,
 }
 
 pub fn is_wanted(folder: &Path, settings: &Value) -> bool {
@@ -49,7 +41,8 @@ pub fn pack(folder: &Path) -> Result<()> {
 }
 
 impl Coming {
-    pub fn begin(window: &Window, folder: &Path, steady: bool) -> Result<Self> {
+    pub fn begin(window: &Window, folder: &Path, steady: bool, mut curtain: Curtain) -> Result<Self> {
+        curtain.show(window, Stage::Device);
         let mut gpu = Gpu::new(GpuConfig { validation: false }, Some(window))?;
         gpu.set_pacing(if steady { Pacing::Steady } else { Pacing::Immediate })?;
         let progress = gpu.pipeline_progress();
@@ -71,8 +64,7 @@ impl Coming {
         Ok(Self {
             rays,
             progress,
-            begun: Instant::now(),
-            shown: 0.0,
+            curtain,
         })
     }
 
@@ -88,20 +80,10 @@ impl Coming {
     }
 
     pub fn show(&mut self, window: &Window) {
-        if window.size().contains(&0) {
-            return;
-        }
-        let [done, total] = self.progress.counts().map(|count| count as f32);
-        let seconds = self.begun.elapsed().as_secs_f32();
-        let start = 0.1 * seconds / (seconds + SLOW);
-        let share = start + 0.9 * done / total.max(1.0);
-        self.shown += (share - self.shown).max(0.0) * APPROACH;
-        let mut canvas = Canvas::blank(BAR);
-        canvas.clear(DARK);
-        let bar = |part: f32| [0.0, 0.0, BAR[0] as f32 * part, BAR[1] as f32];
-        let round = BAR[1] as f32 * 0.5;
-        canvas.round(bar(1.0), round, TRACK);
-        canvas.round(bar(self.shown.clamp(0.02, 1.0)), round, FULL);
-        window.show_picture(canvas.pixels(), BAR);
+        self.curtain.show(window, Stage::Shaders(self.progress.counts()));
+    }
+
+    pub fn curtain(self) -> Curtain {
+        self.curtain
     }
 }

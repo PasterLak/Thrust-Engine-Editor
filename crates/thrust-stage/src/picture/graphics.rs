@@ -39,7 +39,10 @@ impl Show {
                         self.stale = true;
                     }
                 }
-                GraphicsState::default()
+                GraphicsState {
+                    trouble: self.trouble.clone(),
+                    ..GraphicsState::default()
+                }
             }
             #[cfg(feature = "rays")]
             Painter::Rays(rays) => rays.tune(wanted).clone(),

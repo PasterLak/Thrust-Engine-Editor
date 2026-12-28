@@ -22,8 +22,10 @@ mod arrivals;
 pub(crate) mod cast;
 #[cfg(feature = "live")]
 mod cover;
+mod darkroom;
 #[cfg(feature = "live")]
 mod draft;
+mod drapes;
 mod dresses;
 mod effects;
 mod extras;
@@ -136,11 +138,14 @@ pub struct Show {
     wide: Wide,
     tied: QuickMap<String, usize>,
     known: BTreeSet<Surfaces>,
+    darkroom: darkroom::Darkroom,
+    pub trouble: String,
     solids: QuickMap<(Shape, String), Arc<Solid>>,
     drawn: QuickMap<Key, Drawn>,
     actors: QuickMap<Entity, Actor>,
     strands: QuickMap<Entity, Vec<Actor>>,
     cast: Cast,
+    drapes: drapes::Drapes,
     effects: Effects,
     grounds: ground::Grounds,
     bodies: QuickMap<String, Arc<Body>>,
@@ -224,11 +229,14 @@ impl Show {
             wide: Wide::default(),
             tied: QuickMap::default(),
             known: BTreeSet::new(),
+            darkroom: darkroom::Darkroom::default(),
+            trouble: String::new(),
             solids: QuickMap::default(),
             drawn: QuickMap::default(),
             actors: QuickMap::default(),
             strands: QuickMap::default(),
             cast: Cast::default(),
+            drapes: drapes::Drapes::default(),
             effects: Effects::default(),
             grounds: ground::Grounds::default(),
             bodies: QuickMap::default(),
@@ -302,6 +310,11 @@ impl Show {
         self.finishes.remove(name);
     }
 
+    #[cfg(feature = "rays")]
+    pub fn is_loading(&self) -> bool {
+        self.loader.is_busy()
+    }
+
     pub fn fetch(&mut self, models: &[String]) -> bool {
         let mut coming = false;
         for model in models {
@@ -326,12 +339,15 @@ impl Show {
         self.update_lamps(world, &places)?;
         self.gather_actors(world, &places)?;
         self.stale |= self.cast.lacks();
+        self.gather_cloths(world, &places)?;
         let effects = self.find_effects(world)?;
         self.stale |= self.effects.lacks();
         self.survey(world, &places)?;
         let mut query = world.query::<(Entity, &Place, &Look), ()>()?;
         let entities: Vec<_> = query.on(world)?.iter().map(|(entity, ..)| entity).collect();
-        let acting: QuickSet<_> = self.cast.playing.iter().map(|playing| playing.entity).collect();
+        let cast = self.cast.playing.iter().map(|playing| playing.entity);
+        let hung = self.drapes.list.iter().map(|drape| drape.entity);
+        let acting: QuickSet<_> = cast.chain(hung).collect();
         let entities: Vec<_> = entities
             .into_iter()
             .filter(|entity| !acting.contains(entity))
@@ -345,6 +361,7 @@ impl Show {
             }))?;
         }
         self.cast.play(&mut self.renderer);
+        self.play_cloths(world, &places, delta)?;
         self.throw(world, &places, &effects, delta)?;
         #[cfg(feature = "rays")]
         self.raise_plumes(world, &places)?;

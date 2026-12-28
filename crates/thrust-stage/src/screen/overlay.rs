@@ -39,6 +39,10 @@ impl Overlay {
         self.known = None;
     }
 
+    pub fn gone(&mut self) {
+        (self.known, self.shown) = (None, false);
+    }
+
     pub fn put(
         &mut self,
         flat: &mut Flat,

@@ -98,9 +98,10 @@ impl Show {
             ..SceneDesc::default()
         };
         desc.materials.extend(self.known.iter().map(Surfaces::material));
-        self.lamps.enter(&mut desc);
+        self.lamps.enter(&mut desc, &self.known);
         self.wide.enter_profiles(&mut desc);
         self.cast.enter(&mut desc);
+        self.drapes.enter(&mut desc);
         self.effects.enter(&mut desc);
         #[cfg(feature = "live")]
         let bare = desc.materials.len();
@@ -126,6 +127,7 @@ impl Show {
         self.rest.prepared = special.fold(0, |all, flags| all | flags);
         self.renderer.load_scene(&desc, &self.loader.store)?;
         self.cast.dress(&mut self.renderer)?;
+        self.drapes.dress(&mut self.renderer)?;
         #[cfg(feature = "live")]
         {
             self.first = bare;

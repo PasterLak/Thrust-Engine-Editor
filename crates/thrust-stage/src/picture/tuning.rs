@@ -123,6 +123,7 @@ impl Rays {
                 self.keep_to(fine);
                 settings.scale = Some(fine.scale);
             }
+            self.focus_at(wanted.focus_distance);
             self.tuned.state.trouble.clear();
             if settings != self.settings() {
                 self.unsettle();

@@ -26,6 +26,7 @@ thrust-asset = { path = "../ThrustEngine/crates/thrust-asset" }
 thrust-scene = { path = "../ThrustEngine/crates/thrust-scene" }
 thrust-platform = { path = "../ThrustEngine/crates/thrust-platform", features = ["gl"] }
 thrust-animation = { path = "../ThrustEngine/crates/thrust-animation" }
+thrust-physics = { path = "../ThrustEngine/crates/thrust-physics" }
 thrust-navigation = { path = "../ThrustEngine/crates/thrust-navigation" }
 thrust-audio = { path = "../ThrustEngine/crates/thrust-audio" }
 thrust-video = { path = "../ThrustEngine/crates/thrust-video" }

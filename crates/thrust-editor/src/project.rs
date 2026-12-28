@@ -149,6 +149,14 @@ fn copy(from: &Path, to: &Path) -> std::io::Result<()> {
     Ok(())
 }
 
+fn lock(root: &Path) -> Result<()> {
+    let lock = std::fs::read(editor_root().join("Cargo.lock"));
+    write(
+        &root.join("Cargo.lock"),
+        &lock.map_err(Error::wrap("editor.lock", "Cargo.lock"))?,
+    )
+}
+
 impl Project {
     pub fn create(folder: &Path, name: &str, template: &str) -> Result<Self> {
         Self::create_with(folder, name, template, &Value::Null)
@@ -177,11 +185,7 @@ impl Project {
             let text = text.replace("@CRATES@", &place).replace("@SLUG@", &slug);
             write(&root.join(path), text.as_bytes())?;
         }
-        let lock = std::fs::read(editor_root().join("Cargo.lock"));
-        write(
-            &root.join("Cargo.lock"),
-            &lock.map_err(Error::wrap("editor.lock", "Cargo.lock"))?,
-        )?;
+        lock(&root)?;
         let failed = || Error::wrap("editor.template", template);
         if matches!(template, "sharp" | "lua") {
             for folder in ["assets", "scenes"] {
@@ -255,6 +259,9 @@ impl Project {
         };
         let (name, slug, scene) = (field("name")?, field("slug")?, root.join(field("scene")?));
         Self::adopt(root, &slug)?;
+        if !root.join("Cargo.lock").exists() {
+            lock(root)?;
+        }
         Ok(Self {
             root: root.to_owned(),
             name,

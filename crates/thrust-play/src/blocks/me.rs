@@ -9,8 +9,9 @@ use thrust_core::math::{Vec2, Vec3};
 use thrust_ecs::{Component, Entity, World};
 
 const FOREVER: f32 = 1e9;
-const ENGINE: [CopyPart; 41] = [
+const ENGINE: [CopyPart; 44] = [
     copy_part::<crate::Profile>,
+    copy_part::<crate::Lens>,
     copy_part::<crate::Scatter>,
     copy_part::<crate::Decals>,
     copy_part::<Signals>,
@@ -19,6 +20,8 @@ const ENGINE: [CopyPart; 41] = [
     copy_part::<Effect>,
     copy_part::<crate::Plume>,
     copy_part::<crate::Stir>,
+    copy_part::<crate::Cloth>,
+    copy_part::<crate::Bones>,
     copy_part::<Actor>,
     copy_part::<crate::Backdrop>,
     copy_part::<crate::Polygon>,

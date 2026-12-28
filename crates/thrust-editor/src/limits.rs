@@ -18,7 +18,7 @@ fn range(part: &str, field: &str) -> Option<[f64; 2]> {
             "Graphics",
             "scale" | "sharpness" | "depth_of_field" | "filter_strength" | "neural_scale" | "neural_strength",
         ) => share,
-        ("Graphics", "fog" | "hdr_white") => above,
+        ("Graphics", "fog" | "hdr_white" | "focus_distance") => above,
         ("Material", "subsurface" | "coat" | "sheen") => share,
         ("Material", "brushed") => [-1.0, 1.0],
         ("Material", "ior") => [1.0, 4.0],
@@ -28,7 +28,7 @@ fn range(part: &str, field: &str) -> Option<[f64; 2]> {
         ("Camera", "angle") => [1.0, 170.0],
         ("Lamp", "outer" | "inner") => [0.0, 89.0],
         ("Lamp", "power" | "reach" | "bulb" | "clearance") => above,
-        ("Body", "density" | "friction" | "drag") => above,
+        ("Body", "density" | "friction" | "drag" | "mass" | "buoyancy") => above,
         ("Body", "bounce") => share,
         ("Joint", "force" | "length" | "stiffness" | "damping" | "width" | "strength") => above,
         ("Car", "power" | "fastest" | "brake") => above,
@@ -52,6 +52,9 @@ fn range(part: &str, field: &str) -> Option<[f64; 2]> {
         ("Sprite", "pace" | "border") | ("Text", "size") => above,
         ("Plume", "puffs" | "flame") => share,
         ("Stir", _) => above,
+        ("Cloth", "cells_out" | "cells_along") => [2.0, 64.0],
+        ("Cloth", "weight") => [0.02, f64::INFINITY],
+        ("Cloth", "bend" | "pole" | "turbulence" | "reach") => above,
         ("Plume", "reach" | "radius" | "speed" | "lean" | "density" | "glow") => above,
         ("Sparks" | "Effect", "rate" | "life" | "size" | "last_size" | "burst_at" | "radius" | "glow") => {
             above

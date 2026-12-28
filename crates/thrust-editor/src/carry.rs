@@ -50,7 +50,7 @@ pub fn fits_field(part: &str, field: &str, cargo: &Cargo) -> bool {
         ("Look", "material") => matches!(cargo, Cargo::Material(_) | Cargo::Set(_)),
         ("Look", "texture")
         | ("Material", "texture" | "normal" | "arm" | "height")
-        | ("Sprite" | "Tiles", "picture") => {
+        | ("Sprite" | "Tiles" | "Lens", "picture") => {
             matches!(cargo, Cargo::Texture(_))
         }
         ("Sound", "file") => matches!(cargo, Cargo::Sound(_)),

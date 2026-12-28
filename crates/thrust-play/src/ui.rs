@@ -16,6 +16,7 @@ pub struct Press {
     pub over: bool,
     pub down: bool,
     pub clicked: bool,
+    pub choose: bool,
 }
 part!(Press {
     scene: String::new(),
@@ -30,6 +31,7 @@ part!(Press {
     over: false,
     down: false,
     clicked: false,
+    choose: false,
 });
 
 impl Press {
@@ -185,12 +187,14 @@ pub struct Menu {
     pub by_key: bool,
     pub pauses: bool,
     pub scripts: bool,
+    pub wraps: bool,
 }
 part!(Menu {
     open: false,
     by_key: true,
     pauses: true,
     scripts: false,
+    wraps: false,
 });
 
 pub const BACK: char = '\u{8}';
@@ -232,6 +236,22 @@ impl Widgets {
         let ranked = others.filter_map(|widget| Some((far(&widget)?, widget.entity)));
         ranked
             .min_by(|a, b| a.0.total_cmp(&b.0))
+            .map(|(_, entity)| entity)
+    }
+
+    pub fn farthest(&self, way: Vec2) -> Option<Entity> {
+        let from = self
+            .list
+            .iter()
+            .find(|widget| Some(widget.entity) == self.chosen)?;
+        let behind = self.list.iter().filter_map(|widget| {
+            let gap = widget.at - from.at;
+            let along = -gap.dot(way);
+            let aside = gap.perp_dot(way).abs();
+            (along > 0.05 && aside <= along * 3.0).then_some((along - aside * 2.0, widget.entity))
+        });
+        behind
+            .max_by(|a, b| a.0.total_cmp(&b.0))
             .map(|(_, entity)| entity)
     }
 }
@@ -317,6 +337,26 @@ mod tests {
         (0..count)
             .map(|_| world.spawn((Field::default(),)).unwrap())
             .collect()
+    }
+
+    #[test]
+    fn past_the_last_row_comes_the_first() {
+        let mut world = thrust_ecs::World::default();
+        let rows = [0.0, -1.0, -2.0].map(|height| Widget {
+            entity: world.spawn((Bar::default(),)).unwrap(),
+            at: Vec2::new(0.0, height),
+            share: 0.0,
+        });
+        let mut widgets = Widgets {
+            list: rows.to_vec(),
+            chosen: Some(rows[2].entity),
+            ..Widgets::default()
+        };
+        assert_eq!(widgets.next(Vec2::NEG_Y), None);
+        assert_eq!(widgets.farthest(Vec2::NEG_Y), Some(rows[0].entity));
+        widgets.chosen = Some(rows[0].entity);
+        assert_eq!(widgets.farthest(Vec2::Y), Some(rows[2].entity));
+        assert_eq!(widgets.next(Vec2::NEG_Y), Some(rows[1].entity));
     }
 
     #[test]

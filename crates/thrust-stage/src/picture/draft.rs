@@ -1,6 +1,6 @@
 use std::collections::{BTreeMap, HashMap};
 use std::sync::Arc;
-use thrust_asset::Backdrop;
+use thrust_asset::{Backdrop, Vertex};
 use thrust_core::math::{Affine3A, Vec3};
 use thrust_core::{Error, Result};
 use thrust_gl::{
@@ -124,6 +124,11 @@ impl Draft {
             bones: &mut pose.bones,
             morphs: &mut pose.morphs,
         })
+    }
+
+    pub fn pose(&mut self, mesh: usize, part: usize) -> Option<&mut [Vertex]> {
+        let mesh = self.desc.meshes.get_mut(mesh).filter(|mesh| mesh.flexible)?;
+        Some(&mut mesh.parts.get_mut(part)?.1.vertices)
     }
 
     pub fn set_lamp(&mut self, lamp: usize, look: &Lamp) -> Result<()> {

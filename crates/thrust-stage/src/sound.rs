@@ -7,11 +7,13 @@ use thrust_audio::{Frame, Output, Source};
 use thrust_core::math::Vec3;
 use thrust_core::{Error, Result};
 use thrust_ecs::{Entity, World};
-use thrust_play::{Mix, Place, Sound};
+use thrust_play::{Mix, Place, Sound, Stream};
 
+use flow::Flow;
 use tape::Tape;
 use wave::Wave;
 
+mod flow;
 mod tape;
 mod wave;
 
@@ -24,6 +26,7 @@ enum Order {
     Tune(Entity, Frame, f32),
     Stop(Entity),
     Silence,
+    Stream(Vec<Frame>),
 }
 
 struct Voice {
@@ -38,6 +41,7 @@ struct Voice {
 struct Mixer {
     orders: Receiver<Order>,
     voices: Vec<Voice>,
+    flow: Flow,
 }
 
 enum Slot {
@@ -67,6 +71,7 @@ pub struct Sounds {
     clips: HashMap<String, Slot>,
     playing: HashMap<Entity, Playing>,
     output: Option<(Output, Sender<Order>)>,
+    streams: bool,
     allowed: bool,
     pub problems: Vec<String>,
 }
@@ -102,7 +107,11 @@ impl Mixer {
                 .iter_mut()
                 .filter(|voice| voice.owner == owner)
                 .for_each(|voice| voice.ending = true),
-            Order::Silence => self.voices.iter_mut().for_each(|voice| voice.ending = true),
+            Order::Silence => {
+                self.voices.iter_mut().for_each(|voice| voice.ending = true);
+                self.flow.quiet();
+            }
+            Order::Stream(frames) => self.flow.take(&frames),
         }
     }
 }
@@ -126,6 +135,7 @@ impl Source for Mixer {
             let quiet = voice.level[0].max(voice.level[1]) < 1e-4;
             !(voice.ending && quiet) && !voice.tape.ended
         });
+        self.flow.add(frames, rate);
         for frame in frames {
             *frame = frame.map(f32::tanh);
         }
@@ -151,6 +161,7 @@ impl Sounds {
             clips: HashMap::new(),
             playing: HashMap::new(),
             output: None,
+            streams: false,
             #[cfg(feature = "live")]
             allowed: std::env::var_os("THRUST_EDITOR_SILENT").is_none(),
             #[cfg(not(feature = "live"))]
@@ -214,6 +225,7 @@ impl Sounds {
             let mixer = Mixer {
                 orders,
                 voices: Vec::with_capacity(MOST_VOICES),
+                flow: Flow::default(),
             };
             match Output::start(mixer) {
                 Ok(output) => self.output = Some((output, sender)),
@@ -230,7 +242,7 @@ impl Sounds {
     }
 
     pub fn silence(&mut self) {
-        if !self.playing.is_empty() {
+        if !self.playing.is_empty() || std::mem::take(&mut self.streams) {
             self.playing.clear();
             self.order(Order::Silence);
         }
@@ -241,8 +253,22 @@ impl Sounds {
         self.clips.clear();
     }
 
+    fn pour(&mut self, world: &mut World, level: f32) {
+        let Some(mut stream) = world.resource_mut::<Stream>() else {
+            return;
+        };
+        if stream.frames.is_empty() {
+            return;
+        }
+        let frames = stream.frames.drain(..);
+        let frames = frames.map(|frame| (frame * level).to_array()).collect();
+        self.streams = true;
+        self.order(Order::Stream(frames));
+    }
+
     pub fn hear(&mut self, world: &mut World, ear: &Ear) -> Result<()> {
         let mix = world.resource::<Mix>().copied().unwrap_or_default();
+        self.pour(world, mix.level(false));
         let mut query = world.query::<(Entity, &Sound, Option<&Place>), ()>()?;
         let mut now = HashMap::new();
         let mut orders = Vec::new();
@@ -295,6 +321,7 @@ mod tests {
         let mut mixer = Mixer {
             orders,
             voices: Vec::new(),
+            flow: Flow::default(),
         };
         let data = [16_000i16; 500].map(i16::to_le_bytes).concat();
         let clip = Arc::new(Wave::read(wave::tests::wav(1, 16, 1, 1000, &data)).unwrap());

@@ -1,8 +1,10 @@
 mod actor;
 mod binds;
 pub mod blocks;
+mod bones;
 mod car;
 mod character;
+mod cloth;
 mod collider;
 mod controls;
 mod effect;
@@ -18,6 +20,7 @@ mod marks;
 pub mod minds;
 mod part;
 mod parts;
+mod photo;
 mod plume;
 mod polygon;
 mod refer;
@@ -26,6 +29,7 @@ mod saves;
 mod setup;
 pub mod shade;
 mod signals;
+mod stream;
 mod track;
 mod tracked;
 mod ui;
@@ -34,8 +38,10 @@ mod wide;
 
 pub use actor::{Actor, soft};
 pub use binds::{ALL_BACK, Bind, Binds, KEYS, PADS, USUAL};
+pub use bones::{Bone, Bones};
 pub use car::{Car, Chase, Wheel};
 pub use character::{CameraArm, CharacterController};
+pub use cloth::Cloth;
 pub use collider::Collider;
 pub use controls::{Button, Controls, Stroke};
 pub use effect::{Effect, Grain, Landing};
@@ -53,6 +59,7 @@ pub use parts::{
     Baked, Body, Camera, Clock, Gravity, Lamp, Level, Look, Motion, Name, Picture, Place, Scan, Screen,
     Shape, Sound, Thing, Touch, Touches, Weather,
 };
+pub use photo::Photo;
 pub use plume::Plume;
 pub use polygon::{MOST_CORNERS, Polygon, holds as inside_of, triangles};
 pub use refer::{is_exactly, is_meant, reference, split_reference};
@@ -60,6 +67,7 @@ pub use rules::Rulebook;
 pub use saves::{Saves, slot};
 pub use setup::{begin, engine_types};
 pub use signals::{Deed, OTHER, Signal, Signals, When, play_signals};
+pub use stream::Stream;
 pub use thrust_core as core;
 pub use thrust_ecs as ecs;
 pub use thrust_reflect as reflect;
@@ -68,17 +76,17 @@ pub use track::{Cue, Curve, Frame, HAND, Line, Mark, Repeat, Track, play_tracks,
 pub use tracked::{Follows, Tracked};
 pub use ui::{Answers, BACK, Bar, Field, Menu, Mix, Press, Tunes, Widget, Widgets, asked};
 pub use walker::Walker;
-pub use wide::{Decals, Profile, Rooms, Scatter, TRAITS};
+pub use wide::{Decals, Lens, Profile, Rooms, Scatter, TRAITS};
 
 pub mod prelude {
     pub use crate::{
-        Actor, Align, Backdrop, Baked, Bar, Body, Bond, Button, Camera, CameraArm, Car, CharacterController,
-        Chase, Clock, Collider, Controls, Decals, Effect, Field, Figure, Filter, Follows, Frame, Grade,
-        Grain, Graphics, GraphicsState, Gravity, Joint, Lamp, Land, Landing, Level, Look, Marks, Menu, Mix,
-        Motion, Name, Picture, Place, Plume, Press, Print, Profile, Radio, Repeat, Rooms, Rulebook, Saves,
-        Scan, Scatter, Screen, Shape, Signals, Sound, Space, Sparks, Speech, Splash, Sprite, Stir, Text,
-        Thing, Tiles, Touch, Touches, Track, Tracked, Tunes, Upscaling, Walker, Weather, Wheel, part,
-        resource,
+        Actor, Align, Backdrop, Baked, Bar, Body, Bond, Bone, Bones, Button, Camera, CameraArm, Car,
+        CharacterController, Chase, Clock, Cloth, Collider, Controls, Decals, Effect, Field, Figure, Filter,
+        Follows, Frame, Grade, Grain, Graphics, GraphicsState, Gravity, Joint, Lamp, Land, Landing, Lens,
+        Level, Look, Marks, Menu, Mix, Motion, Name, Photo, Picture, Place, Plume, Press, Print, Profile,
+        Radio, Repeat, Rooms, Rulebook, Saves, Scan, Scatter, Screen, Shape, Signals, Sound, Space, Sparks,
+        Speech, Splash, Sprite, Stir, Stream, Text, Thing, Tiles, Touch, Touches, Track, Tracked, Tunes,
+        Upscaling, Walker, Weather, Wheel, part, resource,
     };
     pub use thrust_core::math::{EulerRot, Quat, Vec2, Vec3, Vec4};
     pub use thrust_core::{EventLog, Result};

@@ -1,6 +1,8 @@
 mod bars;
 mod gpu;
 mod letters;
+#[cfg(feature = "rays")]
+pub use letters::font_bytes;
 mod lists;
 mod pictures;
 mod polygon;

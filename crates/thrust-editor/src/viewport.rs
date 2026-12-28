@@ -52,7 +52,7 @@ fn waiting(ui: &mut Ui, work: &Work, rect: Rect) {
     }
 }
 
-const QUIET: [&str; 5] = ["Scatter", "Decals", "Rooms", "Profile", "Land"];
+const QUIET: [&str; 6] = ["Scatter", "Decals", "Rooms", "Profile", "Lens", "Land"];
 const FARTHEST_MARK: f32 = 60.0;
 
 fn mark_of(thing: &Thing) -> Option<Icon> {

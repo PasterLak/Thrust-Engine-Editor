@@ -196,7 +196,10 @@ mod tests {
             flat: true,
             ..Space::default()
         });
-        world.insert_resource(Gravity { pull: Vec3::ZERO });
+        world.insert_resource(Gravity {
+            pull: Vec3::ZERO,
+            ..Gravity::default()
+        });
         let place = |position: Vec3, scale: Vec3| Place {
             position,
             scale,

@@ -4,6 +4,8 @@ mod arm;
 mod bakery;
 mod chase;
 mod coarse;
+#[cfg(feature = "rays")]
+mod curtain;
 mod eye;
 mod films;
 mod finish;

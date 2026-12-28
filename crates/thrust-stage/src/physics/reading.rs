@@ -68,6 +68,7 @@ impl Reader {
                     body.motion
                 },
                 numbers: [body.density, body.friction, body.bounce, body.drag],
+                weight: [body.mass, body.spin_drag],
                 upright: body.upright || character.is_some(),
                 trigger: body.trigger,
                 one_way: body.one_way,
@@ -82,6 +83,8 @@ impl Reader {
             shown: (place.position, place.rotation),
             nested: false,
             through: body.through,
+            asleep: body.asleep,
+            buoyancy: body.buoyancy,
         }
     }
 }

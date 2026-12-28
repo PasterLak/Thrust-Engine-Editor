@@ -19,7 +19,7 @@ const MOST_THREADS: usize = 6;
 const MOST_TRIES: usize = 3;
 const PAUSE: std::time::Duration = std::time::Duration::from_millis(50);
 
-#[derive(Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Debug)]
+#[derive(Clone, Default, PartialEq, Eq, PartialOrd, Ord, Hash, Debug)]
 pub struct Surfaces {
     pub albedo: Option<String>,
     pub normal: Option<String>,
@@ -252,6 +252,11 @@ impl Loader {
         if self.orders.send(wanted).is_ok() {
             self.left += 1;
         }
+    }
+
+    #[cfg(feature = "rays")]
+    pub fn is_busy(&self) -> bool {
+        self.left > 0
     }
 
     pub fn is_due(&mut self, waited_enough: bool) -> bool {

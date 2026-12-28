@@ -3,8 +3,8 @@ use crate::eye::{Known, matrix_of};
 use thrust_core::Result;
 use thrust_core::math::Vec3;
 use thrust_ecs::{Entity, World};
-use thrust_play::{Camera, Marks, Stir};
-use thrust_render::{Footprint, Presser, Splash, Stirrer};
+use thrust_play::{Camera, Gravity, Marks, Stir};
+use thrust_render::{Footprint, MOST_STIRRERS, Presser, Splash, Stirrer};
 
 #[derive(Default)]
 pub struct Traces {
@@ -37,6 +37,7 @@ impl Traces {
     fn find(&mut self, world: &mut World, places: &Known) -> Result<()> {
         self.stirrers.clear();
         self.pressers.clear();
+        let level = world.resource::<Gravity>().map_or(0.0, |own| own.water_level);
         let mut query = world.query::<(Entity, &Stir), ()>()?;
         let entities: Vec<_> = query.on(world)?.iter().map(|(entity, _)| entity).collect();
         for entity in entities {
@@ -47,7 +48,7 @@ impl Traces {
             let matrix = matrix_of(world, places, entity);
             let size = matrix.matrix3.determinant().abs().cbrt();
             let place: Vec3 = matrix.translation.into();
-            if water > 0.0 {
+            if water > 0.0 && place.y < level + water * size {
                 self.stirrers.push(Stirrer {
                     place,
                     radius: water * size,
@@ -64,7 +65,7 @@ impl Traces {
     }
 
     fn near(&mut self, world: &mut World, places: &Known) -> Result<()> {
-        if self.stirrers.len() + self.pressers.len() < 2 {
+        if self.stirrers.len() <= MOST_STIRRERS && self.pressers.len() < 2 {
             return Ok(());
         }
         let mut query = world.query::<(Entity, &Camera), ()>()?;
@@ -76,8 +77,12 @@ impl Traces {
         let far = |place: Vec3| place.distance_squared(middle);
         self.pressers
             .sort_by(|one, two| far(one.place).total_cmp(&far(two.place)));
-        self.stirrers
-            .sort_by(|one, two| far(one.place).total_cmp(&far(two.place)));
+        if self.stirrers.len() > MOST_STIRRERS {
+            let mut gaps: Vec<_> = self.stirrers.iter().map(|own| far(own.place)).collect();
+            let (_, edge, _) = gaps.select_nth_unstable_by(MOST_STIRRERS - 1, f32::total_cmp);
+            let edge = *edge;
+            self.stirrers.retain(|own| far(own.place) <= edge);
+        }
         Ok(())
     }
 }
@@ -91,5 +96,35 @@ impl Show {
         self.traces.near(world, places)?;
         self.renderer.mark(&self.traces);
         Ok(())
+    }
+}
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used)]
+mod tests {
+    use super::*;
+    use thrust_play::Place;
+
+    #[test]
+    fn only_wet_things_stir_and_they_keep_their_order() {
+        let mut world = World::default();
+        world.insert_resource(Gravity::default());
+        let put = |world: &mut World, x: f32, y: f32| {
+            let place = Place::at(Vec3::new(x, y, 0.0));
+            world.spawn((place, Stir::default())).unwrap();
+        };
+        put(&mut world, 0.0, 5.0);
+        (0..100).for_each(|index| put(&mut world, 100.0 - index as f32, 0.0));
+        let mut traces = Traces {
+            feet: Some(Vec3::ZERO),
+            ..Traces::default()
+        };
+        let places = Known::default();
+        traces.find(&mut world, &places).unwrap();
+        assert_eq!((traces.stirrers.len(), traces.pressers.len()), (100, 101));
+        traces.near(&mut world, &places).unwrap();
+        let along: Vec<_> = traces.stirrers.iter().map(|own| own.place.x).collect();
+        assert_eq!((along.len(), along[0], along[63]), (MOST_STIRRERS, 64.0, 1.0));
+        assert_eq!(traces.pressers[0].place.x, 1.0);
     }
 }

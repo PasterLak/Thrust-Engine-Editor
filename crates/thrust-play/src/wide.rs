@@ -60,6 +60,13 @@ pub struct Profile {
 }
 part!(Profile { file: String::new() });
 
+pub struct Lens {
+    pub picture: String,
+}
+part!(Lens {
+    picture: String::new()
+});
+
 pub struct Rooms {
     pub file: String,
     pub light: String,

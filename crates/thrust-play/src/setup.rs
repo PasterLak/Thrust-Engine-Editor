@@ -25,6 +25,7 @@ pub fn engine_types(registry: &mut Registry) {
         .component::<crate::Decals>()
         .component::<crate::Rooms>()
         .component::<crate::Profile>()
+        .component::<crate::Lens>()
         .component::<Body>()
         .component::<crate::Collider>()
         .component::<Joint>()
@@ -54,6 +55,8 @@ pub fn engine_types(registry: &mut Registry) {
         .component::<Effect>()
         .component::<crate::Plume>()
         .component::<crate::Stir>()
+        .component::<crate::Cloth>()
+        .component::<crate::Bones>()
         .component::<Land>()
         .component::<Walker>()
         .component::<Signals>()
@@ -69,6 +72,8 @@ pub fn engine_types(registry: &mut Registry) {
         .resource::<Level>()
         .resource::<Touches>()
         .resource::<crate::Marks>()
+        .resource::<crate::Stream>()
+        .resource::<crate::Photo>()
         .resource::<Space>()
         .resource::<Radio>()
         .resource::<Mix>()
@@ -87,6 +92,8 @@ pub fn begin(world: &mut World) -> Result<()> {
     world.insert_resource(Level::default());
     world.insert_resource(Touches::default());
     world.insert_resource(crate::Marks::default());
+    world.insert_resource(crate::Stream::default());
+    world.insert_resource(crate::Photo::default());
     world.insert_resource(Controls::default());
     world.insert_resource(Space::default());
     world.insert_resource(Radio::default());

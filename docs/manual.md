@@ -126,6 +126,7 @@ A glTF model with a skeleton and animations plays them with the part `Moves of t
 - `Move on top` plays over the others: a robot waves while it walks. `On top from joint` says where it begins; with the shoulder chosen, only that arm waves. Without a joint it covers the whole body.
 - `Speed of the walk` and `Speed of the run` tell for which speed the moves were made. Feet then keep up with the ground.
 - `Stays in its place` takes out the way that some files put into their moves.
+- `Bones from a script` (`Bones`) lets a Rust script place the bones itself: `bones.list` holds, in the order of the joints of the skin, how far each has gone from its rest in the measures of the model. `Bone::of(matrix)` makes one from a matrix. The list covers the moves; joints beyond its end keep them.
 - A selected character shows its move in the scene without starting the game.
 - Rust: `actor.play("Walk")`, `actor.play_once("Wave")`, `actor.ended`. On top of others: `actor.play_over("Aim")`, `actor.play_over_once("Wave")`. Blocks: `play the move %`, `play the move % once`, `play the move % on top`, `is my move over?`. A connection can *Play a move on top* too. After a move played once, standing, walking and running go on by themselves.
 - Textures have to be files beside the model; pictures packed into a GLB and plain material colors are not read.
@@ -229,6 +230,7 @@ The group **Graphics** of **World** says how finely the game is drawn. Untouched
 | Light bounces, Remembered light, Light resampling, Reflections, Light in the air, Fog, Contact shadows | What the rays are spent on |
 | Smooth edges, Sharpening, Surface relief, Sharp slanted textures, Texture memory | How sharp the picture is |
 | Light glare, Depth of field, Picture filter, HDR white | The look of the whole picture |
+| Sharp at, m | With depth of field: what lies this far away is sharp. 0: what the middle of the picture shows |
 
 - Quality and resolution work with both renderers. Everything else belongs to traced light.
 - With OpenGL a change of the quality or the resolution loads the scene into the graphics card again, which stops the picture for a moment. Do it from a menu, not in every step.
@@ -311,7 +313,7 @@ A material file has more fields for such worlds. In the properties of a material
 | `base`, `layers` in the file | Names of other materials: the ground that a road or a leaf blends into, and what lies behind a material with the trait **Ground** or **Tarmac** |
 | Traits | What the material is: leaves, water, cloth, glass, a window. Light, rain, wind and snow treat it accordingly |
 
-- A **Lamp** with a **Cone to the edge** above 0 shines forward (-Z) as a spot, 0 shines all round.
+- A **Lamp** with a **Cone to the edge** above 0 shines forward (-Z) as a spot, 0 shines all round. The part **Picture in the lens** colors its beam, like the glass of a torch or a slide; it shows with traced light.
 - When a model has a material with the name `bark` and there is a `materials/bark.json`, the model wears it as long as its **Look** names no material of its own.
 - **World > Picture > Snow material** is the material that lies on everything when it snows.
 
@@ -449,6 +451,9 @@ To let the player change a key, give a button `Changes the key of` with the acti
 - Add the part **Collision shape** to choose another shape than the one that is seen: a simple box for a detailed model, a lower step, a wide trigger around a small thing.
 - A new shape is a box around the look. `Offset`, `Rotation` and `Size` are shares of the thing, so the shape grows with it. `Model` takes the shape of the look.
 - The green lines show it in the scene. The pencil in the head of the card, or **Drag the collision shape** with `Ctrl+K`, shows points: drag a side to make it larger or smaller, or the middle to move it. `Ctrl` turns the steps on or off.
+- `Mass, kg` of a **Body** replaces the weight that comes from `Density` and the size; 0 leaves it to them. `Drag of turning` below 0 is the same as `Drag`.
+- `Buoyancy` lets a thing swim: it is the lift in water as a share of the weight. 0 sinks as if there were no water, 0.5 sinks slowly, 1 hovers, 2 swims half out of it. `Water level` of the **Gravity** of the world is the height of the surface.
+- `Rests until touched` starts a thing asleep, so hundreds of small things on uneven ground neither slide nor cost time before somebody pushes them.
 - Without a **Body** the shape stands still and stops others, also when nothing is seen there. With a **Body** it moves with it and can be a trigger.
 - A scene begins only when the models that things can stand on or bump into are loaded, so nobody falls through a floor that is still coming. The game waits 20 seconds at most. A hidden model stops others too.
 - A character controller, a landscape and tiles keep their own shapes. In 2D the shapes are a rectangle, a circle for `Ball` and a triangle for `Cone`.
@@ -525,6 +530,15 @@ The part `Finds its way` (`Walker` in scripts) walks around walls, other walkers
 - `Flame instead of smoke` from 0 to 1 turns it into fire, `Glow` makes the flames brighter.
 - In a script: `plume.density = 0.4`, `plume.playing = false`.
 - It shows only with traced light. The nearest 64 are drawn. A game that must also look right with OpenGL uses particles.
+
+### Flags, washing and curtains
+
+- The part **Cloth** hangs the look of a thing by one edge and lets the wind move the rest. It shows with both kinds of light. In the editor it hangs still; it moves while the game plays.
+- `Held corner` is where the held edge begins, `Held edge` goes along it, `Free side` goes away from it. All three are in the measures of the thing. A flag is held by an upright edge, washing by a level one.
+- With a model the points of the model lie on the cloth, so a flag may have several materials. Without a model the cloth is a sheet with the material of the look.
+- `Wind` is its speed in metres a second in the directions of the world, `Gusts` how uneven it is. A script may change both: `cloth.wind = Vec3::X * 8.0`.
+- Beyond `Reach` from the camera the cloth stands still. Many cells cost time: 24 by 24 is enough for most things.
+- A cloth does not bump into anything but its pole. When its thing is turned or resized it is hung anew.
 
 ### Footprints, splashes and ripples
 
@@ -913,9 +927,36 @@ World properties, `2D`: `2D scene` turns the scene flat, with a background color
 - `Stops the game` in a `Menu` stops time, physics, rules, animations and scripts while it is open. With `Scripts go on meanwhile` the scripts still run in each step, for menus with behaviour of their own. Time stands for them: `delta` is 0, waits do not end, touches do not come. So move things by `delta`, and never divide by it. Messages sent meanwhile reach scripts, not rules.
 - `Shows the variable` ties a bar to a number: `coins` for a shared variable, or `Player.Body.friction` for a value of a thing. A slider also writes it.
 - Texts can hold values in braces: `{coins} coins`, `{Name.Text.words}`.
+- `From the last to the first` in a `Menu` lets the keys go on at the other end of the list. A script chooses a button with `press.choose = true`.
 - With two pieces or more on the screen, arrows and W A S D choose one, Enter or Space presses it, left and right move a slider. A gamepad does the same with its stick and buttons.
 - Blocks: `set my bar to %`, `my bar`, `my text`, `open menu %`, `close menu %`, `set the % of the game to % percent`, `end the game`. Scripts read `Bar.value`, `Bar.changed`, `Press.clicked`, `Field.done`.
 - `Is music` in a `Sound` puts it under the music volume, everything else is effects. Sounds are 16-bit WAV or OGG Vorbis.
+
+### Sound made by a script
+
+A Rust script can make sound itself, sample by sample: wind that follows the weather, an engine that follows the pedal. The resource `Stream` takes stereo frames, 48,000 a second.
+
+- Call `stream.play(|| Vec2::splat(sample))` once in each step: it asks for the 800 frames of that step.
+- Skip it while `clock.delta` is 0, then the sound pauses together with the game. It fades by itself when no frames come.
+- The stream goes through the volume of effects and is heard about a tenth of a second later. Keep filters and phases in a `static` of the script, not in the world.
+
+### Window title and loading picture
+
+- `level.title = "..."` in a script writes the title of the game window. Empty, it stays the name of the game.
+- While a game with traced light starts, its window shows the name, a bar and what it is doing. The first start prepares shaders and takes longest. Other words are set with `loading` in `thrust.json`: `{ "device": "...", "shaders": "...", "scene": "...", "first": "only on the first start" }`.
+- On a graphics card without ray tracing the game uses ordinary light. `trouble` of the resource `GraphicsState` then says why, so a menu can show it.
+
+### Photos
+
+![A photo saved by a script: a lamp with a picture in its lens shines at night](pictures/photo.jpg)
+
+A script takes pictures of the game with the resource `Photo`.
+
+- `photo.shoot = true` saves the next picture as PNG, without the texts and buttons on the screen. `name` begins the file name. Lines like `Camera=x=1 y=2` in `notes` are written into the file.
+- A game keeps them in `Pictures`, in a folder with its name. While you play in the editor they go to `.cache/photos` of the project. `saved` holds the last file, `taken` counts them, `trouble` says why one was not saved.
+- `frozen` stops everything: time, physics, animations. Scripts still run, with `clock.delta` 0, so a script can fly the camera with a step of its own.
+- `clean`, with traced light only: while the camera rests, the light is gathered path by path until the noise is gone. `samples` counts the paths of each point. A photo waits until there are `enough`, 128 by default. Use it together with `frozen`.
+- Photos are made of 3D scenes. While the screen shows HDR they cannot be saved.
 
 ### The interface editor
 

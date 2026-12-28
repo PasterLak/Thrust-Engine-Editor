@@ -1,4 +1,5 @@
 pub(crate) mod colliders;
+mod float;
 mod joints;
 mod layers;
 mod near;
@@ -51,6 +52,7 @@ pub(crate) struct Key {
     size: Vec3,
     motion: Motion,
     numbers: [f32; 4],
+    weight: [f32; 2],
     upright: bool,
     trigger: bool,
     one_way: bool,
@@ -71,6 +73,8 @@ struct Kept {
     state: State,
     shown: (Vec3, Vec3),
     round: u32,
+    buoyancy: f32,
+    reach: f32,
 }
 
 struct Found {
@@ -80,6 +84,8 @@ struct Found {
     shown: (Vec3, Vec3),
     nested: bool,
     through: bool,
+    asleep: bool,
+    buoyancy: f32,
 }
 
 #[derive(Default)]
@@ -91,6 +97,7 @@ pub struct Physics {
     met: Vec<stride::Met>,
     solids: HashMap<String, Arc<Solid>>,
     ties: joints::Ties,
+    dozing: Vec<RigidBodyHandle>,
     layers: layers::Layers,
     edition: u32,
     #[cfg(feature = "live")]
@@ -231,7 +238,7 @@ fn shape(key: &Key, solid: Option<&Solid>) -> Option<ColliderBuilder> {
         Shape::Model => {
             let solid = solid?;
             ColliderBuilder::new(if key.motion == Motion::Free {
-                SharedShape::convex_hull(&solid.grown(key.size))?
+                solid.hull(key.size)?
             } else {
                 solid.mesh(key.size)?
             })
@@ -374,6 +381,8 @@ impl Physics {
             return None;
         }
         let [density, friction, bounce, drag] = key.numbers.map(|value| value.max(0.0));
+        let [mass, spin_drag] = key.weight;
+        let rests = found.asleep && [found.state.velocity, found.state.spin] == [Vec3::ZERO; 2];
         let builder = match key.motion {
             Motion::Fixed => RigidBodyBuilder::fixed(),
             Motion::Free => RigidBodyBuilder::dynamic(),
@@ -384,7 +393,7 @@ impl Physics {
             .linvel(vector(found.state.velocity))
             .angvel(vector(found.state.spin.map(f32::to_radians)))
             .linear_damping(drag)
-            .angular_damping(drag)
+            .angular_damping(if spin_drag < 0.0 { drag } else { spin_drag })
             .ccd_enabled(key.motion == Motion::Free);
         if key.upright {
             builder = builder.lock_rotations();
@@ -396,9 +405,16 @@ impl Physics {
                     .enabled_rotations(false, false, !key.upright);
         }
         let handle = self.world.bodies.insert(builder);
+        if rests && key.motion == Motion::Free {
+            self.dozing.push(handle);
+        }
         for (collider, open) in colliders {
+            let collider = if mass > 0.0 {
+                collider.mass(mass)
+            } else {
+                collider.density(density.max(SMALLEST))
+            };
             let collider = collider
-                .density(density.max(SMALLEST))
                 .friction(friction)
                 .restitution(bounce)
                 .collision_groups(key.layers)
@@ -446,9 +462,11 @@ impl Physics {
                     key,
                     state,
                     shown,
+                    buoyancy,
                     ..
                 } = found;
                 let round = self.round;
+                let reach = self.reach(handle);
                 self.kept.insert(
                     entity,
                     Kept {
@@ -457,12 +475,15 @@ impl Physics {
                         state,
                         shown,
                         round,
+                        buoyancy,
+                        reach,
                     },
                 );
             }
             return;
         };
         kept.round = self.round;
+        kept.buoyancy = found.buoyancy;
         let Some(body) = self.world.bodies.get_mut(kept.handle) else {
             return;
         };
@@ -584,11 +605,13 @@ impl Physics {
             .resource::<Gravity>()
             .map_or(Vec3::ZERO, |gravity| gravity.pull);
         self.world.gravity = vector(pull);
+        self.float(world, pull, delta);
         self.world.integration_parameters.dt = delta;
         self.stride(world, pull, delta)?;
         let axles = wheels::axles(world)?;
         self.drive(world, &axles, delta);
         self.world.step_with_events(&oneway::Hooks, &());
+        self.hush();
         let mut grounded = HashSet::new();
         let [list, ended] = self.contacts(&mut grounded);
         for (entity, kept) in &mut self.kept {

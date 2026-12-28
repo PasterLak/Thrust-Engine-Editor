@@ -1,17 +1,27 @@
 use super::Show;
 use crate::eye::matrix_of;
 use crate::finish::linear;
-use crate::loader::Wanted;
+use crate::loader::{Surfaces, Wanted};
+use std::collections::{BTreeSet, HashMap};
 use thrust_core::Result;
 use thrust_core::math::{Affine3A, Vec3A};
 use thrust_ecs::{Entity, World};
 use thrust_gl::{Lamp as Light, SceneDesc};
-use thrust_play::{Lamp, Profile};
+use thrust_play::{Lamp, Lens, Profile};
 use thrust_scene::Spot;
 
 #[derive(Default)]
 pub struct Lamps {
     shown: Vec<Light>,
+    pictures: Vec<String>,
+    lenses: HashMap<String, usize>,
+}
+
+fn glass(picture: &str) -> Surfaces {
+    Surfaces {
+        albedo: Some(picture.to_owned()),
+        ..Surfaces::default()
+    }
 }
 
 fn spot(lamp: &Lamp, place: &Affine3A) -> Spot {
@@ -41,7 +51,20 @@ pub(super) fn light(lamp: &Lamp, place: &Affine3A, profile: Option<usize>) -> Li
 }
 
 impl Lamps {
-    pub fn enter(&self, desc: &mut SceneDesc) {
+    pub fn enter(&mut self, desc: &mut SceneDesc, known: &BTreeSet<Surfaces>) {
+        let first = desc.materials.len() - known.len();
+        let pictures = self.pictures.iter().filter(|picture| !picture.is_empty());
+        let place = |picture: &String| {
+            let own = glass(picture);
+            let index = known.iter().position(|used| *used == own)?;
+            Some((picture.clone(), first + index))
+        };
+        self.lenses = pictures.filter_map(place).collect();
+        for (light, picture) in self.shown.iter_mut().zip(&self.pictures) {
+            if let Some(spot) = &mut light.spot {
+                spot.cookie = self.lenses.get(picture).copied();
+            }
+        }
         desc.lamps.clone_from(&self.shown);
     }
 
@@ -72,11 +95,34 @@ impl Show {
                 self.loader.ask(Wanted::Profile(file.clone()));
             }
         }
+        let picture = |entity: &Entity| {
+            let lens = world.get::<Lens>(*entity);
+            lens.map(|lens| lens.picture.clone()).unwrap_or_default()
+        };
+        self.lamps.pictures = entities.iter().map(picture).collect();
+        for picture in &self.lamps.pictures {
+            if picture.is_empty() || self.lamps.lenses.contains_key(picture) {
+                continue;
+            }
+            let own = glass(picture);
+            if self.known.contains(&own) {
+                self.stale = true;
+            } else {
+                self.loader.ask(Wanted::Surfaces(own));
+            }
+        }
         let lit = |entity: &Entity| {
             let lamp = world.get::<Lamp>(*entity)?;
             let profile = world.get::<Profile>(*entity);
             let profile = profile.and_then(|profile| self.wide.profile(&profile.file));
-            Some(light(lamp, &matrix_of(world, places, *entity), profile))
+            let mut light = light(lamp, &matrix_of(world, places, *entity), profile);
+            if let Some(spot) = &mut light.spot {
+                spot.cookie = world
+                    .get::<Lens>(*entity)
+                    .and_then(|lens| self.lamps.lenses.get(&lens.picture))
+                    .copied();
+            }
+            Some(light)
         };
         let wanted = entities.iter().filter_map(lit).collect();
         let Some(changed) = self.lamps.change(wanted) else {
@@ -113,5 +159,25 @@ mod tests {
         );
         assert_eq!(lamps.change(vec![one(1.0)]), Some(vec![1, 2, 3]));
         assert!(lamps.shown[1].color == Light::default().color);
+    }
+
+    #[test]
+    fn a_lens_finds_its_picture_among_the_materials() {
+        let own = Lamp {
+            outer: 20.0,
+            ..Lamp::default()
+        };
+        let mut lamps = Lamps {
+            shown: vec![light(&own, &Affine3A::IDENTITY, None)],
+            pictures: vec!["b.png".into()],
+            ..Lamps::default()
+        };
+        let known: BTreeSet<_> = ["a.png", "b.png"].map(glass).into();
+        let mut desc = SceneDesc {
+            materials: vec![thrust_gl::Material::default(); 3],
+            ..SceneDesc::default()
+        };
+        lamps.enter(&mut desc, &known);
+        assert_eq!(desc.lamps[0].spot.map(|spot| spot.cookie), Some(Some(2)));
     }
 }

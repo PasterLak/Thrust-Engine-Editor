@@ -7,8 +7,8 @@ use thrust_core::math::{Vec2, Vec3};
 use thrust_ecs::{Entity, World};
 use thrust_play::lua::slots::find_part;
 use thrust_play::{
-    Answers, Bar, Binds, Button, Controls, Field, Level, Menu, Mix, Name, Press, Radio, Rows, Saves, Sprite,
-    Text, Thing, Widgets, asked, is_exactly,
+    Answers, Bar, Binds, Button, Controls, Field, Level, Menu, Mix, Name, Photo, Press, Radio, Rows, Saves,
+    Sprite, Text, Thing, Widgets, asked, is_exactly,
 };
 use thrust_reflect::Registry;
 
@@ -147,6 +147,15 @@ impl Session {
         widgets.list = list;
         let shown = |entity| widgets.list.iter().any(|own| own.entity == entity);
         widgets.chosen = widgets.chosen.filter(|own| shown(*own));
+        for entity in all::<Press>(&mut self.world)? {
+            let asks = self.world.get::<Press>(entity).is_some_and(|press| press.choose);
+            if asks && let Some(mut press) = self.world.get_mut::<Press>(entity) {
+                press.choose = false;
+                if widgets.list.iter().any(|own| own.entity == entity) {
+                    (widgets.chosen, widgets.by_keys) = (Some(entity), true);
+                }
+            }
+        }
         let over = if widgets.by_keys { widgets.chosen } else { under };
         if !widgets.by_keys {
             widgets.chosen = over;
@@ -254,6 +263,9 @@ impl Session {
     }
 
     pub fn is_paused(&mut self) -> Result<bool> {
+        if self.world.resource::<Photo>().is_some_and(|photo| photo.frozen) {
+            return Ok(true);
+        }
         let menus = all::<Menu>(&mut self.world)?;
         let stops = |menu: Entity| {
             self.world
@@ -280,6 +292,12 @@ impl Session {
         Ok(())
     }
 
+    fn wraps(&mut self) -> Result<bool> {
+        let open = self.open_menus()?;
+        let wraps = |menu: &Entity| self.world.get::<Menu>(*menu).is_some_and(|menu| menu.wraps);
+        Ok(open.iter().any(wraps))
+    }
+
     fn walk(&mut self, widgets: &mut Widgets, controls: &Controls) -> Result<()> {
         let ways = [
             (Button::Left, Vec2::NEG_X),
@@ -298,7 +316,9 @@ impl Session {
             bar.nudge(way.x);
             return Ok(());
         }
+        let wraps = way.y != 0.0 && self.wraps()?;
         let next = widgets.next(way);
+        let next = next.or_else(|| widgets.farthest(way).filter(|_| wraps));
         widgets.by_keys = true;
         let list_of = |entity: Option<Entity>| {
             let parent = self.world.get::<Thing>(entity?)?.parent;

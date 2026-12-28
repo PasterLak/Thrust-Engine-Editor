@@ -20,8 +20,17 @@ impl Show {
                 hit(&ray, &playing.matrix, shape.bounds, &shape.meshes)?,
             ))
         });
+        let drapes = self.drapes.list.iter().filter(|drape| fits(drape.entity));
+        let drapes = drapes.filter_map(|drape| {
+            let shape = self.solids.get(&drape.solid())?;
+            Some((
+                drape.entity,
+                hit(&ray, &drape.matrix, shape.bounds, &shape.meshes)?,
+            ))
+        });
         let grounds = self.grounds.hits(from, way).filter(|(entity, _)| fits(*entity));
         hits.chain(cast)
+            .chain(drapes)
             .chain(grounds)
             .min_by(|a, b| a.1.total_cmp(&b.1))
             .map(|(entity, distance)| (entity, from + way * distance))
@@ -37,6 +46,15 @@ impl Show {
             let [low, high] = shape.bounds;
             return Some(Outline {
                 matrix: playing.matrix,
+                low,
+                high,
+            });
+        }
+        let mut drapes = self.drapes.list.iter();
+        if let Some(drape) = drapes.find(|drape| drape.entity == entity) {
+            let [low, high] = self.solids.get(&drape.solid())?.bounds;
+            return Some(Outline {
+                matrix: drape.matrix,
                 low,
                 high,
             });

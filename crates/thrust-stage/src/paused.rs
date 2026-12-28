@@ -1,10 +1,13 @@
 use crate::session::{STEP, Session};
 use crate::widgets::all;
 use thrust_core::Result;
-use thrust_play::{Clock, Controls, Menu, Radio, Touches};
+use thrust_play::{Clock, Controls, Menu, Photo, Radio, Touches};
 
 impl Session {
     fn does_run_scripts(&mut self) -> Result<bool> {
+        if self.world.resource::<Photo>().is_some_and(|photo| photo.frozen) {
+            return Ok(true);
+        }
         let menus = all::<Menu>(&mut self.world)?;
         Ok(menus.into_iter().any(|menu| {
             let menu = self.world.get::<Menu>(menu);
