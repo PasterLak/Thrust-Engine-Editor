@@ -3,15 +3,15 @@ mod plain;
 use super::make::{color, decimal_of, field, type_of};
 use super::model::{Block, Fill, Program};
 use super::speech::{SAYINGS, Saying};
-use super::{Form, Slot, Type};
+use super::{Form, Slot, Type, packs};
 use crate::script::flows::rests;
 use crate::script::lexer::{is_name, is_word};
 use crate::script::print::{self, quoted};
 use crate::script::tree::{What, read};
 use std::fmt::Write;
 
-pub use plain::{decimal, exchanged};
-use plain::{is_number, latin, literal, plain, start, turned, wrapped};
+pub use plain::{decimal, exchanged, plain};
+use plain::{is_number, latin, literal, start, turned, wrapped};
 
 pub const STAND_IN: &str = "Part";
 const HOOKS: [&str; 9] = [
@@ -119,7 +119,19 @@ impl<'a> Teller<'a> {
         Some((&self.fields[index].1, self.program.variables[index].kind))
     }
 
+    fn own(&self, block: &Block) -> Option<String> {
+        let name = packs::called(block.is.id)?;
+        let given = block.is.slots.iter().enumerate().map(|(index, slot)| match slot {
+            Slot::Pick(_) => quoted(block.plain(index)),
+            slot => self.slot(block, index, slot.wants()),
+        });
+        Some(format!("self:{name}({})", given.collect::<Vec<_>>().join(", ")))
+    }
+
     fn value(&self, block: &Block) -> String {
+        if let Some(own) = self.own(block) {
+            return own;
+        }
         match block.is.id {
             "variable" => self
                 .place(block.plain(0))
@@ -262,7 +274,10 @@ impl<'a> Teller<'a> {
             }
             "set" | "change" => (self.data(block), ""),
             "lua" => (block.plain(0).to_owned(), ""),
-            _ => (self.filled(block).unwrap_or_default(), ""),
+            _ => {
+                let own = self.own(block).or_else(|| self.filled(block));
+                (own.unwrap_or_default(), "")
+            }
         };
         out.push_str(&head);
         out.push('\n');
@@ -427,7 +442,7 @@ pub fn to_lua(name: &str, program: &Program) -> Told {
             place += 1;
             let still = read(&code).is_ok_and(|block| {
                 !rests(&block, "self", &|name| {
-                    teller.owns.iter().any(|(_, own)| own == name)
+                    teller.owns.iter().any(|(_, own)| own == name) || packs::is_call(name)
                 })
             });
             if head.is.id == "when_step" && place == flows && still {
@@ -443,7 +458,11 @@ pub fn to_lua(name: &str, program: &Program) -> Told {
     if !shared.is_empty() {
         let _ = writeln!(text, "{}", group("shared", &shared));
     }
-    let text = text + &after + &body;
+    let more: String = packs::used(program)
+        .iter()
+        .map(|pack| pack.lua(&part) + "\n")
+        .collect();
+    let text = text + &after + &more + &body;
     Told {
         text: text.trim_end().to_owned() + "\n",
         renamed,

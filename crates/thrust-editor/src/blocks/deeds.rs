@@ -1,7 +1,7 @@
 use super::ask::{Answer, Ask, Deed, Want, value_menu};
 use super::nodes::links;
 use super::tree::{self, Ref, Spot, Step};
-use super::{Bench, Known, shelf};
+use super::{Bench, Known, Wish, shelf};
 use thrust_play_build::blocks::{Block, Fill, Program, Slot, Stack};
 use thrust_ui::{Stroke, Typed, Ui};
 
@@ -53,6 +53,14 @@ impl Bench {
                 let changed = block.slots[number] != usual;
                 block.slots[number] = usual;
                 changed
+            }
+            Deed::Save => {
+                self.wish = Some(Wish::Save(at.stack));
+                false
+            }
+            Deed::Source => {
+                self.wish = tree::get(program, at).map(|block| Wish::Open(block.is.id));
+                false
             }
             _ => false,
         }

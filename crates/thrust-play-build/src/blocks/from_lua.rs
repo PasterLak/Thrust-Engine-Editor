@@ -2,6 +2,7 @@ mod body;
 mod tests;
 mod value;
 
+use super::packs::{self, Pack};
 use super::to_lua::{STAND_IN, exchanged};
 use super::{Block, Fill, Note, Program, Stack, Type, Variable, field, find};
 use crate::script::flows::{global, waiting_names};
@@ -31,6 +32,7 @@ struct Reader {
     me: String,
     part: Vec<(String, Option<Type>)>,
     shared: Vec<(String, Option<Type>)>,
+    packs: Vec<&'static Pack>,
     owns: Vec<(String, usize)>,
     waiting: Vec<String>,
     bad_owns: BTreeSet<String>,
@@ -146,12 +148,28 @@ pub fn from_lua(text: &str) -> Result<Turned, String> {
         return Err("only a script with `local Name = part { }` can become blocks".into());
     }
     reader.waiting = waiting_names(&block);
+    let shown: Vec<_> = block.list.iter().map(|own| print::stat(own, 0)).collect();
+    let mut skipped = Vec::new();
+    for pack in packs::known() {
+        let own = read(&pack.lua(&reader.me))
+            .map(|own| own.list)
+            .unwrap_or_default();
+        let own: Vec<_> = own.iter().map(|own| print::stat(own, 0)).collect();
+        if own.iter().all(|own| shown.contains(own)) {
+            reader.owns.retain(|(name, _)| *name != pack.name());
+            reader.packs.push(pack);
+            skipped.extend(own);
+        }
+    }
     loop {
         let before = (reader.bad_owns.len(), reader.bad_locals.len());
         reader.program = Program::default();
         (reader.part, reader.shared, reader.seen) = (Vec::new(), Vec::new(), Vec::new());
         let mut sources = Vec::new();
-        for own in &block.list {
+        for (own, shown) in block.list.iter().zip(&shown) {
+            if skipped.contains(shown) {
+                continue;
+            }
             let from = reader.program.stacks.len();
             reader.top(own)?;
             sources.push((from, reader.program.stacks.len(), own));

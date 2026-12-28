@@ -2,11 +2,12 @@ pub mod catalog;
 pub mod from_lua;
 mod make;
 pub mod model;
+pub mod packs;
 mod speech;
 mod states;
 pub mod to_lua;
 
-pub use catalog::{Form, Group, KEYS, KINDS, Kind, Slot, Type, find};
+pub use catalog::{Form, Group, KEYS, KINDS, Kind, Slot, Type, all, find};
 use make::Maker;
 pub use make::{color, decimal_of, field, type_of};
 pub use model::{

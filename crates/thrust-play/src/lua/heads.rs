@@ -2,7 +2,7 @@ use super::flows::{Step, Woven};
 use super::value::{number, words};
 use super::{Done, Table};
 use crate::blocks::{Flow, Me, TURNS, moment};
-use mlua::{Function, MultiValue, Value};
+use mlua::{Function, IntoLua, Lua, MultiValue, Value, Variadic};
 use std::cell::RefCell;
 use std::hash::{DefaultHasher, Hash, Hasher};
 
@@ -150,13 +150,15 @@ impl Heads {
     }
 
     fn call(&self, work: usize, flow: &Flow, row: &Table) -> Done<MultiValue> {
-        let mut given = MultiValue::new();
-        given.push_back(Value::Table(row.clone()));
-        for place in &self.woven.places[work] {
-            given.push_back(number(flow.kept(*place as usize)));
-        }
+        let places = self.woven.places[work].iter();
+        let given: Variadic<_> = places
+            .map(|place| {
+                let place = *place as usize;
+                Given(flow.kept(place), flow.said(place).to_owned())
+            })
+            .collect();
         match &self.works[work] {
-            Some(own) => own.call(given),
+            Some(own) => own.call((row.clone(), given)),
             None => Ok(MultiValue::new()),
         }
     }
@@ -223,8 +225,17 @@ impl Heads {
             }
             Step::Call(work, entry, after) => {
                 let found = self.call(work, flow, row)?;
-                let given: Vec<_> = found.iter().map(of_number).collect::<Done<_>>()?;
-                flow.call(entry, after, &given);
+                let given: Vec<_> = found.iter().map(kept).collect::<Done<_>>()?;
+                let numbers: Vec<_> = given.iter().map(|(number, _)| *number).collect();
+                let deep = flow.calls.len();
+                flow.call(entry, after, &numbers);
+                if flow.calls.len() > deep {
+                    for (place, (_, text)) in given.into_iter().enumerate() {
+                        if !text.is_empty() {
+                            flow.say(place, text);
+                        }
+                    }
+                }
             }
             Step::Begin(work, kept, next) => {
                 let found = self.call(work, flow, row)?;
@@ -272,10 +283,43 @@ fn rest(flow: &mut Flow, delta: f32) -> Then {
 }
 
 fn of_number(value: &Value) -> Done<f32> {
-    super::value::float(value).ok_or_else(|| {
-        mlua::Error::runtime(format!(
-            "a function that waits takes only numbers, not {}",
-            value.type_name()
-        ))
-    })
+    super::value::float(value)
+        .ok_or_else(|| mlua::Error::runtime(format!("a number was expected, not {}", value.type_name())))
+}
+
+struct Given(f32, String);
+
+impl IntoLua for Given {
+    fn into_lua(self, lua: &Lua) -> Done<Value> {
+        Ok(match self.1.as_str() {
+            "" => number(self.0),
+            YES => Value::Boolean(true),
+            NO => Value::Boolean(false),
+            NIL => Value::Nil,
+            text => Value::String(lua.create_string(text.strip_prefix(TEXT).unwrap_or(text))?),
+        })
+    }
+}
+
+const YES: &str = "yes";
+const NO: &str = "no";
+const NIL: &str = "nil";
+const TEXT: &str = "=";
+
+fn kept(value: &Value) -> Done<(f32, String)> {
+    let text = match value {
+        Value::Boolean(flag) => (if *flag { YES } else { NO }).to_owned(),
+        Value::Nil => NIL.to_owned(),
+        Value::String(text) => format!("{TEXT}{}", text.to_str()?),
+        _ => {
+            let number = super::value::float(value).ok_or_else(|| {
+                mlua::Error::runtime(format!(
+                    "a function that waits takes numbers, texts, true and false, not {}",
+                    value.type_name()
+                ))
+            })?;
+            return Ok((number, String::new()));
+        }
+    };
+    Ok((0.0, text))
 }

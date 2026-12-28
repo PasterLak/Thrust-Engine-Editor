@@ -1,9 +1,10 @@
-use super::{Loose, Stamps, loose, plan, read, stamps, wear};
+use super::{Loose, Stamps, learn, loose, plan, read, root, stamped, stamps, wear};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 use thrust_core::Result;
 use thrust_ecs::{Entity, World};
 use thrust_play::lua::slots::{self, find_part, is_loose, part_name};
+use thrust_play_build::blocks::packs;
 use thrust_reflect::Value;
 use thrust_reload::Reload;
 
@@ -12,6 +13,7 @@ const LOOK: Duration = Duration::from_millis(250);
 pub struct Watch {
     folder: PathBuf,
     stamps: Stamps,
+    packs: Stamps,
     looked: Instant,
     known: loose::Loose,
     number: u32,
@@ -27,6 +29,7 @@ impl Watch {
         Self {
             folder: folder.to_owned(),
             stamps,
+            packs: stamped(packs::files(root(folder)).into_iter()),
             looked: Instant::now(),
             known,
             number: 0,
@@ -76,13 +79,17 @@ impl Loose {
         }
         self.watch.looked = Instant::now();
         let now = stamps(&self.watch.folder);
-        if now == self.watch.stamps {
+        let packs = stamped(packs::files(root(&self.watch.folder)).into_iter());
+        if now == self.watch.stamps && packs == self.watch.packs {
+            return Ok(None);
+        }
+        if learn(&self.watch.folder).is_err() {
             return Ok(None);
         }
         let Ok((known, texts)) = read(&now) else {
             return Ok(None);
         };
-        self.watch.stamps = now;
+        (self.watch.stamps, self.watch.packs) = (now, packs);
         if known == self.watch.known {
             return Ok(None);
         }

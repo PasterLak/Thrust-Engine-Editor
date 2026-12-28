@@ -12,6 +12,7 @@ use thrust_jobs::Jobs;
 use thrust_play::core::math::{Vec2, Vec3};
 use thrust_play::lua::slots::{self, Cell, Fields, MOST, Outline, SlotPart, Work};
 use thrust_play::lua::{File, Kit};
+use thrust_play_build::blocks::packs;
 use thrust_play_build::loose;
 use thrust_play_build::lua::Start;
 use thrust_reflect::Registry;
@@ -25,15 +26,35 @@ pub struct Loose {
     types: Registry,
 }
 
+fn stamped(files: impl Iterator<Item = PathBuf>) -> Stamps {
+    let time = |path: &Path| std::fs::metadata(path).and_then(|about| about.modified());
+    files
+        .map(|path| {
+            let time = time(&path).ok();
+            (path, time)
+        })
+        .collect()
+}
+
+fn root(folder: &Path) -> &Path {
+    folder.parent().unwrap_or(folder)
+}
+
+fn learn(folder: &Path) -> Result<()> {
+    match packs::load(root(folder)).first() {
+        None => Ok(()),
+        Some(wrong) => {
+            let name = wrong.path.file_name().unwrap_or_default().to_string_lossy();
+            let text = format!("assets/blocks/{name}:{}: {}", wrong.line, wrong.text);
+            Err(Error::new("script.error", text))
+        }
+    }
+}
+
 fn stamps(folder: &Path) -> Stamps {
     let files = std::fs::read_dir(folder).into_iter().flatten().flatten();
-    let files = files.filter(|file| loose::runs(&file.path()));
-    let mut all: Stamps = files
-        .map(|file| {
-            let time = file.metadata().and_then(|about| about.modified()).ok();
-            (file.path(), time)
-        })
-        .collect();
+    let files = files.map(|file| file.path()).filter(|path| loose::runs(path));
+    let mut all = stamped(files);
     all.sort();
     all
 }
@@ -136,6 +157,7 @@ fn plan(world: &mut World) -> Result<(Schedule, Registry)> {
 
 impl Loose {
     pub fn open(folder: &Path, world: &mut World, live: bool) -> Result<Self> {
+        learn(folder)?;
         let stamps = stamps(folder);
         let (known, texts) = read(&stamps)?;
         wear(&known, &stamps, &texts, live);
@@ -413,6 +435,51 @@ mod tests {
                 .iter()
                 .for_each(|root| std::fs::remove_dir_all(root).unwrap());
         }
+    }
+
+    #[test]
+    fn a_block_from_a_file_runs_waits_and_changes() {
+        let _turn = TURN.lock().unwrap_or_else(PoisonError::into_inner);
+        let block = |by: u32| {
+            format!(
+                "local Grow = block {{ words = \"grow {{times}} times {{how}} {{on}}\", times = 1, how = \"\", on = true }}
+function Grow:run(times, how, on)
+    for _ = 1, times do
+        if how == \"well done\" and on == false then self.n = self.n + {by} end
+        wait(0.05)
+    end
+end"
+            )
+        };
+        let program = json!({
+            "variables": [{ "name": "n", "kind": "number", "start": "0" }],
+            "stacks": [{ "blocks": [
+                { "is": "when_start" },
+                { "is": "own:grow", "slots": ["3", "well done", "no"] },
+                { "is": "change", "slots": ["n", "100"] },
+            ]}],
+        });
+        let root = project("packs", &[("climb.blocks", &program.to_string())]);
+        assert!(Session::live(Path::new(""), &root).is_err());
+        std::fs::create_dir_all(root.join("assets/blocks")).unwrap();
+        let file = root.join("assets/blocks/grow.block");
+        let place = json!({ "position": [0.0, 0.0, 0.0] });
+        let things = json!({ "things": [{ "id": 1, "parts": { "Place": place, "Climb": {} } }] });
+        std::fs::write(&file, block(1)).unwrap();
+        let mut session = Session::live(Path::new(""), &root).unwrap();
+        assert_eq!(session.load(&things).unwrap(), Vec::<String>::new());
+        steps(&mut session, 1);
+        assert_eq!(part(&mut session, 1, "Climb")["n"], 1.0);
+        steps(&mut session, 30);
+        assert_eq!(part(&mut session, 1, "Climb")["n"], 103.0);
+        std::fs::write(&file, block(10)).unwrap();
+        std::thread::sleep(Duration::from_millis(300));
+        assert!(session.poll().unwrap().is_some());
+        assert_eq!(session.load(&things).unwrap(), Vec::<String>::new());
+        steps(&mut session, 40);
+        assert_eq!(part(&mut session, 1, "Climb")["n"], 130.0);
+        drop(session);
+        std::fs::remove_dir_all(root).unwrap();
     }
 
     #[test]

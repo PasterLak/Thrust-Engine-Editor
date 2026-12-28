@@ -25,8 +25,9 @@ pub struct Flow {
     pub base: u32,
     pub kept: Vec<f32>,
     pub calls: Vec<u32>,
+    pub said: Vec<String>,
 }
-reflect!(struct Flow { at, wait, was, base, kept, calls });
+reflect!(struct Flow { at, wait, was, base, kept, calls, said });
 
 impl Flow {
     pub fn start(&mut self) {
@@ -34,6 +35,7 @@ impl Flow {
         self.wait = 0.0;
         self.base = 0;
         self.kept.clear();
+        self.said.clear();
         self.calls.clear();
     }
 
@@ -48,6 +50,19 @@ impl Flow {
     pub fn kept(&self, place: usize) -> f32 {
         let value = self.kept.get(self.base as usize + place);
         value.copied().unwrap_or(0.0)
+    }
+
+    pub fn say(&mut self, place: usize, text: String) {
+        let place = self.base as usize + place;
+        if place >= self.said.len() {
+            self.said.resize(place + 1, String::new());
+        }
+        self.said[place] = text;
+    }
+
+    pub fn said(&self, place: usize) -> &str {
+        let text = self.said.get(self.base as usize + place);
+        text.map_or("", String::as_str)
     }
 
     pub fn given(&self, place: usize) -> f32 {
@@ -71,6 +86,7 @@ impl Flow {
 
     pub fn back(&mut self) {
         self.kept.truncate(self.base as usize);
+        self.said.truncate(self.base as usize);
         self.base = self.calls.pop().unwrap_or(0);
         self.at = self.calls.pop().unwrap_or(0);
     }

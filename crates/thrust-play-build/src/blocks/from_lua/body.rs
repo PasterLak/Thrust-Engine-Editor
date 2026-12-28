@@ -1,6 +1,6 @@
 use super::super::speech::{FORMS, Form as Told, Holes, SAYINGS, fits_stat, said as number_of, texts};
 use super::super::to_lua::decimal;
-use super::super::{Block, Fill, Type, Variable};
+use super::super::{Block, Fill, Form, Type, Variable};
 use super::{Reader, Seen, made, said, starting};
 use crate::script::flows::{global, method, pausing, rests};
 use crate::script::names::{declared, mentions};
@@ -253,6 +253,9 @@ impl Reader {
                         }
                     }
                     return one(made("do", slots));
+                }
+                if let Some(block) = self.pack(call) {
+                    return (block.is.form == Form::Action).then(|| vec![block]);
                 }
                 if let Some(("paint", given)) = method(call, "self") {
                     return color(given).and_then(|text| one(made("color", vec![said(text)])));

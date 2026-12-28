@@ -640,6 +640,7 @@ A script can be put together from blocks, without typing code. New script, then 
 - A right click on a block offers copy, duplicate, wrap into a loop or a condition, unwrap and delete. A right click on an empty place finds a block by name, pastes, or tidies up all stacks.
 - Dragging a block takes all below it along; with Ctrl only the block itself. Dropping it on the shelf deletes it: the shelf turns into a bin while you drag.
 - **My blocks** makes blocks of your own. `my block` gives the name and, behind `with`, the inputs with commas between them, such as `height, pause`. `do` then shows a named hole for each input, and inside your block the round block of the same group is the value that came in. New names for the block or its inputs reach every place that uses them. An input is a number, and a block has at most eight.
+- A block can also be a file, written in Lua and used by every script of the project, see [Blocks as files](#blocks-as-files).
 - In Nodes, drag from a pin: onto another chain to join it, onto an empty place to choose the next node.
 - Nodes are moved by hand and keep their wires. Drag over an empty place to choose several, Shift adds more.
 - A right click offers frames with a title and a color, folding, lining up in a row or a column, and arranging the whole graph.
@@ -666,6 +667,39 @@ A script can be put together from blocks, without typing code. New script, then 
 | Ctrl+Z, Ctrl+Y | undo, redo |
 | Delete, Ctrl+D, Ctrl+C, Ctrl+V | on the chosen block |
 | Wheel, right button | zoom, move the view |
+
+### Blocks as files
+
+A file `assets/blocks/name.block` is a new block with logic in Lua. It appears under **My blocks** of every block script, as a block and as a node. To use it in another project, copy the file into its `assets/blocks`.
+
+![A block from a file on the shelf of nodes](pictures/block_file.jpg)
+
+- `New block in Lua` stands at the top of **My blocks** and in the right click menu of Files. `New file` with a name such as `dash.block` does the same.
+- An own block becomes a file with a right click on `my block`, `Save as a block file`. Its uses in this script then call the file. A block that uses variables or other own blocks of the script has to get them as inputs first; the editor names them.
+- A right click on a block from a file has `Open the code of the block`.
+
+```lua
+local Block = block {
+    words = "jump {times} times, {height} high",
+    times = 3,
+    height = 5,
+}
+
+function Block:run(times, height)
+    for _ = 1, times do
+        self:jump_up(height)
+        wait(1)
+    end
+end
+```
+
+- `words` is what stands on the block. Every name in `{ }` is a hole, and the line with this name gives its first value and its kind: a number, a text, `true` or `false`, a list of texts to choose from such as `{ "left", "right" }`, or `thing("Player")`, `message("go")`, `picture()`, `sound()`, `scene()`.
+- `self` is the thing whose script uses the block, with all commands of Lua scripts. `wait` works as everywhere.
+- `gives = "number"`, `"text"` or `"flag"` makes a value block; `run` gives the value back with `return` and cannot wait.
+- `group = "motion"` puts the block into another group of the shelf. `local` values and functions beside the block are its helpers and stay invisible to others.
+- Other block files can be called by name: `self:block_dash(3)` runs `dash.block`.
+- Saving the file changes the running game. A mistake is shown with its line, and until it is mended the game does not start. A new name for the file reaches all block scripts.
+- A script with such a block runs as Lua, so the lit block of a running stack is not shown. When it is turned into a Lua script, the code of the block is written into it, and it turns back into the same block as long as the two are equal.
 
 ### Blocks into Lua and back
 
@@ -904,7 +938,7 @@ end)
 
 - Events: `"start"`, `"copied"`, `"step"`, `"key"` with a key and, if wanted, `"released"`, `"held down"` or `"not held"`, `"mouse"` with `"clicked"` and the other states of blocks, `"touch"` and `"apart"` with a name, `"hear"` with a message. A function in place of the event is a condition: `Hover:when(function(self) return self.y > 5 end, function(self) … end)` starts each time it becomes true.
 - `wait(2)` waits two seconds, `wait()` until the next step. `self:glide(seconds, x, y)` and `self:turn_slowly(degrees, "y", seconds)` go on when they are done. `stop()` ends the whole `when`, also from inside a function of one's own.
-- Functions of the script may wait too, if they are called as a line of their own: `self:open(3)`.
+- Functions of the script may wait too, if they are called as a line of their own: `self:open(3)`. They take numbers, texts, `true` and `false`.
 - What waits is saved, rewound and copied with the thing. So values that must outlive a wait are numbers in a `local`, or belong into `part`. Where waiting is not possible, a mistake names the line.
 - An event that comes again while its function still waits starts it anew.
 - After a change of the script, functions that wait go on if the order of the waits is the same, else they stop.

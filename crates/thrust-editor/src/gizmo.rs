@@ -117,38 +117,40 @@ fn floor(flat: bool) -> Vec3 {
     if flat { Vec3::Z } else { Vec3::Y }
 }
 
+fn nearest(offers: &[(f32, Handle)], flat: bool) -> Option<Handle> {
+    let near = offers
+        .iter()
+        .filter(|(away, handle)| *away < REACH && allowed(*handle, flat));
+    near.min_by(|(one, _), (other, _)| one.total_cmp(other))
+        .map(|(_, handle)| *handle)
+}
+
 fn find(
-    ui: &Ui,
+    at: [f32; 2],
     flat: bool,
     lens: &Lens,
     center: Vec3,
     unit: f32,
     faces: &[(usize, f32, Vec3)],
 ) -> Option<Handle> {
-    let at = ui.pointer.at;
-    let mut best = (REACH, None);
-    let mut offer = |away: f32, handle: Handle| {
-        if away < best.0 && allowed(handle, flat) {
-            best = (away, Some(handle));
-        }
-    };
+    let (mut points, mut lines) = (Vec::new(), Vec::new());
     if let Some(middle) = lens.show(center) {
-        offer(distance(at, [middle, middle]) - 3.0, Handle::Slide);
+        points.push((distance(at, [middle, middle]) - 3.0, Handle::Slide));
     }
     for (axis, side, point) in faces {
         if let Some(place) = lens.show(*point) {
-            offer(distance(at, [place, place]), Handle::Stretch(*axis, *side));
+            points.push((distance(at, [place, place]), Handle::Stretch(*axis, *side)));
         }
     }
     for (index, axis) in AXES.into_iter().enumerate() {
         if let Some(line) = lens.segment(center + axis * unit * 14.0, center + axis * unit * ARROW) {
-            offer(distance(at, line), Handle::Move(index));
+            lines.push((distance(at, line), Handle::Move(index)));
         }
         for pair in arc(index, center, unit * ARC, lens).windows(2) {
-            offer(distance(at, [pair[0], pair[1]]) + 1.0, Handle::Turn(index));
+            lines.push((distance(at, [pair[0], pair[1]]) + 1.0, Handle::Turn(index)));
         }
     }
-    best.1
+    nearest(&points, flat).or_else(|| nearest(&lines, flat))
 }
 
 fn snap(value: f32, step: f32, wanted: bool) -> f32 {
@@ -284,7 +286,7 @@ pub fn show(ui: &mut Ui, work: &mut Work, lens: &Lens, usable: bool) -> bool {
     let faces = faces(&matrix, bounds);
     let found = match &work.grab {
         Some(grab) => Some(grab.handle),
-        None if usable => find(ui, work.flat, lens, center, unit, &faces),
+        None if usable => find(ui.pointer.at, work.flat, lens, center, unit, &faces),
         None => None,
     };
     for (axis, way) in AXES.into_iter().enumerate() {
@@ -376,4 +378,33 @@ pub fn show(ui: &mut Ui, work: &mut Work, lens: &Lens, usable: bool) -> bool {
         }
     }
     true
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use thrust_ui::Rect;
+
+    #[test]
+    fn a_size_point_on_an_arrow_can_be_taken() {
+        let lens = Lens::new(
+            &[0.0, 3.0, 8.0, 0.0, -0.35, -0.93, 1.0],
+            Rect::new(0.0, 0.0, 800.0, 600.0),
+        );
+        let center = Vec3::ZERO;
+        let unit = lens.size_of_pixel(center);
+        let point = Vec3::X * unit * 50.0;
+        let faces = [(0, 1.0, point)];
+        let place = lens.show(point).unwrap();
+        let near = [place[0] + 2.0, place[1] + 3.0];
+        assert_eq!(
+            find(near, false, &lens, center, unit, &faces),
+            Some(Handle::Stretch(0, 1.0))
+        );
+        let far = lens.show(Vec3::X * unit * 80.0).unwrap();
+        assert_eq!(
+            find(far, false, &lens, center, unit, &faces),
+            Some(Handle::Move(0))
+        );
+    }
 }

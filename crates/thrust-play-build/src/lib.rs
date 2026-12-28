@@ -347,6 +347,21 @@ pub fn scan(folder: &str) -> io::Result<()> {
     let folder = fs::canonicalize(Path::new(&root).join(folder))?;
     let folder = PathBuf::from(folder.to_string_lossy().trim_start_matches(r"\\?\"));
     println!("cargo::rerun-if-changed={}", folder.display());
+    if let Some(root) = folder.parent() {
+        let packs = blocks::packs::folder(root);
+        if packs.is_dir() {
+            println!("cargo::rerun-if-changed={}", packs.display());
+        }
+        if let Some(wrong) = blocks::packs::load(root).into_iter().next() {
+            let source = Source {
+                module: String::new(),
+                path: wrong.path,
+                text: String::new(),
+            };
+            let (line, text) = (wrong.line, wrong.text);
+            return Err(fail(&source, &Trouble { line, text }));
+        }
+    }
     let mut files: Vec<_> = fs::read_dir(&folder)?.collect::<io::Result<_>>()?;
     files.sort_by_key(fs::DirEntry::file_name);
     let (mut scripts, mut sources) = (Vec::new(), Vec::new());

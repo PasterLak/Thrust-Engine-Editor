@@ -73,6 +73,7 @@ impl Hunt {
         let (turn, root) = (self.turn.clone(), root.to_owned());
         let own = turn.load(Ordering::Relaxed);
         std::thread::spawn(move || {
+            thrust_play_build::blocks::packs::load(&root);
             let go_on = || turn.load(Ordering::Relaxed) == own;
             if let Some(answer) = search(&root, &open, &needle, go_on) {
                 drop(deliver.send(answer));

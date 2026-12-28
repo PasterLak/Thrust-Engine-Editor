@@ -160,7 +160,10 @@ impl Block {
             "given_b" => ("given", Some("b")),
             _ => (id, None),
         };
-        let kind = find(id).ok_or_else(|| format!("there is no block `{id}`"))?;
+        let kind = find(id).ok_or_else(|| match id.strip_prefix(super::packs::MARK) {
+            Some(id) => format!("the file `assets/blocks/{id}.block` is missing or has a mistake"),
+            None => format!("there is no block `{id}`"),
+        })?;
         let mut block = Self::new(kind);
         let list = |name: &str| value.get(name).and_then(Value::as_array).into_iter().flatten();
         if let Some(name) = old {
@@ -422,7 +425,9 @@ impl Program {
 
     pub fn has_lua(&self) -> bool {
         let mut found = false;
-        self.blocks(|block| found |= block.is.id.starts_with("lua"));
+        self.blocks(|block| {
+            found |= block.is.id.starts_with("lua") || block.is.id.starts_with(super::packs::MARK);
+        });
         found
     }
 

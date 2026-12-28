@@ -54,6 +54,9 @@ impl Work {
         if let Some(shader) = known(Tongue::Shader).filter(plain) {
             return self.act(Act::MakeShader(shader.to_owned(), SHADERS[0]));
         }
+        if let Some(block) = name.strip_suffix(".block").filter(plain) {
+            return self.new_block(folder, Some(block));
+        }
         for tongue in Tongue::ALL {
             if let Some(script) = known(tongue).filter(plain) {
                 return self.act(Act::MakeScript(script.to_owned(), RECIPES[0], tongue));

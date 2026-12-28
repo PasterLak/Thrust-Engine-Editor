@@ -325,6 +325,11 @@ impl Desk {
         self.pages.iter_mut().for_each(Page::refresh);
     }
 
+    pub fn forget_programs(&mut self) {
+        self.refresh();
+        self.pages.iter_mut().for_each(|page| page.program = None);
+    }
+
     pub fn refresh_at(&mut self, now: f64) {
         if now - self.looked > LOOK && !self.pages.is_empty() {
             self.looked = now;

@@ -75,7 +75,9 @@ fn of_program(program: Program, part: String) -> Result<Page, String> {
 }
 
 pub fn speak(path: &Path, text: &str) -> Result<Option<String>, String> {
-    if path.extension().is_none_or(|end| end != "blocks") || !text.contains("\"lua") {
+    if path.extension().is_none_or(|end| end != "blocks")
+        || !(text.contains("\"lua") || text.contains("\"own:"))
+    {
         return Ok(None);
     }
     let program = Program::read(text)?;

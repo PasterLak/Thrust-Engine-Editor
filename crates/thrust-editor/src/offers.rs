@@ -52,6 +52,7 @@ fn uses(work: &Work, act: &Act, cargo: Option<&Cargo>) -> Vec<Item> {
             own("folder.open", act.clone()),
             own("folder.new", Act::Ask(Mode::Folder(folder.clone()))),
             fresh(work, folder),
+            own("block.new", Act::NewBlock),
         ],
         (Act::OpenScene(name), _) => vec![
             own("folder.open", act.clone()),
@@ -64,6 +65,7 @@ fn uses(work: &Work, act: &Act, cargo: Option<&Cargo>) -> Vec<Item> {
         (Act::OpenFile(path, _), cargo) => {
             let mut items = vec![own("folder.open", act.clone())];
             let turn = match Tongue::of(path) {
+                _ if thrust_play_build::blocks::packs::is_pack(path) => None,
                 Tongue::Lua => Some("turn.blocks"),
                 Tongue::Blocks => Some("turn.lua"),
                 _ => None,

@@ -3,6 +3,7 @@ use crate::sdk;
 use crate::tongue::Tongue;
 use std::path::{Path, PathBuf};
 use thrust_core::Result as Done;
+use thrust_play_build::blocks::packs;
 use thrust_play_build::{loose, lua};
 
 type Files = Vec<(PathBuf, String)>;
@@ -15,8 +16,22 @@ pub struct Known {
 }
 
 pub fn loose(root: &Path) -> Vec<Problem> {
+    let wrongs = packs::load(root);
+    if !wrongs.is_empty() {
+        return wrongs.into_iter().map(problem).collect();
+    }
     let known = Known::read(root, true);
     known.and_then(|known| known.code.err()).into_iter().collect()
+}
+
+fn problem(wrong: packs::Wrong) -> Problem {
+    Problem {
+        severe: true,
+        text: wrong.text,
+        detail: String::new(),
+        file: Some(wrong.path),
+        line: wrong.line as u32,
+    }
 }
 
 pub enum Swap {
@@ -70,7 +85,10 @@ impl Known {
         lua.sort();
         others.sort();
         Some(Self {
-            code: code(&lua, whole),
+            code: match packs::load(root).into_iter().next() {
+                Some(wrong) => Err(problem(wrong)),
+                None => code(&lua, whole),
+            },
             lua,
             others,
             problems: Vec::new(),

@@ -1,4 +1,5 @@
 use super::*;
+use thrust_play_build::blocks::packs::is_pack;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Room {
@@ -105,6 +106,12 @@ pub(super) fn file(work: &Work, path: &str, name: String) -> Card {
         (Icon::Eye, None, Cargo::Scan(own))
     } else if is_sky(path) {
         (Icon::Sun, None, Cargo::Sky(own))
+    } else if is_pack(std::path::Path::new(path)) {
+        let place = work.project.root.join("assets").join(path);
+        return Card {
+            spot: Some(Spot::Asset(own)),
+            ..Card::new(name, Icon::Blocks, Act::OpenFile(place, 1))
+        };
     } else {
         let spot = Spot::Asset(own);
         return Card {

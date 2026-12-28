@@ -364,6 +364,7 @@ impl Work {
             self.folder = folder;
         }
         self.move_colors(old, new);
+        self.move_block(&own.join(old), &own.join(new))?;
         self.replace(&Swap::Asset(old.to_owned(), new.to_owned()))
     }
 

@@ -470,7 +470,13 @@ kinds! {
 }
 
 pub fn find(id: &str) -> Option<&'static Kind> {
-    KINDS.iter().find(|kind| kind.id == id)
+    let known = KINDS.iter().find(|kind| kind.id == id);
+    known.or_else(|| super::packs::find(id))
+}
+
+pub fn all() -> impl Iterator<Item = &'static Kind> {
+    let packs = super::packs::known().into_iter().map(|pack| &pack.kind);
+    KINDS.iter().chain(packs)
 }
 
 #[cfg(test)]

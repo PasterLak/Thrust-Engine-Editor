@@ -255,6 +255,7 @@ impl Tongue {
         let found = Self::ALL.into_iter().find(|tongue| end == Some(tongue.end()));
         match found {
             None if end == Some("glsl") => Self::Shader,
+            None if end == Some(thrust_play_build::blocks::packs::END) => Self::Lua,
             found => found.unwrap_or(Self::Rust),
         }
     }

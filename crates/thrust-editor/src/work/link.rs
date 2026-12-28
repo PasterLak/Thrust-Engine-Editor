@@ -1,5 +1,7 @@
 use super::*;
 use crate::tongue::Tongue;
+use std::path::Path;
+use thrust_play_build::blocks::packs::is_pack;
 
 impl Work {
     pub(super) fn hear(&mut self, message: Value) {
@@ -252,6 +254,16 @@ impl Work {
                 self.counted.1 = None;
             }
             if let Some(assets) = changes.assets {
+                let own = |list: &[String]| -> Vec<String> {
+                    let packs = list.iter().filter(|path| is_pack(Path::new(path)));
+                    packs.cloned().collect()
+                };
+                if own(&assets) != own(&self.assets) || !own(&changes.touched).is_empty() {
+                    self.meet_blocks();
+                    if self.watching {
+                        self.order(Job::Live);
+                    }
+                }
                 self.assets = assets;
                 self.folders = changes.folders;
                 self.enter(&self.folder.clone());

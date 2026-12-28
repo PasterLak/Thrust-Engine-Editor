@@ -69,7 +69,14 @@ pub struct Bench {
     flyout: bool,
     tidying: bool,
     homing: bool,
-    told: Option<Listing>,
+    pub told: Option<Listing>,
+    wish: Option<Wish>,
+}
+
+pub enum Wish {
+    Save(usize),
+    Open(&'static str),
+    Make,
 }
 
 pub struct View {
@@ -338,6 +345,10 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect) {
                 bench.follow(&mut program, &known, place, told)
             };
         }
+        if let Some(Wish::Save(stack)) = bench.wish {
+            bench.wish = None;
+            changed |= work.save_block(&mut program, stack);
+        }
         if (ui.pressed() || ui.right_pressed()) && !ui.over(rect) && bench.ask.is_none() {
             work.desk.focused = false;
         }
@@ -366,7 +377,13 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect) {
             page.give_program(unsettled.unwrap_or(program));
         }
     }
+    let wish = bench.wish.take();
     work.bench = bench;
+    match wish {
+        Some(Wish::Open(id)) => work.open_block(id),
+        Some(Wish::Make) => work.act(crate::work::Act::NewBlock),
+        _ => {}
+    }
     if turn {
         work.turn_script(&own);
     }

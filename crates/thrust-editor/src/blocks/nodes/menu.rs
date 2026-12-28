@@ -101,6 +101,9 @@ impl Bench {
                 if self.net.picked.len() > 1 {
                     deeds.extend([Deed::Row, Deed::Column, Deed::Arrange]);
                 }
+                if let [lone] = self.net.picked.as_slice() {
+                    deeds.extend(links::get(program, *lone).and_then(ask::file_deed));
+                }
                 deeds.extend([Deed::Linked, Deed::Note, Deed::Unlink, Deed::Delete]);
                 (Want::Nodes(own), deeds)
             }

@@ -1,11 +1,12 @@
 use super::canvas::{Canvas, ink_of, plain};
+use super::nodes::tall;
 use super::stacks::{ELSE, EMPTY, FOOT};
 use super::tips;
 use super::tree::{Ref, free_block, free_name, lists, rename};
-use super::{Bench, Known, ask};
+use super::{Bench, Known, Look, Wish, ask};
 use crate::words::{Language, find};
 use thrust_play_build::blocks::{
-    Block, Fill, Form, Group, KINDS, Program, Slot, Type, Variable, inputs_of, type_name,
+    Block, Fill, Form, Group, Program, Slot, Type, Variable, all as all_kinds, inputs_of, packs, type_name,
 };
 use thrust_ui::{Icon, Rect, Theme, Tone, Ui, id, with_alpha};
 
@@ -20,13 +21,15 @@ enum Line {
     Head(Group),
     Block(Block),
     Add,
+    Make,
     Variable(usize),
 }
 
 impl Line {
-    fn high(&self) -> f32 {
+    fn high(&self, nodes: bool) -> f32 {
         match self {
             Self::Head(_) => HEAD,
+            Self::Block(block) if nodes => tall(block) * SMALL + 14.0,
             Self::Block(block) => match block.is.form {
                 Form::Wrap(arms) => {
                     let more = arms.len() as f32 * (EMPTY + ELSE) - ELSE + FOOT;
@@ -36,7 +39,7 @@ impl Line {
                 Form::Value(_) => ROW - 6.0,
                 _ => ROW,
             },
-            Self::Add => 38.0,
+            Self::Add | Self::Make => 38.0,
             Self::Variable(_) => VARIABLE,
         }
     }
@@ -139,9 +142,12 @@ fn lines(program: &Program, known: &Known, wanted: &str) -> Vec<Line> {
     let wanted = wanted.to_lowercase();
     let mut all = Vec::new();
     for group in Group::ALL {
-        let kinds = KINDS.iter().filter(|kind| kind.group == group);
+        let kinds = all_kinds().filter(|kind| kind.group == group);
         let fits = kinds.filter(|kind| ask::title(kind).to_lowercase().contains(&wanted));
+        let mut fits: Vec<_> = fits.collect();
+        fits.sort_by_key(|kind| !kind.id.starts_with(packs::MARK));
         let blocks: Vec<_> = fits
+            .into_iter()
             .map(|kind| Line::Block(fresh(kind, program, known)))
             .collect();
         if blocks.is_empty() {
@@ -151,6 +157,9 @@ fn lines(program: &Program, known: &Known, wanted: &str) -> Vec<Line> {
         if group == Group::Data && wanted.is_empty() {
             all.push(Line::Add);
             all.extend((0..program.variables.len()).map(Line::Variable));
+        }
+        if group == Group::Own && wanted.is_empty() {
+            all.push(Line::Make);
         }
         all.extend(blocks);
     }
@@ -241,6 +250,7 @@ impl Bench {
         ui.draw.fill(strip, 0.0, Theme::ground());
         let edge = Rect::new(strip.right() - 1.0, strip.y, 1.0, strip.h);
         ui.draw.fill(edge, 0.0, Theme::edge());
+        let nodes = self.look == Look::Nodes;
         let mut all = lines(program, known, &self.wanted);
         let t = |key: &'static str| find(language, key).unwrap_or(key);
         let seen = ui.scrolled("bench-shelf") + 4.0;
@@ -252,7 +262,7 @@ impl Bench {
             {
                 now = Some(*group);
             }
-            top += line.high();
+            top += line.high(nodes);
         }
         strip.take_top(4.0);
         for group in Group::ALL {
@@ -284,7 +294,7 @@ impl Bench {
                 let before = all
                     .iter()
                     .take_while(|line| !matches!(line, Line::Head(own) if *own == group));
-                let top: f32 = before.map(Line::high).sum();
+                let top: f32 = before.map(|line| line.high(nodes)).sum();
                 ui.scroll_to("bench-shelf", top);
                 self.flyout = now != Some(group) || list.is_none();
             }
@@ -307,13 +317,13 @@ impl Bench {
         } else {
             ui.text_field("bench-find", head, &self.wanted, hint);
         }
-        let content: f32 = all.iter().map(Line::high).sum::<f32>() + rest.h - HEAD;
+        let content: f32 = all.iter().map(|line| line.high(nodes)).sum::<f32>() + rest.h - HEAD;
         let offset = ui.scroll("bench-shelf", rest, content);
         ui.draw.push_clip(rest);
         let mut y = rest.y - offset;
         let (mut changed, mut taken) = (false, None);
         for line in &all {
-            let high = line.high();
+            let high = line.high(nodes);
             let place = Rect::new(rest.x + 8.0, y, rest.w - 16.0, high);
             y += high;
             if place.bottom() < rest.y || place.y > rest.bottom() {
@@ -332,6 +342,12 @@ impl Bench {
                         changed = true;
                     }
                 }
+                Line::Make => {
+                    let button = Rect::new(place.x, place.y + 2.0, place.w, 30.0);
+                    if ui.sign_button("block-new", button, Icon::Code, t("block.new"), Tone::Plain) {
+                        self.wish = Some(Wish::Make);
+                    }
+                }
                 Line::Variable(index) if *index < program.variables.len() => {
                     let place = Rect::new(place.x, place.y, place.w, high - 6.0);
                     changed |= variable(ui, program, *index, place, language);
@@ -340,14 +356,18 @@ impl Bench {
                 Line::Block(block) => {
                     let own = id(("bench-shelf-block", block.is.id));
                     let held = ui.touch(own, place);
-                    let corner = [place.x, place.y + 3.0];
+                    let corner = [place.x + if nodes { 6.0 } else { 0.0 }, place.y + 3.0];
                     if held.over {
                         let glow = with_alpha(Theme::text(), 16);
                         ui.draw.fill(place.inset(-4.0, 0.0), 6.0, glow);
                     }
                     let mut canvas = Canvas::new(ui, corner, SMALL).knowing(program);
                     canvas.ground = Theme::panel();
-                    canvas.block(block, [0.0, 0.0], &Ref::new(0, 0));
+                    if nodes {
+                        canvas.loose(block);
+                    } else {
+                        canvas.block(block, [0.0, 0.0], &Ref::new(0, 0));
+                    }
                     let tip = format!(
                         "{}\n{}\n{}",
                         ask::title(block.is),

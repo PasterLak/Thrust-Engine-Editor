@@ -145,6 +145,7 @@ impl Work {
                 self.save_code();
                 launch::code(&self.project.root, &self.project.root, 0, &self.prefs.code);
             }
+            Act::NewBlock => self.new_block("blocks", None),
             Act::OpenFile(path, line) => self.open_code(&path, line),
             Act::Turn(path) => self.show_turn(&path),
             Act::PlayHere => self.play_here(),

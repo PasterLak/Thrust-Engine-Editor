@@ -324,6 +324,11 @@ pub fn is_built(root: &Path, slug: &str) -> bool {
         let time = time.duration_since(std::time::UNIX_EPOCH).unwrap_or_default();
         time.as_secs_f64() < began
     };
+    let packs = thrust_play_build::blocks::packs::folder(root);
+    if packs.is_dir() {
+        sources.push(packs);
+        sources.extend(thrust_play_build::blocks::packs::files(root));
+    }
     sources.iter().all(|path| changed(path).is_some_and(older))
 }
 

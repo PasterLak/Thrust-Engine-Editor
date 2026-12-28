@@ -1680,6 +1680,24 @@ const WORDS: &[(&str, &str, &str)] = &[
     ("folder.new", "New folder", "Новая папка"),
     ("file.new", "New file", "Создать файл"),
     ("file.made", "File is ready", "Файл готов"),
+    ("block.new", "New block in Lua", "Новый блок на Lua"),
+    ("block.save", "Save as a block file", "Сохранить как файл блока"),
+    ("block.source", "Open the code of the block", "Открыть код блока"),
+    (
+        "block.saved",
+        "The block is a file for all scripts now",
+        "Блок теперь файл, доступный всем скриптам",
+    ),
+    (
+        "block.tied",
+        "First make these inputs of the block, they belong to this script",
+        "Сначала сделайте это входами блока, оно есть только в этом скрипте",
+    ),
+    (
+        "block.stuck",
+        "This block cannot become a file",
+        "Этот блок нельзя сделать файлом",
+    ),
     ("folder.open", "Open", "Открыть"),
     (
         "folder.use",

@@ -1,8 +1,8 @@
 use super::super::speech::{FORMS, Form as Told, Holes, SAYINGS, Saying, fits, said as number_of, texts};
 use super::super::to_lua::decimal;
-use super::super::{Fill, Form, Slot, Type, find};
+use super::super::{Block, Fill, Form, Slot, Type, find};
 use super::{Reader, STAND_IN, Seen, exchanged, made, said};
-use crate::script::flows::global;
+use crate::script::flows::{global, method};
 use crate::script::names::Names;
 use crate::script::print;
 use crate::script::tree::{Expr, What};
@@ -133,6 +133,12 @@ impl Reader {
         if self.hides(own) {
             return None;
         }
+        if let Some(block) = self.pack(own) {
+            let Form::Value(kind) = block.is.form else {
+                return None;
+            };
+            return Some((Fill::Block(Box::new(block)), kind));
+        }
         for (index, form) in FORMS.iter() {
             let (saying, Told::Value(form)) = (&SAYINGS[*index], form) else {
                 continue;
@@ -153,6 +159,25 @@ impl Reader {
             }
         }
         None
+    }
+
+    pub(super) fn pack(&mut self, own: &Expr) -> Option<Block> {
+        let (name, given) = method(own, "self")?;
+        let kind = &self.packs.iter().find(|pack| pack.name() == name)?.kind;
+        if kind.slots.len() != given.len() {
+            return None;
+        }
+        let mut slots = Vec::new();
+        for (slot, own) in kind.slots.iter().zip(given) {
+            slots.push(match (slot, &own.what) {
+                (Slot::Pick(choices), What::Text(text)) if choices.contains(&text.as_str()) => {
+                    said(text.as_str())
+                }
+                (Slot::Pick(_), _) => return None,
+                _ => self.fill(own, slot.wants()),
+            });
+        }
+        Some(made(kind.id, slots))
     }
 
     fn turned(&mut self, own: &Expr, wanted: Type) -> Option<(Fill, Type)> {

@@ -308,6 +308,7 @@ pub fn of_act(act: &Act) -> Option<Icon> {
         Act::Limb(Limb::Fold(_) | Limb::FoldAll(_)) => Icon::Rows,
         Act::Buffers | Act::Buffer(_) => Icon::Stack,
         Act::ExportTo(system) => of_system(system),
+        Act::NewBlock => Icon::Blocks,
         Act::MakeScript(..) | Act::OpenFile(..) | Act::OpenCode => Icon::Code,
         Act::OpenOutside => Icon::Leave,
         Act::NewScene(..) | Act::OpenScene(_) => Icon::Film,

@@ -283,6 +283,12 @@ impl<'a> Graph<'a> {
     }
 }
 
+pub fn tall(block: &Block) -> f32 {
+    let lines = block.slots.len() + block.arms.len();
+    let tail = if lines > 0 { 6.0 } else { 0.0 };
+    HEAD + lines as f32 * LINE + tail
+}
+
 impl Canvas<'_> {
     pub fn own_size(&mut self, block: &Block) -> [f32; 2] {
         let mut wide = self.width(&title(block)) + 58.0;
@@ -296,9 +302,7 @@ impl Canvas<'_> {
             };
             wide = wide.max(self.width(label(block, index)) + value + 44.0);
         }
-        let lines = block.slots.len() + block.arms.len();
-        let tail = if lines > 0 { 6.0 } else { 0.0 };
-        [wide.max(112.0), HEAD + lines as f32 * LINE + tail]
+        [wide.max(112.0), tall(block)]
     }
 
     pub fn strand(&mut self, points: &[[f32; 2]], wide: f32, ink: Color) {

@@ -4,6 +4,7 @@ use serde_json::Value;
 use std::collections::HashSet;
 use std::io::{Error, Result};
 use std::path::{Path, PathBuf};
+use thrust_play_build::blocks::packs;
 use thrust_wire::{number, text};
 
 pub struct Wish {
@@ -56,6 +57,10 @@ fn words(root: &Path) -> Result<String> {
             all.push('\n');
         }
     }
+    for path in packs::files(root) {
+        all.push_str(&std::fs::read_to_string(path)?);
+        all.push('\n');
+    }
     Ok(all)
 }
 
@@ -67,7 +72,11 @@ pub fn used(root: &Path) -> Result<Vec<String>> {
         let mut places = words.match_indices(path.as_str());
         places.any(|(at, _)| words[..at].ends_with(['"', '\'', '`']))
     };
-    let mut keep: HashSet<String> = all.iter().filter(named).cloned().collect();
+    let mut keep: HashSet<String> = all
+        .iter()
+        .filter(|path| named(path) || packs::is_pack(Path::new(path)))
+        .cloned()
+        .collect();
     let models: Vec<_> = keep.iter().filter(|path| is_model(path)).cloned().collect();
     for model in models {
         let folder = model.rsplit_once('/').map_or("", |(folder, _)| folder);

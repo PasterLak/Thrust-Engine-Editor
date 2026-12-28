@@ -4,6 +4,7 @@ mod disk;
 mod extra;
 mod files;
 mod link;
+mod packs;
 mod safe;
 mod scene;
 mod shades;
@@ -129,6 +130,7 @@ pub enum Act {
     OpenCode,
     OpenOutside,
     OpenFile(PathBuf, u32),
+    NewBlock,
     Turn(PathBuf),
     Build,
     Close,
@@ -371,6 +373,7 @@ impl Work {
         let builder = Builder::new(&project.root, &project.slug, &project.name)?;
         let versions = crate::versions::Versions::new(&project.root)?;
         let built = crate::sdk::is_built(&project.root, &project.slug);
+        thrust_play_build::blocks::packs::load(&project.root);
         let desk = Desk::new(&project.root, prefs.autosave, prefs.letters);
         let mut work = Self {
             saver: Saver::new(

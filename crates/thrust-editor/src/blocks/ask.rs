@@ -2,7 +2,7 @@ use super::canvas::{ink_of, paint_of};
 use super::nodes::links::{self, Pin, Seated};
 use super::tree::{Ref, Spot, Step, lists};
 use super::{Bench, Known};
-use thrust_play_build::blocks::{Form, KINDS, Kind, Program, Slot, inputs_of};
+use thrust_play_build::blocks::{Block, Form, Kind, Program, Slot, all, inputs_of, packs};
 use thrust_ui::{Color, Icon, Rect, Theme, Typed, Ui, id, with_alpha};
 
 const WIDE: f32 = 290.0;
@@ -64,6 +64,8 @@ pub enum Deed {
     Straight,
     Rename,
     Paint,
+    Save,
+    Source,
 }
 
 #[derive(Clone, PartialEq, Debug)]
@@ -189,7 +191,17 @@ impl Deed {
             Self::Straight => ("nodes.straight", Icon::Undo, ""),
             Self::Rename => ("act.rename", Icon::Code, ""),
             Self::Paint => ("nodes.paint", Icon::Ball, ""),
+            Self::Save => ("block.save", Icon::Keep, ""),
+            Self::Source => ("block.source", Icon::Code, ""),
         }
+    }
+}
+
+pub fn file_deed(block: &Block) -> Option<Deed> {
+    match block.is.id {
+        "define" => Some(Deed::Save),
+        id if id.starts_with(packs::MARK) => Some(Deed::Source),
+        _ => None,
     }
 }
 
@@ -213,6 +225,7 @@ pub fn deeds_of(program: &Program, at: &Ref, slot: Option<usize>) -> Vec<Deed> {
     if !block.arms.is_empty() {
         deeds.push(Deed::Unwrap);
     }
+    deeds.extend(file_deed(block));
     deeds.push(Deed::Delete);
     if !lone {
         deeds.push(Deed::DeleteAll);
@@ -267,7 +280,7 @@ impl Ask {
             (Spot::Before(_), form) => !matches!(form, Form::Value(_)),
             (Spot::Free(_), _) => true,
         };
-        let rows = KINDS.iter().filter(fits).map(row_of).collect();
+        let rows = all().filter(fits).map(row_of).collect();
         Self {
             at,
             want: Want::Add(spot),
@@ -281,7 +294,7 @@ impl Ask {
     }
 
     fn kinds(at: [f32; 2], want: Want, fits: impl Fn(&Kind) -> bool, likes: impl Fn(&Kind) -> bool) -> Self {
-        let mut found: Vec<_> = KINDS.iter().filter(|kind| fits(kind)).collect();
+        let mut found: Vec<_> = all().filter(|kind| fits(kind)).collect();
         found.sort_by_key(|kind| !likes(kind));
         let mut ask = Self::finder(at, Spot::Free([0.0; 2]));
         ask.rows = found.into_iter().map(row_of).collect();

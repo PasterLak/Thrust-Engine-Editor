@@ -34,12 +34,20 @@ pub fn exchanged(text: &str, from: &str, to: &str) -> String {
     let Ok((list, _)) = tokens(text) else {
         return text.to_owned();
     };
-    let (mut out, mut at) = (String::new(), 0);
+    let (mut out, mut at, mut open) = (String::new(), 0, Vec::new());
+    let word = |index: usize| list.get(index).map_or("", |token| &text[token.from..token.to]);
     for (index, token) in list.iter().enumerate() {
-        let before = index
-            .checked_sub(1)
-            .map_or("", |last| &text[list[last].from..list[last].to]);
-        if token.sort == Sort::Name && &text[token.from..token.to] == from && !matches!(before, "." | ":") {
+        let before = index.checked_sub(1).map_or("", word);
+        match (token.sort, word(index)) {
+            (Sort::Text, _) => {}
+            (_, sign @ ("{" | "(" | "[")) => open.push(sign),
+            (_, "}" | ")" | "]") => {
+                open.pop();
+            }
+            _ => {}
+        }
+        let key = open.last() == Some(&"{") && matches!(before, "{" | "," | ";") && word(index + 1) == "=";
+        if token.sort == Sort::Name && word(index) == from && !matches!(before, "." | ":") && !key {
             out.push_str(&text[at..token.from]);
             out.push_str(to);
             at = token.to;

@@ -79,6 +79,7 @@ NativeAOT would remove the runtime from exports. It needs the ILCompiler package
 - Every round of `forever` and `repeat` takes one step of the game. `at once` does not wait.
 - `speech.rs` is one table of pairs, a block and its line in Lua, used in both directions: `to_lua.rs` fills it in, `from_lua.rs` compares the syntax tree with it. What fits nothing becomes a `Lua` block with the text. Tests turn every template both ways, and `thrust-stage/src/loose.rs` plays the blocks and their Lua side by side and compares the worlds.
 - A program with a `Lua` block is turned into Lua as a whole and runs as such; the lit block of a running stack is then not shown.
+- `assets/blocks/*.block` are blocks written in Lua, read by `blocks/packs.rs`. In a program they are called `own:name`. A program that uses one runs as Lua: the text gets a function `block_name` of the part and the helpers of the file with the name of the block in front. `from_lua.rs` knows these functions again by their text. The known files are kept for each thread, so every thread that reads programs loads them first.
 - Stacks without an event are kept in the file and not compiled.
 - A block of one's own is compiled into every flow that calls it, once. `Flow.calls` holds where to return, `Flow.kept` the numbers of each call. A flow makes at most 200 000 jumps in a step and goes on in the next one.
 - The editor finds the lit block by compiling the same program and looking up the state number of the flow.

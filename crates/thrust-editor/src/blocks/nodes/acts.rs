@@ -136,9 +136,9 @@ impl Bench {
                 self.ask = Some(Ask::words(place, Want::Note(program.notes.len() - 1), ""));
                 true
             }
-            Deed::Usual(slot) => {
+            Deed::Usual(_) | Deed::Save | Deed::Source => {
                 let own = picked.first().and_then(|at| links::find(program, *at));
-                own.is_some_and(|own| self.deed(program, &own, Deed::Usual(slot)))
+                own.is_some_and(|own| self.deed(program, &own, deed))
             }
             Deed::Value(slot) => {
                 if let Some(node) = picked.first() {
