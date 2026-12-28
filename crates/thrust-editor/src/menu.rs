@@ -317,6 +317,7 @@ pub fn top(work: &Work, index: usize, at: [f32; 2]) -> Menu {
                 own("make.material", "", Act::Ask(Mode::Material)),
                 own("make.shader", "", Act::Ask(Mode::Shader)),
                 own("make.rules", "", Act::Ask(Mode::Rules)),
+                own("make.mind", "", Act::Ask(Mode::Mind)),
                 own("make.scene", "", Act::Ask(Mode::Scene)),
                 own("act.prefab", "", Act::SavePrefab),
             ],

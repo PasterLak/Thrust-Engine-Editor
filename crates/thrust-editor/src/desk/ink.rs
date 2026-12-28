@@ -165,6 +165,9 @@ pub fn paint_all<'a>(lines: impl Iterator<Item = &'a str>, tongue: Tongue) -> Ve
         let mut open = None;
         return lines.map(|line| lua::paint(line, &mut open, keys)).collect();
     }
+    if tongue == Tongue::Minds {
+        return lines.map(rules::paint_mind).collect();
+    }
     if tongue == Tongue::Rules {
         return lines.map(rules::paint).collect();
     }

@@ -2720,11 +2720,25 @@ dependencies = [
 ]
 
 [[package]]
+name = "thrust-minds"
+version = "0.1.0"
+dependencies = [
+ "thrust-core",
+]
+
+[[package]]
 name = "thrust-navigation"
 version = "0.1.0"
 dependencies = [
  "thrust-core",
  "thrust-spatial",
+]
+
+[[package]]
+name = "thrust-patterns"
+version = "0.1.0"
+dependencies = [
+ "thrust-core",
 ]
 
 [[package]]
@@ -2753,6 +2767,8 @@ dependencies = [
  "mlua",
  "thrust-core",
  "thrust-ecs",
+ "thrust-minds",
+ "thrust-patterns",
  "thrust-reflect",
  "thrust-reload",
  "thrust-rules",

@@ -1,9 +1,9 @@
-use super::machine::{Machine, Row, Watched};
+use super::machine::{Machine, Named, Seen as Row, Watched};
 use super::say::snake;
 use crate::lua::slots::part_name;
 use crate::{Level, Name, Place, Radio, Thing, Touches, split_reference};
 use thrust_core::QuickMap;
-use thrust_core::math::Affine3A;
+use thrust_core::math::{Affine3A, Vec3};
 use thrust_ecs::{Entity, World};
 use thrust_reflect::{Registry, Value as Data};
 use thrust_rules::Value;
@@ -54,16 +54,27 @@ fn values(machine: &mut Machine, data: &Data, out: &mut Vec<Value>) {
     }
 }
 
-fn places(world: &World) -> Vec<(Entity, Affine3A)> {
+fn places(world: &World, named: &[Named]) -> Vec<(Vec3, Value)> {
     let mut known = QuickMap::default();
-    for entity in world.entities() {
+    let parent = |own: &Named| {
+        world
+            .get::<Thing>(own.entity)
+            .is_some_and(|thing| thing.parent != 0)
+    };
+    let all = if named.iter().any(parent) { usize::MAX } else { 0 };
+    for entity in world.entities().take(all) {
         if let Some(thing) = world.get::<Thing>(entity) {
             known.insert(thing.id, entity);
         }
     }
-    let whole = |entity: Entity| {
-        let mut matrix = world.get::<Place>(entity)?.matrix();
+    let whole = |own: &Named| {
+        let entity = own.entity;
+        let place = world.get::<Place>(entity)?;
         let mut above = world.get::<Thing>(entity).map_or(0, |thing| thing.parent);
+        if above == 0 {
+            return Some((place.position, own.value));
+        }
+        let mut matrix = place.matrix();
         for _ in 0..DEEPEST {
             let Some(parent) = known.get(&above).filter(|_| above != 0) else {
                 break;
@@ -72,18 +83,13 @@ fn places(world: &World) -> Vec<(Entity, Affine3A)> {
             matrix = own.map_or(Affine3A::IDENTITY, Place::matrix) * matrix;
             above = world.get::<Thing>(*parent).map_or(0, |thing| thing.parent);
         }
-        Some((entity, matrix))
+        Some((matrix.translation.into(), own.value))
     };
-    world.entities().filter_map(whole).collect()
+    named.iter().filter_map(whole).collect()
 }
 
-fn near(machine: &mut Machine, world: &World, out: &mut Vec<Row>) {
-    let mut all = Vec::new();
-    for (entity, matrix) in places(world) {
-        if let Some(name) = name_of(machine, world, entity) {
-            all.push((matrix.translation, name));
-        }
-    }
+fn near(world: &World, named: &[Named], out: &mut Vec<Row>) {
+    let mut all = places(world, named);
     all.sort_by(|one, other| one.0.x.total_cmp(&other.0.x));
     for (index, (place, name)) in all.iter().enumerate() {
         let beside = all[index + 1..].iter();
@@ -100,6 +106,7 @@ struct Search<'w> {
     width: usize,
     world: &'w World,
     registry: &'w Registry,
+    named: &'w [Named],
 }
 
 impl Search<'_> {
@@ -117,11 +124,9 @@ impl Search<'_> {
             if !whole && field.is_none() {
                 continue;
             }
-            let has = |entity: &Entity| (kind.has)(self.world, *entity);
-            for entity in self.world.entities().filter(has) {
-                let Some(name) = name_of(machine, self.world, entity) else {
-                    continue;
-                };
+            let has = |own: &&Named| (kind.has)(self.world, own.entity);
+            for own in self.named.iter().filter(has) {
+                let (entity, name) = (own.entity, own.value);
                 if whole {
                     out.push(Row::of(&[name]));
                     continue;
@@ -159,14 +164,16 @@ impl Search<'_> {
     }
 }
 
-pub fn rows(machine: &mut Machine, own: &Watched, world: &World, registry: &Registry) -> Vec<Row> {
+pub fn rows(
+    machine: &mut Machine,
+    own: &Watched,
+    world: &World,
+    registry: &Registry,
+    named: &[Named],
+) -> Vec<Row> {
     let mut out = Vec::new();
     match &own.want {
-        Want::Things => {
-            for entity in world.entities() {
-                out.extend(name_of(machine, world, entity).map(|name| Row::of(&[name])));
-            }
-        }
+        Want::Things => out.extend(named.iter().map(|own| Row::of(&[own.value]))),
         Want::Touching => {
             let touches = world.resource::<Touches>();
             for touch in touches.iter().flat_map(|touches| &touches.list) {
@@ -176,14 +183,12 @@ pub fn rows(machine: &mut Machine, own: &Watched, world: &World, registry: &Regi
                 }
             }
         }
-        Want::Near => near(machine, world, &mut out),
+        Want::Near => near(world, named, &mut out),
         Want::PartOf => {
             let mut names = Vec::new();
-            for entity in world.entities() {
-                if let Some(name) = name_of(machine, world, entity)
-                    && let Some(thing) = world.get::<Thing>(entity)
-                {
-                    names.push((thing.id, thing.parent, name));
+            for own in named {
+                if let Some(thing) = world.get::<Thing>(own.entity) {
+                    names.push((thing.id, thing.parent, own.value));
                 }
             }
             names.sort_unstable_by_key(|(id, ..)| *id);
@@ -210,6 +215,7 @@ pub fn rows(machine: &mut Machine, own: &Watched, world: &World, registry: &Regi
                 width: own.width,
                 world,
                 registry,
+                named,
             };
             search.parts(machine, &mut out);
             if own.width == 1 {

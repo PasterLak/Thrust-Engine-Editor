@@ -1,0 +1,21 @@
+[
+  {"new": {"folder": "@ROOT@", "name": "Minds", "template": "blocks"}},
+  {"wait": {"at": "/pictures", "above": 0}, "seconds": 50},
+  {"mind": "fox"},
+  {"frames": 30},
+  {"expect": {"at": "/desk/file", "is": "fox.mind"}},
+  {"expect": {"at": "/desk/text", "has": "mind fox {"}},
+  {"wait": {"at": "/problems", "is": []}, "seconds": 10},
+  {"shot": "@ROOT@/mind.png"},
+  {"write": {"file": "@ROOT@/Minds/minds/bad.mind", "text": "mind bad {\n  go(\n}\n"}},
+  {"wait": {"at": "/problems/0/line", "is": 3}, "seconds": 10},
+  {"write": {"file": "@ROOT@/Minds/minds/bad.mind", "text": "mind bad { send(hello) nap }\n"}},
+  {"wait": {"at": "/problems", "is": []}, "seconds": 10},
+  {"write": {"file": "@ROOT@/Minds/scenes/main.scene.json", "swap": "\"Place\":", "text": "\"Mind\": {\"plan\": \"bad\"}, \"Formulas\": {\"values\": [\"Place.position.z = 1 + 1\"]}, \"Place\":"}},
+  {"frames": 60},
+  {"select": 1},
+  {"act": "play"},
+  {"frames": 60},
+  {"shot": "@ROOT@/properties.png"},
+  {"expect": {"at": "/problems", "is": []}}
+]

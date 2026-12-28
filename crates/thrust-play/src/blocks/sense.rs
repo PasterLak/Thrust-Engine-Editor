@@ -38,6 +38,10 @@ impl Me<'_> {
         self.matrix(self.own).map(|matrix| matrix.translation.into())
     }
 
+    pub(crate) fn spot_at(&self, entity: Entity) -> Option<Vec3> {
+        self.matrix(entity).map(|matrix| matrix.translation.into())
+    }
+
     fn matrix(&self, entity: Entity) -> Option<Affine3A> {
         let mut matrix = self.world.get::<Place>(entity)?.matrix();
         let mut above = self.world.get::<Thing>(entity).map_or(0, |thing| thing.parent);

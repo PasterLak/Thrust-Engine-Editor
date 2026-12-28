@@ -46,11 +46,48 @@ fn sharp_heard(world: &::thrust_play::ecs::World, wanted: u64) -> i32 {
 }
 
 #[allow(dead_code)]
+fn sharp_deed(
+    world: &mut ::thrust_play::ecs::World,
+    what: u64,
+    text: &str,
+) -> ::thrust_play::core::Result<String> {
+    let wrong = |text: &str| ::thrust_play::core::Error::new("script.error", text.to_owned());
+    if what == 11 {
+        let mut words = text.splitn(4, '\n');
+        let mut number = || words.next().and_then(|word| word.parse::<i64>().ok()).unwrap_or_default();
+        let (columns, rows, seed) = (number(), number(), number());
+        let side = |side: i64| side.clamp(1, 1 << 20) as usize;
+        let sample = words.next().unwrap_or_default();
+        return ::thrust_play::maps::grown(sample, side(columns), side(rows), seed as u64);
+    }
+    let (thing, rest) = text.split_once('\n').unwrap_or((text, ""));
+    let entity = thing.parse().ok().and_then(::thrust_play::ecs::Entity::from_bits);
+    let entity = entity.filter(|entity| world.contains(*entity));
+    let entity = entity.ok_or_else(|| wrong("this thing is gone"))?;
+    if what == 6 && world.get::<::thrust_play::Mind>(entity).is_none() {
+        world.insert(entity, (::thrust_play::Mind::default(),))?;
+    }
+    let Some(mut mind) = world.get_mut::<::thrust_play::Mind>(entity) else {
+        return Ok(String::new());
+    };
+    match what {
+        6 => mind.think(rest),
+        7 => return Ok(mind.doing.clone()),
+        8 => return Ok(mind.given.join("\n")),
+        _ => mind.end(what == 9),
+    }
+    Ok(String::new())
+}
+
+#[allow(dead_code)]
 fn sharp_rule(
     world: &mut ::thrust_play::ecs::World,
     what: u64,
     text: &str,
 ) -> ::thrust_play::core::Result<String> {
+    if what > 5 {
+        return sharp_deed(world, what, text);
+    }
     let book = world.resource_mut::<::thrust_play::Rulebook>();
     let missing = || ::thrust_play::core::Error::new("rules.engine", "this game has no rules");
     let mut book = book.ok_or_else(missing)?;

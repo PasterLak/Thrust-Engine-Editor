@@ -80,6 +80,17 @@ NativeAOT would remove the runtime from exports. It needs the ILCompiler package
 - C# asks through the call it already has for parts, with the number `uint.MaxValue - 1`, and gets the answer as text.
 - The editor checks the files with the same function as the stage (`rules::check`).
 
+- Questions are read once and kept, so asking again is one look into a table. Names are compared with those of the last step instead of being looked up. Measured with `cargo run --release -p thrust-play --example rules_cost` on a Core i7-12700K: 40 ns a step without rules, 9 us with 500 things and rules that do not read the scene, 96 us when they read bodies and neighbours, 312 us while all move, 74 ns for a question, 1.2 us for a new fact with the question after it.
+
+## Minds as built
+
+- `minds/*.mind` go the same way as rules: `thrust-stage/src/rules.rs` reads them, `thrust-minds` of the engine walks through them. `thrust-play/src/minds/actor.rs` answers questions and does the deeds of the engine.
+- Deeds of scripts cross no border between languages. The mind writes the name of the deed into the part `Mind`, a script sees it and writes the answer there. So a new language needs nothing but access to parts. Lua calls a function with the name of the deed on top of that.
+- A single word is looked up in the parts of the thing, those of scripts first. Which parts have such a field is found out once, after each reload anew. Things asked for by name are looked up once per step for all characters.
+- Order of a step: rules, minds, scripts, linked values, ways, physics.
+- `Formulas` uses the same formulas. A value is written only when it changes.
+- `cargo run --release -p thrust-play --example minds_cost`: 1000 characters 333 us a step, 1000 linked values that all change 1.3 ms, most of it for writing a field by its name.
+
 ## Blocks as built
 
 - `thrust-play-build/src/blocks`: `catalog.rs` is the only list of blocks (words, slots, code), `model.rs` the file, `make.rs` the compiler. The editor uses the same crate, so it cannot show a block the game does not know.

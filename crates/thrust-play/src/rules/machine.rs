@@ -3,7 +3,7 @@ use super::scene::{Want, wants};
 use crate::Name;
 use std::collections::HashMap;
 use thrust_core::{Error, QuickMap, QuickSet, Result};
-use thrust_ecs::World;
+use thrust_ecs::{Entity, World};
 use thrust_reflect::Registry;
 use thrust_rules::{Limits, Relation, Rules, Value};
 
@@ -21,20 +21,21 @@ pub struct Watched {
     pub want: Want,
     pub width: usize,
     relation: Relation,
-    read: Vec<Row>,
-    rows: Vec<Row>,
+    read: Vec<Seen>,
 }
 
+pub type Seen = Row<2>;
+
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
-pub struct Row {
-    values: [Value; WIDEST],
+pub struct Row<const N: usize = WIDEST> {
+    values: [Value; N],
     width: usize,
 }
 
-impl Row {
+impl<const N: usize> Row<N> {
     pub fn of(given: &[Value]) -> Self {
-        let mut values = [Value::Number(0); WIDEST];
-        let width = given.len().min(WIDEST);
+        let mut values = [Value::Number(0); N];
+        let width = given.len().min(N);
         values[..width].copy_from_slice(&given[..width]);
         Self { values, width }
     }
@@ -78,7 +79,14 @@ impl Asked {
     }
 }
 
+pub struct Named {
+    pub entity: Entity,
+    pub text: String,
+    pub value: Value,
+}
+
 pub struct Machine {
+    named: Vec<Named>,
     pub edition: u64,
     rules: Rules,
     relations: HashMap<String, (Relation, usize)>,
@@ -89,7 +97,7 @@ pub struct Machine {
     stale: bool,
 }
 
-fn placed(error: &Error) -> (u32, String) {
+pub fn placed(error: &Error) -> (u32, String) {
     let text = error.message.to_string();
     let rest = text.strip_prefix("line ").and_then(|rest| rest.split_once(": "));
     let found = rest.and_then(|(line, text)| Some((line.parse().ok()?, text.to_owned())));
@@ -114,6 +122,7 @@ impl Machine {
         let rules = Rules::new(text, Limits::default())?;
         let missing: Vec<_> = rules.undefined().map(str::to_owned).collect();
         let mut machine = Self {
+            named: Vec::new(),
             edition,
             rules,
             relations: HashMap::new(),
@@ -134,7 +143,6 @@ impl Machine {
                 width,
                 relation,
                 read: Vec::new(),
-                rows: Vec::new(),
             });
             machine.relations.insert(name, (relation, width));
         }
@@ -160,7 +168,7 @@ impl Machine {
 
     fn is_seen(&self, relation: Relation) -> bool {
         let mut own = self.watched.iter().filter(|own| own.relation == relation);
-        own.any(|own| !own.rows.is_empty())
+        own.any(|own| !own.read.is_empty())
     }
 
     pub fn name(&mut self, text: &str) -> Value {
@@ -346,36 +354,58 @@ impl Machine {
     }
 
     pub fn look(&mut self, world: &World, registry: &Registry) -> Result<()> {
-        for entity in world.entities() {
-            if let Some(name) = world.get::<Name>(entity) {
-                self.name(&name.text);
-            }
-        }
+        self.meet(world);
+        let named = std::mem::take(&mut self.named);
         let mut watched = std::mem::take(&mut self.watched);
         let done = watched.iter_mut().try_for_each(|own| {
-            let rows = super::scene::rows(self, own, world, registry);
+            let rows = super::scene::rows(self, own, world, registry, &named);
             self.replace(own, rows)
         });
         self.watched = watched;
+        self.named = named;
         done
     }
 
-    fn replace(&mut self, own: &mut Watched, mut rows: Vec<Row>) -> Result<()> {
+    fn meet(&mut self, world: &World) {
+        let mut count = 0;
+        for entity in world.entities() {
+            let Some(name) = world.get::<Name>(entity).filter(|name| !name.text.is_empty()) else {
+                continue;
+            };
+            let known = self.named.get(count);
+            if known.is_none_or(|known| known.entity != entity || known.text != name.text) {
+                let named = Named {
+                    entity,
+                    text: name.text.clone(),
+                    value: self.name(&name.text),
+                };
+                match self.named.get_mut(count) {
+                    Some(known) => *known = named,
+                    None => self.named.push(named),
+                }
+            }
+            count += 1;
+        }
+        self.named.truncate(count);
+    }
+
+    fn replace(&mut self, own: &mut Watched, rows: Vec<Seen>) -> Result<()> {
         if rows == own.read {
             return Ok(());
         }
-        own.read.clone_from(&rows);
-        let mut fresh = QuickSet::default();
-        rows.retain(|row| fresh.insert(*row));
-        for row in own.rows.iter().filter(|row| !fresh.contains(*row)) {
+        let fresh: QuickSet<Seen> = rows.iter().copied().collect();
+        let known = self.rules.rows(own.relation).map(Seen::of);
+        let gone: Vec<_> = known.filter(|row| !fresh.contains(row)).collect();
+        for row in &gone {
             self.stale |= self.rules.remove(own.relation, row.all())?;
         }
-        let old: QuickSet<Row> = own.rows.iter().copied().collect();
-        for row in rows.iter().filter(|row| !old.contains(*row)) {
-            self.rules.put(own.relation, row.all())?;
-            self.stale = true;
+        for row in &rows {
+            if !self.rules.has(own.relation, row.all()) {
+                self.rules.put(own.relation, row.all())?;
+                self.stale = true;
+            }
         }
-        own.rows = rows;
+        own.read = rows;
         Ok(())
     }
 }

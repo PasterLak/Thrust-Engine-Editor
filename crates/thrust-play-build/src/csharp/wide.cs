@@ -43,6 +43,9 @@ public static class WideScript
         game.Know("has_key(player, red_key)");
         game.ChangeFact("stage(quest, 2)");
         if (game.IsTrue("can_open(player, red_door)")) game.Log(game.FindFact("can_open(Who, red_door)") + game.Why("can_open(player, red_door)"));
+        if (game.IsDoing(self, "flee") && game.DeedWords(self).Length > 0) game.DeedDone(self);
+        if (game.Doing(self) == "") game.Think(self, "guard"); else game.DeedFailed(self);
+        game.Log(game.GrowMap("00\n01", 4, 4, 1));
         if (game.CountFacts("has_key(Who, _)") > 3) game.Forget("has_key(_, _)");
     }
 

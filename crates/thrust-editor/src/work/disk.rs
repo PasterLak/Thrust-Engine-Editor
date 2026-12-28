@@ -309,7 +309,7 @@ impl Work {
             slug_of(name)
         };
         let goal = path.with_file_name(format!("{new}.{}", tongue.end()));
-        if !matches!(tongue, Tongue::Shader | Tongue::Rules) {
+        if tongue != Tongue::Shader && !tongue.is_text() {
             self.stop();
         }
         self.calm()?;

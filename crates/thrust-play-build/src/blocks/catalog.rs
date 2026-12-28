@@ -469,6 +469,13 @@ kinds! {
     "count_facts" Rules NUMBER, "how many fit: %", [Text("can_open(Who, red_door)")], "me.count_facts({0})";
     "why" Rules WORDS, "why is it true: %", [Text("can_open(me, red_door)")], "me.why({0})";
 
+    "think" Rules Action, "think like %", [Text("guard")], "me.think({0});";
+    "is_doing" Rules YES, "am I doing %?", [Text("flee")], "me.is_doing({0})";
+    "deed_word" Rules WORDS, "word % of what I do", [Number("1")], "me.deed_word({0})";
+    "deed_done" Rules Action, "what I do is done", [], "me.end_deed(true);";
+    "deed_failed" Rules Action, "what I do has failed", [], "me.end_deed(false);";
+    "grow_map" Looks Action, "map like % with % columns, % rows, number %", [Thing(""), Number("32"), Number("18"), Number("1")], "me.grow_map({0}, {1}, {2}, {3});";
+
     "define" Own Event, "my block % with %", [Slot::Own("dance"), Slot::Inputs], "";
     "do" Own Action, "do %", [Slot::Own("dance")], "";
     "given" Own NUMBER, "%", [Slot::Input], "flow.given({0})";

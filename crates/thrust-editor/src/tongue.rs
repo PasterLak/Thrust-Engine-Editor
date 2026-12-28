@@ -9,6 +9,7 @@ pub enum Tongue {
     Lua,
     Shader,
     Rules,
+    Minds,
 }
 
 const RUST: &[&str] = &[
@@ -210,6 +211,33 @@ const SHADER_COMMON: &[&str] = &[
 
 const RULES: &[&str] = &["not"];
 
+const MINDS: &[&str] = &[
+    "and", "choose", "else", "false", "if", "mind", "not", "or", "repeat", "true", "until", "wait", "want",
+    "when",
+];
+
+const MINDS_COMMON: &[&str] = &[
+    "act",
+    "act_once",
+    "change_fact",
+    "count",
+    "distance",
+    "follow",
+    "forget",
+    "grounded",
+    "heard",
+    "know",
+    "near",
+    "play_sound",
+    "random",
+    "remove",
+    "say",
+    "send",
+    "set",
+    "touches",
+    "walk_to",
+];
+
 const RULES_COMMON: &[&str] = &["heard", "near", "part_of", "scene", "shared_", "thing", "touches"];
 
 fn lua_common() -> &'static [&'static str] {
@@ -261,9 +289,23 @@ impl Tongue {
         match found {
             None if end == Some("glsl") => Self::Shader,
             None if end == Some("rules") => Self::Rules,
+            None if end == Some("mind") => Self::Minds,
             None if end == Some(thrust_play_build::blocks::packs::END) => Self::Lua,
             found => found.unwrap_or(Self::Rust),
         }
+    }
+
+    pub fn folder(self) -> &'static str {
+        match self {
+            Self::Shader => "shaders",
+            Self::Rules => "rules",
+            Self::Minds => "minds",
+            _ => "scripts",
+        }
+    }
+
+    pub fn is_text(self) -> bool {
+        matches!(self, Self::Rules | Self::Minds)
     }
 
     pub fn end(self) -> &'static str {
@@ -274,6 +316,7 @@ impl Tongue {
             Self::Lua => "lua",
             Self::Shader => "glsl",
             Self::Rules => "rules",
+            Self::Minds => "mind",
         }
     }
 
@@ -285,6 +328,7 @@ impl Tongue {
             Self::Lua => "Lua",
             Self::Shader => "GLSL",
             Self::Rules => "Rules",
+            Self::Minds => "Mind",
         }
     }
 
@@ -295,6 +339,7 @@ impl Tongue {
             Self::Lua => LUA,
             Self::Shader => SHADER,
             Self::Rules => RULES,
+            Self::Minds => MINDS,
             Self::Blocks => &[],
         }
     }
@@ -306,6 +351,7 @@ impl Tongue {
             Self::Lua => lua_common(),
             Self::Shader => SHADER_COMMON,
             Self::Rules => RULES_COMMON,
+            Self::Minds => MINDS_COMMON,
             Self::Blocks => &[],
         }
     }
@@ -328,7 +374,7 @@ impl Tongue {
             vec![thrust_play_build::blocks::part_name(&stem)]
         };
         match self {
-            Self::Shader | Self::Rules => Vec::new(),
+            Self::Shader | Self::Rules | Self::Minds => Vec::new(),
             Self::Blocks => own(),
             Self::Lua => {
                 let mut lines = text

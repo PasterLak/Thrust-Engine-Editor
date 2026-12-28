@@ -32,6 +32,9 @@ pub const WORDS: &[(&str, &str)] = &[
     ("make.script", "Neues Skript"),
     ("make.shader", "Neuer Shader"),
     ("make.rules", "Neue Regeln"),
+    ("make.mind", "Neues Verhalten"),
+    ("mind.made", "Verhalten ist fertig"),
+    ("palette.mind", "Name des neuen Verhaltens"),
     ("rules.made", "Regeln sind fertig"),
     ("palette.rules", "Name der neuen Regeln"),
     ("palette.scene", "Name der Szene, dann Enter"),
@@ -1012,6 +1015,11 @@ pub const WORDS: &[(&str, &str)] = &[
     ("land.stone", "Stein"),
     ("land.snow", "Schnee"),
     ("part.Walker", "Findet seinen Weg"),
+    ("part.Mind", "Verhalten"),
+    ("field.plan", "Denkt wie"),
+    ("field.doing", "Macht gerade"),
+    ("part.Formulas", "Verknüpfte Werte"),
+    ("field.values", "Wert = Formel"),
     ("field.follow", "Geht zu"),
     ("field.wander", "Streift umher, Entfernung"),
     ("field.near", "Hält an im Abstand von"),
@@ -1593,6 +1601,14 @@ pub const WORDS: &[(&str, &str)] = &[
     (
         "about.part.Land",
         "Eine Landschaft, die du mit Pinseln formst und malst.",
+    ),
+    (
+        "about.part.Mind",
+        "Entscheidet selbst, was zu tun ist, wie es in einer Datei des Ordners minds steht.",
+    ),
+    (
+        "about.part.Formulas",
+        "Hält Werte gleich einer Formel: Bar.value = Player.Hero.health / 10.",
     ),
     (
         "about.part.Walker",

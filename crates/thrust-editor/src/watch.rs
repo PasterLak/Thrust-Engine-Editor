@@ -18,6 +18,7 @@ pub struct Changes {
     pub scripts: Option<Vec<PathBuf>>,
     pub shaders: Option<Vec<PathBuf>>,
     pub rules: Option<Vec<PathBuf>>,
+    pub minds: Option<Vec<PathBuf>>,
     pub assets: Option<Vec<String>>,
     pub folders: Vec<String>,
     pub touched: Vec<String>,
@@ -131,6 +132,7 @@ pub fn watch(root: &Path) -> Result<Receiver<Changes>> {
     let mut scripts = Folder::new(root.join("scripts"));
     let mut shaders = Folder::new(root.join("shaders"));
     let mut rules = Folder::new(root.join("rules"));
+    let mut minds = Folder::new(root.join("minds"));
     let mut assets = Folder::new(assets_root.clone());
     assets.folders = true;
     let mut prefabs = Folder::new(root.join("prefabs"));
@@ -144,6 +146,7 @@ pub fn watch(root: &Path) -> Result<Receiver<Changes>> {
             let scripts = scripts.poll().map(|files| files.keys().cloned().collect());
             let shaders: Option<Vec<_>> = shaders.poll().map(|files| files.keys().cloned().collect());
             let rules: Option<Vec<_>> = rules.poll().map(|files| files.keys().cloned().collect());
+            let minds: Option<Vec<_>> = minds.poll().map(|files| files.keys().cloned().collect());
             let short = |path: &PathBuf| {
                 let name = path.strip_prefix(&assets_root).ok()?;
                 Some(name.to_string_lossy().replace('\\', "/"))
@@ -181,6 +184,7 @@ pub fn watch(root: &Path) -> Result<Receiver<Changes>> {
                 || scripts.is_some()
                 || shaders.is_some()
                 || rules.is_some()
+                || minds.is_some()
                 || names.is_some()
                 || prefabs.is_some()
                 || scenes.is_some();
@@ -188,6 +192,7 @@ pub fn watch(root: &Path) -> Result<Receiver<Changes>> {
                 scripts,
                 shaders,
                 rules,
+                minds,
                 assets: names,
                 folders,
                 touched,

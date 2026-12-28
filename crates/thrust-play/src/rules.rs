@@ -2,7 +2,7 @@ mod machine;
 mod say;
 mod scene;
 
-pub use machine::{Wrong, check};
+pub use machine::{Wrong, check, placed};
 pub use say::{plain, word};
 
 use crate::resource;

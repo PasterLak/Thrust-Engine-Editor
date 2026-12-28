@@ -230,7 +230,7 @@ pub(super) fn scripts(work: &Work) -> Vec<Card> {
             )
         }
     });
-    let rules = work.rules.iter().map(|path| {
+    let rules = work.rules.iter().chain(&work.minds).map(|path| {
         let name = path.file_stem().unwrap_or_default().to_string_lossy();
         Card {
             spot: Some(Spot::Script(path.clone())),

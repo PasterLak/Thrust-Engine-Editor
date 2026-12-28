@@ -14,7 +14,7 @@ pub use value::{give, take};
 use crate::blocks::{COPIED, CopyPart, Flow, MADE, Me, Memory, twin};
 use crate::{Name, Radio, Touches};
 use heads::Heads;
-use mlua::{Function, HookTriggers, IntoLuaMulti, LuaOptions, MultiValue, StdLib, Value, VmState};
+use mlua::{Function, HookTriggers, IntoLua, IntoLuaMulti, LuaOptions, MultiValue, StdLib, Value, VmState};
 use ops::Desk;
 use std::cell::RefCell;
 use std::sync::atomic::{AtomicU32, Ordering};
@@ -371,7 +371,29 @@ fn work<T: Script>(engine: &Engine, world: &mut World, mine: &[Entity]) -> Done<
                     call(hooks.click.as_ref(), &row)?;
                 }
                 heads.run(&mut flows, &me, &row)?;
-                call(hooks.update.as_ref(), (&row, delta))
+                call(hooks.update.as_ref(), (&row, delta.clone()))?;
+                let deed = {
+                    let now = me.borrow();
+                    let mind = now.world.get::<crate::Mind>(entity);
+                    let mind = mind.filter(|mind| !mind.doing.is_empty());
+                    mind.map(|mind| (mind.doing.clone(), mind.given.clone()))
+                };
+                let Some((doing, given)) = deed else {
+                    return Ok(());
+                };
+                let Some(deed) = own.raw_get::<Option<Function>>(doing.as_str())? else {
+                    return Ok(());
+                };
+                let mut all = MultiValue::new();
+                all.push_back(Value::Table(row.clone()));
+                all.push_back(delta);
+                for word in given {
+                    all.push_back(word.into_lua(lua)?);
+                }
+                if let Value::Boolean(good) = deed.call(all)? {
+                    me.borrow_mut().end_deed(good);
+                }
+                Ok(())
             };
             let done = step();
             let mut now = me.borrow_mut();

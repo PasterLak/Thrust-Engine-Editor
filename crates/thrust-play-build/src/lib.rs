@@ -29,6 +29,7 @@ const ENGINE: &str = concat!(
     include_str!("../../thrust-play/src/saves.rs"),
     include_str!("../../thrust-play/src/land.rs"),
     include_str!("../../thrust-play/src/walker.rs"),
+    include_str!("../../thrust-play/src/minds.rs"),
     include_str!("../../thrust-play/src/effect.rs"),
     include_str!("../../thrust-play/src/character.rs"),
     include_str!("../../thrust-play/src/flat.rs"),

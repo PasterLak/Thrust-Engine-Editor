@@ -473,6 +473,25 @@ pub fn work(id: &str) -> Option<Work> {
         "find_fact" => |stand, given| Text(stand.me.find_fact(text(given, 0))),
         "count_facts" => |stand, given| Number(stand.me.count_facts(text(given, 0))),
         "why" => |stand, given| Text(stand.me.why(text(given, 0))),
+        "think" => |stand, given| {
+            stand.me.think(text(given, 0));
+            Nothing
+        },
+        "is_doing" => |stand, given| Flag(stand.me.is_doing(text(given, 0))),
+        "deed_word" => |stand, given| Text(stand.me.deed_word(number(given, 0))),
+        "deed_done" => |stand, _| {
+            stand.me.end_deed(true);
+            Nothing
+        },
+        "deed_failed" => |stand, _| {
+            stand.me.end_deed(false);
+            Nothing
+        },
+        "grow_map" => |stand, given| {
+            let [columns, rows, seed] = [1, 2, 3].map(|place| number(given, place));
+            stand.me.grow_map(text(given, 0), columns, rows, seed);
+            Nothing
+        },
         "mouse_x" => |stand, _| Number(stand.me.mouse().x),
         "mouse_y" => |stand, _| Number(stand.me.mouse().y),
         "time" => |stand, _| Number(stand.me.time),

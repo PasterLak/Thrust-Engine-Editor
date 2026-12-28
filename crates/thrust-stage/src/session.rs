@@ -76,7 +76,9 @@ fn jobs() -> Result<Jobs> {
 }
 
 impl Session {
-    fn with(world: World, code: Code, root: &Path, shelf: Shelf) -> Result<Self> {
+    fn with(mut world: World, code: Code, root: &Path, shelf: Shelf) -> Result<Self> {
+        let rules = Library::open(root);
+        rules.start(&mut world);
         Ok(Self {
             world,
             #[cfg(feature = "live")]
@@ -91,7 +93,7 @@ impl Session {
             widgets: Widgets::default(),
             ways: crate::paths::Ways::default(),
             actors: crate::actors::Actors::default(),
-            rules: Library::open(root),
+            rules,
             root: root.to_owned(),
             shelf,
         })
@@ -152,6 +154,7 @@ impl Session {
         let Some(reload) = found else {
             return Ok(None);
         };
+        self.rules.parts_changed();
         if !reload.migrated.is_empty() || !reload.removed.is_empty() {
             self.history.clear();
         }
@@ -286,7 +289,7 @@ impl Session {
         thrust_play::play_tracks(world, registry, STEP)?;
         #[cfg(feature = "live")]
         self.laps.lap("widgets");
-        self.rules.step(&mut self.world, self.code.types());
+        self.rules.step(&mut self.world, self.code.types())?;
         #[cfg(feature = "live")]
         self.laps.lap("rules");
         match &mut self.code {
@@ -298,6 +301,9 @@ impl Session {
         }
         #[cfg(feature = "live")]
         self.laps.lap("scripts");
+        self.rules.link(&mut self.world, self.code.types())?;
+        #[cfg(feature = "live")]
+        self.laps.lap("formulas");
         self.ways.step(&mut self.world, &self.physics, STEP)?;
         #[cfg(feature = "live")]
         self.laps.lap("ways");

@@ -110,11 +110,11 @@ impl Terminal {
 }
 
 pub fn spot(text: &str) -> Option<(&str, u32)> {
-    let start = ["scripts/", "shaders/", "rules/"]
+    let start = ["scripts/", "shaders/", "rules/", "minds/"]
         .iter()
         .filter_map(|folder| text.find(folder));
     let rest = &text[start.min()?..];
-    let end = [".cs:", ".rs:", ".lua:", ".glsl:", ".rules:"]
+    let end = [".cs:", ".rs:", ".lua:", ".glsl:", ".rules:", ".mind:"]
         .iter()
         .find_map(|end| Some(rest.find(end)? + end.len() - 1))?;
     let line: String = rest[end + 1..].chars().take_while(char::is_ascii_digit).collect();

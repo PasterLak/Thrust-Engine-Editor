@@ -51,6 +51,8 @@ pub fn engine_types(registry: &mut Registry) {
         .component::<Land>()
         .component::<Walker>()
         .component::<Signals>()
+        .component::<crate::Mind>()
+        .component::<crate::Formulas>()
         .resource::<Clock>()
         .resource::<Controls>()
         .resource::<Weather>()

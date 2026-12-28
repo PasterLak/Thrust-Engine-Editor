@@ -9,7 +9,7 @@ use thrust_core::math::{Vec2, Vec3};
 use thrust_ecs::{Component, Entity, World};
 
 const FOREVER: f32 = 1e9;
-const ENGINE: [CopyPart; 34] = [
+const ENGINE: [CopyPart; 36] = [
     copy_part::<Signals>,
     copy_part::<Land>,
     copy_part::<Walker>,
@@ -44,6 +44,8 @@ const ENGINE: [CopyPart; 34] = [
     copy_part::<Bar>,
     copy_part::<Field>,
     copy_part::<Menu>,
+    copy_part::<crate::Mind>,
+    copy_part::<crate::Formulas>,
 ];
 
 pub struct Me<'w> {
@@ -110,7 +112,7 @@ impl<'w> Me<'w> {
         }
     }
 
-    fn needs<T: Component + Default>(&mut self) {
+    pub(super) fn needs<T: Component + Default>(&mut self) {
         if self.world.get::<T>(self.own).is_none() {
             let _ = self.world.insert(self.own, (T::default(),));
         }
@@ -599,6 +601,27 @@ impl<'w> Me<'w> {
         }
         if from == self.own {
             self.twins.push(twin);
+        }
+    }
+
+    pub fn grow_map(&mut self, sample: &str, columns: f32, rows: f32, number: f32) {
+        let from = if sample.is_empty() {
+            Some(self.own)
+        } else {
+            self.find(sample)
+        };
+        let tiles = from.and_then(|from| self.world.get::<Tiles>(from));
+        let map = tiles.map(|tiles| tiles.map.clone()).unwrap_or_default();
+        let side = |side: f32| side.max(1.0) as usize;
+        match crate::maps::grown(&map, side(columns), side(rows), number as i64 as u64) {
+            Ok(map) => {
+                self.change::<Tiles>(|tiles| tiles.map = map);
+            }
+            Err(error) => {
+                if let Some(mut log) = self.world.resource_mut::<EventLog>() {
+                    log.push("maps.error", error.message.to_string());
+                }
+            }
         }
     }
 

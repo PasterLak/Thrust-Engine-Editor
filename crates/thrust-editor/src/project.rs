@@ -314,7 +314,7 @@ impl Project {
             })
             .collect();
         let path = self.root.join("scripts").join(match tongue {
-            Tongue::Rust | Tongue::Blocks | Tongue::Lua | Tongue::Shader | Tongue::Rules => {
+            Tongue::Rust | Tongue::Blocks | Tongue::Lua | Tongue::Shader | Tongue::Rules | Tongue::Minds => {
                 format!("{module}.{}", tongue.end())
             }
             Tongue::Sharp => format!("{kind}.cs"),
@@ -330,15 +330,21 @@ impl Project {
         Ok((path, kind))
     }
 
-    pub fn add_rules(&self, name: &str) -> Result<PathBuf> {
-        let path = self.root.join("rules").join(format!("{name}.rules"));
+    pub fn add_text(&self, tongue: Tongue, name: &str) -> Result<PathBuf> {
+        let folder = self.root.join(tongue.folder());
+        let path = folder.join(format!("{name}.{}", tongue.end()));
         if path.exists() {
             return Err(Error::new("editor.exists", format!("{} exists", path.display())));
         }
-        let text = std::fs::read(templates().join("rules/first.rules"));
-        let text = text.map_err(Error::wrap("editor.template", name))?;
-        std::fs::create_dir_all(self.root.join("rules")).map_err(Error::wrap("editor.write", name))?;
-        write(&path, &text)?;
+        let first = templates()
+            .join(tongue.folder())
+            .join(format!("first.{}", tongue.end()));
+        let mut text = std::fs::read_to_string(first).map_err(Error::wrap("editor.template", name))?;
+        if tongue == Tongue::Minds {
+            text = text.replacen("mind guard", &format!("mind {name}"), 1);
+        }
+        std::fs::create_dir_all(&folder).map_err(Error::wrap("editor.write", name))?;
+        write(&path, text.as_bytes())?;
         Ok(path)
     }
 

@@ -1,8 +1,8 @@
 use serde_json::{Value, json};
 use std::time::Instant;
 
-pub const NAMES: [&str; 8] = [
-    "keep", "widgets", "scripts", "ways", "physics", "follow", "moves", "sounds",
+pub const NAMES: [&str; 10] = [
+    "keep", "widgets", "rules", "scripts", "formulas", "ways", "physics", "follow", "moves", "sounds",
 ];
 const MOST: usize = 256;
 

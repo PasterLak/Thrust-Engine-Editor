@@ -149,6 +149,12 @@ sayings! {
     "find_fact" "self:find_fact({0})";
     "count_facts" "self:count_facts({0})";
     "why" "self:why({0})";
+    "think" "self:think({0})";
+    "is_doing" "self:is_doing({0})";
+    "deed_word" "self:deed_word({0})";
+    "deed_done" "self:deed_done()";
+    "deed_failed" "self:deed_failed()";
+    "grow_map" "self:grow_map({0}, {1}, {2}, {3})";
     "time" "self.time";
     "delta" "self.delta";
     "log" "print({0})";

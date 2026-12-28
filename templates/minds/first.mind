@@ -1,0 +1,29 @@
+// What a character does next. Give a thing the part Mind and write the name guard into it.
+
+mind guard {
+    // Asked from top to bottom in every step. The first that is true runs, and what stands higher interrupts.
+    when health < 20 until health > 80 {
+        flee
+    }
+    when near(player, 6) {
+        say("Stop!", 1)
+        follow(player, 2)
+    }
+
+    // If nothing above is true, these lines run one after the other.
+    walk_to(gate)
+    wait 2
+    choose {
+        want random(1, 10) { say("All quiet") }
+        want 5 { walk_to(tower) wait 1 }
+    }
+}
+
+// health is a value of a script of this thing. Player.Hero.health is a value of another one.
+// Questions: near(name, 6)  distance(name)  touches(name)  count(name)  heard(message)  random(1, 6)
+//            and everything from rules: can_open(me, red_door)
+// Deeds:     walk_to(name)  follow(name, speed)  say("words", seconds)  send(message)  act(run)
+//            act_once(hit)  play_sound("bang.ogg")  set(speed, 3)  know(angry(me))  forget(angry(me))  remove()
+// Every other word, such as flee, is a deed of your scripts:
+//   Lua     function Guard:flee(delta) ... return true when it is done ... end
+//   Blocks  the group Rules: am I doing flee, my deed is done

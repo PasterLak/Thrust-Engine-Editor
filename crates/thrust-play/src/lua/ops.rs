@@ -1,32 +1,10 @@
-use super::slots::part_name;
 use super::value::{Given, from_data, number, spot, to_data};
 use crate::blocks::Me;
+use crate::goal::Goal;
 use crate::{Body, Controls, Name, Radio, Sound};
 use mlua::{IntoLua, Lua, Value};
 use thrust_core::math::Vec3;
-use thrust_ecs::{Entity, World};
-use thrust_reflect::{ComponentType, Registry, ResourceType, Value as Data};
-
-enum Goal<'r> {
-    Part(&'r ComponentType, Entity),
-    World(&'r ResourceType),
-}
-
-impl Goal<'_> {
-    fn pick(&self, world: &World, path: &[&str]) -> Option<Data> {
-        match self {
-            Self::Part(kind, entity) => (kind.pick)(world, *entity, path),
-            Self::World(kind) => (kind.pick)(world, path),
-        }
-    }
-
-    fn patch(&self, world: &mut World, change: &Data) -> thrust_core::Result<()> {
-        match self {
-            Self::Part(kind, entity) => (kind.patch)(world, *entity, change),
-            Self::World(kind) => (kind.patch)(world, change),
-        }
-    }
-}
+use thrust_reflect::{Registry, Value as Data};
 
 pub struct Desk<'r> {
     pub registry: &'r Registry,
@@ -34,36 +12,19 @@ pub struct Desk<'r> {
 }
 
 impl<'r> Desk<'r> {
-    fn goal<'p>(&self, me: &Me, path: &'p str) -> Result<(Goal<'r>, Vec<&'p str>), String> {
-        let words: Vec<_> = path.split('.').map(str::trim).collect();
-        let part = |entity: Entity, name: &str| {
-            let kinds = self.registry.components().iter();
-            let mut kinds = kinds.filter(|kind| part_name(kind) == name);
-            kinds.find(|kind| (kind.has)(me.world, entity))
-        };
-        let missing = || format!("there is nothing at `{path}`");
-        if words.len() < 2 {
-            return Err(format!("write `Part.value` or `Thing.Part.value`, not `{path}`"));
+    fn goal(&self, me: &Me, path: &str) -> Result<(Goal<'r>, Vec<String>), String> {
+        let (first, rest) = path
+            .split_once('.')
+            .ok_or_else(|| format!("write `Part.value` or `Thing.Part.value`, not `{path}`"))?;
+        if first.trim() == self.own {
+            return Err(format!("write self.{} for a value of this script", rest.trim()));
         }
-        if words[0] == self.own {
-            return Err(format!("write self.{} for a value of this script", words[1]));
-        }
-        if let Some(kind) = part(me.own, words[0]) {
-            return Ok((Goal::Part(kind, me.own), words[1..].to_vec()));
-        }
-        if words.len() > 2
-            && let Some(entity) = me.find(words[0])
-        {
-            let kind = part(entity, words[1]).ok_or_else(missing)?;
-            return Ok((Goal::Part(kind, entity), words[2..].to_vec()));
-        }
-        let mut kinds = self.registry.resources().iter();
-        let kind = kinds.find(|kind| kind.name == words[0]).ok_or_else(missing)?;
-        Ok((Goal::World(kind), words[1..].to_vec()))
+        Goal::of_me(self.registry, me, path).ok_or_else(|| format!("there is nothing at `{path}`"))
     }
 
     fn get(&self, lua: &Lua, me: &Me, path: &str) -> Result<Value, String> {
         let (goal, rest) = self.goal(me, path)?;
+        let rest: Vec<_> = rest.iter().map(String::as_str).collect();
         let data = goal.pick(me.world, &rest);
         let data = data.ok_or_else(|| format!("there is nothing at `{path}`"))?;
         from_data(lua, &data).map_err(|error| error.to_string())
@@ -71,25 +32,14 @@ impl<'r> Desk<'r> {
 
     fn set(&self, me: &mut Me, path: &str, value: &Value) -> Result<(), String> {
         let (goal, rest) = self.goal(me, path)?;
+        let rest: Vec<_> = rest.iter().map(String::as_str).collect();
         let old = goal.pick(me.world, &rest);
         let old = old.ok_or_else(|| format!("there is nothing at `{path}`"))?;
         let new = to_data(value, &old);
-        let mut new = new.ok_or_else(|| format!("`{path}` cannot be a {}", value.type_name()))?;
-        for (place, name) in rest.iter().enumerate().skip(1).rev() {
-            let Some(mut whole) = goal.pick(me.world, &rest[..place]) else {
-                break;
-            };
-            match (&mut whole, name.parse::<usize>()) {
-                (Data::Array(list), Ok(index)) if index < list.len() => list[index] = new,
-                (Data::Object(fields), _) => {
-                    fields.insert((*name).to_owned(), new);
-                }
-                _ => return Err(format!("`{path}` cannot be changed")),
-            }
-            new = whole;
-        }
-        let change = Data::Object([(rest[0].to_owned(), new)].into_iter().collect());
-        goal.patch(me.world, &change).map_err(|error| error.to_string())
+        let new = new.ok_or_else(|| format!("`{path}` cannot be a {}", value.type_name()))?;
+        let done = goal.set(me.world, &rest, new);
+        let done = done.ok_or_else(|| format!("`{path}` cannot be changed"))?;
+        done.map_err(|error| error.to_string())
     }
 
     pub fn answer(&self, lua: &Lua, me: &mut Me, name: &str, given: &Given) -> Result<Value, String> {
@@ -167,6 +117,7 @@ impl<'r> Desk<'r> {
         let flag = |flag: bool| Ok(Value::Boolean(flag));
         let place = |own: Vec3| spot(lua, own).map_err(|error| error.to_string());
         let id = || given.number(0).map(|id| id.max(0.0) as u32);
+        let text = |text: &str| text.into_lua(lua).map_err(|error| error.to_string());
         match name {
             "nearest_body" => Ok(number(me.nearest_body(given.number(0)?, &given.text_or(1)) as f32)),
             "body_ahead" => Ok(number(me.body_ahead(given.number(0)?, &given.text_or(1)) as f32)),
@@ -175,6 +126,26 @@ impl<'r> Desk<'r> {
             "throw_body" => flag(me.throw_body(id()?, given.way(1)?)),
             "from_own" => place(me.from_own(given.spot()?)),
             "into_own" => place(me.into_own(given.spot()?)),
+            "think" => {
+                me.think(&given.text(0)?);
+                Ok(Value::Nil)
+            }
+            "doing" => text(&me.doing()),
+            "is_doing" => flag(me.is_doing(&given.text(0)?)),
+            "deed_word" => text(&me.deed_word(given.number(0)?)),
+            "deed_done" | "deed_failed" => {
+                me.end_deed(name == "deed_done");
+                Ok(Value::Nil)
+            }
+            "grow_map" => {
+                me.grow_map(
+                    &given.text(0)?,
+                    given.number(1)?,
+                    given.number(2)?,
+                    given.number(3)?,
+                );
+                Ok(Value::Nil)
+            }
             "know" | "forget" | "change_fact" | "is_true" | "count_facts" | "find_fact" | "find_facts"
             | "why" => Self::rule(lua, me, name, &given.fact()?),
             _ => self.show(lua, me, name, given),

@@ -85,7 +85,7 @@ impl Shop {
         std::fs::copy(&program, &own).map_err(wrap())?;
         std::fs::copy(self.root.join("thrust.json"), data.join("thrust.json")).map_err(wrap())?;
         goods::deliver(&self.root, &data, &self.settings()).map_err(wrap())?;
-        for folder in ["scenes", "materials", "shaders", "rules", "scripts"] {
+        for folder in ["scenes", "materials", "shaders", "rules", "minds", "scripts"] {
             let (from, to) = (self.root.join(folder), data.join(folder));
             if to.is_dir() {
                 std::fs::remove_dir_all(&to).map_err(wrap())?;

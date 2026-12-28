@@ -103,7 +103,7 @@ impl Work {
             problem
                 .file
                 .as_deref()
-                .is_some_and(|path| is_shader(path) || Tongue::of(path) == Tongue::Rules)
+                .is_some_and(|path| is_shader(path) || Tongue::of(path).is_text())
         };
         self.problems.iter().filter(own).cloned().collect()
     }

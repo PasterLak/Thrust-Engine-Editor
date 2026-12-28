@@ -970,6 +970,8 @@ Vectors add, subtract, multiply and divide, and have `length()`, `distance(other
 
 ## Rules
 
+![Blocks ask the rules](pictures/rules.jpg)
+
 Some things are easier to say than to program: who may open which door, which quest is open, who is an enemy of whom. Say them as rules, and the game finds out what follows. **New rules** in the menu of scripts makes a file in `rules/`. It is Datalog, a small language for facts and rules:
 
 ```
@@ -1013,7 +1015,58 @@ The scene tells facts by itself, once a step, as soon as a rule asks for them:
 | `lamp_power(X, P)` | the value `power` of the part `Lamp`, rounded. A yes or no is `yes` or `no`; with one place, `hero_ready(X)`, it is true for yes. A list gives a fact for each text |
 | `shared_score(S)` | the shared value `score` |
 
-What scripts told is saved with the game, goes back with the timeline and stays when the scene changes. A game without rules pays nothing for them. With rules, the facts they ask for are read in every step, so rules suit decisions about hundreds of things, not thousands.
+What scripts told is saved with the game, goes back with the timeline and stays when the scene changes. A game without rules pays nothing for them. With rules, the facts they ask for are read in every step: rules about 500 bodies and who is near whom take 0.1 ms a step on the test PC, 0.3 ms while all of them move. A question takes less than a tenth of a microsecond. So rules suit decisions about hundreds of things, for many thousands take Rust.
+
+## Minds
+
+![What a character does next, as text](pictures/minds.jpg)
+
+A mind says what a character does next. **New mind** in the menu of scripts makes a file in `minds/`; give the thing the part **Behaviour** and write the name of the mind into *Thinks like*.
+
+```
+mind guard {
+    when health < 20 until health > 80 { flee }
+    when near(player, 6) { say("Stop!", 1) follow(player, 2) }
+
+    walk_to(gate)
+    wait 2
+    choose {
+        want 100 - food { walk_to(kitchen) eat }
+        want 10 { say("All quiet") }
+    }
+}
+```
+
+- The `when` lines are asked from top to bottom in every step. The first true one runs and interrupts what stands lower. If none is true, the other lines run one after the other, then the mind begins again.
+- `until` keeps a character at it until the second condition is true, so that it does not change its mind at every step.
+- `choose` takes the `want` with the highest number and stays with it until it is done. There are also `repeat 3 { }` and `if … { } else { }`. `//` starts a note.
+- A single word such as `health` is a value of a script or part of this thing, or a shared value. `Player.Hero.health` is one of another thing. A name in brackets is a thing: `player` is any thing called Player, the nearest one counts. A name with spaces is written `big_player` or `"Big Player"`.
+
+| | |
+| --- | --- |
+| Questions | `near(name, 6)`, `distance(name)`, `touches(name)`, `count(name)`, `heard(message)`, `grounded()`, `random(1, 6)`, `time`, and everything rules can answer: `can_open(me, red_door)` |
+| Deeds | `walk_to(name)`, `follow(name, speed)`, `say("words", seconds)`, `send(message)`, `act(clip)`, `act_once(clip)`, `play_sound("file")`, `set(speed, 3)`, `know(angry(me))`, `forget(angry(me))`, `change_fact(stage(quest, 2))`, `remove()` |
+
+Every other word is a deed of your own. The scripts of the thing do it and say when it is over:
+
+| | Do | Over |
+| --- | --- | --- |
+| Lua | `function Guard:flee(delta, from)` is called in each step while the mind wants it | `return true` when it is done, `return false` when it failed |
+| Blocks, nodes, group *Rules* | *am I doing flee*, *word 1 of what I do* | *what I do is done*, *what I do has failed* |
+| Rust | `mind.is_doing("flee")` of the part `Mind` | `mind.end(true)` |
+| C# | `game.IsDoing(self, "flee")`, `game.DeedWords(self)` | `game.DeedDone(self)`, `game.DeedFailed(self)` |
+
+`self:think("name")`, the block *think like* and `game.Think` give a thing another mind while the game runs. Saving the file changes the running game at once; the property *Is doing* shows what a character is at. Minds are saved and go back with the timeline. 1000 characters with four or five questions each take 0.33 ms a step.
+
+### Values that follow others
+
+The part **Linked values** keeps values equal to a formula, without a script. Each line is one link: `Bar.value = Player.Hero.health / 10`, `Place.position.y = distance(player) + 1`. On the left stands a number of this or another thing, on the right the same words as in a mind. It is worked out after the scripts of each step.
+
+## Maps by sample
+
+Draw a small tile map the way you like it. The block *map like … with 32 columns, 18 rows, number 1*, or `self:grow_map("Sample", 32, 18, 1)` in Lua, fills the tile map of the thing itself with a new map in which every small place looks like one of the sample: rooms, caves, roads, platforms. Another number gives another map, the same number always the same one. What stands at the border of the sample also stands at the border of the map. In Rust it is `maps::grown(&tiles.map, 32, 18, 1)?`, in C# `game.GrowMap(map, 32, 18, 1)`; both give the text for `Tiles.map`.
+
+It is work for the start of a level: a small map takes some thousandths of a second, one of 256 x 256 up to half a second. Nothing promises that every room can be reached; if that matters, take the next number.
 
 ## Tools
 
@@ -1031,6 +1084,7 @@ What scripts told is saved with the game, goes back with the timeline and stays 
 | `scripts/*.rs`, `scripts/*.cs` | parts and systems; new ones start from `templates/scripts` |
 | `shaders/*.glsl` | shaders for materials |
 | `rules/*.rules` | facts and rules for all scripts |
+| `minds/*.mind` | what characters do next |
 | `assets`, `prefabs` | models, textures, sounds, saved groups of things |
 | `scenes/*.light` | baked light of the scene with the same name |
 | `thrust.json` | name, window, picture quality, light, first scene |

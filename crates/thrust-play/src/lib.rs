@@ -7,10 +7,13 @@ mod collider;
 mod controls;
 mod effect;
 mod flat;
+pub mod goal;
 mod joint;
 mod land;
 mod layout;
 pub mod lua;
+pub mod maps;
+pub mod minds;
 mod part;
 mod parts;
 mod polygon;
@@ -39,6 +42,7 @@ pub use flat::{
 pub use joint::{Bond, Joint};
 pub use land::{Land, Relief};
 pub use layout::{Dock, Flow, Laid, Rows, Side, Slot, Style, flat_place, lay, size_of_words};
+pub use minds::{Formulas, Mind};
 pub use parts::{
     Baked, Body, Camera, Clock, Gravity, Lamp, Level, Look, Motion, Name, Picture, Place, Scan, Screen,
     Shape, Sound, Thing, Touch, Touches, Weather,

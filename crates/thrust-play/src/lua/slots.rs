@@ -212,6 +212,17 @@ impl<const N: usize> Reflect for Slot<N> {
         with_part::<N, _>(|fields| shown(fields, &self.cells, Some(&self.memory)))
     }
 
+    fn pick(&self, path: &[&str]) -> Option<Value> {
+        let Some((first, rest)) = path.split_first() else {
+            return Some(self.show());
+        };
+        if *first == MEMORY {
+            return self.memory.pick(rest);
+        }
+        let place = with_part::<N, _>(|fields| fields.iter().position(|(name, _)| name == first))?;
+        inside!(self.cells.get(place)?, value => value.pick(rest))
+    }
+
     fn parse(value: &Value) -> Result<Self> {
         let mut next = Self::default();
         next.patch(value)?;

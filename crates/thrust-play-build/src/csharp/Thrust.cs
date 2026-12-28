@@ -207,6 +207,14 @@ namespace Thrust
         public string FindFact(string question) => FindFacts(question).FirstOrDefault() ?? "";
         public string Why(string question) => Bridge.Ask(5, question);
 
+        public void Think(Entity thing, string mind) => Bridge.Ask(6, thing.Bits + "\n" + mind);
+        public string Doing(Entity thing) => Bridge.Ask(7, thing.Bits + "\n");
+        public bool IsDoing(Entity thing, string deed) => Doing(thing) == deed;
+        public string[] DeedWords(Entity thing) => Bridge.Ask(8, thing.Bits + "\n").Split('\n', StringSplitOptions.RemoveEmptyEntries);
+        public void DeedDone(Entity thing) => Bridge.Ask(9, thing.Bits + "\n");
+        public void DeedFailed(Entity thing) => Bridge.Ask(10, thing.Bits + "\n");
+        public string GrowMap(string sample, int columns, int rows, int number) => Bridge.Ask(11, columns + "\n" + rows + "\n" + number + "\n" + sample);
+
         static unsafe void Write(uint order, string text)
         {
             var bytes = Encoding.UTF8.GetBytes(text ?? "");

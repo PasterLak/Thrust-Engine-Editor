@@ -239,7 +239,10 @@ impl Work {
                 self.meet_shaders(shaders);
             }
             if let Some(rules) = changes.rules {
-                self.meet_rules(rules);
+                self.meet_texts(Tongue::Rules, rules);
+            }
+            if let Some(minds) = changes.minds {
+                self.meet_texts(Tongue::Minds, minds);
             }
             if changes.materials || changes.scenes.is_some() {
                 self.versions.look();

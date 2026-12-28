@@ -266,8 +266,9 @@ impl Bench {
             top += line.high(nodes);
         }
         strip.take_top(4.0);
+        let high = (strip.h / Group::ALL.len() as f32).clamp(30.0, 46.0);
         for group in Group::ALL {
-            let place = strip.take_top(46.0);
+            let place = strip.take_top(high);
             let held = ui.touch(id(("bench-group", group.title())), place);
             if held.over {
                 ui.draw.fill(place.inset(3.0, 1.0), 6.0, Theme::raised());
@@ -277,8 +278,11 @@ impl Bench {
             let name = Rect::new(place.x, y + 3.0, place.w, 14.0);
             let own = now == Some(group);
             if own {
-                ui.draw
-                    .fill(Rect::new(place.x, place.y + 4.0, 3.0, 38.0), 1.5, ink_of(group));
+                ui.draw.fill(
+                    Rect::new(place.x, place.y + 4.0, 3.0, high - 8.0),
+                    1.5,
+                    ink_of(group),
+                );
             }
             let ink = if own { Theme::text() } else { Theme::soft() };
             ui.draw.label(name, title(language, group), 11.0, ink, 0.5);

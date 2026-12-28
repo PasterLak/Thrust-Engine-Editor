@@ -87,7 +87,7 @@ impl Work {
             Act::EditMaterial(name) => self.edit_material(Some(name)),
             Act::DeleteMaterial(name) => self.delete_material(&name),
             Act::Settings(page) => self.settings = Some(page),
-            Act::MakeRules(name) => self.make_rules(&name),
+            Act::MakeText(tongue, name) => self.make_text(tongue, &name),
             Act::MakeShader(name, recipe) => self.make_shader(&name, recipe),
             Act::Import(path) => {
                 self.imported = path;

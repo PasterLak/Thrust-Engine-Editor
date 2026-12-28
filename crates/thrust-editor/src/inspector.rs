@@ -184,6 +184,7 @@ fn cards(work: &Work) -> Vec<Card> {
                         && matches!(field.as_str(), "floor" | "wall" | "roof" | "landed"))
                     && !(name == "CameraArm" && matches!(field.as_str(), "made" | "reach"))
                     && !(name == "Bar" && field == "changed")
+                    && !(name == "Mind" && matches!(field.as_str(), "given" | "answer"))
                     && !(name == "Walker" && WALKER_STATE.contains(&field.as_str()))
                     && !(name == "Actor" && !ACTOR_SHOWN.contains(&field.as_str()))
                     && !(name == "Field" && field == "done")
@@ -744,6 +745,8 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect) {
                 | "Actor"
                 | "Effect"
                 | "Walker"
+                | "Mind"
+                | "Formulas"
                 | "Land"
                 | "Bar"
                 | "Field"

@@ -77,6 +77,13 @@ const WORDS: &[(&str, &str, &str)] = &[
     ("make.script", "New script", "Новый скрипт"),
     ("make.shader", "New shader", "Новый шейдер"),
     ("make.rules", "New rules", "Новые правила"),
+    ("make.mind", "New mind", "Новое поведение"),
+    ("mind.made", "Mind is ready", "Поведение готово"),
+    (
+        "palette.mind",
+        "Name of the new mind",
+        "Название нового поведения",
+    ),
     ("rules.made", "Rules are ready", "Правила готовы"),
     ("palette.rules", "Name of the new rules", "Название новых правил"),
     (
@@ -1459,6 +1466,11 @@ const WORDS: &[(&str, &str, &str)] = &[
     ("land.stone", "Stone", "Камень"),
     ("land.snow", "Snow", "Снег"),
     ("part.Walker", "Finds its way", "Находит дорогу"),
+    ("part.Mind", "Behaviour", "Поведение"),
+    ("field.plan", "Thinks like", "Ведёт себя как"),
+    ("field.doing", "Is doing", "Сейчас делает"),
+    ("part.Formulas", "Linked values", "Связанные значения"),
+    ("field.values", "Value = formula", "Значение = формула"),
     ("field.follow", "Walks to", "Идёт к"),
     (
         "field.wander",
@@ -2558,6 +2570,16 @@ const WORDS: &[(&str, &str, &str)] = &[
         "about.part.Land",
         "A landscape you shape and paint with brushes.",
         "Ландшафт, который лепят и красят кистями.",
+    ),
+    (
+        "about.part.Mind",
+        "Decides by itself what to do, as written in a file of the folder minds.",
+        "Само решает, что делать, как написано в файле папки minds.",
+    ),
+    (
+        "about.part.Formulas",
+        "Keeps values equal to a formula: Bar.value = Player.Hero.health / 10.",
+        "Держит значения равными формуле: Bar.value = Player.Hero.health / 10.",
     ),
     (
         "about.part.Walker",
