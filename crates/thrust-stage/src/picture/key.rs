@@ -47,6 +47,10 @@ impl Key {
         }
     }
 
+    pub(crate) fn edition(&self) -> u32 {
+        self.edition
+    }
+
     pub(crate) fn fits(&self, look: &Look, edition: u32) -> bool {
         self.shape == look.shape
             && self.edition == edition

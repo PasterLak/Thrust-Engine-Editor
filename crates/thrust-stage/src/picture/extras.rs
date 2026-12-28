@@ -23,6 +23,7 @@ struct Shown {
 pub(super) struct Wide {
     pub scatters: Vec<(Entity, String)>,
     pub fields: QuickMap<String, Arc<Field>>,
+    pub sown: u32,
     pub prints: QuickMap<String, Arc<Vec<Print>>>,
     pub rooms: QuickMap<String, Arc<Vec<Room>>>,
     pub glimmers: QuickMap<String, Arc<Vec<u32>>>,

@@ -70,6 +70,7 @@ impl Show {
                         matrix,
                         guided: true,
                         seen: 0,
+                        tally: 0,
                     });
                 }
                 self.cut(std::mem::replace(&mut pieces, fresh))?;

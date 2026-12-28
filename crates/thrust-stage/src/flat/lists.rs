@@ -1,8 +1,7 @@
 use super::Frame;
 use crate::widgets::above;
-use std::collections::HashMap;
-use thrust_core::Result;
 use thrust_core::math::{Affine3A, Vec2};
+use thrust_core::{QuickMap, Result};
 use thrust_ecs::{Entity, World};
 use thrust_play::{
     Answers, Dock, Laid, Place, Rows, SCREEN, Slot, Sprite, Style, Text, Thing, lay, size_of_words,
@@ -12,21 +11,45 @@ fn has<T: thrust_ecs::Component>(world: &mut World) -> Result<bool> {
     Ok(!crate::widgets::all::<T>(world)?.is_empty())
 }
 
+fn top_of(world: &World, places: &crate::eye::Known, entity: Entity) -> Entity {
+    above(world, places, entity).last().copied().unwrap_or(entity)
+}
+
 pub(super) fn laid(
     world: &mut World,
     places: &crate::eye::Known,
     frame: &Frame,
-) -> Result<HashMap<Entity, Laid>> {
-    if !has::<Dock>(world)? && !has::<Rows>(world)? {
-        return Ok(HashMap::new());
+) -> Result<QuickMap<Entity, Laid>> {
+    let mut asking = crate::widgets::all::<Dock>(world)?;
+    asking.extend(crate::widgets::all::<Rows>(world)?);
+    if asking.is_empty() {
+        return Ok(QuickMap::default());
     }
+    let tops = asking.into_iter().map(|own| top_of(world, places, own));
+    let mut wanted: Vec<_> = tops.collect();
+    wanted.sort_unstable();
+    wanted.dedup();
+    let mut known = QuickMap::default();
     let mut query = world.query::<(Entity, &Thing), ()>()?;
-    let things: Vec<_> = query
-        .on(world)?
+    let things = query.on(world)?;
+    let things: Vec<_> = things
         .iter()
         .map(|(entity, thing)| (entity, thing.id, thing.parent))
         .collect();
-    let index: HashMap<_, _> = things
+    let things: Vec<_> = things
+        .into_iter()
+        .filter(|(entity, _, parent)| {
+            let first = places.get(parent).filter(|_| *parent != 0);
+            first.map_or_else(
+                || wanted.contains(entity),
+                |first| {
+                    let inside = || wanted.contains(&top_of(world, places, *first));
+                    *known.entry(*parent).or_insert_with(inside)
+                },
+            )
+        })
+        .collect();
+    let index: QuickMap<_, _> = things
         .iter()
         .enumerate()
         .map(|(index, (entity, ..))| (*entity, index))
@@ -78,4 +101,32 @@ pub(super) fn style(world: &World, places: &crate::eye::Known, entity: Entity) -
     let own = std::iter::once(entity).chain(above(world, places, entity));
     let mut found = own.filter_map(|own| world.get::<Style>(own));
     found.next().copied()
+}
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used)]
+mod tests {
+    use super::*;
+    use crate::eye::places;
+    use thrust_ecs::WorldLimits;
+
+    #[test]
+    fn only_groups_with_a_dock_or_rows_are_laid_out() {
+        let mut world = World::new(WorldLimits::default());
+        let thing = |id, parent| Thing { id, parent };
+        let mut put = |own: Thing| world.spawn((own, Place::default(), Sprite::default())).unwrap();
+        let (group, docked, below) = (put(thing(1, 0)), put(thing(2, 1)), put(thing(3, 2)));
+        let (beside, alone, far) = (put(thing(4, 1)), put(thing(5, 0)), put(thing(6, 5)));
+        world.insert(docked, Dock::default()).unwrap();
+        let known = places(&mut world).unwrap();
+        let frame = Frame::screen([1600, 900]);
+        let laid = laid(&mut world, &known, &frame).unwrap();
+        assert!(
+            [group, docked, below, beside]
+                .iter()
+                .all(|own| laid.contains_key(own))
+        );
+        assert!([alone, far].iter().all(|own| !laid.contains_key(own)));
+        assert!(matches!(laid[&beside], Laid::Free));
+    }
 }

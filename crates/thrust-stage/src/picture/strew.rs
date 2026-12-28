@@ -28,6 +28,8 @@ pub(super) struct Bed {
     instances: Vec<usize>,
     levels: Vec<u8>,
     seen: u32,
+    file: String,
+    stamp: [u32; 2],
 }
 
 fn is_steady(motion: &Motion) -> bool {
@@ -158,6 +160,15 @@ impl Show {
     }
 
     fn strew_one(&mut self, entity: Entity, file: &str, matrix: Affine3A) -> Result<()> {
+        let stamp = [self.tally, self.wide.sown];
+        if let Some(bed) = self.strewn.get_mut(&entity)
+            && bed.stamp == stamp
+            && bed.matrix == matrix
+            && bed.file == file
+        {
+            (bed.seen, bed.wished) = (self.round, matrix);
+            return Ok(());
+        }
         let Some(field) = self.wide.fields.get(file).cloned() else {
             if !file.is_empty() {
                 self.loader.ask(Wanted::Field(file.to_owned()));
@@ -180,6 +191,8 @@ impl Show {
             };
             (bed.seen, bed.wished) = (round, matrix);
             if still {
+                bed.stamp = stamp;
+                file.clone_into(&mut bed.file);
                 return Ok(());
             }
             if same && !traced && field.spots.iter().all(|(_, motion)| is_steady(motion)) {
@@ -236,6 +249,8 @@ impl Show {
             instances,
             levels: Vec::new(),
             seen: round,
+            file: file.to_owned(),
+            stamp,
         };
         self.strewn.insert(entity, bed);
         Ok(())

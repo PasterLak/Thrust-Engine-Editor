@@ -92,6 +92,7 @@ struct Actor {
     matrix: Affine3A,
     guided: bool,
     seen: u32,
+    tally: u32,
 }
 
 #[cfg(feature = "live")]
@@ -116,6 +117,7 @@ pub struct Show {
     pub worn_out: bool,
     edition: u32,
     counted: u32,
+    tally: u32,
     model_editions: QuickMap<String, u32>,
     batch: Option<Batch>,
     rest: Rest,
@@ -198,6 +200,7 @@ impl Show {
             worn_out: false,
             edition: 0,
             counted: 0,
+            tally: 0,
             model_editions: QuickMap::default(),
             batch: None,
             rest: Rest::default(),

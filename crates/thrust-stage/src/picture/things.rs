@@ -74,6 +74,7 @@ impl Show {
     pub(super) fn count_editions(&mut self) {
         if self.counted != self.edition || self.model_editions.is_empty() {
             self.counted = self.edition;
+            self.tally = self.tally.wrapping_add(1);
             self.model_editions.clear();
             for (name, model) in &self.models {
                 let known = model
@@ -223,11 +224,20 @@ impl Show {
         look: &Look,
         matrix: Affine3A,
     ) -> Result<()> {
+        let tally = self.tally;
+        if let Some(actor) = self.actors.get_mut(&entity)
+            && actor.tally == tally
+            && actor.matrix == matrix
+            && actor.key.fits(look, actor.key.edition())
+        {
+            actor.seen = self.round;
+            return Ok(());
+        }
         let edition = self.edition_of(look);
         let traced = self.renderer.is_traced();
         let old = match self.actors.get_mut(&entity) {
             Some(actor) if actor.key.fits(look, edition) => {
-                actor.seen = self.round;
+                (actor.seen, actor.tally) = (self.round, tally);
                 if actor.matrix == matrix {
                     return Ok(());
                 }
@@ -261,6 +271,7 @@ impl Show {
                 matrix,
                 guided,
                 seen: self.round,
+                tally,
             },
         );
         Ok(())

@@ -97,6 +97,7 @@ impl Show {
             }
             Loaded::Field(field) => {
                 self.wide.fields.insert(name, field);
+                self.wide.sown = self.wide.sown.wrapping_add(1);
                 return;
             }
             Loaded::Prints(prints) => {
