@@ -214,6 +214,18 @@ impl Rays {
         self.renderer.set_volumes(volumes);
     }
 
+    pub fn mark(&mut self, traces: &super::marks::Traces) {
+        self.renderer.stand(traces.feet);
+        for print in &traces.prints {
+            self.renderer.tread(*print);
+        }
+        for splash in &traces.splashes {
+            self.renderer.splash(*splash);
+        }
+        self.renderer.press(traces.pressers.iter().copied());
+        self.renderer.stir_water(traces.stirrers.iter().copied());
+    }
+
     pub fn burst(&mut self, burst: &Burst) -> Result<()> {
         self.renderer.burst(burst)
     }

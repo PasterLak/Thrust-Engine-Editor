@@ -144,6 +144,13 @@ impl Painter {
         }
     }
 
+    #[cfg(feature = "rays")]
+    pub fn mark(&mut self, traces: &super::marks::Traces) {
+        if let Self::Rays(painter) = self {
+            painter.mark(traces);
+        }
+    }
+
     pub fn burst(&mut self, burst: &Burst) -> Result<()> {
         both!(self, painter => painter.burst(burst))
     }

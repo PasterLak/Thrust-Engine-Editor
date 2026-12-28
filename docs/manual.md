@@ -526,6 +526,13 @@ The part `Finds its way` (`Walker` in scripts) walks around walls, other walkers
 - In a script: `plume.density = 0.4`, `plume.playing = false`.
 - It shows only with traced light. The nearest 64 are drawn. A game that must also look right with OpenGL uses particles.
 
+### Footprints, splashes and ripples
+
+These show only with traced light, footprints and pressed plants only in a scene with grass that moves in the wind, ripples only in a material with the trait `sea`.
+
+- The part `Stirs water and grass` (`Stir` in scripts) sits on a thing that swims, wades or rolls. `Radius in water` makes ripples where it touches the sea, `Radius on the ground` presses grass down. 0 switches one of them off. The nearest 64 stir the water and the nearest 8 press the grass.
+- Rust scripts leave marks through the resource `Marks`: `marks.stand(Some(feet))` parts the grass around a walker, `marks.tread(Print { place, heading, left, wet })` leaves one footprint, `marks.splash(Splash { place, drift, strength })` throws up water. The last 64 prints and 8 splashes are seen.
+
 ## Prefabs
 
 *Save as a prefab* in the right click menu writes the selection to `prefabs`. The selection and every copy put into a scene stay tied to that file. Several selected things are grouped first.

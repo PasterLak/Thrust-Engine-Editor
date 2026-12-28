@@ -14,6 +14,7 @@ mod land;
 mod layout;
 pub mod lua;
 pub mod maps;
+mod marks;
 pub mod minds;
 mod part;
 mod parts;
@@ -46,6 +47,7 @@ pub use graphics::{Filter, Grade, Graphics, GraphicsState, Upscaling};
 pub use joint::{Bond, Joint};
 pub use land::{Land, Relief};
 pub use layout::{Dock, Flow, Laid, Rows, Side, Slot, Style, flat_place, lay, size_of_words};
+pub use marks::{Marks, Print, Splash, Stir};
 pub use minds::{Formulas, Mind};
 pub use parts::{
     Baked, Body, Camera, Clock, Gravity, Lamp, Level, Look, Motion, Name, Picture, Place, Scan, Screen,
@@ -72,10 +74,11 @@ pub mod prelude {
     pub use crate::{
         Actor, Align, Backdrop, Baked, Bar, Body, Bond, Button, Camera, CameraArm, Car, CharacterController,
         Chase, Clock, Collider, Controls, Decals, Effect, Field, Figure, Filter, Follows, Frame, Grade,
-        Grain, Graphics, GraphicsState, Gravity, Joint, Lamp, Land, Landing, Level, Look, Menu, Mix, Motion,
-        Name, Picture, Place, Plume, Press, Profile, Radio, Repeat, Rooms, Rulebook, Saves, Scan, Scatter,
-        Screen, Shape, Signals, Sound, Space, Sparks, Speech, Sprite, Text, Thing, Tiles, Touch, Touches,
-        Track, Tracked, Tunes, Upscaling, Walker, Weather, Wheel, part, resource,
+        Grain, Graphics, GraphicsState, Gravity, Joint, Lamp, Land, Landing, Level, Look, Marks, Menu, Mix,
+        Motion, Name, Picture, Place, Plume, Press, Print, Profile, Radio, Repeat, Rooms, Rulebook, Saves,
+        Scan, Scatter, Screen, Shape, Signals, Sound, Space, Sparks, Speech, Splash, Sprite, Stir, Text,
+        Thing, Tiles, Touch, Touches, Track, Tracked, Tunes, Upscaling, Walker, Weather, Wheel, part,
+        resource,
     };
     pub use thrust_core::math::{EulerRot, Quat, Vec2, Vec3, Vec4};
     pub use thrust_core::{EventLog, Result};

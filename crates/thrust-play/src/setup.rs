@@ -53,6 +53,7 @@ pub fn engine_types(registry: &mut Registry) {
         .component::<Actor>()
         .component::<Effect>()
         .component::<crate::Plume>()
+        .component::<crate::Stir>()
         .component::<Land>()
         .component::<Walker>()
         .component::<Signals>()
@@ -67,6 +68,7 @@ pub fn engine_types(registry: &mut Registry) {
         .resource::<Gravity>()
         .resource::<Level>()
         .resource::<Touches>()
+        .resource::<crate::Marks>()
         .resource::<Space>()
         .resource::<Radio>()
         .resource::<Mix>()
@@ -84,6 +86,7 @@ pub fn begin(world: &mut World) -> Result<()> {
     world.insert_resource(Gravity::default());
     world.insert_resource(Level::default());
     world.insert_resource(Touches::default());
+    world.insert_resource(crate::Marks::default());
     world.insert_resource(Controls::default());
     world.insert_resource(Space::default());
     world.insert_resource(Radio::default());

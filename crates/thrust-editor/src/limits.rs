@@ -51,6 +51,7 @@ fn range(part: &str, field: &str) -> Option<[f64; 2]> {
         ("Sprite" | "Polygon" | "Sparks" | "Effect" | "Tiles", "opacity" | "last_opacity") => share,
         ("Sprite", "pace" | "border") | ("Text", "size") => above,
         ("Plume", "puffs" | "flame") => share,
+        ("Stir", _) => above,
         ("Plume", "reach" | "radius" | "speed" | "lean" | "density" | "glow") => above,
         ("Sparks" | "Effect", "rate" | "life" | "size" | "last_size" | "burst_at" | "radius" | "glow") => {
             above

@@ -1495,6 +1495,9 @@ const WORDS: &[(&str, &str, &str)] = &[
     ("field.lost", "No way there", "Дороги нет"),
     ("part.Effect", "Particles", "Частицы"),
     ("part.Plume", "Thick smoke and flames", "Густой дым и пламя"),
+    ("part.Stir", "Stirs water and grass", "Волнует воду и траву"),
+    ("field.water", "Radius in water", "Радиус в воде"),
+    ("field.ground", "Radius on the ground", "Радиус на земле"),
     ("add.column", "Column of smoke", "Столб дыма"),
     ("add.campfire", "Campfire flames", "Пламя костра"),
     ("field.widening", "Widens", "Расширяется"),
@@ -2608,6 +2611,11 @@ const WORDS: &[(&str, &str, &str)] = &[
         "about.part.Walker",
         "Walks to a target by itself and goes round obstacles.",
         "Само идёт к цели и обходит препятствия.",
+    ),
+    (
+        "about.part.Stir",
+        "Makes ripples in the sea and bends grass under it. Shows with traced light.",
+        "Пускает рябь по морю и приминает под собой траву. Видно с трассировкой лучей.",
     ),
     (
         "about.part.Plume",

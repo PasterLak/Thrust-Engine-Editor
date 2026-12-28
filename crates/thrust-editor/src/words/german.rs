@@ -1039,6 +1039,9 @@ pub const WORDS: &[(&str, &str)] = &[
     ("field.lost", "Kein Weg dorthin"),
     ("part.Effect", "Partikel"),
     ("part.Plume", "Dichter Rauch und Flammen"),
+    ("part.Stir", "Bewegt Wasser und Gras"),
+    ("field.water", "Radius im Wasser"),
+    ("field.ground", "Radius am Boden"),
     ("add.column", "Rauchsäule"),
     ("add.campfire", "Lagerfeuerflammen"),
     ("field.widening", "Wird breiter"),
@@ -1631,6 +1634,10 @@ pub const WORDS: &[(&str, &str)] = &[
     (
         "about.part.Walker",
         "Geht von selbst zum Ziel und umgeht Hindernisse.",
+    ),
+    (
+        "about.part.Stir",
+        "Macht Wellen im Meer und drückt Gras nieder. Sichtbar mit Strahlenlicht.",
     ),
     (
         "about.part.Plume",

@@ -34,6 +34,8 @@ mod key;
 mod lamps;
 #[cfg(feature = "live")]
 mod light;
+#[cfg(feature = "rays")]
+mod marks;
 #[cfg(feature = "live")]
 pub(crate) mod oven;
 pub(crate) mod painter;
@@ -158,6 +160,8 @@ pub struct Show {
     weather: Option<Environment>,
     #[cfg(feature = "rays")]
     plumes: Vec<thrust_render::VolumeEmitter>,
+    #[cfg(feature = "rays")]
+    traces: marks::Traces,
     skies: skies::Skies,
     plain: graphics::Plain,
     scans: scans::Scans,
@@ -246,6 +250,8 @@ impl Show {
             weather: None,
             #[cfg(feature = "rays")]
             plumes: Vec::new(),
+            #[cfg(feature = "rays")]
+            traces: marks::Traces::default(),
             skies: skies::Skies::default(),
             plain: graphics::Plain::default(),
             scans: scans::Scans::default(),
@@ -342,6 +348,8 @@ impl Show {
         self.throw(world, &places, &effects, delta)?;
         #[cfg(feature = "rays")]
         self.raise_plumes(world, &places)?;
+        #[cfg(feature = "rays")]
+        self.leave_marks(world, &places)?;
         #[cfg(feature = "live")]
         self.preview_shaders(world);
         self.lay_grounds(world, &places)?;
