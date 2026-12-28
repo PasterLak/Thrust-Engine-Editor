@@ -72,7 +72,9 @@ impl Work {
 
     pub(super) fn make_shader(&mut self, name: &str, recipe: &str) {
         let name = slug_of(name);
-        let made = self.project.add_shader(&name, recipe);
+        let made = self
+            .project
+            .add_shader(&self.folder_for("shaders"), &name, recipe);
         let path = match made {
             Ok(path) => path,
             Err(error) => return self.tell(error.message, Mood::Bad),

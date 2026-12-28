@@ -1,4 +1,4 @@
-use crate::project::{SCENE_END, scene_name};
+use crate::project::{FOLDERS, SCENE_END, scene_name};
 use crate::tongue::Tongue;
 use crate::work::{Materials, Work};
 use std::collections::BTreeMap;
@@ -16,18 +16,32 @@ const FOLDER: (SystemTime, u64) = (UNIX_EPOCH, u64::MAX);
 
 type Stamps = BTreeMap<PathBuf, (SystemTime, u64)>;
 
+#[derive(Default)]
 pub struct Changes {
     pub scripts: Option<Vec<(PathBuf, Vec<String>)>>,
     pub shaders: Option<Vec<PathBuf>>,
     pub rules: Option<Vec<PathBuf>>,
     pub minds: Option<Vec<PathBuf>>,
     pub assets: Option<Vec<String>>,
-    pub folders: Vec<String>,
+    pub folders: Option<Vec<String>>,
     pub touched: Vec<String>,
     pub prefabs: Option<Vec<PathBuf>>,
     pub scenes: Option<Vec<String>>,
-    pub materials: Option<Materials>,
+    pub materials: Option<Vec<PathBuf>>,
+    pub known: Option<Materials>,
     pub settings: bool,
+}
+
+impl Changes {
+    fn is_news(&self) -> bool {
+        let texts = [&self.shaders, &self.rules, &self.minds];
+        let files = [&self.prefabs, &self.materials];
+        let names = [&self.assets, &self.scenes, &self.folders];
+        self.settings
+            || self.scripts.is_some()
+            || texts.into_iter().chain(files).any(Option::is_some)
+            || names.into_iter().any(Option::is_some)
+    }
 }
 
 fn look(folder: &Path, depth: usize, folders: bool, found: &mut Stamps) {
@@ -60,8 +74,8 @@ fn stamps(folder: &Path, folders: bool) -> Stamps {
     found
 }
 
-fn marked(files: &Stamps) -> Vec<(PathBuf, Vec<String>)> {
-    let known = files.keys().filter(|path| Tongue::known(path));
+fn marked(files: &[PathBuf]) -> Vec<(PathBuf, Vec<String>)> {
+    let known = files.iter().filter(|path| Tongue::known(path));
     let parts = |path: &PathBuf| {
         let text = std::fs::read_to_string(path).unwrap_or_default();
         Tongue::of(path).parts(path, &text)
@@ -137,83 +151,106 @@ pub fn watch_code(root: &Path) -> Result<Receiver<()>> {
     Ok(changes)
 }
 
+struct Shelf {
+    root: PathBuf,
+    kinds: Vec<(&'static str, Folder)>,
+}
+
+impl Shelf {
+    fn new(root: &Path) -> Self {
+        let kind = |name: &'static str| {
+            let mut folder = Folder::new(root.join(name));
+            folder.folders = true;
+            (name, folder)
+        };
+        Self {
+            root: root.to_owned(),
+            kinds: FOLDERS.into_iter().map(kind).collect(),
+        }
+    }
+
+    fn poll(&mut self) -> Vec<(&'static str, Vec<PathBuf>, Vec<PathBuf>)> {
+        let mut news = Vec::new();
+        for (name, folder) in &mut self.kinds {
+            let files = folder.poll().map(|files| {
+                let files = files.iter().filter(|(_, stamp)| **stamp != FOLDER);
+                files.map(|(path, _)| path.clone()).collect::<Vec<_>>()
+            });
+            if let Some(mut files) = files {
+                files.retain(|path| *path != folder.path);
+                news.push((*name, files, folder.touched.clone()));
+            }
+        }
+        news
+    }
+
+    fn folders(&self) -> Vec<String> {
+        let mut found = Vec::new();
+        for (name, folder) in &self.kinds {
+            if folder.path.is_dir() {
+                found.push((*name).to_owned());
+            }
+            let inner = folder.told.iter().filter(|(_, stamp)| **stamp == FOLDER);
+            let inner = inner.filter_map(|(path, _)| short(&self.root, path));
+            found.extend(inner);
+        }
+        found
+    }
+}
+
+fn short(root: &Path, path: &Path) -> Option<String> {
+    let name = path.strip_prefix(root).ok()?;
+    Some(name.to_string_lossy().replace('\\', "/"))
+}
+
 pub fn watch(root: &Path) -> Result<Receiver<Changes>> {
     let (tell, changes) = channel();
     let (home, assets_root) = (root.to_owned(), root.join("assets"));
-    let mut scripts = Folder::new(root.join("scripts"));
-    let mut shaders = Folder::new(root.join("shaders"));
-    let mut rules = Folder::new(root.join("rules"));
-    let mut minds = Folder::new(root.join("minds"));
-    let mut assets = Folder::new(assets_root.clone());
-    assets.folders = true;
-    let mut prefabs = Folder::new(root.join("prefabs"));
-    let mut scenes = Folder::new(root.join("scenes"));
-    let mut materials = Folder::new(root.join("materials"));
+    let mut shelf = Shelf::new(root);
     let mut settings = Folder::new(root.join("thrust.json"));
     settings.poll();
     let work = move || {
+        let mut known = Vec::new();
         loop {
             let began = Instant::now();
-            let scripts = scripts.poll().map(marked);
-            let shaders: Option<Vec<_>> = shaders.poll().map(|files| files.keys().cloned().collect());
-            let rules: Option<Vec<_>> = rules.poll().map(|files| files.keys().cloned().collect());
-            let minds: Option<Vec<_>> = minds.poll().map(|files| files.keys().cloned().collect());
-            let short = |path: &PathBuf| {
-                let name = path.strip_prefix(&assets_root).ok()?;
-                Some(name.to_string_lossy().replace('\\', "/"))
-            };
-            let lists = assets.poll().map(|files| {
-                let (folders, files): (Vec<_>, Vec<_>) =
-                    files.iter().partition(|(_, stamp)| **stamp == FOLDER);
-                [files, folders].map(|list| list.into_iter().filter_map(|(path, _)| short(path)).collect())
-            });
-            let (names, folders): (Option<Vec<_>>, Vec<_>) = match lists {
-                Some([names, folders]) => (Some(names), folders),
-                None => (None, Vec::new()),
-            };
-            let touched = if names.is_some() {
-                assets.touched.iter().filter_map(short).collect()
-            } else {
-                Vec::new()
-            };
-            let prefabs = prefabs.poll().map(|files| {
-                let files = files
-                    .keys()
-                    .filter(|path| path.extension().is_some_and(|end| end == "json"));
-                files.cloned().collect()
-            });
-            let scenes = scenes.poll().map(|files| {
-                let paths = files
-                    .keys()
-                    .filter(|path| path.to_string_lossy().ends_with(SCENE_END));
-                paths.map(|path| scene_name(path)).collect()
-            });
-            let materials = materials.poll().is_some() || scenes.is_some();
-            let materials = materials.then(|| Work::materials_of(&home));
-            let settings = settings.poll().is_some();
-            let news = materials.is_some()
-                || settings
-                || scripts.is_some()
-                || shaders.is_some()
-                || rules.is_some()
-                || minds.is_some()
-                || names.is_some()
-                || prefabs.is_some()
-                || scenes.is_some();
-            let changes = Changes {
-                scripts,
-                shaders,
-                rules,
-                minds,
-                assets: names,
-                folders,
-                touched,
-                prefabs,
-                scenes,
-                materials,
-                settings,
-            };
-            if news && tell.send(changes).is_err() {
+            let mut changes = Changes::default();
+            for (name, files, touched) in shelf.poll() {
+                let list = |files: &[PathBuf]| -> Vec<String> {
+                    let names = files.iter().filter_map(|path| short(&assets_root, path));
+                    names.collect()
+                };
+                match name {
+                    "scripts" => changes.scripts = Some(marked(&files)),
+                    "shaders" => changes.shaders = Some(files),
+                    "rules" => changes.rules = Some(files),
+                    "minds" => changes.minds = Some(files),
+                    "materials" => changes.materials = Some(files),
+                    "assets" => {
+                        changes.assets = Some(list(&files));
+                        changes.touched = list(&touched);
+                    }
+                    "prefabs" => {
+                        let own = |path: &PathBuf| path.extension().is_some_and(|end| end == "json");
+                        changes.prefabs = Some(files.into_iter().filter(own).collect());
+                    }
+                    _ => {
+                        let own = files
+                            .iter()
+                            .filter(|path| path.to_string_lossy().ends_with(SCENE_END));
+                        changes.scenes = Some(own.map(|path| scene_name(path)).collect());
+                    }
+                }
+            }
+            if changes.materials.is_some() || changes.scenes.is_some() {
+                changes.known = Some(Work::materials_of(&home));
+            }
+            changes.settings = settings.poll().is_some();
+            let folders = shelf.folders();
+            if folders != known {
+                known.clone_from(&folders);
+                changes.folders = Some(folders);
+            }
+            if changes.is_news() && tell.send(changes).is_err() {
                 break;
             }
             thread::sleep((began.elapsed() * CALM).clamp(PAUSE, LONGEST));

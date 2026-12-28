@@ -64,7 +64,7 @@ impl Work {
                 }
             }
             "picked" => {
-                let id = number(&message, "id") as u32;
+                let id = self.outer(number(&message, "id") as u32);
                 match text(&message, "why") {
                     "add" | "select" if self.take_pointed(id) => {}
                     "add" => self.select_more(id),
@@ -240,7 +240,10 @@ impl Work {
                 self.learn_words();
                 self.desk.refresh();
             }
-            if let Some(materials) = changes.materials {
+            if let Some(files) = &changes.materials {
+                self.shelve_materials(files);
+            }
+            if let Some(materials) = changes.known {
                 self.versions.look();
                 self.poll_saver();
                 self.meet_outside(materials);
@@ -249,6 +252,10 @@ impl Work {
                 self.meet_settings();
             }
             self.facts.clear();
+            if let Some(folders) = changes.folders {
+                self.folders = folders;
+                self.enter(&self.folder.clone());
+            }
             if let Some(scenes) = changes.scenes {
                 self.scenes = scenes;
             }
@@ -270,8 +277,6 @@ impl Work {
                     }
                 }
                 self.assets = assets;
-                self.folders = changes.folders;
-                self.enter(&self.folder.clone());
                 self.thumbs.forget(&self.project.root);
                 let assets = self.project.root.join("assets");
                 for file in &changes.touched {

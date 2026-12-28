@@ -42,7 +42,10 @@ impl Work {
 
     pub(super) fn make_text(&mut self, tongue: Tongue, name: &str) {
         let name = slug_of(name);
-        match self.project.add_text(tongue, &name) {
+        match self
+            .project
+            .add_text(&self.folder_for(tongue.folder()), tongue, &name)
+        {
             Ok(path) => {
                 self.open_code(&path, 1);
                 let key = if tongue == Tongue::Minds {

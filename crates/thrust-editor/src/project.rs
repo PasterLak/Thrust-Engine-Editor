@@ -2,6 +2,7 @@ use crate::home::{read, write};
 use crate::sdk::editor_root;
 use crate::tongue::Tongue;
 use serde_json::{Value, json};
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use thrust_core::{Error, Fnv, Result};
 use thrust_play_build::folder::{repeated, scripts};
@@ -42,6 +43,18 @@ pub const RECIPES: [&str; 5] = ["part", "mover", "trigger", "spawner", "door"];
 pub const SHADERS: [&str; 5] = ["plain", "lava", "shield", "marble", "rust"];
 pub const DRAWN: [&str; 4] = ["nodes", "wall", "magma", "hologram"];
 pub const SCENE_END: &str = ".scene.json";
+
+pub const FOLDERS: [&str; 8] = [
+    "assets",
+    "materials",
+    "minds",
+    "prefabs",
+    "rules",
+    "scenes",
+    "scripts",
+    "shaders",
+];
+pub const PREFABS: &str = "prefabs/";
 
 const FORMAT: u64 = 1;
 
@@ -85,24 +98,45 @@ fn crates_text() -> String {
 }
 
 pub fn scene_name(path: &Path) -> String {
-    let file = path.file_name().map(|name| name.to_string_lossy().into_owned());
-    let file = file.unwrap_or_default();
+    let home = thrust_play::copies::home_of(path).map(|home| home.join("scenes"));
+    let file = home.and_then(|home| Some(path.strip_prefix(home).ok()?.to_owned()));
+    let file = file.or_else(|| path.file_name().map(PathBuf::from));
+    let file = file.unwrap_or_default().to_string_lossy().replace('\\', "/");
     file.strip_suffix(SCENE_END).unwrap_or(&file).to_owned()
 }
 
-pub fn read_materials(root: &Path) -> (Vec<(String, Value)>, Vec<String>) {
-    let files = std::fs::read_dir(root.join("materials"))
-        .into_iter()
-        .flatten()
-        .flatten();
-    let (mut found, mut broken) = (Vec::new(), Vec::new());
-    for path in files.map(|file| file.path()) {
-        let name = path
+fn list_materials(folder: &Path, found: &mut BTreeMap<String, PathBuf>) {
+    for file in std::fs::read_dir(folder).into_iter().flatten().flatten() {
+        let path = file.path();
+        if path.is_dir() {
+            list_materials(&path, found);
+        } else if let Some(name) = file
             .file_name()
-            .and_then(|name| name.to_str()?.strip_suffix(".json"));
-        let Some(name) = name.map(str::to_owned) else {
-            continue;
-        };
+            .to_str()
+            .and_then(|name| name.strip_suffix(".json"))
+        {
+            found.entry(name.to_owned()).or_insert(path);
+        }
+    }
+}
+
+pub fn material_files(root: &Path) -> BTreeMap<String, PathBuf> {
+    let mut found = BTreeMap::new();
+    list_materials(&root.join("materials"), &mut found);
+    found
+}
+
+pub fn material_path(root: &Path, name: &str) -> PathBuf {
+    let plain = root.join("materials").join(format!("{name}.json"));
+    if plain.is_file() {
+        return plain;
+    }
+    material_files(root).remove(name).unwrap_or(plain)
+}
+
+pub fn read_materials(root: &Path) -> (Vec<(String, Value)>, Vec<String>) {
+    let (mut found, mut broken) = (Vec::new(), Vec::new());
+    for (name, path) in material_files(root) {
         match read(&path) {
             Ok(value) => found.push((name, value)),
             Err(_) => broken.push(name),
@@ -272,6 +306,9 @@ impl Project {
     }
 
     pub fn scene_path(&self, name: &str) -> PathBuf {
+        if name.starts_with(PREFABS) {
+            return self.root.join(format!("{name}.json"));
+        }
         self.root.join("scenes").join(format!("{name}{SCENE_END}"))
     }
 
@@ -285,7 +322,10 @@ impl Project {
     }
 
     pub fn add_scene(&self, name: &str, from: Option<&Path>) -> Result<String> {
-        let name = file_name(name);
+        let (folder, name) = name
+            .rsplit_once('/')
+            .map_or(("", name), |(folder, name)| (folder, name));
+        let name = crate::work::inside(folder, &file_name(name));
         let path = self.scene_path(&name);
         if path.exists() {
             return Err(Error::new("editor.exists", format!("{} exists", path.display())));
@@ -311,7 +351,13 @@ impl Project {
         root.join("thrust.json").is_file()
     }
 
-    pub fn add_script(&self, name: &str, recipe: &str, tongue: Tongue) -> Result<(PathBuf, String)> {
+    pub fn add_script(
+        &self,
+        folder: &str,
+        name: &str,
+        recipe: &str,
+        tongue: Tongue,
+    ) -> Result<(PathBuf, String)> {
         let module = slug_of(name);
         let kind: String = module
             .split('_')
@@ -321,7 +367,7 @@ impl Project {
                 first.into_iter().chain(letters).collect::<String>()
             })
             .collect();
-        let path = self.root.join("scripts").join(match tongue {
+        let path = self.root.join(folder).join(match tongue {
             Tongue::Sharp => format!("{kind}.cs"),
             _ => format!("{module}.{}", tongue.end()),
         });
@@ -341,8 +387,8 @@ impl Project {
         Ok((path, kind))
     }
 
-    pub fn add_text(&self, tongue: Tongue, name: &str) -> Result<PathBuf> {
-        let folder = self.root.join(tongue.folder());
+    pub fn add_text(&self, folder: &str, tongue: Tongue, name: &str) -> Result<PathBuf> {
+        let folder = self.root.join(folder);
         let path = folder.join(format!("{name}.{}", tongue.end()));
         if path.exists() {
             return Err(Error::new("editor.exists", format!("{} exists", path.display())));
@@ -359,8 +405,9 @@ impl Project {
         Ok(path)
     }
 
-    pub fn add_shader(&self, name: &str, recipe: &str) -> Result<PathBuf> {
-        let path = self.root.join("shaders").join(format!("{name}.glsl"));
+    pub fn add_shader(&self, folder: &str, name: &str, recipe: &str) -> Result<PathBuf> {
+        let folder = self.root.join(folder);
+        let path = folder.join(format!("{name}.glsl"));
         if path.exists() {
             return Err(Error::new("editor.exists", format!("{} exists", path.display())));
         }
@@ -370,7 +417,7 @@ impl Project {
             let source = templates().join("shaders").join(format!("{recipe}.glsl"));
             std::fs::read(source).map_err(Error::wrap("editor.template", recipe))?
         };
-        std::fs::create_dir_all(self.root.join("shaders")).map_err(Error::wrap("editor.write", name))?;
+        std::fs::create_dir_all(&folder).map_err(Error::wrap("editor.write", name))?;
         write(&path, &text)?;
         Ok(path)
     }

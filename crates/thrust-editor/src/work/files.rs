@@ -1,6 +1,6 @@
 use super::*;
 use crate::edits::merged;
-use crate::project::{file_name, read_materials};
+use crate::project::{PREFABS, file_name, read_materials};
 use crate::tongue::Tongue;
 
 const CROWD: usize = 6;
@@ -71,6 +71,15 @@ impl Work {
             Err(error) => return self.tell(error.message, Mood::Bad),
         };
         self.stop();
+        if name.starts_with(PREFABS) {
+            if let Some(place) = self.trail.iter().position(|known| known == name) {
+                self.trail.truncate(place);
+            } else {
+                self.trail.push(self.scene.clone());
+            }
+        } else {
+            self.trail.clear();
+        }
         document.state.materials = self.document.state.materials.clone();
         match Saver::new(path, seen, &self.project.root, document.state.materials.clone()) {
             Ok(saver) => self.saver = saver,
@@ -84,6 +93,32 @@ impl Work {
         self.fold_crowds();
         self.choose(vec![0]);
         self.send_scene();
+        if self.is_prefab_open() {
+            let root = self.document.state.things.iter().find(|thing| thing.parent == 0);
+            self.select(root.map_or(0, |thing| thing.id));
+            self.frame_all();
+            self.focus();
+        }
+    }
+
+    pub(super) fn stay_at(&mut self, name: &str) -> Result<()> {
+        let path = self.project.scene_path(name);
+        let seen = crate::saver::print_of(&path);
+        let materials = self.document.state.materials.clone();
+        self.saver = Saver::new(path, seen, &self.project.root, materials)?;
+        name.clone_into(&mut self.scene);
+        Ok(())
+    }
+
+    pub fn go_back(&mut self) {
+        if let Some(name) = self.trail.last().cloned() {
+            let rest = self.trail.len() - 1;
+            let trail = self.trail[..rest].to_vec();
+            self.open_scene(&name);
+            if self.scene == name {
+                self.trail = trail;
+            }
+        }
     }
 
     pub fn fold_crowds(&mut self) {
@@ -95,6 +130,7 @@ impl Work {
         let crowds = counts.into_iter().filter(|(_, count)| *count > CROWD);
         self.folded = crowds.map(|(id, _)| id).collect();
         self.opened.clear();
+        self.bared.clear();
     }
 
     pub(super) fn unfold(&mut self, id: u32) {
@@ -109,16 +145,33 @@ impl Work {
         self.save_now();
         self.saver.settle();
         let from = copied.then(|| self.project.scene_path(&self.scene));
-        match self.project.add_scene(name, from.as_deref()) {
+        let folder = self.folder_for("scenes");
+        let name = inside(folder.strip_prefix("scenes/").unwrap_or_default(), name);
+        match self.project.add_scene(&name, from.as_deref()) {
             Ok(name) => {
                 self.scenes.push(name.clone());
                 self.scenes.sort();
                 self.open_scene(&name);
-                self.enter(":scenes");
+                self.enter(&crate::work::inside("scenes", above(&name)));
                 self.reveals.push((Pane::Drawer(Tab::Files), false));
             }
             Err(error) => self.tell(error.message, Mood::Bad),
         }
+    }
+
+    pub fn folder_for(&self, top: &str) -> String {
+        let own = crate::drawer::top_of(&self.folder) == top;
+        if own { self.folder.clone() } else { top.to_owned() }
+    }
+
+    pub(super) fn shelve_materials(&mut self, files: &[PathBuf]) {
+        let root = &self.project.root;
+        let place = |path: &PathBuf| {
+            let name = path.file_name()?.to_str()?.strip_suffix(".json")?.to_owned();
+            let folder = path.parent()?.strip_prefix(root).ok()?;
+            Some((name, folder.to_string_lossy().replace('\\', "/")))
+        };
+        self.material_places = files.iter().filter_map(place).collect();
     }
 
     pub(super) fn start_with(&mut self, name: &str) {
@@ -169,9 +222,17 @@ impl Work {
                 value[field] = own.clone();
             }
         }
+        let folder = self.folder_for("materials");
+        if folder != "materials" {
+            let path = self.project.root.join(&folder).join(format!("{name}.json"));
+            if let Err(error) = crate::home::write(&path, format!("{value:#}\n").as_bytes()) {
+                return self.tell(error.message, Mood::Bad);
+            }
+            self.material_places.insert(name.clone(), folder.clone());
+        }
         self.put_material(&name, value, true);
         self.edit_material(Some(name));
-        self.enter(":materials");
+        self.enter(&folder);
         self.reveals.push((Pane::Drawer(Tab::Files), false));
     }
 
@@ -222,7 +283,10 @@ impl Work {
             let text = format!("{kind}: {}", self.t("script.taken"));
             return self.tell(text, Mood::Bad);
         }
-        match self.project.add_script(name, recipe, tongue) {
+        match self
+            .project
+            .add_script(&self.folder_for("scripts"), name, recipe, tongue)
+        {
             Ok((path, kind)) => {
                 self.pending = self.selected().is_some().then_some((kind, self.chosen()));
                 self.open_code(&path, 1);

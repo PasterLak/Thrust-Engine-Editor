@@ -25,15 +25,16 @@ const PAINTS: [(&str, [f32; 3]); 8] = [
 fn care(work: &Work, spot: &Spot) -> Groups {
     let own = |key: &'static str, deed: Deed| item(work.t(key), "", Act::Disk(deed, spot.clone()));
     let mut first = vec![item(work.t("act.rename"), "", Act::Ask(Mode::Name(spot.clone())))];
-    if !matches!(spot, Spot::Script(_)) {
+    if !matches!(spot, Spot::Script(_)) && !matches!(spot, Spot::Folder(path) if !path.starts_with("assets/"))
+    {
         first.push(own("act.duplicate", Deed::Twin));
     }
     first.push(own("act.delete", Deed::Delete));
-    if matches!(spot, Spot::Asset(path) if work.is_folder(path)) {
+    if matches!(spot, Spot::Folder(_)) {
         first.push(own("folder.color", Deed::Palette));
     }
     let mut last = vec![own("folder.path", Deed::CopyPath)];
-    if matches!(spot, Spot::Script(_)) || matches!(spot, Spot::Asset(path) if !work.is_folder(path)) {
+    if matches!(spot, Spot::Script(_)) || matches!(spot, Spot::Asset(_)) {
         last.push(own("folder.outside", Deed::Outside));
     }
     last.push(own("folder.show", Deed::Show));
@@ -41,7 +42,6 @@ fn care(work: &Work, spot: &Spot) -> Groups {
 }
 
 fn fresh(work: &Work, folder: &str) -> Item {
-    let folder = if Room::of(folder).is_some() { "" } else { folder };
     item(work.t("file.new"), "", Act::Ask(Mode::Fresh(folder.to_owned())))
 }
 
@@ -83,6 +83,10 @@ fn uses(work: &Work, act: &Act, cargo: Option<&Cargo>) -> Vec<Item> {
             own("folder.material", Act::MaterialFrom(path.clone())),
         ],
         (_, Some(Cargo::Sky(_))) => vec![own("folder.use", act.clone())],
+        (_, Some(Cargo::Prefab(path))) => vec![
+            own("bond.open", Act::OpenScene(work.prefab_scene(path))),
+            own("folder.put", Act::Put(Cargo::Prefab(path.clone()))),
+        ],
         _ => vec![own("folder.put", act.clone())],
     }
 }
@@ -90,7 +94,7 @@ fn uses(work: &Work, act: &Act, cargo: Option<&Cargo>) -> Vec<Item> {
 pub fn paints(work: &Work, spot: &Spot) -> Menu {
     let own = |key: &'static str, deed: Deed| item(work.t(key), "", Act::Disk(deed, spot.clone()));
     let known = match spot {
-        Spot::Asset(path) => work.folder_color(path),
+        Spot::Folder(path) => work.folder_color(path),
         _ => None,
     };
     let ready = PAINTS.iter().map(|(key, color)| Item {
@@ -129,50 +133,34 @@ fn of_tab(work: &Work, tab: Tab) -> Groups {
     });
     let back: Vec<_> = back.into_iter().collect();
     match tab {
-        Tab::Files if let Some(room) = Room::of(&work.folder) => match room {
-            Room::Scenes => vec![
-                vec![
-                    scene(),
-                    own("make.copy", Act::Ask(Mode::SceneCopy)),
-                    fresh(work, ""),
+        Tab::Files => {
+            let folder = own("folder.new", Act::Ask(Mode::Folder(work.folder.clone())));
+            let mut own = match Room::of(&work.folder) {
+                Room::Scenes => vec![vec![scene(), own("make.copy", Act::Ask(Mode::SceneCopy))]],
+                Room::Materials => vec![vec![material()]],
+                Room::Scripts => vec![
+                    vec![
+                        script(),
+                        own("make.shader", Act::Ask(Mode::Shader)),
+                        own("make.rules", Act::Ask(Mode::Rules)),
+                        own("make.mind", Act::Ask(Mode::Mind)),
+                    ],
+                    vec![own("act.build", Act::Build), own("act.outside", Act::OpenOutside)],
                 ],
-                back,
-                show(root.join("scenes")),
-            ],
-            Room::Materials => vec![
-                vec![material(), fresh(work, "")],
-                back,
-                show(root.join("materials")),
-            ],
-            Room::Scripts => vec![
-                vec![
+                Room::Assets | Room::Prefabs => vec![Vec::new()],
+                Room::Root => vec![vec![
+                    scene(),
                     script(),
+                    material(),
                     own("make.shader", Act::Ask(Mode::Shader)),
                     own("make.rules", Act::Ask(Mode::Rules)),
                     own("make.mind", Act::Ask(Mode::Mind)),
-                    fresh(work, ""),
-                ],
-                vec![own("act.build", Act::Build), own("act.outside", Act::OpenOutside)],
-                back,
-                show(root.join("scripts")),
-            ],
-        },
-        Tab::Files => vec![
-            vec![
-                own("folder.new", Act::Ask(Mode::Folder(work.folder.clone()))),
-                fresh(work, &work.folder),
-            ],
-            vec![
-                scene(),
-                script(),
-                material(),
-                own("make.shader", Act::Ask(Mode::Shader)),
-                own("make.rules", Act::Ask(Mode::Rules)),
-                own("make.mind", Act::Ask(Mode::Mind)),
-            ],
-            back,
-            show(root.join("assets").join(&work.folder)),
-        ],
+                ]],
+            };
+            own[0].extend([folder, fresh(work, &work.folder)]);
+            own.extend([back, show(root.join(&work.folder))]);
+            own
+        }
         Tab::Library => vec![show(work.library.folder.clone())],
         Tab::Speed | Tab::Search => Vec::new(),
         Tab::Shell => vec![vec![own("shell.new", Act::Shell(crate::shell::Deed::Fresh))]],

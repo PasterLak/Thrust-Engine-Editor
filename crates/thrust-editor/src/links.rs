@@ -9,6 +9,7 @@ pub struct Link {
     pub prefab: String,
     pub id: u32,
     pub top: bool,
+    pub held: Option<Arc<Value>>,
 }
 
 pub struct Source<'a> {
@@ -18,8 +19,21 @@ pub struct Source<'a> {
 }
 
 impl Link {
+    pub fn new(prefab: &str, id: u32, top: bool) -> Self {
+        Self {
+            prefab: prefab.to_owned(),
+            id,
+            top,
+            held: None,
+        }
+    }
+
     pub fn show(&self) -> Value {
-        json!({ "prefab": self.prefab, "id": self.id, "top": self.top })
+        let mut link = json!({ "prefab": self.prefab, "id": self.id, "top": self.top });
+        if let Some(held) = &self.held {
+            link["held"] = Value::clone(held);
+        }
+        link
     }
 
     pub fn read(value: &Value) -> Option<Self> {
@@ -27,6 +41,7 @@ impl Link {
             prefab: value.get("prefab")?.as_str()?.to_owned(),
             id: value.get("id")?.as_u64()? as u32,
             top: value.get("top")?.as_bool()?,
+            held: value.get("held").cloned().map(Arc::new),
         })
     }
 }
@@ -100,9 +115,13 @@ pub fn count_changes(state: &State, root: u32, name: &str, source: &[Thing]) -> 
 
 pub fn members(state: &State, root: u32, name: &str) -> HashMap<u32, u32> {
     let mut found = HashMap::new();
+    let mut others = HashSet::new();
     for id in state.family(root) {
-        let link = state.find(id).and_then(|thing| thing.link.as_ref());
-        if let Some(link) = link.filter(|link| link.prefab == name && link.top == (id == root)) {
+        let Some(thing) = state.find(id) else { continue };
+        let is_other = id != root && thing.link.as_ref().is_some_and(|link| link.top);
+        if is_other || others.contains(&thing.parent) {
+            others.insert(id);
+        } else if let Some(link) = thing.link.as_ref().filter(|link| link.prefab == name) {
             found.entry(link.id).or_insert(id);
         }
     }
@@ -148,11 +167,7 @@ pub fn renew(state: &mut State, root: u32, source: &Source, force: bool, fresh: 
                 id,
                 parent: ids.get(&thing.parent).copied().unwrap_or(root),
                 parts: thing.parts.clone(),
-                link: Some(Link {
-                    prefab: source.name.to_owned(),
-                    id: thing.id,
-                    top: false,
-                }),
+                link: Some(Link::new(source.name, thing.id, false)),
                 order: thing.order.clone(),
             }));
         }
@@ -213,8 +228,11 @@ pub fn gather(state: &State, root: u32, name: &str, old: &[Thing]) -> (Vec<Thing
             id: ids[&thing.id],
             parent: if thing.id == root { 0 } else { ids[&thing.parent] },
             parts,
-            link: None,
-            order: Vec::new(),
+            link: match &thing.link {
+                Some(link) if link.prefab == name => source.and_then(|source| source.link.clone()),
+                link => link.clone(),
+            },
+            order: thing.order.clone(),
         }
     });
     (things.collect(), ids)
@@ -233,11 +251,7 @@ mod tests {
             id,
             parent,
             parts: parts.as_object().cloned().unwrap(),
-            link: link.map(|(id, top)| Link {
-                prefab: "crate".into(),
-                id,
-                top,
-            }),
+            link: link.map(|(id, top)| Link::new("crate", id, top)),
             order: Vec::new(),
         }
     }

@@ -194,6 +194,11 @@ pub fn for_selection(work: &Work, at: [f32; 2]) -> Menu {
         ));
         if work.bond_of(work.selection).is_some() {
             groups.push(vec![
+                own("bond.open", "", Act::Bond(Bond::Open)),
+                Item {
+                    marked: work.is_bared(work.selection),
+                    ..own("bond.bare", "", Act::Bond(Bond::Bare))
+                },
                 own("bond.push", "", Act::Bond(Bond::Push)),
                 own("bond.pull", "", Act::Bond(Bond::Pull)),
                 own("bond.all", "", Act::Bond(Bond::All)),

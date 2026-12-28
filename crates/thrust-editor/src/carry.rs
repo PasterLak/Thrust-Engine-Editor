@@ -135,11 +135,11 @@ impl Work {
             Cargo::Library(index) => self.library.take(index, &assets, aim),
             Cargo::Files(files) => {
                 let scripts = self.project.root.join("scripts");
-                let own = if aim == Aim::Nowhere && crate::drawer::Room::of(&self.folder).is_none() {
-                    self.folder.clone()
-                } else {
-                    String::new()
-                };
+                let own = self
+                    .folder
+                    .strip_prefix("assets/")
+                    .filter(|_| aim == Aim::Nowhere);
+                let own = own.unwrap_or_default().to_owned();
                 self.library.import(files, [&assets, &scripts], own, aim);
             }
             _ => {}

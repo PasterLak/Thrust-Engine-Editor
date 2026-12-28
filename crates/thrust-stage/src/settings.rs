@@ -13,6 +13,28 @@ pub fn read(path: &Path) -> Result<Value> {
     serde_json::from_str(&text).map_err(Error::wrap("game.file", path.display()))
 }
 
+pub fn scene(path: &Path) -> Result<Value> {
+    Ok(thrust_play::copies::unfolded(path, read(path)?))
+}
+
+fn files(folder: &Path, end: &str, found: &mut Vec<(String, PathBuf)>) {
+    for file in std::fs::read_dir(folder).into_iter().flatten().flatten() {
+        let path = file.path();
+        if path.is_dir() {
+            files(&path, end, found);
+        } else if let Some(name) = file.file_name().to_str().and_then(|name| name.strip_suffix(end)) {
+            found.push((name.to_owned(), path));
+        }
+    }
+}
+
+fn files_of(folder: &Path, end: &str) -> Vec<(String, PathBuf)> {
+    let mut found = Vec::new();
+    files(folder, end, &mut found);
+    found.sort();
+    found
+}
+
 pub fn scene_path(root: &Path, name: &str) -> PathBuf {
     root.join("scenes").join(format!("{name}{SCENE_END}"))
 }
@@ -179,27 +201,17 @@ pub fn upscaler(root: &Path) -> Option<Upscaler> {
 }
 
 pub fn materials(root: &Path) -> Vec<(String, Value)> {
-    let files = std::fs::read_dir(root.join("materials"))
-        .into_iter()
-        .flatten()
-        .flatten();
-    let read = |path: PathBuf| {
-        let name = path.file_name()?.to_str()?.strip_suffix(".json")?.to_owned();
-        Some((name, read(&path).ok()?))
-    };
-    files.filter_map(|file| read(file.path())).collect()
+    let files = files_of(&root.join("materials"), ".json").into_iter();
+    files
+        .filter_map(|(name, path)| Some((name, read(&path).ok()?)))
+        .collect()
 }
 
 pub fn shaders(root: &Path) -> Vec<(String, String)> {
-    let files = std::fs::read_dir(root.join("shaders"))
-        .into_iter()
-        .flatten()
-        .flatten();
-    let read = |path: PathBuf| {
-        let name = path.file_name()?.to_str()?.strip_suffix(".glsl")?.to_owned();
-        Some((name, std::fs::read_to_string(&path).ok()?))
-    };
-    files.filter_map(|file| read(file.path())).collect()
+    let files = files_of(&root.join("shaders"), ".glsl").into_iter();
+    files
+        .filter_map(|(name, path)| Some((name, std::fs::read_to_string(path).ok()?)))
+        .collect()
 }
 
 #[cfg(test)]

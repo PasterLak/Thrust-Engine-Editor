@@ -82,7 +82,7 @@ impl Work {
         }
         let made = self
             .project
-            .add_script(KIND, recipe(self.flat), Tongue::Lua)
+            .add_script("scripts", KIND, recipe(self.flat), Tongue::Lua)
             .and_then(|(path, _)| {
                 let text = std::fs::read_to_string(&path)
                     .map_err(Error::wrap("editor.script", path.display()))?

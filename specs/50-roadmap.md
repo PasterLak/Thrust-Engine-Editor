@@ -62,7 +62,7 @@ See the reports of `tools/drive.sh`. The list in `docs/manual.md` holds only wha
 | First start of exported games on Windows and macOS | On Linux with Mesa helper threads build the shaders (engine `specs/022-opengl.md`). Elsewhere the driver is asked to do it, which nobody has timed |
 | Panes as separate system windows, dropping files on Linux | `thrust-platform` has one window and no event for dropped files; on Windows and macOS the editor listens itself |
 | Scene editing for projects written in code | They have no scene file. Possible step: read and change parts of a running game through `thrust-agent` |
-| Prefabs inside prefabs, undo across scenes and prefab files | A link knows one prefab, `thrust-editor/src/links.rs` |
+| Undo across scenes and prefab files | Each scene has its own history, `thrust-editor/src/links.rs` |
 | Occlusion culling, lightmaps finer than a cell | The renderer has only `early_depth`; things behind walls are still sent to the card. The engine bakes probes, without a dark line where things touch |
 | Glare around lamps in traced light, spots and panels, choosing lamp shadows | The engine draws glare only for `SceneDesc::lights`; the editor uses `lamps`, which can move without loading the scene again |
 | Code editor: renaming a name everywhere, checked hints for C# | `desk/mind.rs` speaks to rust-analyzer; C# needs a server of its own |

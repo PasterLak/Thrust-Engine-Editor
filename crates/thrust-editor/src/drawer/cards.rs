@@ -1,23 +1,31 @@
 use super::*;
+use crate::tongue::Tongue;
 use thrust_play_build::blocks::packs::is_pack;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Room {
+    Root,
+    Assets,
+    Prefabs,
     Scenes,
     Scripts,
     Materials,
 }
 
-impl Room {
-    pub const ALL: [(Self, &'static str, &'static str, Icon); 3] = [
-        (Self::Scenes, ":scenes", "drawer.scenes", Icon::Film),
-        (Self::Scripts, ":scripts", "drawer.scripts", Icon::Code),
-        (Self::Materials, ":materials", "drawer.materials", Icon::Ball),
-    ];
+pub fn top_of(folder: &str) -> &str {
+    folder.split('/').next().unwrap_or(folder)
+}
 
-    pub fn of(folder: &str) -> Option<Self> {
-        let found = Self::ALL.iter().find(|(_, own, ..)| *own == folder);
-        found.map(|(room, ..)| *room)
+impl Room {
+    pub fn of(folder: &str) -> Self {
+        match top_of(folder) {
+            "" => Self::Root,
+            "scenes" => Self::Scenes,
+            "materials" => Self::Materials,
+            "prefabs" => Self::Prefabs,
+            "scripts" | "shaders" | "rules" | "minds" => Self::Scripts,
+            _ => Self::Assets,
+        }
     }
 }
 
@@ -29,6 +37,7 @@ pub(super) struct Card {
     pub(super) marked: bool,
     pub(super) cargo: Option<Cargo>,
     pub(super) spot: Option<Spot>,
+    pub(super) tongue: Option<Tongue>,
     pub(super) act: Act,
 }
 
@@ -40,6 +49,7 @@ impl Card {
     pub(super) fn place(&self) -> String {
         match &self.spot {
             Some(Spot::Asset(path)) => path.to_lowercase(),
+            Some(Spot::Script(path) | Spot::Prefab(path)) => path.to_string_lossy().to_lowercase(),
             _ => String::new(),
         }
     }
@@ -64,6 +74,7 @@ impl Card {
             marked: false,
             cargo: None,
             spot: None,
+            tongue: None,
             act,
         }
     }
@@ -82,14 +93,14 @@ impl Card {
     }
 }
 
-pub(super) fn title(path: &str) -> String {
+fn title(path: &str) -> String {
     let file = path.rsplit('/').next().unwrap_or(path);
     let name = file.split('.').next().unwrap_or(file);
     let folder = path.rsplit('/').nth(1).unwrap_or(name);
     if name == "albedo" { folder } else { name }.replace('_', " ")
 }
 
-pub(super) fn file(work: &Work, path: &str, name: String) -> Card {
+fn file(work: &Work, path: &str, name: String) -> Card {
     let own = path.to_owned();
     let (icon, picture, cargo) = if is_model(path) {
         let picture = work.library.preview_of(path);
@@ -125,42 +136,71 @@ pub(super) fn file(work: &Work, path: &str, name: String) -> Card {
     }
 }
 
-pub(super) fn prefabs(work: &Work) -> impl Iterator<Item = Card> {
-    work.prefabs.iter().map(|path| {
+fn prefabs(work: &Work, fits: impl Fn(&std::path::Path) -> bool) -> impl Iterator<Item = Card> {
+    work.prefabs.iter().filter(move |path| fits(path)).map(|path| {
         let name = path.file_stem().unwrap_or_default().to_string_lossy();
         Card {
             spot: Some(Spot::Prefab(path.clone())),
-            ..Card::carried(
+            marked: work.scene == work.prefab_scene(path),
+            picture: Some(path.clone()),
+            cargo: Some(Cargo::Prefab(path.clone())),
+            ..Card::new(
                 name.replace('_', " "),
                 Icon::Keep,
-                Some(path.clone()),
-                Cargo::Prefab(path.clone()),
+                Act::OpenScene(work.prefab_scene(path)),
             )
         }
     })
 }
 
 pub(super) fn files(work: &Work) -> Vec<Card> {
-    let here = |path: &&String| above(path) == work.folder;
-    let folders = work.folders.iter().filter(here).map(|path| Card {
-        cargo: Some(Cargo::Folder(path.clone())),
-        spot: Some(Spot::Asset(path.clone())),
+    let folder = work.folder.as_str();
+    let folders = work.folders.iter().filter(|path| above(path) == folder);
+    let folders = folders.map(|path| Card {
+        cargo: (!folder.is_empty()).then(|| Cargo::Folder(path.clone())),
+        spot: Some(Spot::Folder(path.clone())),
         ink: work.folder_color(path).map(crate::colors::ink),
         ..Card::new(last(path), Icon::Folder, Act::Enter(path.clone()))
     });
-    let own = work.assets.iter().filter(here);
-    let own = own.map(|path| {
-        let name = last(path);
-        let name = name.rsplit_once('.').map_or(name, |(name, _)| name);
-        file(work, path, name.replace('_', " "))
-    });
-    let prefabs = prefabs(work).filter(|_| work.folder.is_empty());
-    let rooms = Room::ALL.iter().filter(|_| work.folder.is_empty());
-    let rooms = rooms.map(|(_, folder, name, icon)| Card {
-        ink: Some(Theme::accent()),
-        ..Card::new(work.t(name), *icon, Act::Enter((*folder).to_owned()))
-    });
-    rooms.chain(folders).chain(prefabs).chain(own).collect()
+    let root = &work.project.root;
+    let here = |path: &std::path::Path| path.parent().is_some_and(|own| own == root.join(folder));
+    let inner = folder.split_once('/').map_or("", |(_, inner)| inner);
+    let own: Vec<_> = match Room::of(folder) {
+        Room::Root => Vec::new(),
+        Room::Assets => {
+            let own = work.assets.iter().filter(|path| above(path) == inner);
+            own.map(|path| {
+                let name = last(path);
+                let name = name.rsplit_once('.').map_or(name, |(name, _)| name);
+                file(work, path, name.replace('_', " "))
+            })
+            .collect()
+        }
+        Room::Prefabs => prefabs(work, |path| here(path)).collect(),
+        Room::Scenes => {
+            let add = Card::new(work.t("make.scene"), Icon::Plus, Act::Ask(Mode::Scene));
+            std::iter::once(add)
+                .chain(scenes(work, |name| above(name) == inner))
+                .collect()
+        }
+        Room::Materials => {
+            let add = Card::new(work.t("make.material"), Icon::Plus, Act::Ask(Mode::Material));
+            std::iter::once(add)
+                .chain(materials(work, |name| work.material_place(name) == folder))
+                .collect()
+        }
+        Room::Scripts => {
+            let (key, mode) = match top_of(folder) {
+                "shaders" => ("make.shader", Mode::Shader),
+                "rules" => ("make.rules", Mode::Rules),
+                "minds" => ("make.mind", Mode::Mind),
+                _ => ("make.script", Mode::Script),
+            };
+            let add = Card::new(work.t(key), Icon::Plus, Act::Ask(mode));
+            std::iter::once(add).chain(scripts(work, here)).collect()
+        }
+    };
+    folders.chain(own).collect()
 }
 
 pub(super) fn every_file(work: &Work) -> Vec<Card> {
@@ -168,26 +208,28 @@ pub(super) fn every_file(work: &Work) -> Vec<Card> {
     let maps = |path: &str| ["/normal.jpg", "/arm.jpg"].iter().any(|end| path.ends_with(end));
     let own = work.assets.iter().filter(|path| !inner(path) && !maps(path));
     let own = own.map(|path| file(work, path, title(path)));
-    let rooms = [scenes(work), scripts(work), materials(work)];
-    let rooms = rooms.into_iter().flat_map(|cards| cards.into_iter().skip(1));
-    rooms.chain(prefabs(work)).chain(own).collect()
+    scenes(work, |_| true)
+        .chain(scripts(work, |_| true))
+        .chain(materials(work, |_| true))
+        .chain(prefabs(work, |_| true))
+        .chain(own)
+        .collect()
 }
 
-pub(super) fn scenes(work: &Work) -> Vec<Card> {
-    let add = Card::new(work.t("make.scene"), Icon::Plus, Act::Ask(Mode::Scene));
-    let own = work.scenes.iter().map(|name| Card {
+fn scenes(work: &Work, fits: impl Fn(&str) -> bool) -> impl Iterator<Item = Card> {
+    let own = work.scenes.iter().filter(move |name| fits(name));
+    own.map(|name| Card {
         marked: *name == work.scene,
         cargo: Some(Cargo::Scene(name.clone())),
         spot: Some(Spot::Scene(name.clone())),
-        ..Card::new(name.clone(), Icon::Film, Act::OpenScene(name.clone()))
-    });
-    std::iter::once(add).chain(own).collect()
+        ..Card::new(last(name), Icon::Film, Act::OpenScene(name.clone()))
+    })
 }
 
-pub(super) fn materials(work: &Work) -> Vec<Card> {
-    let add = Card::new(work.t("make.material"), Icon::Plus, Act::Ask(Mode::Material));
+fn materials(work: &Work, fits: impl Fn(&str) -> bool) -> impl Iterator<Item = Card> {
     let assets = work.project.root.join("assets");
-    let own = work.document.state.materials.iter().map(|(name, value)| {
+    let own = work.document.state.materials.iter();
+    own.filter(move |(name, _)| fits(name)).map(move |(name, value)| {
         let texture = text(value, "texture");
         let color = work.shader_color(value);
         let color = color.unwrap_or_else(|| numbers::<3>(value.get("color")).unwrap_or([1.0; 3]));
@@ -204,45 +246,27 @@ pub(super) fn materials(work: &Work) -> Vec<Card> {
                 Act::EditMaterial(name.clone()),
             )
         }
-    });
-    std::iter::once(add).chain(own).collect()
+    })
 }
 
-pub(super) fn scripts(work: &Work) -> Vec<Card> {
-    let add = Card::new(work.t("make.script"), Icon::Plus, Act::Ask(Mode::Script));
-    let shaders = work.shaders.iter().map(|(name, shader)| Card {
-        spot: Some(Spot::Script(shader.path.clone())),
-        ..Card::new(
-            name.clone(),
-            crate::signs::of_script(&shader.path),
-            Act::OpenFile(shader.path.clone(), 1),
-        )
-    });
-    let own = work.script_list().map(|(path, parts)| {
-        let name = path.file_stem().map(|name| name.to_string_lossy().into_owned());
-        Card {
-            cargo: parts.first().cloned().map(Cargo::Part),
-            spot: Some(Spot::Script(path.clone())),
-            ..Card::new(
-                name.unwrap_or_default(),
-                crate::signs::of_script(path),
-                Act::OpenFile(path.clone(), 1),
-            )
-        }
-    });
-    let rules = work.rules.iter().chain(&work.minds).map(|path| {
+fn scripts(work: &Work, fits: impl Fn(&std::path::Path) -> bool) -> impl Iterator<Item = Card> {
+    let own = work.script_list().map(|(path, parts)| (path, parts.first()));
+    let texts = work.rules.iter().chain(&work.minds);
+    let shaders = work.shaders.values().map(|shader| &shader.path);
+    let all = own.chain(texts.chain(shaders).map(|path| (path, None)));
+    all.filter(move |(path, _)| fits(path)).map(|(path, part)| {
         let name = path.file_stem().unwrap_or_default().to_string_lossy();
         Card {
+            cargo: part.cloned().map(Cargo::Part),
             spot: Some(Spot::Script(path.clone())),
+            tongue: Some(Tongue::of(path)),
             ..Card::new(
                 name.into_owned(),
                 crate::signs::of_script(path),
                 Act::OpenFile(path.clone(), 1),
             )
         }
-    });
-    let own = own.chain(rules).chain(shaders);
-    std::iter::once(add).chain(own).collect()
+    })
 }
 
 pub(super) fn library(work: &Work) -> Vec<Card> {

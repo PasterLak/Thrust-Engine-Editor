@@ -3,8 +3,8 @@ mod shapes;
 
 use image::RgbaImage;
 use serde_json::Value;
-use std::collections::HashMap;
-use std::path::Path;
+use std::collections::{BTreeMap, HashMap};
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use thrust_core::math::{Affine3A, EulerRot, Mat3, Quat, Vec2, Vec3};
 use thrust_wire::numbers;
@@ -12,6 +12,7 @@ use thrust_wire::numbers;
 const FINE: u32 = 2;
 const MOST: usize = 400_000;
 const DEEP: usize = 64;
+const SPARSE: f32 = 0.03;
 const SIDE: u32 = 256;
 
 #[derive(Clone)]
@@ -70,13 +71,17 @@ type Corner = (Vec3, Vec2);
 struct Piece {
     corners: [Corner; 3],
     paint: usize,
+    group: usize,
 }
 
 #[derive(Default)]
 struct Cast {
     pieces: Vec<Piece>,
+    group: usize,
     paints: Vec<Paint>,
-    pictures: HashMap<std::path::PathBuf, Option<Arc<RgbaImage>>>,
+    pictures: HashMap<PathBuf, Option<Arc<RgbaImage>>>,
+    models: HashMap<PathBuf, Option<Arc<model::Model>>>,
+    materials: Option<BTreeMap<String, PathBuf>>,
 }
 
 impl Cast {
@@ -95,6 +100,24 @@ impl Cast {
         self.pictures.entry(path.to_owned()).or_insert_with(read).clone()
     }
 
+    fn material(&mut self, root: &Path, name: &str) -> Option<Value> {
+        let files = self
+            .materials
+            .get_or_insert_with(|| crate::project::material_files(root));
+        serde_json::from_slice(&std::fs::read(files.get(name)?).ok()?).ok()
+    }
+
+    fn dressed(&mut self, root: &Path, source: &Value) -> Paint {
+        let mut paint = Paint::plain(color(source, 0.7));
+        paint.glow = number(source, "glow", 0.0).min(1.0);
+        paint.tiles = number(source, "tiles", 1.0);
+        let texture = word(source, "texture");
+        if !texture.is_empty() {
+            paint.picture = self.picture(&root.join("assets").join(texture), false);
+        }
+        paint
+    }
+
     fn paint(&mut self, paint: Paint) -> usize {
         self.paints.push(paint);
         self.paints.len() - 1
@@ -103,7 +126,11 @@ impl Cast {
     fn add(&mut self, corners: [Corner; 3], own: &Affine3A, paint: usize) {
         if self.pieces.len() < MOST {
             let corners = corners.map(|(spot, face)| (own.transform_point3(spot), face));
-            self.pieces.push(Piece { corners, paint });
+            self.pieces.push(Piece {
+                corners,
+                paint,
+                group: self.group,
+            });
         }
     }
 
@@ -111,6 +138,29 @@ impl Cast {
         let paint = self.paint(paint);
         for corners in shape {
             self.add(*corners, own, paint);
+        }
+    }
+
+    fn is_full(&self) -> bool {
+        self.pieces.len() >= MOST
+    }
+
+    fn largest(&mut self) {
+        let mut sizes: HashMap<usize, (Vec3, Vec3)> = HashMap::new();
+        for piece in &self.pieces {
+            let own = sizes
+                .entry(piece.group)
+                .or_insert((Vec3::INFINITY, Vec3::NEG_INFINITY));
+            for (spot, _) in piece.corners {
+                *own = (own.0.min(spot), own.1.max(spot));
+            }
+        }
+        let size = |own: &(Vec3, Vec3)| (own.1 - own.0).length();
+        let found = sizes
+            .iter()
+            .max_by(|one, other| size(one.1).total_cmp(&size(other.1)).then(other.0.cmp(one.0)));
+        if let Some(best) = found.map(|(group, _)| *group) {
+            self.pieces.retain(|piece| piece.group == best);
         }
     }
 
@@ -252,19 +302,12 @@ fn look(cast: &mut Cast, root: &Path, own: &Value, place: &Affine3A) {
         return;
     }
     let name = word(own, "material");
-    let read = || {
-        let path = root.join("materials").join(format!("{name}.json"));
-        serde_json::from_str::<Value>(&std::fs::read_to_string(path).ok()?).ok()
+    let material = if name.is_empty() {
+        None
+    } else {
+        cast.material(root, name)
     };
-    let material = if name.is_empty() { None } else { read() };
-    let source = material.as_ref().unwrap_or(own);
-    let mut paint = Paint::plain(color(source, 0.7));
-    paint.glow = number(source, "glow", 0.0);
-    paint.tiles = number(source, "tiles", 1.0);
-    let texture = word(source, "texture");
-    if !texture.is_empty() {
-        paint.picture = cast.picture(&assets.join(texture), false);
-    }
+    let paint = cast.dressed(root, material.as_ref().unwrap_or(own));
     cast.add_all(&shapes::solid(shape), place, paint);
 }
 
@@ -305,7 +348,8 @@ fn text(cast: &mut Cast, own: &Value, place: &Affine3A, is_inside: bool) {
 
 fn prefab(path: &Path) -> Option<Cast> {
     let saved: Value = serde_json::from_str(&std::fs::read_to_string(path).ok()?).ok()?;
-    let root = path.parent()?.parent()?;
+    let saved = thrust_play::copies::unfolded(path, saved);
+    let root = thrust_play::copies::home_of(path)?;
     let things = saved.get("things")?.as_array()?;
     let id = |thing: &Value, name: &str| thing.get(name).and_then(Value::as_u64).unwrap_or(0);
     let nothing = Value::Null;
@@ -316,6 +360,10 @@ fn prefab(path: &Path) -> Option<Cast> {
         .collect();
     let mut cast = Cast::default();
     for thing in things {
+        if cast.is_full() {
+            break;
+        }
+        cast.group += 1;
         let mut place = parts(thing);
         let mut above = id(thing, "parent");
         for _ in 0..DEEP {
@@ -329,6 +377,9 @@ fn prefab(path: &Path) -> Option<Cast> {
         let shown = |name: &str| parts.get(name).filter(|own| !is_hidden(own));
         if let Some(own) = shown("Look") {
             look(&mut cast, root, own, &place);
+        }
+        if let Some(own) = parts.get("Scatter") {
+            let _ = model::strewn(&mut cast, root, word(own, "file"), &place);
         }
         if let Some(own) = shown("Sprite") {
             sprite(&mut cast, root, own, &place);
@@ -346,13 +397,19 @@ pub fn fits(path: &Path) -> bool {
 }
 
 pub fn draw(path: &Path, side: u32) -> Option<RgbaImage> {
-    let cast = if path.extension().is_some_and(|end| end == "json") {
+    let mut cast = if path.extension().is_some_and(|end| end == "json") {
         prefab(path)?
     } else {
         let mut cast = Cast::default();
         model::add(&mut cast, path, &Affine3A::IDENTITY);
         cast
     };
+    let whole = cast.draw(side * FINE)?;
+    let seen = whole.pixels().filter(|pixel| pixel.0[3] > 0).count();
+    if seen as f32 >= (side * side) as f32 * SPARSE {
+        return Some(whole);
+    }
+    cast.largest();
     cast.draw(side * FINE)
 }
 

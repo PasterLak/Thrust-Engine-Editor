@@ -2775,6 +2775,7 @@ name = "thrust-play"
 version = "0.1.0"
 dependencies = [
  "mlua",
+ "serde_json",
  "thrust-core",
  "thrust-ecs",
  "thrust-minds",
