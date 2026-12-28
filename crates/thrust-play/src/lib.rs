@@ -7,6 +7,7 @@ mod character;
 mod cloth;
 mod collider;
 mod controls;
+pub mod copies;
 mod effect;
 mod flat;
 pub mod goal;

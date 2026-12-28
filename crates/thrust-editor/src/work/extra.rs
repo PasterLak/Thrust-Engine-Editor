@@ -46,11 +46,17 @@ impl Work {
                 return self.act(Act::MakeScript(script.to_owned(), RECIPES[0], tongue));
             }
         }
+        let folder = if super::above(folder).is_empty() && folder != "assets" {
+            "assets"
+        } else {
+            folder
+        };
         let path = super::disk::inside(folder, name);
         match self.put_file(&path, name) {
             Ok(()) => {
-                if !self.assets.contains(&path) {
-                    self.assets.push(path);
+                let own = path.strip_prefix("assets/").map(str::to_owned);
+                if let Some(own) = own.filter(|own| !self.assets.contains(own)) {
+                    self.assets.push(own);
                     self.assets.sort();
                 }
                 self.enter(folder);
@@ -68,7 +74,7 @@ impl Work {
                 format!("{name:?} cannot be a file name"),
             ));
         }
-        let place = self.project.root.join("assets").join(path);
+        let place = self.project.root.join(path);
         if place.exists() {
             return Err(Error::new("editor.exists", format!("{name} exists")));
         }

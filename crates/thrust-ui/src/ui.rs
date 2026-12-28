@@ -8,6 +8,8 @@ use thrust_core::Result;
 use thrust_platform::{Modifiers, Stroke, Typed};
 
 const DOUBLE: f64 = 0.35;
+const GRIP: f32 = 9.0;
+const BAR: u64 = 0x5bd1_e995_0b4a_7c15;
 
 pub fn id(name: impl Hash) -> u64 {
     let mut hasher = DefaultHasher::new();
@@ -264,15 +266,41 @@ impl Ui {
         } else {
             0.0
         };
+        let height = (view.h * view.h / content.max(1.0)).max(24.0).min(view.h);
+        let free = (view.h - height).max(1.0);
+        let mut grip = Held::default();
+        if most > 0.0 {
+            let own = Rect::new(view.right() - GRIP, view.y, GRIP, view.h);
+            grip = self.touch(id ^ BAR, own);
+        }
+        let at = self.pointer.at[1] - view.y;
+        let moved = if grip.started || grip.down {
+            grip.moved[1]
+        } else {
+            0.0
+        };
         let place = self.scrolls.entry(id).or_insert(0.0);
+        if grip.started {
+            let shown = if from_end { most - *place } else { *place };
+            let top = free * shown / most;
+            if at < top || at > top + height {
+                let wanted = ((at - height * 0.5) / free).clamp(0.0, 1.0) * most;
+                *place = if from_end { most - wanted } else { wanted };
+            }
+        } else if grip.down {
+            let step = moved * most / free;
+            *place += if from_end { -step } else { step };
+        }
         let turned = if from_end { -turned } else { turned };
         *place = (*place - turned).clamp(0.0, most);
         let place = if from_end { most - *place } else { *place };
         if most > 0.0 {
-            let height = (view.h * view.h / content).max(24.0);
-            let top = view.y + (view.h - height) * place / most;
-            let bar = Rect::new(view.right() - 5.0, top, 3.0, height);
-            self.draw.fill(bar, 1.5, with_alpha(Theme::text(), 50));
+            let top = view.y + free * place / most;
+            let held = grip.over || grip.down;
+            let wide = if held { 6.0 } else { 3.0 };
+            let bar = Rect::new(view.right() - 2.0 - wide, top, wide, height);
+            let ink = if held { 110 } else { 50 };
+            self.draw.fill(bar, wide * 0.5, with_alpha(Theme::text(), ink));
         }
         place
     }

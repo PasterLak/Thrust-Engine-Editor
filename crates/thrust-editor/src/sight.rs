@@ -140,7 +140,9 @@ pub fn frame(ui: &mut Ui, work: &mut Work, lens: &Lens, held: bool, rect: Rect) 
         };
         placed && inside()
     });
-    let mut found: Vec<_> = inside.map(|thing| thing.id).collect();
+    let mut found: Vec<_> = inside.map(|thing| work.outer(thing.id)).collect();
+    let mut known = HashSet::new();
+    found.retain(|id| known.insert(*id));
     let modifiers = ui.pointer.modifiers;
     if modifiers.shift || modifiers.control {
         let known = work.chosen();

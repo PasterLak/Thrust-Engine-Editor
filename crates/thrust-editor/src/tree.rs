@@ -19,6 +19,7 @@ pub struct Listed {
     wanted: String,
     folded: HashSet<u32>,
     opened: HashSet<Crowd>,
+    bared: HashSet<u32>,
     rows: Arc<Vec<Row>>,
     pub shown: u32,
 }
@@ -49,7 +50,10 @@ impl Row {
             id: thing.id,
             depth,
             name: thing.name().to_owned(),
-            icon: signs::of_thing(thing),
+            icon: match signs::of_thing(thing) {
+                Icon::Dot if is_top(thing) => Icon::Stack,
+                icon => icon,
+            },
             look: look.map(hidden),
             folded: None,
             inside: 0,
@@ -57,10 +61,14 @@ impl Row {
             path: String::new(),
             crowd: None,
             ids: vec![thing.id],
-            linked: thing.link.as_ref().is_some_and(|link| link.top),
+            linked: is_top(thing),
             moving: thing.parts.contains_key("Track"),
         }
     }
+}
+
+fn is_top(thing: &Thing) -> bool {
+    thing.link.as_ref().is_some_and(|link| link.top)
 }
 
 fn stem(name: &str) -> &str {
@@ -74,11 +82,17 @@ struct Forest<'a> {
     family: HashMap<u32, Vec<&'a Thing>>,
     folded: &'a HashSet<u32>,
     opened: &'a HashSet<Crowd>,
+    bared: &'a HashSet<u32>,
     rows: Vec<Row>,
 }
 
 impl<'a> Forest<'a> {
-    fn new(things: &'a [Arc<Thing>], folded: &'a HashSet<u32>, opened: &'a HashSet<Crowd>) -> Self {
+    fn new(
+        things: &'a [Arc<Thing>],
+        folded: &'a HashSet<u32>,
+        opened: &'a HashSet<Crowd>,
+        bared: &'a HashSet<u32>,
+    ) -> Self {
         let mut family = HashMap::<_, Vec<_>>::new();
         for thing in things {
             family.entry(thing.parent).or_default().push(&**thing);
@@ -87,27 +101,55 @@ impl<'a> Forest<'a> {
             family,
             folded,
             opened,
+            bared,
             rows: Vec::with_capacity(things.len()),
         }
+    }
+
+    fn inner(&self, thing: &Thing) -> Vec<&'a Thing> {
+        let mut found = Vec::new();
+        let mut waiting: Vec<_> = self
+            .family
+            .get(&thing.id)
+            .into_iter()
+            .flatten()
+            .copied()
+            .collect();
+        if !is_top(thing) || self.bared.contains(&thing.id) {
+            return waiting;
+        }
+        waiting.reverse();
+        let mut steps = self.family.len() * 2 + waiting.len();
+        while let Some(next) = waiting.pop().filter(|_| steps > 0) {
+            steps -= 1;
+            if next.link.as_ref().is_some_and(|link| !link.top) {
+                waiting.extend(self.family.get(&next.id).into_iter().flatten().rev());
+            } else {
+                found.push(next);
+            }
+        }
+        found
     }
 
     fn alike(&self, things: &[&Thing]) -> usize {
         let Some(first) = things.first() else { return 0 };
         let (name, icon) = (stem(first.name()), signs::of_thing(first));
         let same = things.iter().take_while(|thing| {
-            stem(thing.name()) == name
-                && signs::of_thing(thing) == icon
-                && !self.family.contains_key(&thing.id)
+            stem(thing.name()) == name && signs::of_thing(thing) == icon && self.inner(thing).is_empty()
         });
         same.count()
     }
 
     fn grow(&mut self, parent: u32, depth: usize) {
+        let things = self.family.get(&parent).cloned().unwrap_or_default();
+        self.list(&things, parent, depth);
+    }
+
+    fn list(&mut self, things: &[&Thing], parent: u32, depth: usize) {
         if depth > DEEPEST {
             return;
         }
-        let things = self.family.get(&parent).cloned().unwrap_or_default();
-        let mut rest = &things[..];
+        let mut rest = things;
         while let Some(first) = rest.first() {
             let count = self.alike(rest);
             if count >= ALIKE {
@@ -123,7 +165,8 @@ impl<'a> Forest<'a> {
 
     fn single(&mut self, thing: &Thing, depth: usize) {
         let mut row = Row::new(thing, depth);
-        row.inside = self.family.get(&thing.id).map_or(0, Vec::len);
+        let inner = self.inner(thing);
+        row.inside = inner.len();
         let folded = self.folded.contains(&thing.id);
         if row.inside > 0 {
             row.folded = Some(folded);
@@ -134,7 +177,7 @@ impl<'a> Forest<'a> {
         let open = row.inside > 0 && !folded;
         self.rows.push(row);
         if open {
-            self.grow(thing.id, depth + 1);
+            self.list(&inner, thing.id, depth + 1);
         }
     }
 
@@ -231,10 +274,10 @@ impl Work {
         }
         let (edition, old) = (self.document.edition, &self.listed);
         let same = old.edition == edition && old.wanted == wanted;
-        if !same || old.folded != self.folded || old.opened != self.opened {
+        if !same || old.folded != self.folded || old.opened != self.opened || old.bared != self.bared {
             let things = &self.document.state.things;
             let rows = if wanted.is_empty() {
-                let mut forest = Forest::new(things, &self.folded, &self.opened);
+                let mut forest = Forest::new(things, &self.folded, &self.opened, &self.bared);
                 forest.grow(0, 0);
                 forest.rows
             } else {
@@ -245,11 +288,41 @@ impl Work {
                 wanted: wanted.to_owned(),
                 folded: self.folded.clone(),
                 opened: self.opened.clone(),
+                bared: self.bared.clone(),
                 rows: Arc::new(rows),
                 shown: self.listed.shown,
             };
         }
         self.listed.rows.clone()
+    }
+
+    pub fn outer(&self, id: u32) -> u32 {
+        let (mut found, mut next) = (id, id);
+        for _ in 0..DEEPEST {
+            let Some(thing) = self.document.state.find(next) else {
+                break;
+            };
+            if is_top(thing) && !self.bared.contains(&next) {
+                found = next;
+            } else if next == found && thing.link.is_none() {
+                break;
+            }
+            next = thing.parent;
+        }
+        found
+    }
+
+    pub(crate) fn bare_around(&mut self, id: u32) {
+        let mut next = self.document.state.find(id).map_or(0, |thing| thing.parent);
+        for _ in 0..DEEPEST {
+            let Some(thing) = self.document.state.find(next).cloned() else {
+                break;
+            };
+            if is_top(&thing) {
+                self.bared.insert(next);
+            }
+            next = thing.parent;
+        }
     }
 
     fn uncover(&mut self, id: u32) {
@@ -330,9 +403,35 @@ mod tests {
 
     fn rows(things: &[Arc<Thing>], opened: &HashSet<Crowd>) -> Vec<Row> {
         let folded = HashSet::new();
-        let mut forest = Forest::new(things, &folded, opened);
+        let bared = HashSet::new();
+        let mut forest = Forest::new(things, &folded, opened, &bared);
         forest.grow(0, 0);
         forest.rows
+    }
+
+    #[test]
+    fn a_copy_of_a_prefab_is_one_row_until_it_is_bared() {
+        let linked = |id, parent, own, top| {
+            let link = Some(crate::links::Link::new("house", own, top));
+            let mut thing = Thing::clone(&thing(id, parent, "House"));
+            thing.link = link;
+            Arc::new(thing)
+        };
+        let things = vec![
+            linked(1, 0, 1, true),
+            linked(2, 1, 2, false),
+            linked(3, 2, 3, false),
+            thing(4, 3, "Cat"),
+        ];
+        let ids = |bared: &[u32]| {
+            let (folded, opened) = (HashSet::new(), HashSet::new());
+            let bared = bared.iter().copied().collect();
+            let mut forest = Forest::new(&things, &folded, &opened, &bared);
+            forest.grow(0, 0);
+            forest.rows.iter().map(|row| row.id).collect::<Vec<_>>()
+        };
+        assert_eq!(ids(&[]), [1, 4]);
+        assert_eq!(ids(&[1]), [1, 2, 3, 4]);
     }
 
     #[test]

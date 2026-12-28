@@ -44,7 +44,7 @@ use crate::watch::{Changes, watch};
 use crate::words::{Language, find};
 use crate::{gizmo, launch};
 pub use bonds::Bond;
-pub use disk::{Deed, Spot, above, last};
+pub use disk::{Deed, Spot, above, inside, last};
 pub use files::{MATERIAL, blank_material};
 use serde_json::{Map, Value, json};
 pub use shades::usual as usual_of;
@@ -115,6 +115,7 @@ pub enum Act {
     NewFolder(String, String),
     NewFile(String, String),
     Enter(String),
+    Back,
     Disk(Deed, Spot),
     Restore,
     Reveal(PathBuf),
@@ -240,6 +241,7 @@ pub struct Work {
     pub running: bool,
     pub assets: Vec<String>,
     pub folders: Vec<String>,
+    pub material_places: std::collections::HashMap<String, String>,
     pub folder: String,
     pub binned: Vec<(PathBuf, PathBuf)>,
     pub clip: Option<String>,
@@ -249,6 +251,8 @@ pub struct Work {
     pub remarks: Remarks,
     pub scene: String,
     pub folded: HashSet<u32>,
+    pub bared: HashSet<u32>,
+    pub trail: Vec<String>,
     pub opened: HashSet<Crowd>,
     pub listed: Listed,
     pub marks: (u64, Vec<(u32, thrust_ui::Icon, bool)>),
@@ -442,6 +446,7 @@ impl Work {
             running: false,
             assets: Vec::new(),
             folders: Vec::new(),
+            material_places: std::collections::HashMap::new(),
             folder: String::new(),
             binned: Vec::new(),
             clip: None,
@@ -451,6 +456,8 @@ impl Work {
             remarks: Remarks::new(),
             scene: project_scene,
             folded: HashSet::new(),
+            bared: HashSet::new(),
+            trail: Vec::new(),
             opened: HashSet::new(),
             listed: Listed::default(),
             marks: (0, Vec::new()),
@@ -690,7 +697,11 @@ impl Work {
     }
 
     pub fn edit(&mut self, merge: &str, work: impl FnOnce(&mut State)) {
-        let messages = self.document.edit(merge, self.now, work);
+        let before = self.is_prefab_open().then(|| self.document.state.clone());
+        let mut messages = self.document.edit(merge, self.now, work);
+        if let Some(before) = before {
+            messages.extend(self.keep_one_root(&before));
+        }
         self.commit(messages);
     }
 

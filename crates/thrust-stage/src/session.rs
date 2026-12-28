@@ -233,7 +233,7 @@ impl Session {
         if next.is_empty() {
             return Ok(None);
         }
-        let scene = settings::read(&settings::scene_path(&self.root, &next))?;
+        let scene = settings::scene(&settings::scene_path(&self.root, &next))?;
         let stays = self
             .world
             .resource::<Level>()

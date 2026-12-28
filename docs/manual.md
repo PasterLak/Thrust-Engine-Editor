@@ -555,7 +555,12 @@ These show only with traced light, footprints and pressed plants only in a scene
 
 ## Prefabs
 
-*Save as a prefab* in the right click menu writes the selection to `prefabs`. The selection and every copy put into a scene stay tied to that file. Several selected things are grouped first.
+A prefab is a scene of its own that other scenes use. *Save as a prefab* in the right click menu writes the selection to `prefabs`. The selection and every copy put into a scene stay tied to that file. Several selected things are grouped first.
+
+- **One row in the list.** A copy shows only its top thing, however much is inside, so the main scene stays short. *Show what is inside* in the right click menu lays the inner things open in this scene.
+- **Open it alone.** A double click on the copy in the list, or on the card in Files, opens the prefab like a scene, without the rest of the game. The arrow at the top leads back. Saving renews all copies in all scenes.
+- **Prefabs inside prefabs.** A house may hold a room, a room a chair. Each keeps its own file and its own tie. A prefab cannot hold itself.
+- A scene file stores of a copy only its prefab, its place and what differs.
 
 The line under the name in the properties shows the prefab and how many values differ. Its buttons, also in the right click menu:
 
@@ -568,7 +573,6 @@ The line under the name in the properties shows the prefab and how many values d
 
 - A copy keeps its own place, turn and name, and every value changed only in it.
 - Undo takes back the open scene, not the prefab file and not the other scenes.
-- A prefab inside a prefab loses its own tie when the outer one is saved.
 - Copies made before this version are not tied.
 
 ## Export
@@ -702,7 +706,7 @@ The Output window (F8) shows what scripts print and what goes wrong, and also ev
 | Model, prefab, library item | the scene, the list (as a child of the thing under it) |
 | Material, texture, sound, part | a thing in the scene or in the list, the properties, a fitting field |
 | Texture | a material card, the folder Materials (makes a material) |
-| Thing in the list | a field that means a thing, a hole of a block, another thing, between two things, the scene (moves it there), Files (makes a prefab), the folder Materials |
+| Thing in the list | a field that means a thing, a hole of a block, another thing, between two things, the scene (moves it there), Files (makes a prefab), the folder `materials` |
 | Color swatch | another color field, a thing |
 | Title of a part | another place in the properties, another thing (moves it, Ctrl copies it) |
 | Files from Explorer (Windows) | the scene, a thing, a field, a window: glTF, PNG, JPEG, WAV, OGG, Tiled maps, scripts are copied into the project. A folder comes with all its pictures, sounds and models |
@@ -710,13 +714,13 @@ The Output window (F8) shows what scripts print and what goes wrong, and also ev
 
 ## Files and right click
 
-The Files window shows everything the project consists of: the folders Scenes, Scripts (with blocks and shaders) and Materials, then the folders of `assets` and prefabs. The path above the cards leads back up. Searching looks through all of it, also by the name of a folder. Files that the editor does not know open in their own program.
+The Files window shows the folders of the project as they are on the disk: `assets`, `materials`, `prefabs`, `rules`, `scenes`, `scripts`. All of them may hold folders of your own, and cards are dragged from one to the other. The path above the cards leads back up. Searching looks through all of it, also by the name of a folder. Files that the editor does not know open in their own program.
 
 - A new scene, material, script, shader, folder or file is offered with the next free name, `Scene 1`, `Scene 2`. Press Enter to take it or type another one.
 - The buttons on the right show only prefabs, models, pictures or sounds, out of all folders.
 - Sort by name, kind, date or size; the arrow turns the order around. `Wall 2` comes before `Wall 10`.
 - Cards or a list with size and age. The slider changes the size of the cards.
-- Prefabs and models show a picture of what is inside.
+- Prefabs and models show a picture of what is inside. A script shows the name of its language.
 - A right click on a folder gives it a color. The color belongs to the project and follows the folder when it is renamed.
 
 | Right click on | Offers |
@@ -1323,7 +1327,7 @@ It is work for the start of a level: a small map takes some thousandths of a sec
 | `scenes/*.light` | baked light of the scene with the same name |
 | `thrust.json` | name, window, picture quality, light, first scene |
 
-The folders Scenes, Scripts and Materials in Files each have a card that creates a new one.
+The folders `scenes`, `scripts` and `materials` in Files each have a card that creates a new one in the open folder.
 
 ## Library
 

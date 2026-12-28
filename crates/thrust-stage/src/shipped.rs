@@ -4,7 +4,7 @@ use crate::keys;
 use crate::saves::{album, home};
 use crate::screen::{Screen, is_flat};
 use crate::session::{STEP, Session};
-use crate::settings::read;
+use crate::settings::{read, scene as settings_scene};
 use serde_json::Value;
 use std::path::{Path, PathBuf};
 use thrust_core::math::Vec3;
@@ -365,7 +365,7 @@ pub fn run(open: impl FnOnce(&Path) -> Result<Session>) -> Result<()> {
     }
     let settings = read(&folder.join("thrust.json"))?;
     let first = settings.get("scene").and_then(Value::as_str);
-    let scene = read(&folder.join(first.unwrap_or("scenes/main.scene.json")))?;
+    let scene = settings_scene(&folder.join(first.unwrap_or("scenes/main.scene.json")))?;
     let title = settings.get("name").and_then(Value::as_str).unwrap_or("Game");
     let mut session = open(&folder)?;
     if let Some(home) = home(title) {
@@ -374,7 +374,7 @@ pub fn run(open: impl FnOnce(&Path) -> Result<Session>) -> Result<()> {
     for problem in session.load(&scene)? {
         eprintln!("{problem}");
     }
-    let file = first.and_then(|path| path.rsplit('/').next()).unwrap_or("main");
+    let file = first.map_or("main", |path| path.trim_start_matches("scenes/"));
     session.call(file.split('.').next().unwrap_or(file));
     #[cfg(feature = "vr")]
     if settings.get("vr").and_then(Value::as_bool) == Some(true) && !is_flat(&session.world) {

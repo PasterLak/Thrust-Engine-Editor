@@ -1,12 +1,15 @@
 use super::{Cast, DEEP, Paint};
 use serde_json::Value;
 use std::path::Path;
+use std::sync::Arc;
 use thrust_core::math::{Affine3A, Mat4, Quat, Vec2, Vec3};
 use thrust_wire::numbers;
 
+const PLACE: usize = 48;
+const MOST_STREWN: usize = 40;
 const LARGEST: u64 = 96 << 20;
 
-struct Model {
+pub(super) struct Model {
     text: Value,
     data: Vec<Vec<u8>>,
 }
@@ -106,6 +109,13 @@ impl Model {
     fn paint(&self, cast: &mut Cast, path: &Path, index: Option<usize>) -> Paint {
         let mut paint = Paint::plain(Vec3::splat(0.75));
         let material = index.and_then(|index| list(&self.text, "materials").get(index));
+        let name = material.and_then(|own| own.get("name")?.as_str());
+        let root = path.ancestors().find(|folder| folder.ends_with("assets"));
+        if let (Some(name), Some(root)) = (name, root.and_then(Path::parent))
+            && let Some(own) = cast.material(root, name)
+        {
+            return cast.dressed(root, &own);
+        }
         let Some(base) = material.and_then(|own| own.get("pbrMetallicRoughness")) else {
             return paint;
         };
@@ -177,8 +187,37 @@ impl Model {
     }
 }
 
+pub(super) fn strewn(cast: &mut Cast, root: &Path, file: &str, place: &Affine3A) -> Option<()> {
+    let assets = root.join("assets");
+    let bytes = small(&assets.join(file))?;
+    let end = bytes.iter().position(|byte| *byte == b'\n')?;
+    let head: Value = serde_json::from_slice(&bytes[..end]).ok()?;
+    let step = PLACE + list(&head, "fields").len() * 4;
+    let model = assets.join(head.get("model")?.as_str()?);
+    let rows = &bytes[end + 1..];
+    let every = (rows.len() / step).div_ceil(MOST_STREWN).max(1);
+    for row in rows.chunks_exact(step).step_by(every) {
+        if cast.is_full() {
+            break;
+        }
+        cast.group += 1;
+        let side = |index: usize| {
+            let own = row
+                .get(index * 4..index * 4 + 4)
+                .and_then(|own| own.try_into().ok());
+            own.map_or(0.0, f32::from_le_bytes)
+        };
+        let own = Affine3A::from_cols_array(&std::array::from_fn(side));
+        add(cast, &model, &(*place * own));
+    }
+    Some(())
+}
+
 pub fn add(cast: &mut Cast, path: &Path, place: &Affine3A) {
-    let Some(model) = open(path) else { return };
+    let known = cast.models.get(path).cloned();
+    let model = known.unwrap_or_else(|| open(path).map(Arc::new));
+    cast.models.insert(path.to_owned(), model.clone());
+    let Some(model) = model else { return };
     let scene = whole(&model.text, "scene").unwrap_or(0);
     let Some(scene) = list(&model.text, "scenes").get(scene) else {
         return;

@@ -68,7 +68,7 @@ fn try_on(mut paths: impl Iterator<Item = PathBuf>) -> Result<()> {
         Err(_) => headset::find("Thrust Editor")?,
     };
     let mut session = session::Session::live(&library, &root)?;
-    for problem in session.load(&settings::read(&scene)?)? {
+    for problem in session.load(&settings::scene(&scene)?)? {
         eprintln!("{problem}");
     }
     let file = scene.file_name().unwrap_or_default().to_string_lossy();

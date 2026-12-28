@@ -5,6 +5,7 @@ use std::path::Path;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 use thrust_core::{Error, Result};
+use thrust_play::copies::{Prefabs, home_of, is_prefab};
 
 const MOST_STEPS: usize = 300;
 const MERGE: f64 = 1.0;
@@ -224,7 +225,7 @@ fn note_of(old: &State, new: &State, messages: &[Value]) -> Note {
     }
 }
 
-pub fn read_parts(item: &Value) -> Map<String, Value> {
+fn read_parts(item: &Value) -> Map<String, Value> {
     let mut parts = item.get("parts").cloned().unwrap_or_default();
     thrust_play::renew(&mut parts);
     match parts {
@@ -358,6 +359,32 @@ impl State {
     }
 }
 
+fn world_of(root: &Path) -> Arc<Map<String, Value>> {
+    let read = |path: &Path| -> Option<Value> { serde_json::from_slice(&std::fs::read(path).ok()?).ok() };
+    let settings = read(&root.join("thrust.json"));
+    let scene = settings
+        .as_ref()
+        .and_then(|settings| settings.get("scene")?.as_str());
+    let scene = scene.and_then(|scene| read(&root.join(scene)));
+    let world = scene.as_ref().and_then(|scene| scene.get("world")?.as_object());
+    Arc::new(world.cloned().unwrap_or_default())
+}
+
+pub fn text_of(path: &Path, state: &State) -> String {
+    let mut value = state.show();
+    if let Some(home) = home_of(path) {
+        value = Prefabs::new(home).folded(value);
+    }
+    if is_prefab(path) {
+        let root = state.things.iter().find(|thing| thing.parent == 0);
+        value["name"] = root.map_or("", |thing| thing.name()).into();
+        if let Some(value) = value.as_object_mut() {
+            value.remove("world");
+        }
+    }
+    format!("{value:#}\n")
+}
+
 impl Document {
     pub fn new(mut state: State) -> Self {
         state.settle();
@@ -376,7 +403,14 @@ impl Document {
     pub fn open(path: &Path) -> Result<Self> {
         let text = std::fs::read_to_string(path).map_err(Error::wrap("editor.scene", path.display()))?;
         let value = serde_json::from_str(&text).map_err(Error::wrap("editor.scene", path.display()))?;
-        State::read(&value).map(Self::new)
+        let value = thrust_play::copies::unfolded(path, value);
+        let mut state = State::read(&value)?;
+        if is_prefab(path)
+            && let Some(home) = home_of(path)
+        {
+            state.world = world_of(home);
+        }
+        Ok(Self::new(state))
     }
 
     pub fn newest(&self) -> u32 {
@@ -413,6 +447,15 @@ impl Document {
         let most = self.state.things.iter().map(|thing| thing.id).max();
         self.next = self.next.max(most.unwrap_or(0) + 1);
         messages
+    }
+
+    pub fn amend(&mut self, work: impl FnOnce(&mut State)) -> Vec<Value> {
+        let old = self.state.clone();
+        self.state.index.1 = false;
+        work(&mut self.state);
+        self.state.settle();
+        self.edition = fresh_edition();
+        differences(&old, &self.state)
     }
 
     pub fn replace(
