@@ -27,6 +27,7 @@ mod track;
 mod tracked;
 mod ui;
 mod walker;
+mod wide;
 
 pub use actor::{Actor, soft};
 pub use binds::{ALL_BACK, Bind, Binds, KEYS, PADS, USUAL};
@@ -61,14 +62,16 @@ pub use track::{Cue, Curve, Frame, HAND, Line, Mark, Repeat, Track, play_tracks,
 pub use tracked::{Follows, Tracked};
 pub use ui::{Answers, BACK, Bar, Field, Menu, Mix, Press, Tunes, Widget, Widgets, asked};
 pub use walker::Walker;
+pub use wide::{Decals, Profile, Rooms, Scatter, TRAITS};
 
 pub mod prelude {
     pub use crate::{
         Actor, Align, Backdrop, Baked, Bar, Body, Bond, Button, Camera, CameraArm, Car, CharacterController,
-        Chase, Clock, Collider, Controls, Effect, Field, Figure, Follows, Frame, Grain, Gravity, Joint, Lamp,
-        Land, Landing, Level, Look, Menu, Mix, Motion, Name, Picture, Place, Press, Radio, Repeat, Rulebook,
-        Saves, Scan, Screen, Shape, Signals, Sound, Space, Sparks, Speech, Sprite, Text, Thing, Tiles, Touch,
-        Touches, Track, Tracked, Tunes, Walker, Weather, Wheel, part, resource,
+        Chase, Clock, Collider, Controls, Decals, Effect, Field, Figure, Follows, Frame, Grain, Gravity,
+        Joint, Lamp, Land, Landing, Level, Look, Menu, Mix, Motion, Name, Picture, Place, Press, Profile,
+        Radio, Repeat, Rooms, Rulebook, Saves, Scan, Scatter, Screen, Shape, Signals, Sound, Space, Sparks,
+        Speech, Sprite, Text, Thing, Tiles, Touch, Touches, Track, Tracked, Tunes, Walker, Weather, Wheel,
+        part, resource,
     };
     pub use thrust_core::math::{EulerRot, Quat, Vec2, Vec3, Vec4};
     pub use thrust_core::{EventLog, Result};

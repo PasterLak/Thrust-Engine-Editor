@@ -1,0 +1,293 @@
+use super::key::Key;
+use super::{Actor, Drawn, Show, Solid};
+use crate::finish::Finish;
+use crate::loader::{Surfaces, Wanted};
+use crate::shapes;
+use std::sync::Arc;
+use thrust_asset::{MaterialSource, Model};
+use thrust_core::math::Affine3A;
+use thrust_core::{Error, Result};
+use thrust_ecs::{Entity, World};
+use thrust_gl::{Instance, Material, Motion, SceneMesh, Visibility};
+use thrust_play::{Body, Look, Shape};
+
+const SPREAD: u32 = 0x0100_0193;
+
+pub(super) struct Garb {
+    pub material: Material,
+    pub finish: Finish,
+    pub wants: Option<Surfaces>,
+    pub name: Option<String>,
+}
+
+pub(super) fn is_short(error: &Error) -> bool {
+    matches!(
+        error.code,
+        "render.room" | "raster.memory" | "gpu.pool_full" | "gpu.pool_busy"
+    )
+}
+
+fn painted(look: &Look, source: &MaterialSource, ready: bool) -> Material {
+    let maps = if ready {
+        Surfaces::of(source).material()
+    } else {
+        Material::default()
+    };
+    Material {
+        normal: maps.normal,
+        arm: maps.arm,
+        albedo: maps.albedo,
+        cutout: source.cutout,
+        color: [1.0; 3],
+        ..Finish::of(look).material(false)
+    }
+}
+
+fn is_free(world: &World, entity: Entity) -> bool {
+    let body = world.get::<Body>(entity);
+    body.is_some_and(|body| body.motion != thrust_play::Motion::Fixed)
+}
+
+impl Show {
+    pub(super) fn solid(&mut self, look: &Look) -> Arc<Solid> {
+        let model = if look.shape == Shape::Model {
+            look.model.as_str()
+        } else {
+            ""
+        };
+        if let Some(solid) = self.solids.get(&(look.shape, model.to_owned())) {
+            return solid.clone();
+        }
+        let meshes = match self.models.get(model) {
+            Some(model) => model.parts.iter().map(|part| part.mesh.clone()).collect(),
+            None => vec![shapes::build(look.shape)],
+        };
+        let solid = Arc::new(Solid {
+            #[cfg(feature = "live")]
+            bounds: shapes::bounds(&meshes),
+            meshes,
+        });
+        self.solids.insert((look.shape, model.to_owned()), solid.clone());
+        solid
+    }
+
+    pub(super) fn count_editions(&mut self) {
+        if self.counted != self.edition || self.model_editions.is_empty() {
+            self.counted = self.edition;
+            self.model_editions.clear();
+            for (name, model) in &self.models {
+                let known = model
+                    .materials
+                    .iter()
+                    .map(|source| self.finishes.get(&source.name));
+                let sum = known.fold(0u32, |sum, known| {
+                    let own = known.map_or(0, |known| known.0);
+                    sum.wrapping_mul(SPREAD).wrapping_add(own)
+                });
+                self.model_editions.insert(name.clone(), sum);
+            }
+        }
+    }
+
+    pub(super) fn edition_of(&self, look: &Look) -> u32 {
+        if !look.material.is_empty() {
+            return self.finishes.get(&look.material).map_or(0, |known| known.0);
+        }
+        if look.shape != Shape::Model {
+            return 0;
+        }
+        self.model_editions.get(&look.model).copied().unwrap_or(0)
+    }
+
+    pub(super) fn garb(&self, look: &Look, model: Option<&Model>) -> Vec<Garb> {
+        let finished = |name: &str, finish: &Finish| {
+            let used = finish.surfaces();
+            let ready = self.known.contains(&used);
+            Garb {
+                material: finish.material(ready),
+                finish: finish.clone(),
+                wants: (!used.plain() && !ready).then_some(used),
+                name: finish.is_tied().then(|| name.to_owned()),
+            }
+        };
+        let named = self.finishes.get(&look.material).map(|known| &known.1);
+        match (named, model) {
+            (Some(finish), Some(model)) => model
+                .materials
+                .iter()
+                .map(|_| finished(&look.material, finish))
+                .collect(),
+            (Some(finish), None) => vec![finished(&look.material, finish)],
+            (None, None) => vec![finished("", &Finish::of(look))],
+            (None, Some(model)) => {
+                let one = |source: &MaterialSource| match self.finishes.get(&source.name) {
+                    Some((_, finish)) => finished(&source.name, finish),
+                    None => Garb {
+                        material: painted(look, source, self.known.contains(&Surfaces::of(source))),
+                        finish: Finish::of(look),
+                        wants: None,
+                        name: None,
+                    },
+                };
+                model.materials.iter().map(one).collect()
+            }
+        }
+    }
+
+    pub(super) fn draw(&mut self, look: &Look, key: Key) -> Result<(usize, Visibility)> {
+        if let Some(drawn) = self.drawn.get_mut(&key) {
+            drawn.users += 1;
+            return Ok((drawn.mesh, drawn.visibility));
+        }
+        let model = (look.shape == Shape::Model && !look.model.is_empty()).then(|| look.model.clone());
+        if let Some(name) = &model {
+            self.loader.ask(Wanted::Model(name.clone()));
+        }
+        let shape = self.solid(look);
+        let model = model.and_then(|name| self.models.get(&name).cloned());
+        let garbs = self.garb(look, model.as_deref());
+        let (mut materials, mut own) = (Vec::with_capacity(garbs.len()), Vec::new());
+        let mut visibility = Visibility::Solid;
+        for garb in garbs {
+            if let Some(used) = garb.wants {
+                self.loader.ask(Wanted::Surfaces(used));
+            }
+            let tied = garb.name.as_ref().and_then(|name| self.tied.get(name)).copied();
+            let material = match tied {
+                Some(material) => material,
+                None => {
+                    self.stale |= garb.name.is_some();
+                    let material = self.add_material(&garb.material)?;
+                    self.dress(&garb.finish, &[material])?;
+                    own.push(material);
+                    material
+                }
+            };
+            materials.push(material);
+            if visibility == Visibility::Solid {
+                visibility = garb.finish.visibility();
+            }
+        }
+        let number = |part: usize| model.as_ref().map_or(0, |model| model.parts[part].material);
+        let parts = shape.meshes.iter().enumerate();
+        let mesh = SceneMesh {
+            parts: parts
+                .map(|(part, mesh)| (materials[number(part)], mesh.clone()))
+                .collect(),
+            flexible: false,
+        };
+        let mesh = self.add_mesh(mesh)?;
+        self.drawn.insert(
+            key,
+            Drawn {
+                mesh,
+                materials: own,
+                visibility,
+                #[cfg(feature = "live")]
+                shape,
+                users: 1,
+                fixed: self.batch.is_some(),
+            },
+        );
+        Ok((mesh, visibility))
+    }
+
+    pub(super) fn leave(&mut self, key: &Key) -> Result<()> {
+        let Some(drawn) = self.drawn.get_mut(key) else {
+            return Ok(());
+        };
+        drawn.users = drawn.users.saturating_sub(1);
+        if drawn.users == 0
+            && !drawn.fixed
+            && let Some(drawn) = self.drawn.remove(key)
+        {
+            self.renderer.remove_mesh(drawn.mesh)?;
+            for material in drawn.materials {
+                #[cfg(feature = "live")]
+                self.worn.remove(&material);
+                self.renderer.remove_material(material)?;
+            }
+        }
+        Ok(())
+    }
+
+    pub(super) fn drop_actor(&mut self, actor: &Actor) -> Result<()> {
+        self.renderer.remove_instance(actor.instance)?;
+        self.leave(&actor.key)
+    }
+
+    pub(super) fn place(
+        &mut self,
+        world: &World,
+        entity: Entity,
+        look: &Look,
+        matrix: Affine3A,
+    ) -> Result<()> {
+        let edition = self.edition_of(look);
+        let traced = self.renderer.is_traced();
+        let old = match self.actors.get_mut(&entity) {
+            Some(actor) if actor.key.fits(look, edition) => {
+                actor.seen = self.round;
+                if actor.matrix == matrix {
+                    return Ok(());
+                }
+                self.movers.insert(entity);
+                if actor.guided || !traced {
+                    actor.matrix = matrix;
+                    self.renderer.guide(actor.instance, Some(matrix));
+                    return Ok(());
+                }
+                self.actors.remove(&entity)
+            }
+            _ => self.actors.remove(&entity),
+        };
+        let key = Key::of(look, edition);
+        let (mesh, visibility) = self.draw(look, key.clone())?;
+        if let Some(old) = old {
+            self.drop_actor(&old)?;
+        }
+        let guided = self.movers.contains(&entity) || is_free(world, entity);
+        let instance = self.add_instance(&Instance {
+            mesh,
+            transform: matrix,
+            visibility,
+            motion: if guided { Motion::Guided } else { Motion::Still },
+        })?;
+        self.actors.insert(
+            entity,
+            Actor {
+                key,
+                instance,
+                matrix,
+                guided,
+                seen: self.round,
+            },
+        );
+        Ok(())
+    }
+
+    pub(super) fn place_all(
+        &mut self,
+        world: &World,
+        places: &std::collections::HashMap<u32, Entity>,
+        entities: &[Entity],
+    ) -> Result<()> {
+        for entity in entities {
+            if let Some(look) = world.get::<Look>(*entity).filter(|look| !look.hidden) {
+                let matrix = crate::eye::matrix_of(world, places, *entity);
+                self.place(world, *entity, look, matrix)?;
+            }
+        }
+        Ok(())
+    }
+
+    pub(super) fn drop_gone(&mut self) -> Result<()> {
+        let round = self.round;
+        let gone = self.actors.extract_if(|_, actor| actor.seen != round);
+        for (entity, actor) in gone.collect::<Vec<_>>() {
+            self.movers.remove(&entity);
+            self.drop_actor(&actor)?;
+        }
+        Ok(())
+    }
+}

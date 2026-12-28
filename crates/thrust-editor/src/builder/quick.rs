@@ -66,11 +66,7 @@ fn code(files: &Files, whole: bool) -> Result<String, Problem> {
 impl Known {
     pub fn read(root: &Path, whole: bool) -> Option<Self> {
         let (mut lua, mut others) = (Vec::new(), Vec::new());
-        for entry in std::fs::read_dir(root.join("scripts")).ok()?.flatten() {
-            let path = entry.path();
-            if !path.is_file() || !Tongue::known(&path) {
-                continue;
-            }
+        for path in thrust_play_build::folder::scripts(&root.join("scripts")) {
             let text = std::fs::read_to_string(&path).ok()?;
             let list = if whole || Tongue::of(&path) == Tongue::Lua {
                 &mut lua

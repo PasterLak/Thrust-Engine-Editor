@@ -186,15 +186,14 @@ fn install() -> bool {
 }
 
 fn modules(root: &Path) -> String {
-    let files = std::fs::read_dir(root.join("scripts")).into_iter().flatten();
-    let mut names: Vec<_> = files
-        .flatten()
-        .filter_map(|file| Some(file.file_name().to_str()?.strip_suffix(".rs")?.to_owned()))
-        .collect();
-    names.sort();
-    names
+    let files = thrust_play_build::folder::scripts(&root.join("scripts"));
+    files
         .iter()
-        .map(|name| format!("#[path = \"scripts/{name}.rs\"]\npub mod {name};\n"))
+        .filter_map(|path| {
+            let name = path.file_name()?.to_str()?.strip_suffix(".rs")?;
+            let place = thrust_play_build::folder::shown(path.strip_prefix(root).ok()?);
+            Some(format!("#[path = \"{place}\"]\npub mod {name};\n"))
+        })
         .collect()
 }
 

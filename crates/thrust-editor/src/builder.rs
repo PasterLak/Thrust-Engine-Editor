@@ -19,6 +19,7 @@ use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::thread;
 use thrust_core::{Error, Result};
+use thrust_play_build::folder::scripts;
 
 #[derive(Clone, PartialEq, Debug)]
 pub struct Problem {
@@ -150,7 +151,11 @@ fn system_problem(text: &str, main: Option<&Value>, root: &Path) -> Option<Probl
     let line = main?.pointer("/text/0/text")?.as_str()?;
     let (_, rest) = line.split_once(".add(")?;
     let (module, name) = rest.split_once(')')?.0.split_once("::")?;
-    let file = root.join("scripts").join(format!("{module}.rs"));
+    let named = |path: &PathBuf| {
+        path.file_name()
+            .is_some_and(|name| name == format!("{module}.rs").as_str())
+    };
+    let file = scripts(&root.join("scripts")).into_iter().find(named)?;
     let source = std::fs::read_to_string(&file).unwrap_or_default();
     let head = format!("fn {name}(");
     let line = source.lines().position(|line| line.contains(&head))?;
@@ -317,13 +322,8 @@ fn copy_folder(from: &Path, to: &Path) -> std::io::Result<()> {
 }
 
 pub fn has_sharp(root: &Path) -> bool {
-    let files = std::fs::read_dir(root.join("scripts"))
-        .into_iter()
-        .flatten()
-        .flatten();
-    files
-        .into_iter()
-        .any(|file| Tongue::of(&file.path()) == Tongue::Sharp)
+    let files = scripts(&root.join("scripts"));
+    files.iter().any(|path| Tongue::of(path) == Tongue::Sharp)
 }
 
 impl Shop {

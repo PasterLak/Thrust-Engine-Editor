@@ -52,6 +52,9 @@ fn waiting(ui: &mut Ui, work: &Work, rect: Rect) {
     }
 }
 
+const QUIET: [&str; 5] = ["Scatter", "Decals", "Rooms", "Profile", "Land"];
+const FARTHEST_MARK: f32 = 60.0;
+
 fn mark_of(thing: &Thing) -> Option<Icon> {
     let has = |name: &str| thing.parts.contains_key(name);
     if has("Lamp") {
@@ -74,13 +77,27 @@ fn mark_of(thing: &Thing) -> Option<Icon> {
 fn marks(ui: &mut Ui, work: &mut Work, lens: &Lens, usable: bool) -> Option<u32> {
     if work.marks.0 != work.document.edition {
         let things = work.document.state.things.iter();
-        let marked = things.filter_map(|thing| Some((thing.id, mark_of(thing)?)));
+        let marked = things.filter_map(|thing| {
+            let quiet = QUIET.iter().any(|name| thing.parts.contains_key(*name));
+            Some((
+                thing.id,
+                mark_of(thing)?,
+                quiet && !thing.parts.contains_key("Lamp"),
+            ))
+        });
         work.marks = (work.document.edition, marked.collect());
     }
     let mut chosen = None;
     let mut found = Vec::new();
-    for (id, icon) in &work.marks.1 {
+    for (id, icon, quiet) in &work.marks.1 {
+        let chosen = work.selection == *id;
+        if *quiet && !chosen {
+            continue;
+        }
         let center = Vec3::from(work.global(*id).translation);
+        if !chosen && lens.away(center) > FARTHEST_MARK {
+            continue;
+        }
         if let Some(place) = lens.show(center) {
             found.push((*id, *icon, place));
         }

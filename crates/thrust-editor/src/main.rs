@@ -85,6 +85,7 @@ mod tiled;
 mod tiling;
 mod tongue;
 mod top;
+mod traits;
 mod tree;
 mod turn;
 mod versions;

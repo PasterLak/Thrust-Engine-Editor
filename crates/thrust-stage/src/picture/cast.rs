@@ -12,6 +12,8 @@ use thrust_play::{Actor, Look, soft};
 
 const AWAY: Vec3 = Vec3::new(0.0, -5000.0, 0.0);
 
+type Worn = Option<(usize, [f32; 8])>;
+
 pub struct Body {
     rig: Rig,
     names: HashMap<String, usize>,
@@ -40,8 +42,7 @@ pub struct Playing {
 
 struct Group {
     body: Arc<Body>,
-    materials: Vec<Material>,
-    dress: Option<(usize, [f32; 8])>,
+    materials: Vec<(Material, Worn)>,
     worn: usize,
     room: usize,
     first: usize,
@@ -161,28 +162,20 @@ impl Cast {
 
     pub fn dress(&self, renderer: &mut Painter) -> thrust_core::Result<()> {
         for group in self.groups.values().filter(|group| group.room > 0) {
-            let Some((shader, values)) = group.dress else {
-                continue;
-            };
-            for material in group.worn..group.worn + group.materials.len() {
-                renderer.dress(material, Some(shader), values)?;
+            for (index, (_, dress)) in group.materials.iter().enumerate() {
+                if let Some((shader, values)) = dress {
+                    renderer.dress(group.worn + index, Some(*shader), *values)?;
+                }
             }
         }
         Ok(())
     }
 
-    pub fn join(
-        &mut self,
-        key: Key,
-        body: Arc<Body>,
-        materials: Vec<Material>,
-        dress: Option<(usize, [f32; 8])>,
-    ) {
+    pub fn join(&mut self, key: Key, body: Arc<Body>, materials: Vec<(Material, Worn)>) {
         let pose = Pose::rest(&body.rig.skeleton);
         let group = Group {
             body,
             materials,
-            dress,
             worn: 0,
             room: 0,
             first: 0,
@@ -220,7 +213,8 @@ impl Cast {
             let (material, mesh) = (desc.materials.len(), desc.meshes.len());
             group.worn = material;
             let rig = &group.body.rig;
-            desc.materials.extend(group.materials.iter().cloned());
+            desc.materials
+                .extend(group.materials.iter().map(|(material, _)| material.clone()));
             let parts = rig.parts.iter();
             desc.meshes.push(SceneMesh {
                 parts: parts

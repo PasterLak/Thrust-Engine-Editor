@@ -1,5 +1,6 @@
 pub mod blocks;
 pub mod dotnet;
+pub mod folder;
 mod glue;
 mod join;
 pub mod loose;
@@ -30,6 +31,7 @@ const ENGINE: &str = concat!(
     include_str!("../../thrust-play/src/land.rs"),
     include_str!("../../thrust-play/src/walker.rs"),
     include_str!("../../thrust-play/src/minds.rs"),
+    include_str!("../../thrust-play/src/wide.rs"),
     include_str!("../../thrust-play/src/effect.rs"),
     include_str!("../../thrust-play/src/character.rs"),
     include_str!("../../thrust-play/src/flat.rs"),
@@ -260,8 +262,8 @@ fn sharp(
             let method = run.call.rsplit('.').next().unwrap_or_default();
             let name = format!("{}_{}_{}", source.module, shapes::snake(method), world.runs.len());
             world.runs.push((name.clone(), run));
-            let file = source.path.file_name().unwrap_or_default().to_string_lossy();
-            world.places.push(format!("scripts/{file}:{}", run.line));
+            let file = folder::shown(&source.path);
+            world.places.push(format!("{file}:{}", run.line));
             systems.push(name);
         }
         scripts.push(Script {
@@ -364,20 +366,23 @@ pub fn scan(folder: &str) -> io::Result<()> {
             return Err(fail(&source, &Trouble { line, text }));
         }
     }
-    let mut files: Vec<_> = fs::read_dir(&folder)?.collect::<io::Result<_>>()?;
-    files.sort_by_key(fs::DirEntry::file_name);
+    let files = folder::scripts(&folder);
+    if let Some((index, text)) = folder::repeated(files.iter().map(PathBuf::as_path)) {
+        let source = Source {
+            module: String::new(),
+            path: files[index].clone(),
+            text: String::new(),
+        };
+        return Err(fail(&source, &Trouble { line: 1, text }));
+    }
     let (mut scripts, mut sources) = (Vec::new(), Vec::new());
     let (mut visual, mut tables) = (Vec::new(), Vec::new());
-    for file in files {
-        let path = file.path();
+    for path in files {
         let name = path
             .file_stem()
             .and_then(|name| name.to_str())
             .unwrap_or_default();
         let end = path.extension().and_then(|end| end.to_str()).unwrap_or_default();
-        if !matches!(end, "rs" | "cs" | "blocks" | "lua") {
-            continue;
-        }
         println!("cargo::rerun-if-changed={}", path.display());
         let text = fs::read_to_string(&path)?;
         if end == "rs" {

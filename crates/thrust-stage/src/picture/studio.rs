@@ -182,13 +182,13 @@ impl Show {
         self.renew_all();
         self.studio.shot = None;
         let posed = self
-            .rebuild()
+            .rebuild(None)
             .and_then(|()| self.populate(world, delta))
             .and_then(|()| self.render(world, eye, time, delta));
         let draft = std::mem::replace(&mut self.renderer, plain);
         self.dresses = dresses;
         self.renew_all();
-        self.rebuild()?;
+        self.rebuild(None)?;
         posed?;
         match (draft, self.studio.shot) {
             (Painter::Draft(mut draft), Some(shot)) => {

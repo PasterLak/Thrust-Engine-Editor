@@ -64,6 +64,17 @@ fn words(root: &Path) -> Result<String> {
     Ok(all)
 }
 
+fn strewn(path: &Path) -> Option<String> {
+    let mut line = String::new();
+    std::io::BufRead::read_line(
+        &mut std::io::BufReader::new(std::fs::File::open(path).ok()?),
+        &mut line,
+    )
+    .ok()?;
+    let head: Value = serde_json::from_str(&line).ok()?;
+    head.get("model")?.as_str().map(str::to_owned)
+}
+
 pub fn used(root: &Path) -> Result<Vec<String>> {
     let (mut all, words) = (Vec::new(), words(root)?);
     let assets = root.join("assets");
@@ -77,6 +88,9 @@ pub fn used(root: &Path) -> Result<Vec<String>> {
         .filter(|path| named(path) || packs::is_pack(Path::new(path)))
         .cloned()
         .collect();
+    let fields = keep.iter().filter(|path| path.ends_with(".scatter"));
+    let strewn: Vec<_> = fields.filter_map(|path| strewn(&assets.join(path))).collect();
+    keep.extend(strewn);
     let models: Vec<_> = keep.iter().filter(|path| is_model(path)).cloned().collect();
     for model in models {
         let folder = model.rsplit_once('/').map_or("", |(folder, _)| folder);

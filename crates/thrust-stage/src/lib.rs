@@ -3,6 +3,7 @@ mod arm;
 #[cfg(feature = "live")]
 mod bakery;
 mod chase;
+mod coarse;
 mod eye;
 mod films;
 mod finish;
@@ -42,6 +43,7 @@ mod strands;
 mod traced;
 #[cfg(feature = "trial")]
 pub mod trial;
+mod wide;
 mod widgets;
 
 #[cfg(feature = "live")]

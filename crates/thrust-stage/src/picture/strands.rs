@@ -57,7 +57,7 @@ impl Show {
                 let mut fresh = Vec::new();
                 for matrix in matrices {
                     let key = Key::of(&look, 0);
-                    let mesh = self.draw(&look, key.clone())?;
+                    let (mesh, _) = self.draw(&look, key.clone())?;
                     let instance = self.renderer.add_instance(&Instance {
                         mesh,
                         transform: matrix,
@@ -69,6 +69,7 @@ impl Show {
                         key,
                         instance,
                         matrix,
+                        guided: true,
                         seen: 0,
                     });
                 }

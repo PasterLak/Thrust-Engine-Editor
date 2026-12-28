@@ -113,12 +113,20 @@ pub struct Lamp {
     pub power: f32,
     pub reach: f32,
     pub by_day: bool,
+    pub bulb: f32,
+    pub clearance: f32,
+    pub outer: f32,
+    pub inner: f32,
 }
 part!(Lamp {
     color: Vec3::new(1.0, 0.85, 0.65),
     power: 10.0,
     reach: 10.0,
-    by_day: false
+    by_day: false,
+    bulb: 0.03,
+    clearance: 0.05,
+    outer: 0.0,
+    inner: 0.0,
 });
 
 pub struct Clock {
@@ -204,6 +212,7 @@ pub struct Picture {
     pub softness: f32,
     pub shafts: f32,
     pub blur: f32,
+    pub snow_material: String,
 }
 resource!(Picture {
     sky: String::new(),
@@ -218,7 +227,8 @@ resource!(Picture {
     occlusion: 0.0,
     softness: 0.0,
     shafts: 0.0,
-    blur: 0.0
+    blur: 0.0,
+    snow_material: String::new(),
 });
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]

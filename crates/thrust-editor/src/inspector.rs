@@ -151,7 +151,13 @@ fn cards(work: &Work) -> Vec<Card> {
                 fields: fields.collect(),
             }
         });
-        return std::iter::once(material).chain(shader).collect();
+        let traits = crate::traits::rows(&value).map(|(field, on)| (field, Kind::Toggle, json!(on)));
+        let traits = Card {
+            name: crate::traits::PART.into(),
+            removable: false,
+            fields: traits.collect(),
+        };
+        return std::iter::once(material).chain(shader).chain([traits]).collect();
     }
     let group = if work.selection == 0 { "world" } else { "parts" };
     let kinds = work.catalogue.get(group).and_then(Value::as_array);
@@ -260,7 +266,10 @@ fn speed(field: &str) -> f64 {
         "brightness" => 0.01,
         "contrast" | "saturation" | "exposure" | "warmth" | "tint" | "occlusion" | "softness" | "shafts"
         | "blur" | "subsurface" => 0.004,
-        "roughness" | "metal" | "clouds" | "mist" | "rain" | "snow" | "wind" => 0.004,
+        "scatter" => 0.0001,
+        "bulb" | "clearance" | "ior" => 0.005,
+        "roughness" | "coat" | "sheen" | "brushed" | "verge" | "metal" | "clouds" | "mist" | "rain"
+        | "snow" | "wind" => 0.004,
         _ => 0.02,
     }
 }
@@ -361,10 +370,14 @@ fn control(
             if matches!(
                 (name.0, name.1),
                 ("Look", "model" | "texture" | "material")
-                    | ("Sound" | "Scan" | "Screen", "file")
-                    | ("Picture", "sky")
+                    | (
+                        "Sound" | "Scan" | "Screen" | "Scatter" | "Decals" | "Rooms" | "Profile",
+                        "file"
+                    )
+                    | ("Rooms", "light")
+                    | ("Picture", "sky" | "snow_material")
                     | ("Sprite" | "Tiles", "picture")
-                    | ("Material", "texture" | "normal" | "arm")
+                    | ("Material", "texture" | "normal" | "arm" | "height")
             ) {
                 let mut rest = rect;
                 let pick = rest.take_right(28.0);
@@ -378,7 +391,7 @@ fn control(
                 ) {
                     work.act(Act::Ask(Mode::File(name.0.into(), name.1.into())));
                 }
-                if name.1 == "material" && !own.is_empty() {
+                if matches!(name.1, "material" | "snow_material") && !own.is_empty() {
                     let edit = rest.take_right(28.0);
                     rest.take_right(GAP);
                     let tip = work.t("material.edit");
@@ -719,6 +732,11 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect) {
                 | "Baked"
                 | "Scan"
                 | "Screen"
+                | "Scatter"
+                | "Decals"
+                | "Rooms"
+                | "Profile"
+                | "Traits"
                 | "Tracked"
                 | "Weather"
                 | "Picture"
@@ -844,7 +862,8 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect) {
                 let value = work.part(selection, signals::PART).unwrap_or_default();
                 signals::title(work, &value, field)
             } else if known {
-                work.field(&card.name, field)
+                let relief = card.name == "Material" && field == "height";
+                work.field(&card.name, if relief { "height_map" } else { field })
             } else {
                 field.replace('_', " ")
             };

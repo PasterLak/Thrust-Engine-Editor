@@ -65,7 +65,7 @@ pub fn lua_scripts(
     let live = env::var("PROFILE").is_ok_and(|profile| profile == "debug");
     let (mut out, mut files) = (String::new(), String::new());
     for (index, (source, sheet)) in sources.iter().zip(sheets).enumerate() {
-        let file = source.path.file_name().unwrap_or_default().to_string_lossy();
+        let file = crate::folder::shown(&source.path);
         let path = source.path.to_string_lossy();
         let spoken = source.path.extension().is_some_and(|end| end == "blocks");
         let text = if spoken {
@@ -77,7 +77,7 @@ pub fn lua_scripts(
             files,
             "    ::thrust_play::lua::File {{ name: {:?}, show: {:?}, path: {:?}, text: {text}, shape: {:?} }},",
             source.module,
-            format!("scripts/{file}"),
+            file,
             if live && !spoken { &*path } else { "" },
             sheet.shape
         );

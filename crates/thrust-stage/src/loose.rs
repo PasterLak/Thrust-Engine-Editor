@@ -13,6 +13,7 @@ use thrust_play::core::math::{Vec2, Vec3};
 use thrust_play::lua::slots::{self, Cell, Fields, MOST, Outline, SlotPart, Work};
 use thrust_play::lua::{File, Kit};
 use thrust_play_build::blocks::packs;
+use thrust_play_build::folder as scripts;
 use thrust_play_build::loose;
 use thrust_play_build::lua::Start;
 use thrust_reflect::Registry;
@@ -52,9 +53,8 @@ fn learn(folder: &Path) -> Result<()> {
 }
 
 fn stamps(folder: &Path) -> Stamps {
-    let files = std::fs::read_dir(folder).into_iter().flatten().flatten();
-    let files = files.map(|file| file.path()).filter(|path| loose::runs(path));
-    let mut all = stamped(files);
+    let files = scripts::scripts(folder).into_iter();
+    let mut all = stamped(files.filter(|path| loose::runs(path)));
     all.sort();
     all
 }
@@ -81,6 +81,10 @@ fn fields(own: &[(String, Start)]) -> Fields {
 }
 
 fn read(stamps: &Stamps) -> Result<(loose::Loose, Vec<String>)> {
+    if let Some((index, text)) = scripts::repeated(stamps.iter().map(|(path, _)| path.as_path())) {
+        let name = scripts::shown(&stamps[index].0);
+        return Err(Error::new("script.error", format!("{name}:1: {text}")));
+    }
     let mut texts = Vec::new();
     for (path, _) in stamps {
         let text = std::fs::read_to_string(path).map_err(Error::wrap("script.file", path.display()))?;
@@ -92,9 +96,9 @@ fn read(stamps: &Stamps) -> Result<(loose::Loose, Vec<String>)> {
         .map(|((path, _), text)| (path.as_path(), text.as_str()))
         .collect();
     let known = loose::read(&files).map_err(|(index, line, text)| {
-        let name = stamps.get(index).and_then(|(path, _)| path.file_name());
-        let name = name.unwrap_or_default().to_string_lossy();
-        Error::new("script.error", format!("scripts/{name}:{line}: {text}"))
+        let name = stamps.get(index).map(|(path, _)| scripts::shown(path));
+        let name = name.unwrap_or_default();
+        Error::new("script.error", format!("{name}:{line}: {text}"))
     })?;
     let count = known.pages.iter().filter(|page| page.part.is_some()).count();
     if count > MOST {
@@ -113,10 +117,9 @@ fn wear(known: &loose::Loose, stamps: &Stamps, texts: &[String], live: bool) {
         let work = if let Some(program) = &page.program {
             Work::Blocks(Arc::new(play::Player::new(program, &shared)))
         } else {
-            let name = path.file_name().unwrap_or_default().to_string_lossy();
             files.push(File {
                 name: lasting(&page.module),
-                show: lasting(&format!("scripts/{name}")),
+                show: lasting(&scripts::shown(path)),
                 path: match page.lua {
                     Some(_) => "",
                     None => lasting(&path.to_string_lossy()),

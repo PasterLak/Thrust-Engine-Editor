@@ -46,9 +46,10 @@ pub fn finish(ui: &mut Ui, work: &mut Work) {
 pub fn fits_field(part: &str, field: &str, cargo: &Cargo) -> bool {
     match (part, field) {
         ("Look", "model") => matches!(cargo, Cargo::Model(_)),
+        ("Picture", "snow_material") => matches!(cargo, Cargo::Material(_)),
         ("Look", "material") => matches!(cargo, Cargo::Material(_) | Cargo::Set(_)),
         ("Look", "texture")
-        | ("Material", "texture" | "normal" | "arm")
+        | ("Material", "texture" | "normal" | "arm" | "height")
         | ("Sprite" | "Tiles", "picture") => {
             matches!(cargo, Cargo::Texture(_))
         }

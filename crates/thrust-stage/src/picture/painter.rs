@@ -67,6 +67,18 @@ impl Painter {
         both!(self, painter => painter.add_surface_shader(shader), draft => Ok(draft.add_surface_shader(shader)))
     }
 
+    pub fn is_traced(&self) -> bool {
+        match self {
+            #[cfg(feature = "rays")]
+            Self::Rays(_) => true,
+            _ => false,
+        }
+    }
+
+    pub fn is_plain(&self) -> bool {
+        matches!(self, Self::Plain(_))
+    }
+
     #[cfg(feature = "live")]
     pub fn is_fixed(&self) -> bool {
         !matches!(self, Self::Plain(_))

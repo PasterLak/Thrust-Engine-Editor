@@ -84,7 +84,7 @@ fn border(ui: &mut Ui, lens: &Lens, middle: Vec3, high: f32, ink: thrust_ui::Col
 }
 
 pub fn borders(ui: &mut Ui, work: &Work, lens: &Lens) {
-    for (id, icon) in &work.marks.1 {
+    for (id, icon, _) in &work.marks.1 {
         if *icon != Icon::Camera {
             continue;
         }

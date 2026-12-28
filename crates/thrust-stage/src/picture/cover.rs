@@ -171,19 +171,18 @@ impl Show {
             return Ok(());
         }
         let worn: Vec<_> = self
-            .drawn
+            .worn
             .iter()
-            .map(|(key, drawn)| (key.material().to_owned(), drawn.materials.clone()))
+            .map(|(material, finish)| (*material, finish.clone()))
             .collect();
-        let own = worn.iter().flat_map(|(_, materials)| materials.iter().copied());
+        let own = worn.iter().map(|(material, _)| *material);
         for material in (0..self.first).chain(own) {
             self.renderer.dress(material, None, [0.0; 8])?;
         }
         self.cast.dress(&mut self.renderer)?;
         self.cover_all()?;
-        for (name, materials) in &worn {
-            let finish = self.finishes.get(name).map(|known| known.1.clone());
-            self.dress(&finish.unwrap_or_default(), materials)?;
+        for (material, finish) in &worn {
+            self.dress(finish, &[*material])?;
         }
         Ok(())
     }

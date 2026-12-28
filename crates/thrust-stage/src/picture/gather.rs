@@ -1,8 +1,7 @@
+use super::Show;
 use super::cast::Playing;
 use super::key::Key;
-use super::{Show, worn};
 use crate::eye::matrix_of;
-use crate::finish::Finish;
 use crate::loader::Wanted;
 use std::collections::HashMap;
 use thrust_core::Result;
@@ -34,17 +33,14 @@ impl Show {
             let (model, body) = (model.clone(), body.clone());
             self.solid(look);
             if !self.cast.has(&key) {
-                let named = self.finishes.get(&look.material).map(|known| known.1.clone());
-                let own = named.is_none();
-                let finish = named.unwrap_or_else(|| Finish::of(look));
-                let used = finish.surfaces();
-                let ready = self.known.contains(&used);
-                if !own && !used.plain() && !ready {
-                    self.loader.ask(Wanted::Surfaces(used));
+                let mut materials = Vec::new();
+                for garb in self.garb(look, Some(&model)) {
+                    if let Some(used) = garb.wants {
+                        self.loader.ask(Wanted::Surfaces(used));
+                    }
+                    materials.push((garb.material, self.dresses.worn(&garb.finish)));
                 }
-                let materials = worn(look, &model, own, &finish, ready);
-                let dress = self.dresses.worn(&finish);
-                self.cast.join(key, body.clone(), materials, dress);
+                self.cast.join(key, body.clone(), materials);
             }
             let matrix = matrix_of(world, places, entity);
             let mut playing = Playing::new(entity, matrix, look, edition, actor);

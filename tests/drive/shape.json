@@ -1,6 +1,7 @@
 [
   {"new": {"folder": "@ROOT@", "name": "Shape", "template": "playground"}},
   {"wait": {"at": "/pictures", "above": 0}, "seconds": 40},
+  {"frames": 400},
   {"press": "Barrel"},
   {"frames": 5},
   {"press": "Add a part"},

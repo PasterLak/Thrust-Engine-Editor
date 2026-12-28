@@ -52,6 +52,11 @@ impl Work {
         if part == crate::signals::PART && field != "list" {
             return self.change_signal(field, value, &key);
         }
+        if part == crate::traits::PART {
+            let material = self.material_value().unwrap_or_default();
+            let list = crate::traits::switched(&material, field, value.as_bool() == Some(true));
+            return self.change_material("traits", list, &key);
+        }
         if part == "Material" {
             return self.change_material(field, value, &key);
         }

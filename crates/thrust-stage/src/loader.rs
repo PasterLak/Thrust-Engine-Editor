@@ -1,14 +1,17 @@
+use crate::coarse;
 use crate::picture::cast::Body;
-use std::collections::HashSet;
+use crate::wide::{self, Field, Print};
+use std::collections::{HashSet, VecDeque};
 use std::path::Path;
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::thread;
 use thrust_asset::{
-    AssetStore, Backdrop, Detail, Model, Splats, TextureJob, TextureKind, load_model, load_rig, load_texture,
+    AssetStore, Backdrop, Detail, LightProfile, MaterialSource, Model, Splats, TextureJob, TextureKind,
+    load_model, load_rig, load_texture,
 };
 use thrust_core::{Error, Result};
-use thrust_gl::Material;
+use thrust_gl::{Material, Room};
 use thrust_video::Reel;
 
 const LARGEST_SIDE: u32 = 2048;
@@ -21,12 +24,28 @@ pub struct Surfaces {
     pub albedo: Option<String>,
     pub normal: Option<String>,
     pub arm: Option<String>,
+    pub height: Option<String>,
     pub cutout: bool,
 }
 
 impl Surfaces {
     pub fn plain(&self) -> bool {
-        self.albedo.is_none() && self.normal.is_none() && self.arm.is_none()
+        self.maps().next().is_none()
+    }
+
+    pub fn of(source: &MaterialSource) -> Self {
+        Self {
+            albedo: source.albedo.clone(),
+            normal: source.normal.clone(),
+            arm: source.arm.clone(),
+            height: None,
+            cutout: source.cutout,
+        }
+    }
+
+    pub fn maps(&self) -> impl Iterator<Item = &String> {
+        let maps = [&self.albedo, &self.normal, &self.arm, &self.height];
+        maps.into_iter().flatten()
     }
 
     pub fn material(&self) -> Material {
@@ -34,6 +53,7 @@ impl Surfaces {
             albedo: self.albedo.clone(),
             normal: self.normal.clone(),
             arm: self.arm.clone(),
+            height: self.height.clone(),
             cutout: self.cutout,
             ..Material::default()
         }
@@ -48,6 +68,11 @@ pub enum Wanted {
     Sky(String),
     Scan(String),
     Film(String),
+    Field(String),
+    Prints(String),
+    Rooms(String),
+    Glimmer(String),
+    Profile(String),
 }
 
 pub enum Loaded {
@@ -57,12 +82,18 @@ pub enum Loaded {
     Sky(Arc<Backdrop>),
     Scan(Splats),
     Film(Reel),
+    Field(Arc<Field>),
+    Prints(Arc<Vec<Print>>),
+    Rooms(Arc<Vec<Room>>),
+    Glimmer(Arc<Vec<u32>>),
+    Profile(Arc<LightProfile>),
 }
 
 pub struct Loader {
     pub store: Arc<AssetStore>,
     orders: Sender<Wanted>,
     done: Receiver<(Wanted, Result<Loaded>)>,
+    arrived: VecDeque<(Wanted, Result<Loaded>)>,
     pub left: usize,
     asked: HashSet<Wanted>,
     failed: Vec<Wanted>,
@@ -75,20 +106,25 @@ pub struct Loader {
 fn rests_on(wanted: &Wanted, touched: &[&str]) -> bool {
     match wanted {
         Wanted::Model(path) | Wanted::Rig(path) => {
+            let path = coarse::parted(path).0;
             let folder = path.rsplit_once('/').map_or("", |(folder, _)| folder);
             let own = |touched: &&str| {
                 let inside = touched
                     .strip_prefix(folder)
                     .is_some_and(|rest| rest.starts_with('/'));
-                *touched == path || (folder.contains('/') && inside)
+                **touched == *path || (folder.contains('/') && inside)
             };
             touched.iter().any(own)
         }
-        Wanted::Sky(path) | Wanted::Scan(path) | Wanted::Film(path) => touched.contains(&path.as_str()),
-        Wanted::Surfaces(used) => {
-            let mut maps = [&used.albedo, &used.normal, &used.arm].into_iter().flatten();
-            maps.any(|map| touched.contains(&map.as_str()))
-        }
+        Wanted::Sky(path)
+        | Wanted::Scan(path)
+        | Wanted::Film(path)
+        | Wanted::Field(path)
+        | Wanted::Prints(path)
+        | Wanted::Rooms(path)
+        | Wanted::Glimmer(path)
+        | Wanted::Profile(path) => touched.contains(&path.as_str()),
+        Wanted::Surfaces(used) => used.maps().any(|map| touched.contains(&map.as_str())),
     }
 }
 
@@ -100,7 +136,16 @@ fn warm(store: &AssetStore, path: &Option<String>, kind: TextureKind) -> Result<
 }
 
 fn load(store: &AssetStore, assets: &Path, wanted: &Wanted) -> Result<Loaded> {
+    let bytes = |path: &String| std::fs::read(assets.join(path)).map_err(Error::wrap("stage.file", path));
     match wanted {
+        Wanted::Field(path) => Ok(Loaded::Field(Arc::new(Field::read(&bytes(path)?)?))),
+        Wanted::Prints(path) => Ok(Loaded::Prints(Arc::new(wide::prints(&bytes(path)?)?))),
+        Wanted::Rooms(path) => Ok(Loaded::Rooms(Arc::new(wide::rooms(&bytes(path)?)?))),
+        Wanted::Glimmer(path) => Ok(Loaded::Glimmer(Arc::new(wide::words(&bytes(path)?)))),
+        Wanted::Profile(path) => {
+            let text = String::from_utf8_lossy(&bytes(path)?).into_owned();
+            Ok(Loaded::Profile(Arc::new(LightProfile::parse(&text)?)))
+        }
         Wanted::Film(path) => {
             let bytes = std::fs::read(assets.join(path)).map_err(Error::wrap("stage.film", path))?;
             Ok(Loaded::Film(Reel::new(bytes)?))
@@ -108,14 +153,27 @@ fn load(store: &AssetStore, assets: &Path, wanted: &Wanted) -> Result<Loaded> {
         Wanted::Scan(path) => Ok(Loaded::Scan(Splats::load(&assets.join(path))?)),
         Wanted::Sky(path) => Ok(Loaded::Sky(Arc::new(Backdrop::load(&assets.join(path))?))),
         Wanted::Surfaces(surfaces) => {
-            warm(store, &surfaces.albedo, TextureKind::Color)?;
+            warm(store, &surfaces.height, TextureKind::Height)?;
+            let color = if surfaces.cutout {
+                TextureKind::ColorCutout
+            } else {
+                TextureKind::Color
+            };
+            warm(store, &surfaces.albedo, color)?;
             warm(store, &surfaces.normal, TextureKind::Normal)?;
             warm(store, &surfaces.arm, TextureKind::Data)?;
             Ok(Loaded::Surfaces)
         }
         Wanted::Rig(path) => Ok(Loaded::Rig(Arc::new(Body::new(load_rig(store, path)?)))),
         Wanted::Model(path) => {
+            let (path, level) = coarse::parted(path);
             let model = load_model(store, path, Detail::Full)?;
+            if model.parts.is_empty() {
+                return Err(Error::new("asset.model", format!("{path} has no shape")));
+            }
+            if level > 0 {
+                return Ok(Loaded::Model(Arc::new(coarse::thin(&model, level))));
+            }
             thrust_core::parallel::map(&model.materials, |material| {
                 let color = if material.cutout {
                     TextureKind::ColorCutout
@@ -174,6 +232,7 @@ impl Loader {
             store,
             orders,
             done,
+            arrived: VecDeque::new(),
             left: 0,
             asked: HashSet::new(),
             failed: Vec::new(),
@@ -195,8 +254,14 @@ impl Loader {
         }
     }
 
+    pub fn is_due(&mut self, waited_enough: bool) -> bool {
+        self.arrived.extend(self.done.try_iter());
+        !self.arrived.is_empty() && (waited_enough || self.arrived.len() >= self.left)
+    }
+
     pub fn take(&mut self) -> Option<(Wanted, Result<Loaded>)> {
-        let next = self.done.try_recv().ok()?;
+        self.arrived.extend(self.done.try_iter());
+        let next = self.arrived.pop_front()?;
         self.left = self.left.saturating_sub(1);
         Some(next)
     }
@@ -220,8 +285,7 @@ impl Loader {
 
     #[cfg(feature = "live")]
     pub fn has(&self, used: &Surfaces) -> bool {
-        let mut maps = [&used.albedo, &used.normal, &used.arm].into_iter().flatten();
-        maps.all(|map| self.folder.join(map).is_file())
+        used.maps().all(|map| self.folder.join(map).is_file())
     }
 
     #[cfg(feature = "live")]
@@ -255,6 +319,7 @@ mod tests {
             albedo: Some(albedo.into()),
             normal: None,
             arm: None,
+            height: None,
             cutout: false,
         };
         std::fs::create_dir_all(&root).unwrap();
@@ -276,6 +341,7 @@ mod tests {
             albedo: Some("textures/a.png".into()),
             normal: None,
             arm: None,
+            height: None,
             cutout: false,
         });
         assert!(rests_on(&surfaces, &["textures/a.png"]) && !rests_on(&surfaces, &["textures/b.png"]));

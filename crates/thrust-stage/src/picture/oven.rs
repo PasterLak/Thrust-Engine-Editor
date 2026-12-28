@@ -1,6 +1,5 @@
-use super::{Show, lamps, worn};
+use super::{Show, lamps};
 use crate::eye::matrix_of;
-use crate::finish::Finish;
 use serde_json::{Value, json};
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
@@ -130,7 +129,7 @@ impl Show {
         for entity in still {
             let matrix = matrix_of(world, places, *entity);
             if let Some(lamp) = world.get::<Lamp>(*entity) {
-                desc.lamps.push(lamps::light(lamp, &matrix));
+                desc.lamps.push(lamps::light(lamp, &matrix, None));
             }
             let Some(look) = world.get::<Look>(*entity).filter(|look| !look.hidden) else {
                 continue;
@@ -151,15 +150,9 @@ impl Show {
                 continue;
             };
             let mesh = *known.entry(&actor.key).or_insert_with(|| {
-                let named = self.finishes.get(&look.material).map(|known| &known.1);
-                let own = Finish::of(look);
-                let finish = named.unwrap_or(&own);
-                let ready = self.known.contains(&finish.surfaces());
                 let first = desc.materials.len();
-                desc.materials.extend(match model {
-                    Some(model) => worn(look, model, named.is_none(), finish, ready),
-                    None => vec![finish.material(ready)],
-                });
+                let garbs = self.garb(look, model.map(Arc::as_ref)).into_iter();
+                desc.materials.extend(garbs.map(|garb| garb.material));
                 let number = |part: usize| model.map_or(0, |model| model.parts[part].material);
                 let parts = drawn.shape.meshes.iter().enumerate();
                 desc.meshes.push(SceneMesh {

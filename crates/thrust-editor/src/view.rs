@@ -63,6 +63,10 @@ pub struct Lens {
 }
 
 impl Lens {
+    pub fn away(&self, point: Vec3) -> f32 {
+        self.from.distance(point)
+    }
+
     pub fn new(view: &View, rect: Rect) -> Self {
         let forward = Vec3::new(view[3], view[4], view[5]).normalize_or(Vec3::NEG_Z);
         let right = forward.cross(Vec3::Y).normalize_or(Vec3::X);

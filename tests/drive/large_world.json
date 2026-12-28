@@ -1,0 +1,19 @@
+[
+  {"new": {"folder": "@ROOT@", "name": "Wide", "template": "empty"}},
+  {"write": {"file": "@ROOT@/Wide/materials/stripe.json", "text": "{\"color\": [0.9, 0.1, 0.05], \"traits\": [\"paint\"]}"}},
+  {"write": {"file": "@ROOT@/Wide/assets/world/marks.json", "text": "[{\"transform\": [2, 0, 0, 0, 0, -2, 0, 0.5, 0, 0, 0, 2], \"material\": \"stripe\", \"opacity\": 0.9}]"}},
+  {"write": {"file": "@ROOT@/Wide/assets/world/broken.scatter", "text": "{\"format\": 1, \"model\": \"world/none.glb\", \"count\": 2}\n"}},
+  {"wait": {"at": "/pictures", "above": 0}, "seconds": 45},
+  {"frames": 60},
+  {"select": 1},
+  {"act": "duplicate"},
+  {"frames": 30},
+  {"set": {"id": 1, "part": "Decals", "field": "file", "value": "world/marks.json"}},
+  {"frames": 90},
+  {"expect": {"at": "/problems", "is": []}},
+  {"shot": "@ROOT@/marks.png"},
+  {"set": {"id": 1, "part": "Scatter", "field": "file", "value": "world/broken.scatter"}},
+  {"wait": {"at": "/events", "has": "2 records are named"}, "seconds": 10},
+  {"act": "materials"},
+  {"frames": 30}
+]

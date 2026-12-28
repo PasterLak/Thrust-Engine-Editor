@@ -35,6 +35,7 @@ Blocks, Lua, Rust and C# · live code · a timeline that goes back · export wit
 - **Nodes as in Blender.** Move, box select, cut, reroute and frame them; wires stay where you put them.
 - **A sky out of a photograph.** Drop an `.hdr` file and it lights the scene. Soft shadows, light shafts, darker corners, motion blur, mirrors and the colors of the picture are numbers of the world.
 - **Screens.** Drop a film on the window and it plays on a screen in the scene with its sound, or let a screen show live what another camera sees.
+- **Large worlds.** Tens of thousands of blades of grass, stones or leaves from one file, decals, rooms behind windows and materials that know what they are: leaves, water, cloth, glass.
 - **Scanned places.** Drop a Gaussian splat file (`.ply`, `.splat`) and stand in a place made from photographs, together with ordinary things.
 - **Shapes of their own to bump into.** What is seen and what stops others are separate parts; drag the sides of the shape in the scene.
 - **Keeps the speed.** When the graphics card is too slow the scene is drawn with fewer pixels, and the interface stays sharp.

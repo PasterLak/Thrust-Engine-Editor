@@ -51,6 +51,11 @@ impl Draft {
             instances: desc.instances.clone(),
             lamps: desc.lamps.clone(),
             skins: desc.skins.clone(),
+            decals: desc.decals.clone(),
+            rooms: desc.rooms.clone(),
+            room_light: desc.room_light.clone(),
+            snow: desc.snow,
+            profiles: desc.profiles.clone(),
             room: SceneRoom::default(),
             particles: ParticleRoom::default(),
             ..SceneDesc::default()

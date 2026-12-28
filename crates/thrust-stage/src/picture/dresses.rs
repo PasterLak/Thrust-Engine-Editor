@@ -185,6 +185,10 @@ impl Show {
 
     pub(super) fn dress(&mut self, finish: &Finish, materials: &[usize]) -> Result<()> {
         #[cfg(feature = "live")]
+        for material in materials {
+            self.worn.insert(*material, finish.clone());
+        }
+        #[cfg(feature = "live")]
         if self.dresses.cover.is_some() {
             let known = self.dresses.known.get(&finish.shader);
             let shade = known.filter(|known| known.index.is_some());
@@ -192,15 +196,14 @@ impl Show {
             let values = self.dresses.worn(finish).map_or([0.0; 8], |(_, values)| values);
             if let Some(index) = self.covered(shade.as_ref())? {
                 let mut materials = materials.iter();
-                return materials
-                    .try_for_each(|material| self.renderer.dress(*material, Some(index), values));
+                return materials.try_for_each(|material| self.put_on(*material, index, values));
             }
         }
         let Some((index, values)) = self.dresses.worn(finish) else {
             return Ok(());
         };
         let mut materials = materials.iter();
-        materials.try_for_each(|material| self.renderer.dress(*material, Some(index), values))
+        materials.try_for_each(|material| self.put_on(*material, index, values))
     }
 
     #[cfg(feature = "live")]

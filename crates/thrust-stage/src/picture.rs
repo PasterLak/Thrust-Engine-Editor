@@ -1,28 +1,24 @@
 use crate::actors::Moves;
-use crate::eye::{Eye, matrix_of, places};
+use crate::eye::{Eye, places};
 use crate::finish::Finish;
-use crate::loader::{Loaded, Loader, Surfaces, Wanted};
-use crate::{physics, settings, shapes};
-use std::collections::{BTreeSet, HashMap};
+use crate::loader::{Loader, Surfaces};
+use crate::{physics, settings};
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::path::Path;
 use std::sync::Arc;
-use thrust_asset::{MaterialSource, Mesh, Model};
+use thrust_asset::{Mesh, Model};
 use thrust_core::Result;
-use thrust_core::math::Affine3A;
-#[cfg(feature = "live")]
-use thrust_core::math::Vec3;
+use thrust_core::math::{Affine3A, Vec3};
 use thrust_ecs::{Entity, World};
 #[cfg(feature = "live")]
 use thrust_gl::FrameStats;
-use thrust_gl::{
-    Environment, Instance, Material, Motion, Renderer, RendererConfig, SceneDesc, SceneMesh, SceneRoom, View,
-    Visibility,
-};
+use thrust_gl::{Environment, Renderer, RendererConfig, SceneRoom, View, Visibility};
 use thrust_platform::GlContext;
 use thrust_play::{Look, Place, Shape, Weather};
 
 #[cfg(feature = "live")]
 mod aim;
+mod arrivals;
 pub(crate) mod cast;
 #[cfg(feature = "live")]
 mod cover;
@@ -30,6 +26,7 @@ mod cover;
 mod draft;
 mod dresses;
 mod effects;
+mod extras;
 mod gather;
 mod ground;
 mod key;
@@ -44,16 +41,22 @@ pub(crate) mod rays;
 mod scans;
 mod screens;
 mod skies;
+mod stock;
 mod strands;
+mod strew;
 #[cfg(feature = "live")]
 pub(crate) mod studio;
+mod things;
 mod warmth;
 
 use cast::{Body, Cast};
 use dresses::Dresses;
 use effects::Effects;
+use extras::Wide;
 use key::Key;
 use painter::Painter;
+use stock::{Batch, Rest, Stand};
+use strew::Bed;
 use warmth::Warmth;
 
 const ROOM: SceneRoom = SceneRoom {
@@ -70,9 +73,11 @@ const ROOM: SceneRoom = SceneRoom {
 struct Drawn {
     mesh: usize,
     materials: Vec<usize>,
+    visibility: Visibility,
     #[cfg(feature = "live")]
     shape: Arc<Solid>,
     users: usize,
+    fixed: bool,
 }
 
 struct Solid {
@@ -85,6 +90,7 @@ struct Actor {
     key: Key,
     instance: usize,
     matrix: Affine3A,
+    guided: bool,
     seen: u32,
 }
 
@@ -109,6 +115,16 @@ pub struct Show {
     pub dresses: Dresses,
     pub worn_out: bool,
     edition: u32,
+    counted: u32,
+    model_editions: HashMap<String, u32>,
+    batch: Option<Batch>,
+    rest: Rest,
+    restless: Option<std::time::Instant>,
+    movers: HashSet<Entity>,
+    strewn: HashMap<Entity, Bed>,
+    sighted: Option<Vec3>,
+    wide: Wide,
+    tied: HashMap<String, usize>,
     known: BTreeSet<Surfaces>,
     solids: HashMap<(Shape, String), Arc<Solid>>,
     drawn: HashMap<Key, Drawn>,
@@ -128,6 +144,8 @@ pub struct Show {
     stale: bool,
     #[cfg(feature = "live")]
     first: usize,
+    #[cfg(feature = "live")]
+    worn: HashMap<usize, Finish>,
     fresh: bool,
     weather: [f32; 6],
     skies: skies::Skies,
@@ -141,26 +159,6 @@ pub struct Show {
     pub shapes: Vec<(String, Arc<physics::Solid>)>,
     pub moves: Vec<(String, Moves)>,
     pub lengths: Vec<(String, f32)>,
-}
-
-fn painted(look: &Look, source: &MaterialSource) -> Material {
-    Material {
-        normal: source.normal.clone(),
-        arm: source.arm.clone(),
-        albedo: source.albedo.clone(),
-        cutout: source.cutout,
-        color: [1.0; 3],
-        ..Finish::of(look).material(false)
-    }
-}
-
-fn worn(look: &Look, model: &Model, own: bool, finish: &Finish, ready: bool) -> Vec<Material> {
-    let sources = model.materials.iter();
-    if own {
-        sources.map(|source| painted(look, source)).collect()
-    } else {
-        sources.map(|_| finish.material(ready)).collect()
-    }
 }
 
 #[cfg(feature = "rays")]
@@ -199,6 +197,16 @@ impl Show {
             dresses: Dresses::new(root),
             worn_out: false,
             edition: 0,
+            counted: 0,
+            model_editions: HashMap::new(),
+            batch: None,
+            rest: Rest::default(),
+            restless: None,
+            movers: HashSet::new(),
+            strewn: HashMap::new(),
+            sighted: None,
+            wide: Wide::default(),
+            tied: HashMap::new(),
             known: BTreeSet::new(),
             solids: HashMap::new(),
             drawn: HashMap::new(),
@@ -220,6 +228,8 @@ impl Show {
             stale: false,
             #[cfg(feature = "live")]
             first: 0,
+            #[cfg(feature = "live")]
+            worn: HashMap::new(),
             fresh: true,
             weather: [f32::NAN; 6],
             skies: skies::Skies::default(),
@@ -238,45 +248,13 @@ impl Show {
         show.learn_shaders();
         #[cfg(feature = "live")]
         show.dresses.touch(false);
-        show.rebuild()?;
+        show.rebuild(None)?;
         Ok(show)
     }
 
     #[cfg(feature = "rays")]
     pub fn traced(rays: rays::Rays, root: &Path, cache: &Path) -> Result<Self> {
         Self::with(Painter::Rays(Box::new(rays)), root, cache)
-    }
-
-    fn rebuild(&mut self) -> Result<()> {
-        self.drawn.clear();
-        self.actors.clear();
-        self.strands.clear();
-        self.grounds.forget();
-        #[cfg(not(feature = "live"))]
-        self.solids.clear();
-        #[cfg(feature = "live")]
-        self.known.retain(|used| self.loader.has(used));
-        let mut desc = SceneDesc {
-            materials: vec![Material::default()],
-            room: ROOM,
-            baked: self.warmth.light(),
-            ..SceneDesc::default()
-        };
-        desc.materials.extend(self.known.iter().map(Surfaces::material));
-        self.lamps.enter(&mut desc);
-        self.cast.enter(&mut desc);
-        self.effects.enter(&mut desc);
-        self.renderer.load_scene(&desc, &self.loader.store)?;
-        self.cast.dress(&mut self.renderer)?;
-        #[cfg(feature = "live")]
-        {
-            self.first = desc.materials.len();
-            self.grounds.cover(self.dresses.cover.is_some());
-            self.cover_all()?;
-        }
-        self.stale = false;
-        self.fresh = true;
-        Ok(())
     }
 
     #[cfg(feature = "live")]
@@ -289,105 +267,6 @@ impl Show {
         self.loader.renew(touched);
     }
 
-    pub fn collect(&mut self) -> bool {
-        #[cfg(feature = "live")]
-        let mut changed = self.switch_light();
-        #[cfg(not(feature = "live"))]
-        let mut changed = false;
-        while let Some((wanted, outcome)) = self.loader.take() {
-            changed = true;
-            let name = match &wanted {
-                Wanted::Model(path)
-                | Wanted::Rig(path)
-                | Wanted::Sky(path)
-                | Wanted::Scan(path)
-                | Wanted::Film(path) => path.clone(),
-                Wanted::Surfaces(used) => used.albedo.clone().unwrap_or_default(),
-            };
-            match outcome {
-                Ok(Loaded::Model(model)) => {
-                    let materials = model.materials.iter();
-                    let used = materials.map(|source| Surfaces {
-                        albedo: source.albedo.clone(),
-                        normal: source.normal.clone(),
-                        arm: source.arm.clone(),
-                        cutout: source.cutout,
-                    });
-                    self.known.extend(used.filter(|used| !used.plain()));
-                    self.solids.remove(&(Shape::Model, name.clone()));
-                    let meshes = model.parts.iter().map(|part| &part.mesh);
-                    let shape = Arc::new(physics::Solid::new(meshes));
-                    self.shapes.push((name.clone(), shape));
-                    self.models.insert(name, model);
-                }
-                Ok(Loaded::Rig(body)) => {
-                    self.moves.push((name.clone(), body.moves()));
-                    self.bodies.insert(name, body);
-                    self.cast.forget();
-                }
-                Ok(Loaded::Sky(backdrop)) => {
-                    self.skies.take(&name, Some(backdrop));
-                    continue;
-                }
-                Ok(Loaded::Scan(splats)) => {
-                    if let Err(error) = self.scans.take(&mut self.renderer, &name, Some(&splats)) {
-                        self.problems.push(format!("{name}: {}", error.message));
-                    }
-                    continue;
-                }
-                Ok(Loaded::Film(reel)) => {
-                    self.lengths.push((name.clone(), reel.seconds() as f32));
-                    self.screens.take(&name, Some(reel));
-                    continue;
-                }
-                Ok(Loaded::Surfaces) => {
-                    if let Wanted::Surfaces(used) = wanted {
-                        self.known.insert(used);
-                    }
-                }
-                Err(error) => {
-                    self.solids.remove(&(Shape::Model, name.clone()));
-                    self.models.remove(&name);
-                    self.skies.take(&name, None);
-                    if matches!(wanted, Wanted::Film(_)) {
-                        self.screens.take(&name, None);
-                    }
-                    let _ = self.scans.take(&mut self.renderer, &name, None);
-                    if let Wanted::Surfaces(used) = &wanted {
-                        self.known.remove(used);
-                    }
-                    if self.loader.failed(wanted) {
-                        self.problems.push(format!("{name}: {}", error.message));
-                    }
-                }
-            }
-            self.stale = true;
-        }
-        changed
-    }
-
-    fn solid(&mut self, look: &Look) -> Arc<Solid> {
-        let model = if look.shape == Shape::Model {
-            look.model.as_str()
-        } else {
-            ""
-        };
-        if let Some(solid) = self.solids.get(&(look.shape, model.to_owned())) {
-            return solid.clone();
-        }
-        let meshes = match self.models.get(model) {
-            Some(model) => model.parts.iter().map(|part| part.mesh.clone()).collect(),
-            None => vec![shapes::build(look.shape)],
-        };
-        let solid = Arc::new(Solid {
-            #[cfg(feature = "live")]
-            bounds: shapes::bounds(&meshes),
-            meshes,
-        });
-        self.solids.insert((look.shape, model.to_owned()), solid.clone());
-        solid
-    }
-
     pub fn learn(&mut self, name: &str, value: &serde_json::Value) {
         self.edition += 1;
         #[cfg(feature = "live")]
@@ -398,117 +277,8 @@ impl Show {
 
     #[cfg(feature = "live")]
     pub fn unlearn(&mut self, name: &str) {
+        self.edition += 1;
         self.finishes.remove(name);
-    }
-
-    fn edition_of(&self, look: &Look) -> u32 {
-        if look.material.is_empty() {
-            return 0;
-        }
-        self.finishes.get(&look.material).map_or(0, |known| known.0)
-    }
-
-    fn draw(&mut self, look: &Look, key: Key) -> Result<usize> {
-        if let Some(drawn) = self.drawn.get_mut(&key) {
-            drawn.users += 1;
-            return Ok(drawn.mesh);
-        }
-        let model = (look.shape == Shape::Model && !look.model.is_empty()).then(|| look.model.clone());
-        if let Some(name) = &model {
-            self.loader.ask(Wanted::Model(name.clone()));
-        }
-        let named = self.finishes.get(&look.material).map(|known| known.1.clone());
-        let finish = named.clone().unwrap_or_else(|| Finish::of(look));
-        let used = finish.surfaces();
-        let ready = self.known.contains(&used);
-        if !used.plain() && !ready {
-            self.loader.ask(Wanted::Surfaces(used));
-        }
-        let shape = self.solid(look);
-        let model = model.and_then(|name| self.models.get(&name).cloned());
-        let looks = match &model {
-            Some(model) => worn(look, model, named.is_none(), &finish, ready),
-            None => vec![finish.material(ready)],
-        };
-        let materials: Vec<_> = looks
-            .iter()
-            .map(|material| self.renderer.add_material(material))
-            .collect::<Result<_>>()?;
-        self.dress(&finish, &materials)?;
-        let number = |part: usize| model.as_ref().map_or(0, |model| model.parts[part].material);
-        let parts = shape.meshes.iter().enumerate();
-        let mesh = SceneMesh {
-            parts: parts
-                .map(|(part, mesh)| (materials[number(part)], mesh.clone()))
-                .collect(),
-            flexible: false,
-        };
-        let mesh = self.renderer.add_mesh(&mesh)?;
-        self.drawn.insert(
-            key,
-            Drawn {
-                mesh,
-                materials,
-                #[cfg(feature = "live")]
-                shape,
-                users: 1,
-            },
-        );
-        Ok(mesh)
-    }
-
-    fn drop_actor(&mut self, actor: &Actor) -> Result<()> {
-        self.renderer.remove_instance(actor.instance)?;
-        let Some(drawn) = self.drawn.get_mut(&actor.key) else {
-            return Ok(());
-        };
-        drawn.users -= 1;
-        if drawn.users == 0
-            && let Some(drawn) = self.drawn.remove(&actor.key)
-        {
-            self.renderer.remove_mesh(drawn.mesh)?;
-            for material in drawn.materials {
-                self.renderer.remove_material(material)?;
-            }
-        }
-        Ok(())
-    }
-
-    fn place(&mut self, entity: Entity, look: &Look, matrix: Affine3A) -> Result<()> {
-        let edition = self.edition_of(look);
-        let old = match self.actors.get_mut(&entity) {
-            Some(actor) if actor.key.fits(look, edition) => {
-                actor.seen = self.round;
-                if actor.matrix != matrix {
-                    actor.matrix = matrix;
-                    self.renderer.guide(actor.instance, Some(matrix));
-                }
-                return Ok(());
-            }
-            _ => self.actors.remove(&entity),
-        };
-        let key = Key::of(look, edition);
-        let mesh = self.draw(look, key.clone())?;
-        if let Some(old) = old {
-            self.drop_actor(&old)?;
-        }
-        let instance = self.renderer.add_instance(&Instance {
-            mesh,
-            transform: matrix,
-            visibility: Visibility::Solid,
-            motion: Motion::Guided,
-        })?;
-        self.renderer.guide(instance, Some(matrix));
-        self.actors.insert(
-            entity,
-            Actor {
-                key,
-                instance,
-                matrix,
-                seen: self.round,
-            },
-        );
-        Ok(())
     }
 
     pub fn sync(&mut self, world: &mut World, delta: f32) -> Result<()> {
@@ -519,46 +289,42 @@ impl Show {
 
     fn populate(&mut self, world: &mut World, delta: f32) -> Result<()> {
         let places = places(world)?;
+        self.count_editions();
         self.update_lamps(world, &places)?;
         self.gather_actors(world, &places)?;
         self.stale |= self.cast.lacks();
         let effects = self.find_effects(world)?;
         self.stale |= self.effects.lacks();
+        self.survey(world, &places)?;
+        let mut query = world.query::<(Entity, &Place, &Look), ()>()?;
+        let entities: Vec<_> = query.on(world)?.iter().map(|(entity, ..)| entity).collect();
+        let acting: HashSet<_> = self.cast.playing.iter().map(|playing| playing.entity).collect();
+        let entities: Vec<_> = entities
+            .into_iter()
+            .filter(|entity| !acting.contains(entity))
+            .collect();
+        self.round = self.round.wrapping_add(1);
         if self.stale {
-            self.rebuild()?;
+            self.rebuild(Some(&Stand {
+                world,
+                places: &places,
+                entities: &entities,
+            }))?;
         }
         self.cast.play(&mut self.renderer);
         self.throw(world, &places, &effects, delta)?;
         #[cfg(feature = "live")]
         self.preview_shaders(world);
-        self.round = self.round.wrapping_add(1);
         self.lay_grounds(world, &places)?;
         self.lay_scans(world, &places)?;
         self.lay_screens(world, &places)?;
         self.stretch(world, &places)?;
-        let mut query = world.query::<(Entity, &Place, &Look), ()>()?;
-        let entities: Vec<_> = query.on(world)?.iter().map(|(entity, ..)| entity).collect();
-        let acting = |entity: &Entity| self.cast.playing.iter().any(|playing| playing.entity == *entity);
-        let entities: Vec<_> = entities.into_iter().filter(|entity| !acting(entity)).collect();
-        for entity in entities {
-            let matrix = matrix_of(world, &places, entity);
-            if let Some(look) = world.get::<Look>(entity).filter(|look| !look.hidden) {
-                self.place(entity, look, matrix)?;
-            }
-        }
-        let round = self.round;
-        let gone: Vec<_> = self
-            .actors
-            .iter()
-            .filter(|(_, actor)| actor.seen != round)
-            .map(|(entity, _)| *entity)
-            .collect();
-        for entity in gone {
-            if let Some(actor) = self.actors.remove(&entity) {
-                self.drop_actor(&actor)?;
-            }
-        }
-        Ok(())
+        let placed = self.place_all(world, &places, &entities);
+        self.or_later(placed)?;
+        let strewn = self.strew(world, &places);
+        self.or_later(strewn)?;
+        let dropped = self.drop_gone();
+        self.or_later(dropped)
     }
 
     fn surroundings(&mut self, world: &World) -> (Environment, bool) {
@@ -597,6 +363,9 @@ impl Show {
         view: &thrust_gl::Eyes<'_>,
         layers: &[thrust_core::HostLayer; 2],
     ) -> Result<()> {
+        if let Some(eye) = view.eyes.first() {
+            self.focus(eye.pose.position);
+        }
         self.paint_air(world, false)?;
         let (environment, reset) = self.surroundings(world);
         let view = thrust_gl::Eyes { reset, ..*view };
@@ -609,6 +378,7 @@ impl Show {
     }
 
     pub fn render(&mut self, world: &World, eye: Eye, time: f32, delta: f32) -> Result<()> {
+        self.focus(eye.from);
         #[cfg(feature = "live")]
         let plain = self.dresses.cover.is_some();
         #[cfg(not(feature = "live"))]

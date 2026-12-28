@@ -117,12 +117,12 @@ impl Show {
         let dresses = self.dresses.clone();
         self.dresses.enter(&mut self.renderer);
         self.refresh();
-        if let Err(error) = self.rebuild() {
+        if let Err(error) = self.rebuild(None) {
             self.renderer = old;
             self.dresses = dresses;
             self.refresh();
             self.grounds = ground::Grounds::default();
-            self.rebuild()?;
+            self.rebuild(None)?;
             return Err(error);
         }
         Ok(old)

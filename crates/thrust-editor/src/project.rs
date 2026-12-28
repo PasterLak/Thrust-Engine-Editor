@@ -4,6 +4,7 @@ use crate::tongue::Tongue;
 use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
 use thrust_core::{Error, Fnv, Result};
+use thrust_play_build::folder::{repeated, scripts};
 
 const FILES: &[(&str, &str)] = &[
     (
@@ -321,6 +322,11 @@ impl Project {
         });
         if path.exists() {
             return Err(Error::new("editor.exists", format!("{} exists", path.display())));
+        }
+        let mut known = scripts(&self.root.join("scripts"));
+        known.push(path.clone());
+        if let Some((_, text)) = repeated(known.iter().map(PathBuf::as_path)) {
+            return Err(Error::new("editor.exists", text));
         }
         let source = templates()
             .join("scripts")

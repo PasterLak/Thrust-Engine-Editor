@@ -76,10 +76,11 @@ fn newest(root: &Path) -> Option<SystemTime> {
 }
 
 fn tongues(root: &Path) -> Vec<&'static str> {
-    let files = std::fs::read_dir(root.join("scripts"));
-    let files = files.into_iter().flatten().flatten();
+    let files = thrust_play_build::folder::scripts(&root.join("scripts"));
     let names: Vec<_> = files
-        .map(|file| file.file_name().to_string_lossy().into_owned())
+        .iter()
+        .filter_map(|path| path.file_name())
+        .map(|name| name.to_string_lossy().into_owned())
         .collect();
     let used = TONGUES
         .iter()

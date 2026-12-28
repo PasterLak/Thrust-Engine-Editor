@@ -239,6 +239,48 @@ A scan is a place or a thing made from photographs or a film with a training pro
 - Up to 16 scans with about 4 million spots together. Spots cost time of the graphics card: on the test laptop 100 000 add about 12 ms to a picture of 1280 × 720, a million about 76 ms. Cut away what is not needed in the training program.
 - Traced light, rendered pictures and mirrors do not show scans yet. Compressed files (`.spz`, packed `.ply`) are not read.
 
+### Large worlds
+
+Grass, stones and leaves by the ten thousand are not things of the scene. They come from files that a tool or a script writes into `assets`.
+
+| Part | File | What |
+| --- | --- | --- |
+| Scatter | `.scatter` | One model many times, each with its own place and its own movement in the wind. The model is loaded once. The whole scatter moves with its thing |
+| Decals | `.json` | Materials laid over what stands still: dirt, leaves, signs on a road. `[{"transform": [12 numbers], "material": "moss", "opacity": 1.0}]`. The third column of the matrix points along the way it is laid on, for a floor that is up |
+| Rooms behind windows | `.json`, `.bin` | The rooms behind materials with the trait **Window**, and their baked light |
+| Light profile | `.ies` | How a real lamp spreads its light. Belongs to a **Lamp** |
+
+A `.scatter` file is one line of JSON and then numbers (`f32`, little-endian): for every piece the twelve of its matrix, column after column with the place last, and then the numbers named in `fields`.
+
+```
+{"format":1,"model":"world/grass.glb","visibility":"Solid","motion":"Grass","fields":["strength"],"count":64000}
+```
+
+`motion` is `Still`, `Sway`, `Grass`, `Wilt`, `Shed`, `Bloom`, `Blanket`, `Litter`, `Float`, `Detail`, `Grove`, `Circle` or `Drift`, `visibility` is `Solid`, `Shadowless`, `RainOnly`, `Interior`, `Veil` or `Glass`, as in the engine.
+
+- A scatter costs work only when its file, model, material or place changes. Moving a large one shows it in the new place a moment after you let go.
+- Ordinary light shows heavy models of a scatter (1500 triangles and more) in two thinner versions farther away. The editor makes them when it loads the model. Traced light and rendered pictures always show the whole model.
+- The view shows signs of things without a look only up to 60 m away, and those of scatters, decals and rooms only when they are chosen.
+- Pieces of a scatter cannot be clicked, have no bodies and are left out of baked light. Choose the thing in the list.
+- Decals stick to things that do not move. After a change they follow within a moment.
+- Rooms, light profiles, height maps, the snow material and many traits show only in traced light and rendered pictures.
+
+A material file has more fields for such worlds. In the properties of a material they are below the usual ones, and **Traits** is a list of switches.
+
+| Field | What |
+| --- | --- |
+| Height map | Depth for the trait **Relief from the height map** |
+| Cut out by the picture | Leaves out what is transparent in the texture |
+| Clear coat, Sheen, Brushed metal | Lacquer over the color, the soft edge of velvet, the stretched shine of worked metal |
+| Refraction | How much glass bends light. 1.33 is water, 1.5 is glass |
+| Width of the soft edge | For **Soft edge to the ground**, as at the side of a road |
+| `base`, `layers` in the file | Names of other materials: the ground that a road or a leaf blends into, and what lies behind a material with the trait **Ground** or **Tarmac** |
+| Traits | What the material is: leaves, water, cloth, glass, a window. Light, rain, wind and snow treat it accordingly |
+
+- A **Lamp** with a **Cone to the edge** above 0 shines forward (-Z) as a spot, 0 shines all round.
+- When a model has a material with the name `bark` and there is a `materials/bark.json`, the model wears it as long as its **Look** names no material of its own.
+- **World > Picture > Snow material** is the material that lies on everything when it snows.
+
 ### Rendered pictures
 
 ![A rendered picture](pictures/render.jpg)
@@ -499,6 +541,7 @@ The tab `Versions` keeps versions of the whole project with Git, which must be i
 ## Without a build
 
 - Projects without scripts or with only blocks and Lua scripts (up to 64 files) need no build: they run in the engine that comes with the editor. New parts, variables and fields appear while the game runs.
+- Scripts of every kind may lie in folders below `scripts`, such as `scripts/life/gulls.rs`. Folders are only for order: a script is known by its file name alone, so two scripts in different folders need different names.
 - What takes time is always shown: in the middle of the scene while there is no picture yet, on the left of the bottom line, and on the start page. The first project after an update of the editor takes some seconds longer, because the graphics card prepares its programs once.
 - When the engine next to an editor built from sources has changed, projects of blocks and Lua open with the engine built before, and the new one is built in the background. The bottom line shows it.
 - Rust and C# scripts need Rust, and so do blocks and Lua in the same project as them. On Windows the editor downloads it into `sdk/tools` for the first such project if the PC has none that works, and .NET for the first C# script. This needs the internet once and takes several minutes.

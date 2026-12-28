@@ -424,7 +424,7 @@ pub fn entries(work: &Work, mode: &Mode, wanted: &str) -> Vec<Entry> {
                 act: Act::PointAt(part.clone(), field.clone(), id),
             }));
         }
-        Mode::File(part, field) if field == "material" => {
+        Mode::File(part, field) if matches!(field.as_str(), "material" | "snow_material") => {
             let names = work.document.state.materials.keys();
             all.extend(names.map(|name| Entry {
                 title: name.replace('_', " "),
@@ -437,6 +437,10 @@ pub fn entries(work: &Work, mode: &Mode, wanted: &str) -> Vec<Entry> {
                 "model" => is_model,
                 "file" if part == "Scan" => is_scan,
                 "file" if part == "Screen" => is_film,
+                "file" if part == "Scatter" => |path: &str| path.ends_with(".scatter"),
+                "file" if matches!(part.as_str(), "Decals" | "Rooms") => |path: &str| path.ends_with(".json"),
+                "light" => |path: &str| path.ends_with(".bin") || path.ends_with(".light"),
+                "file" if part == "Profile" => |path: &str| path.to_lowercase().ends_with(".ies"),
                 "file" => is_sound,
                 "sky" => is_sky,
                 _ => is_picture,

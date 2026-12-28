@@ -249,7 +249,7 @@ pub struct Work {
     pub folded: HashSet<u32>,
     pub opened: HashSet<Crowd>,
     pub listed: Listed,
-    pub marks: (u64, Vec<(u32, thrust_ui::Icon)>),
+    pub marks: (u64, Vec<(u32, thrust_ui::Icon, bool)>),
     pub scenes: Vec<String>,
     pub material: Option<String>,
     pub settings: Option<Page>,

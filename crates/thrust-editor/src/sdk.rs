@@ -1,7 +1,6 @@
 use crate::builder::{Brake, News, Problem, compile};
 use crate::home::{read, write};
 use crate::project::{Project, slug_of, templates};
-use crate::tongue::Tongue;
 use serde_json::json;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -204,20 +203,8 @@ pub fn has_stage() -> bool {
 }
 
 pub fn is_loose(root: &Path) -> bool {
-    let files = std::fs::read_dir(root.join("scripts"))
-        .into_iter()
-        .flatten()
-        .flatten();
-    let mut count = 0;
-    for path in files.map(|file| file.path()) {
-        if path.is_file() && Tongue::known(&path) {
-            if !thrust_play_build::loose::runs(&path) {
-                return false;
-            }
-            count += 1;
-        }
-    }
-    count <= MOST_LOOSE
+    let files = thrust_play_build::folder::scripts(&root.join("scripts"));
+    files.len() <= MOST_LOOSE && files.iter().all(|path| thrust_play_build::loose::runs(path))
 }
 
 pub fn library_of(root: &Path, slug: &str) -> PathBuf {
