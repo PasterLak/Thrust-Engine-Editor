@@ -260,6 +260,33 @@ mod sharp_host {
         unsafe { &*world.cast::<World>() }
     }
 
+    #[repr(C)]
+    struct Question {
+        text: *const u8,
+        length: usize,
+        answer: *mut u8,
+        room: usize,
+        used: usize,
+    }
+
+    pub fn asked(
+        world: Pointer,
+        question: Pointer,
+        work: impl FnOnce(&mut World, &str) -> Result<String>,
+    ) -> i32 {
+        let (world, question) = unsafe { (&mut *world.cast::<World>(), &mut *question.cast::<Question>()) };
+        let text = unsafe { ::std::slice::from_raw_parts(question.text, question.length) };
+        let (good, answer) = match work(world, &String::from_utf8_lossy(text)) {
+            Ok(answer) => (1, answer),
+            Err(error) => (0, error.message.to_string()),
+        };
+        question.used = answer.len();
+        if answer.len() <= question.room {
+            unsafe { ::std::ptr::copy_nonoverlapping(answer.as_ptr(), question.answer, answer.len()) };
+        }
+        good
+    }
+
     pub fn put<T>(row: T, out: Pointer) -> i32 {
         unsafe { out.cast::<T>().write(row) };
         1

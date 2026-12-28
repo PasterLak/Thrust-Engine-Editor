@@ -45,6 +45,26 @@ fn sharp_heard(world: &::thrust_play::ecs::World, wanted: u64) -> i32 {
     i32::from(radio.is_some_and(|radio| radio.heard.iter().any(|message| hash(message) == wanted)))
 }
 
+#[allow(dead_code)]
+fn sharp_rule(
+    world: &mut ::thrust_play::ecs::World,
+    what: u64,
+    text: &str,
+) -> ::thrust_play::core::Result<String> {
+    let book = world.resource_mut::<::thrust_play::Rulebook>();
+    let missing = || ::thrust_play::core::Error::new("rules.engine", "this game has no rules");
+    let mut book = book.ok_or_else(missing)?;
+    match what {
+        0 => book.know(text)?,
+        1 => book.forget(text)?,
+        2 => book.change(text)?,
+        3 => return Ok(book.count(text)?.to_string()),
+        4 => return Ok(book.find(text)?.join("\n")),
+        _ => return book.why(text),
+    }
+    Ok(String::new())
+}
+
 fn sharp_orders(world: &mut ::thrust_play::ecs::World, mut orders: &[u8]) -> ::thrust_play::core::Result<()> {
     let mut made = Vec::new();
     while let Some(order) = sharp_host::next(&mut orders) {

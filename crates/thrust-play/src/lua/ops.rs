@@ -175,8 +175,36 @@ impl<'r> Desk<'r> {
             "throw_body" => flag(me.throw_body(id()?, given.way(1)?)),
             "from_own" => place(me.from_own(given.spot()?)),
             "into_own" => place(me.into_own(given.spot()?)),
+            "know" | "forget" | "change_fact" | "is_true" | "count_facts" | "find_fact" | "find_facts"
+            | "why" => Self::rule(lua, me, name, &given.fact()?),
             _ => self.show(lua, me, name, given),
         }
+    }
+
+    fn rule(lua: &Lua, me: &mut Me, name: &str, fact: &str) -> Result<Value, String> {
+        let data = me.book(|book, own| {
+            Ok(match name {
+                "know" => {
+                    book.know_as(own, fact)?;
+                    Data::Null
+                }
+                "forget" => {
+                    book.forget_as(own, fact)?;
+                    Data::Null
+                }
+                "change_fact" => {
+                    book.change_as(own, fact)?;
+                    Data::Null
+                }
+                "is_true" => book.is_true_as(own, fact)?.into(),
+                "count_facts" => book.count_as(own, fact)?.into(),
+                "find_facts" => book.find_as(own, fact)?.into(),
+                "find_fact" => book.first_as(own, fact)?.into(),
+                _ => book.why_as(own, fact)?.into(),
+            })
+        });
+        let data = data.map_err(|error| error.message.to_string())?;
+        from_data(lua, &data).map_err(|error| error.to_string())
     }
 
     fn show(&self, lua: &Lua, me: &mut Me, name: &str, given: &Given) -> Result<Value, String> {

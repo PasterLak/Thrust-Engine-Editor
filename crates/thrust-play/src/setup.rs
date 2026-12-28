@@ -62,7 +62,8 @@ pub fn engine_types(registry: &mut Registry) {
         .resource::<Radio>()
         .resource::<Mix>()
         .resource::<Answers>()
-        .resource::<Saves>();
+        .resource::<Saves>()
+        .resource::<crate::Rulebook>();
 }
 
 pub fn begin(world: &mut World) -> Result<()> {
@@ -78,6 +79,7 @@ pub fn begin(world: &mut World) -> Result<()> {
     world.insert_resource(Mix::default());
     world.insert_resource(Answers::default());
     world.insert_resource(Saves::default());
+    world.insert_resource(crate::Rulebook::default());
     world.insert_resource(Binds::default());
     world.insert_resource(EventLog::new(EVENTS));
     Ok(())

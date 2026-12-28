@@ -9,6 +9,7 @@ pub enum Group {
     Sensing,
     Math,
     Data,
+    Rules,
     Own,
 }
 
@@ -59,7 +60,7 @@ pub struct Kind {
 }
 
 impl Group {
-    pub const ALL: [Self; 10] = [
+    pub const ALL: [Self; 11] = [
         Self::Events,
         Self::Motion,
         Self::Physics,
@@ -69,6 +70,7 @@ impl Group {
         Self::Sensing,
         Self::Math,
         Self::Data,
+        Self::Rules,
         Self::Own,
     ];
 
@@ -83,6 +85,7 @@ impl Group {
             Self::Sensing => "Sensing",
             Self::Math => "Math",
             Self::Data => "Variables",
+            Self::Rules => "Rules",
             Self::Own => "My blocks",
         }
     }
@@ -268,7 +271,7 @@ const TUNES: &[&str] = &["volume", "music", "effects"];
 const SIDES: &[&str] = &["right", "left"];
 
 use Form::{Action, End, Event, Value, Wrap};
-use Group::{Control, Data, Events, Looks, Math, Motion, Own, Physics, Sensing};
+use Group::{Control, Data, Events, Looks, Math, Motion, Own, Physics, Rules, Sensing};
 use Slot::{Color, Flag, List, Message, Number, Pick, Picture, Scene, Text, Thing, Variable};
 
 macro_rules! kinds {
@@ -457,6 +460,14 @@ kinds! {
     "list_item" Data WORDS, "number % of %", [Number("1"), List], "blocks::item(&{1}, {0})";
     "list_count" Data NUMBER, "how long is %", [List], "({0}.len() as f32)";
     "list_has" Data YES, "% has %?", [List, Text("thing")], "blocks::holds(&{0}, {1})";
+
+    "is_true" Rules YES, "is it true: %?", [Text("can_open(me, red_door)")], "me.is_true({0})";
+    "know" Rules Action, "from now on it is true: %", [Text("has_key(me, red_key)")], "me.know({0});";
+    "forget" Rules Action, "it is no longer true: %", [Text("has_key(me, red_key)")], "me.forget({0});";
+    "change_fact" Rules Action, "change the last value: %", [Text("stage(quest, 2)")], "me.change_fact({0});";
+    "find_fact" Rules WORDS, "who fits: %", [Text("can_open(Who, red_door)")], "me.find_fact({0})";
+    "count_facts" Rules NUMBER, "how many fit: %", [Text("can_open(Who, red_door)")], "me.count_facts({0})";
+    "why" Rules WORDS, "why is it true: %", [Text("can_open(me, red_door)")], "me.why({0})";
 
     "define" Own Event, "my block % with %", [Slot::Own("dance"), Slot::Inputs], "";
     "do" Own Action, "do %", [Slot::Own("dance")], "";

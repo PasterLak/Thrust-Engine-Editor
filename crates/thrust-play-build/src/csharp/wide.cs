@@ -40,6 +40,10 @@ public static class WideScript
         if (controls.Pressed(Button.Fire)) game.Give(self, new Lamp { Power = game.Random(1f, 2f) });
         if (wide.Mood == Mood.Calm) game.Take<Lamp>(self);
         if (score.Points > 100) game.Remove(self);
+        game.Know("has_key(player, red_key)");
+        game.ChangeFact("stage(quest, 2)");
+        if (game.IsTrue("can_open(player, red_door)")) game.Log(game.FindFact("can_open(Who, red_door)") + game.Why("can_open(player, red_door)"));
+        if (game.CountFacts("has_key(Who, _)") > 3) game.Forget("has_key(_, _)");
     }
 
     [Run]

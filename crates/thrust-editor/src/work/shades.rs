@@ -99,7 +99,12 @@ impl Work {
     }
 
     pub(super) fn keep_flaws(&self) -> Vec<Problem> {
-        let own = |problem: &&Problem| problem.file.as_deref().is_some_and(is_shader);
+        let own = |problem: &&Problem| {
+            problem
+                .file
+                .as_deref()
+                .is_some_and(|path| is_shader(path) || Tongue::of(path) == Tongue::Rules)
+        };
         self.problems.iter().filter(own).cloned().collect()
     }
 

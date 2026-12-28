@@ -7,6 +7,7 @@ use crate::laps::Laps;
 #[cfg(feature = "loose")]
 use crate::loose::Loose;
 use crate::physics::Physics;
+use crate::rules::Library;
 use crate::saves::Shelf;
 use crate::sound::Sounds;
 use crate::{scene, settings};
@@ -34,6 +35,18 @@ enum Code {
     Built(Box<(Schedule, Registry)>),
 }
 
+impl Code {
+    fn types(&self) -> &Registry {
+        match self {
+            #[cfg(feature = "live")]
+            Self::Live(reloader) => reloader.types(),
+            #[cfg(feature = "loose")]
+            Self::Loose(loose) => loose.types(),
+            Self::Built(built) => &built.1,
+        }
+    }
+}
+
 pub struct Session {
     pub world: World,
     #[cfg(feature = "live")]
@@ -48,6 +61,7 @@ pub struct Session {
     pub(crate) widgets: Widgets,
     ways: crate::paths::Ways,
     pub actors: crate::actors::Actors,
+    rules: Library,
     root: PathBuf,
     pub(crate) shelf: Shelf,
 }
@@ -77,6 +91,7 @@ impl Session {
             widgets: Widgets::default(),
             ways: crate::paths::Ways::default(),
             actors: crate::actors::Actors::default(),
+            rules: Library::open(root),
             root: root.to_owned(),
             shelf,
         })
@@ -123,18 +138,12 @@ impl Session {
     }
 
     pub fn parts(&mut self) -> (&mut World, &Registry) {
-        let registry = match &self.code {
-            #[cfg(feature = "live")]
-            Code::Live(reloader) => reloader.types(),
-            #[cfg(feature = "loose")]
-            Code::Loose(loose) => loose.types(),
-            Code::Built(built) => &built.1,
-        };
-        (&mut self.world, registry)
+        (&mut self.world, self.code.types())
     }
 
     #[cfg(feature = "live")]
     pub fn poll(&mut self) -> Result<Option<Value>> {
+        self.rules.poll();
         let found = match &mut self.code {
             Code::Live(reloader) => reloader.poll(&mut self.world)?,
             Code::Loose(loose) => loose.poll(&mut self.world)?,
@@ -277,6 +286,9 @@ impl Session {
         thrust_play::play_tracks(world, registry, STEP)?;
         #[cfg(feature = "live")]
         self.laps.lap("widgets");
+        self.rules.step(&mut self.world, self.code.types());
+        #[cfg(feature = "live")]
+        self.laps.lap("rules");
         match &mut self.code {
             #[cfg(feature = "live")]
             Code::Live(reloader) => reloader.run(&mut self.world, &self.jobs)?,
@@ -317,12 +329,7 @@ impl Session {
 
     #[cfg(feature = "live")]
     pub fn rewind(&mut self, step: u32) -> Result<()> {
-        let registry = match &self.code {
-            #[cfg(feature = "live")]
-            Code::Live(reloader) => reloader.types(),
-            Code::Loose(loose) => loose.types(),
-            Code::Built(built) => &built.1,
-        };
+        let registry = self.code.types();
         self.history.restore(step, &mut self.world, registry.codecs())?;
         self.answer()
     }

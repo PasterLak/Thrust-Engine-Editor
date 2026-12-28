@@ -47,6 +47,7 @@ pub fn ink_of(group: Group) -> Color {
         Group::Sensing => [24, 142, 116, 255],
         Group::Math => [74, 156, 70, 255],
         Group::Data => [214, 74, 74, 255],
+        Group::Rules => [92, 104, 148, 255],
         Group::Own => [206, 72, 128, 255],
     }
 }

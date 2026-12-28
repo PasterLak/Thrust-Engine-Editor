@@ -125,6 +125,7 @@ fn about(group: Group) -> &'static str {
         Group::Sensing => "shelf.sensing",
         Group::Math => "shelf.math",
         Group::Data => "shelf.data",
+        Group::Rules => "shelf.rules",
         Group::Own => "shelf.own",
     }
 }

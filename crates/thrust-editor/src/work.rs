@@ -7,6 +7,7 @@ mod files;
 mod link;
 mod pace;
 mod packs;
+mod rules;
 mod safe;
 mod scene;
 mod shades;
@@ -100,6 +101,7 @@ pub enum Act {
     DeleteMaterial(String),
     Settings(Page),
     Import(String),
+    MakeRules(String),
     MakeShader(String, &'static str),
     Save,
     Snap,
@@ -252,6 +254,7 @@ pub struct Work {
     pub material: Option<String>,
     pub settings: Option<Page>,
     pub shaders: std::collections::BTreeMap<String, shades::Shader>,
+    pub rules: Vec<PathBuf>,
     pub imported: String,
     pub prefs: Prefs,
     pub desk: Desk,
@@ -450,6 +453,7 @@ impl Work {
             material: None,
             settings: None,
             shaders: std::collections::BTreeMap::new(),
+            rules: Vec::new(),
             imported: String::new(),
             desk,
             prefs,

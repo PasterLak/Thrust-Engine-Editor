@@ -8,6 +8,7 @@ pub enum Tongue {
     Blocks,
     Lua,
     Shader,
+    Rules,
 }
 
 const RUST: &[&str] = &[
@@ -207,6 +208,10 @@ const SHADER_COMMON: &[&str] = &[
     "view",
 ];
 
+const RULES: &[&str] = &["not"];
+
+const RULES_COMMON: &[&str] = &["heard", "near", "part_of", "scene", "shared_", "thing", "touches"];
+
 fn lua_common() -> &'static [&'static str] {
     static WORDS: OnceLock<Vec<&'static str>> = OnceLock::new();
     WORDS.get_or_init(|| {
@@ -255,6 +260,7 @@ impl Tongue {
         let found = Self::ALL.into_iter().find(|tongue| end == Some(tongue.end()));
         match found {
             None if end == Some("glsl") => Self::Shader,
+            None if end == Some("rules") => Self::Rules,
             None if end == Some(thrust_play_build::blocks::packs::END) => Self::Lua,
             found => found.unwrap_or(Self::Rust),
         }
@@ -267,6 +273,7 @@ impl Tongue {
             Self::Blocks => "blocks",
             Self::Lua => "lua",
             Self::Shader => "glsl",
+            Self::Rules => "rules",
         }
     }
 
@@ -277,6 +284,7 @@ impl Tongue {
             Self::Blocks => "Blocks",
             Self::Lua => "Lua",
             Self::Shader => "GLSL",
+            Self::Rules => "Rules",
         }
     }
 
@@ -286,6 +294,7 @@ impl Tongue {
             Self::Sharp => SHARP,
             Self::Lua => LUA,
             Self::Shader => SHADER,
+            Self::Rules => RULES,
             Self::Blocks => &[],
         }
     }
@@ -296,12 +305,17 @@ impl Tongue {
             Self::Sharp => SHARP_COMMON,
             Self::Lua => lua_common(),
             Self::Shader => SHADER_COMMON,
+            Self::Rules => RULES_COMMON,
             Self::Blocks => &[],
         }
     }
 
     pub fn note(self) -> &'static str {
-        if self == Self::Lua { "--" } else { "//" }
+        match self {
+            Self::Lua => "--",
+            Self::Rules => "%",
+            _ => "//",
+        }
     }
 
     pub fn is_named_by_file(self) -> bool {
@@ -314,7 +328,7 @@ impl Tongue {
             vec![thrust_play_build::blocks::part_name(&stem)]
         };
         match self {
-            Self::Shader => Vec::new(),
+            Self::Shader | Self::Rules => Vec::new(),
             Self::Blocks => own(),
             Self::Lua => {
                 let mut lines = text

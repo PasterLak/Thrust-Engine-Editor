@@ -25,6 +25,7 @@ mod picking;
 mod picture;
 #[cfg(feature = "live")]
 mod probes;
+mod rules;
 mod saves;
 mod scene;
 mod screen;

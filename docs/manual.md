@@ -968,6 +968,53 @@ A list of texts in `part` or `shared` is a list variable: `names = { "Fox", "Owl
 
 Vectors add, subtract, multiply and divide, and have `length()`, `distance(other)`, `unit()`. `math.random` comes from the game, so that going back in time repeats the same luck. `print` writes to the events.
 
+## Rules
+
+Some things are easier to say than to program: who may open which door, which quest is open, who is an enemy of whom. Say them as rules, and the game finds out what follows. **New rules** in the menu of scripts makes a file in `rules/`. It is Datalog, a small language for facts and rules:
+
+```
+% a fact
+fits(red_key, red_door).
+
+% the left side is true when the whole right side is true
+can_open(Who, Door) :- has_key(Who, Key), fits(Key, Door), not locked_by_magic(Door).
+strong(Who) :- hero_health(Who, H), H >= 20.
+```
+
+- Words that start small are names, words that start big (or `_`) stand for anything. The name of a thing is written small with `_` for spaces: `Red Door` is `red_door`. Things with the same name count as one here. `%` starts a note.
+- Conditions can be `not` and the comparisons `< <= > >= = !=`. Numbers are whole. There is no arithmetic: a script counts and tells the result.
+- Saving the file changes the running game at once, without a build. A mistake is shown with its line, and the game keeps the last good rules.
+
+Every language tells facts and asks questions in the same words. `me` is the thing of the script, `Who` or any other word with a big letter asks for what fits:
+
+| | Blocks and nodes, group *Rules* | Lua | Rust, with `mut rules: ResMut<Rulebook>` | C#, with `Game game` |
+| --- | --- | --- | --- | --- |
+| Tell | from now on it is true | `self:know("has_key(me, red_key)")` | `rules.know("has_key(player, red_key)")?` | `game.Know(...)` |
+| Take back | it is no longer true | `self:forget("has_key(me, _)")` | `rules.forget(...)?` | `game.Forget(...)` |
+| New last value | change the last value | `self:change_fact("stage(quest, 2)")` | `rules.change(...)?` | `game.ChangeFact(...)` |
+| Ask | is it true | `self:is_true("can_open(me, red_door)")` | `rules.is_true(...)?` | `game.IsTrue(...)` |
+| Find | who fits | `self:find_fact("can_open(Who, red_door)")`, all of them with `find_facts` | `rules.find(...)?` | `game.FindFact(...)`, `game.FindFacts(...)` |
+| Count | how many fit | `self:count_facts(...)` | `rules.count(...)?` | `game.CountFacts(...)` |
+| Why | why is it true | `self:why(...)` | `rules.why(...)?` | `game.Why(...)` |
+
+Lua also takes the pieces one by one, which suits names that are not known before: `self:know("has_key", other, "Red Key")`. Rust and C# have no `me`; `rules::plain(&name.text)` of `thrust_play` writes a name as rules do. The block *when … becomes true* together with *is it true* starts a stack as soon as something follows.
+
+The scene tells facts by itself, once a step, as soon as a rule asks for them:
+
+| Fact | True when |
+| --- | --- |
+| `thing(X)` | there is a thing with this name |
+| `touches(X, Y)` | two bodies touch |
+| `near(X, Y)` | two things are at most 3 units apart |
+| `part_of(X, Y)` | X hangs under Y |
+| `heard(Message)` | the message was sent in the last step |
+| `scene(Name)` | this scene is played |
+| `lamp(X)`, `hero(X)` | X has the part `Lamp`, or the part of the script `hero` |
+| `lamp_power(X, P)` | the value `power` of the part `Lamp`, rounded. A yes or no is `yes` or `no`; with one place, `hero_ready(X)`, it is true for yes. A list gives a fact for each text |
+| `shared_score(S)` | the shared value `score` |
+
+What scripts told is saved with the game, goes back with the timeline and stays when the scene changes. A game without rules pays nothing for them. With rules, the facts they ask for are read in every step, so rules suit decisions about hundreds of things, not thousands.
+
 ## Tools
 
 - Graph: right click on the name of a number. It holds every step of the last ten seconds and follows the timeline back.
@@ -983,6 +1030,7 @@ Vectors add, subtract, multiply and divide, and have `length()`, `distance(other
 | `materials/*.json` | materials; a `Look` names one, all its users change together |
 | `scripts/*.rs`, `scripts/*.cs` | parts and systems; new ones start from `templates/scripts` |
 | `shaders/*.glsl` | shaders for materials |
+| `rules/*.rules` | facts and rules for all scripts |
 | `assets`, `prefabs` | models, textures, sounds, saved groups of things |
 | `scenes/*.light` | baked light of the scene with the same name |
 | `thrust.json` | name, window, picture quality, light, first scene |

@@ -52,6 +52,7 @@ See the reports of `tools/drive.sh`. The list in `docs/manual.md` holds only wha
 | macOS export from elsewhere, Linux on ARM | macOS needs the SDK of Apple |
 | Linux games exported from Windows: on a real desktop with sound and gamepads | Started in Ubuntu 24.04 on a hidden screen with a software renderer |
 | Windows programs exported from Linux started on Windows | Built and their imports checked, not run |
+| Rules: built out of blocks, a pane with all facts and their reasons, things with the same name told apart, an own reach for `near` | `thrust-play/src/rules/scene.rs`; `why` gives the reason as text |
 | Lua: things as values and not only names, spawning from nothing, checked hints | `20-languages.md` |
 | C#: NativeAOT export, a project file for other editors, debugger | See `20-languages.md` |
 | First start of exported games on Windows and macOS | On Linux with Mesa helper threads build the shaders (engine `specs/022-opengl.md`). Elsewhere the driver is asked to do it, which nobody has timed |

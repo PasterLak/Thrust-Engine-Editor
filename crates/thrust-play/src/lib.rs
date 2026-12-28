@@ -15,6 +15,7 @@ mod part;
 mod parts;
 mod polygon;
 mod refer;
+pub mod rules;
 mod saves;
 mod setup;
 pub mod shade;
@@ -44,6 +45,7 @@ pub use parts::{
 };
 pub use polygon::{MOST_CORNERS, Polygon, holds as inside_of, triangles};
 pub use refer::{is_exactly, is_meant, reference, split_reference};
+pub use rules::Rulebook;
 pub use saves::{Saves, slot};
 pub use setup::{begin, engine_types};
 pub use signals::{Deed, OTHER, Signal, Signals, When, play_signals};
@@ -59,8 +61,7 @@ pub use walker::Walker;
 pub mod prelude {
     pub use crate::{
         Actor, Align, Backdrop, Baked, Bar, Body, Bond, Button, Camera, CameraArm, Car, CharacterController,
-        Chase, Clock, Collider, Controls, Effect, Field, Figure, Follows, Frame, Grain, Gravity, Joint, Lamp,
-        Land, Landing, Level, Look, Menu, Mix, Motion, Name, Picture, Place, Press, Radio, Repeat, Saves,
+        Chase, Clock, Collider, Controls, Effect, Field, Figure, Follows, Frame, Grain, Gravity, Joint, Lamp, Land, Landing, Level, Look, Menu, Mix, Motion, Name, Picture, Place, Press, Radio, Repeat, Rulebook, Saves,
         Scan, Screen, Shape, Signals, Sound, Space, Sparks, Speech, Sprite, Text, Thing, Tiles, Touch,
         Touches, Track, Tracked, Tunes, Walker, Weather, Wheel, part, resource,
     };

@@ -457,6 +457,22 @@ pub fn work(id: &str) -> Option<Work> {
         "has_save" => |stand, given| Flag(stand.me.has_save(text(given, 0))),
         "recall" => |stand, given| Number(stand.me.recall(text(given, 0))),
         "count" => |stand, given| Number(stand.me.count(text(given, 0))),
+        "is_true" => |stand, given| Flag(stand.me.is_true(text(given, 0))),
+        "know" => |stand, given| {
+            stand.me.know(text(given, 0));
+            Nothing
+        },
+        "forget" => |stand, given| {
+            stand.me.forget(text(given, 0));
+            Nothing
+        },
+        "change_fact" => |stand, given| {
+            stand.me.change_fact(text(given, 0));
+            Nothing
+        },
+        "find_fact" => |stand, given| Text(stand.me.find_fact(text(given, 0))),
+        "count_facts" => |stand, given| Number(stand.me.count_facts(text(given, 0))),
+        "why" => |stand, given| Text(stand.me.why(text(given, 0))),
         "mouse_x" => |stand, _| Number(stand.me.mouse().x),
         "mouse_y" => |stand, _| Number(stand.me.mouse().y),
         "time" => |stand, _| Number(stand.me.time),

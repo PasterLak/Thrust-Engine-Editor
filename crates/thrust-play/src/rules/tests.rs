@@ -1,0 +1,99 @@
+use super::*;
+use crate::{Body, Name, Thing};
+
+const TEXT: &str = "can_open(P, D) :- has_key(P, K), fits(K, D), not enchanted(D).\nfits(red_key, red_door).\nenchanted(red_door).\nheavy(X) :- body_density(X, M), M >= 10.\ninside(X, Y) :- part_of(X, Y).\n";
+
+fn world() -> (World, Registry) {
+    let mut world = World::default();
+    crate::begin(&mut world).unwrap();
+    let mut registry = Registry::default();
+    crate::engine_types(&mut registry);
+    (world, registry)
+}
+
+fn ask(world: &mut World, question: &str) -> bool {
+    let mut book = world.resource_mut::<Rulebook>().unwrap();
+    book.is_true(question).unwrap()
+}
+
+fn thing(world: &mut World, id: u32, parent: u32, name: &str, mass: f32) {
+    let name = Name { text: name.into() };
+    let body = Body {
+        density: mass,
+        ..Body::default()
+    };
+    world.spawn((Thing { id, parent }, name, body)).unwrap();
+}
+
+#[test]
+fn facts_of_scripts_change_what_follows_at_once() {
+    let (mut world, registry) = world();
+    refresh(&mut world, &registry, TEXT, 1).unwrap();
+    let mut book = world.resource_mut::<Rulebook>().unwrap();
+    book.know_as("player", "has_key(me, red_key)").unwrap();
+    assert!(!book.is_true("can_open(player, red_door)").unwrap());
+    book.forget("enchanted(_)").unwrap();
+    assert!(book.is_true_as("red_door", "can_open(player, me)").unwrap());
+    assert_eq!(book.find("can_open(Who, red_door)").unwrap(), ["player"]);
+    assert!(book.why("can_open(player, red_door)").unwrap().contains("fits"));
+    assert!(
+        book.why("can_open(cat, red_door)")
+            .unwrap()
+            .starts_with("not true")
+    );
+    book.know("stage(quest, 1)").unwrap();
+    book.change("stage(quest, 2)").unwrap();
+    assert_eq!(book.find("stage(quest, Now)").unwrap(), ["2"]);
+    assert!(book.know("can_open(cat, red_door)").is_err() && book.know("likes(X)").is_err());
+    assert_eq!((book.known.len(), book.gone.len()), (2, 1));
+}
+
+#[test]
+fn the_scene_brings_facts_and_names_come_back_as_written() {
+    let (mut world, registry) = world();
+    thing(&mut world, 1, 0, "Big Rock", 40.0);
+    thing(&mut world, 2, 1, "Pebble", 1.0);
+    refresh(&mut world, &registry, TEXT, 1).unwrap();
+    assert!(ask(&mut world, "heavy(big_rock)") && !ask(&mut world, "heavy(pebble)"));
+    assert!(ask(&mut world, "inside(pebble, big_rock)"));
+    let mut book = world.resource_mut::<Rulebook>().unwrap();
+    assert_eq!(book.find("heavy(What)").unwrap(), ["Big Rock"]);
+    assert!(book.know("body_density(pebble, 50)").is_err());
+}
+
+#[test]
+fn a_rewound_book_knows_what_it_knew() {
+    let (mut world, registry) = world();
+    refresh(&mut world, &registry, TEXT, 1).unwrap();
+    let mut bytes = Vec::new();
+    {
+        let mut book = world.resource_mut::<Rulebook>().unwrap();
+        book.know("has_key(player, red_key)").unwrap();
+        book.forget("enchanted(red_door)").unwrap();
+        book.encode(&mut bytes);
+        book.forget("has_key(player, red_key)").unwrap();
+    }
+    assert!(!ask(&mut world, "can_open(player, red_door)"));
+    world.insert_resource(Rulebook::decode(&mut bytes.as_slice()).unwrap());
+    refresh(&mut world, &registry, TEXT, 1).unwrap();
+    assert!(ask(&mut world, "can_open(player, red_door)"));
+    let saved = world.resource::<Rulebook>().unwrap().show();
+    let loaded = Rulebook::parse(&saved).unwrap();
+    assert_eq!((loaded.known.len(), loaded.gone.len()), (1, 1));
+}
+
+#[test]
+fn new_rules_keep_the_facts_and_wrong_ones_name_their_file() {
+    let (mut world, registry) = world();
+    refresh(&mut world, &registry, TEXT, 1).unwrap();
+    {
+        let mut book = world.resource_mut::<Rulebook>().unwrap();
+        book.know("has_key(cat, red_key)").unwrap();
+    }
+    refresh(&mut world, &registry, "rich(X) :- has_key(X, _).", 2).unwrap();
+    assert!(ask(&mut world, "rich(cat)"));
+    assert!(refresh(&mut world, &registry, "rich(X :-", 3).is_err());
+    let wrong = check(&["a(b).\nc(d).", "% fine\n\nrich(X :- a(X)."]).unwrap();
+    assert_eq!((wrong.file, wrong.line), (1, 3));
+    assert_eq!(check(&["a(b).", "c(X) :- a(X)."]), None);
+}

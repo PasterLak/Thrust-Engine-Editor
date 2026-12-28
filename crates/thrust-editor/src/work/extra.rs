@@ -33,6 +33,9 @@ impl Work {
         if let Some(shader) = known(Tongue::Shader).filter(plain) {
             return self.act(Act::MakeShader(shader.to_owned(), SHADERS[0]));
         }
+        if let Some(rules) = known(Tongue::Rules).filter(plain) {
+            return self.act(Act::MakeRules(rules.to_owned()));
+        }
         if let Some(block) = name.strip_suffix(".block").filter(plain) {
             return self.new_block(folder, Some(block));
         }

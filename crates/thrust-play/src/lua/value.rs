@@ -242,6 +242,20 @@ impl Given {
         self.text(place).unwrap_or_default()
     }
 
+    pub fn fact(&self) -> Result<String, String> {
+        let first = self.text(0)?;
+        if self.values.len() < 2 {
+            return Ok(first);
+        }
+        let given = self.values.iter().skip(1).map(|value| match value {
+            Value::String(text) => crate::rules::word(&crate::rules::plain(&text.to_string_lossy())),
+            Value::Boolean(flag) => if *flag { "yes" } else { "no" }.to_owned(),
+            value => words(value),
+        });
+        let given: Vec<_> = given.collect();
+        Ok(format!("{first}({})", given.join(", ")))
+    }
+
     pub fn all_words(&self) -> String {
         let all: Vec<_> = self.values.iter().map(words).collect();
         all.join(" ")

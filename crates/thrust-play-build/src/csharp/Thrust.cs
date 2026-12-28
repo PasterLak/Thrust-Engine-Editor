@@ -198,6 +198,15 @@ namespace Thrust
             return Bridge.Now->Get(Bridge.Now->World, Bridge.Radio, hash, null) != 0;
         }
 
+        public void Know(string fact) => Bridge.Ask(0, fact);
+        public void Forget(string fact) => Bridge.Ask(1, fact);
+        public void ChangeFact(string fact) => Bridge.Ask(2, fact);
+        public int CountFacts(string question) => int.Parse(Bridge.Ask(3, question));
+        public bool IsTrue(string question) => CountFacts(question) > 0;
+        public string[] FindFacts(string question) => Bridge.Ask(4, question).Split('\n', StringSplitOptions.RemoveEmptyEntries);
+        public string FindFact(string question) => FindFacts(question).FirstOrDefault() ?? "";
+        public string Why(string question) => Bridge.Ask(5, question);
+
         static unsafe void Write(uint order, string text)
         {
             var bytes = Encoding.UTF8.GetBytes(text ?? "");
@@ -270,10 +279,20 @@ namespace Thrust
         public nuint ErrorLength;
     }
 
+    [StructLayout(LayoutKind.Sequential)]
+    unsafe struct Question
+    {
+        public byte* Text;
+        public nuint Length;
+        public byte* Answer;
+        public nuint Room;
+        public nuint Used;
+    }
+
     static unsafe partial class Bridge
     {
         public const uint SpawnOne = 0, WithPart = 1, GivePart = 2, TakePart = 3, RemoveOne = 4, Say = 5, Tell = 6;
-        public const uint Radio = uint.MaxValue;
+        public const uint Radio = uint.MaxValue, Rules = uint.MaxValue - 1;
 
         static readonly Game game = new();
         static byte* orders;
@@ -289,6 +308,33 @@ namespace Thrust
             Words.Free();
             game.Begin(call->Seed);
             return game;
+        }
+
+        public static string Ask(ulong what, string text)
+        {
+            var given = Encoding.UTF8.GetBytes(text ?? "");
+            var answer = new byte[256];
+            while (true)
+            {
+                fixed (byte* start = given, place = answer)
+                {
+                    byte none = 0;
+                    var question = new Question
+                    {
+                        Text = given.Length == 0 ? &none : start,
+                        Length = (nuint)given.Length,
+                        Answer = place,
+                        Room = (nuint)answer.Length,
+                    };
+                    var good = Now->Get(Now->World, Rules, what, &question) != 0;
+                    if (question.Used <= question.Room)
+                    {
+                        var words = Encoding.UTF8.GetString(answer, 0, (int)question.Used);
+                        return good ? words : throw new ArgumentException(words);
+                    }
+                    answer = new byte[question.Used];
+                }
+            }
         }
 
         static void End(Call* call)

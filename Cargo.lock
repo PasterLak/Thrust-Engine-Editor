@@ -2755,6 +2755,7 @@ dependencies = [
  "thrust-ecs",
  "thrust-reflect",
  "thrust-reload",
+ "thrust-rules",
 ]
 
 [[package]]
@@ -2813,6 +2814,13 @@ dependencies = [
  "thrust-shader",
  "thrust-text",
  "thrust-ui",
+]
+
+[[package]]
+name = "thrust-rules"
+version = "0.1.0"
+dependencies = [
+ "thrust-core",
 ]
 
 [[package]]

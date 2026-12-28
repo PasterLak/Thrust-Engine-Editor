@@ -89,6 +89,7 @@ for name in ([[
     close_menu tune save_game load_game has_save remember recall quit
     nearest_body body_ahead body_position pull_body throw_body from_own into_own
     set_turn turn_all rotation_of way_to spin_body mouse_on keys_way
+    know forget change_fact is_true find_fact find_facts count_facts why
 ]]):gmatch("%S+") do
     methods[name] = function(own, ...)
         if type(own) ~= "table" then
@@ -125,7 +126,10 @@ local function kind_of(value)
 end
 
 local late = {}
-for name in ("set_turn turn_all rotation_of way_to spin_body mouse_on keys_way glide turn_slowly"):gmatch("%S+") do
+for name in ([[
+    set_turn turn_all rotation_of way_to spin_body mouse_on keys_way glide turn_slowly
+    know forget change_fact is_true find_fact find_facts count_facts why
+]]):gmatch("%S+") do
     late[name] = true
 end
 

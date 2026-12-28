@@ -182,7 +182,7 @@ pub fn load(world: &mut World, registry: &Registry, scene: &Value) -> Result<Vec
 pub fn shared(world: &World, registry: &Registry, next: &Value) -> Vec<(&'static str, Value)> {
     let given = next.get("world");
     let own = registry.resources().iter().filter(|kind| {
-        (is_loose(kind.path) || !kind.path.starts_with("thrust_play::"))
+        (is_loose(kind.path) || kind.name == "Rulebook" || !kind.path.starts_with("thrust_play::"))
             && given.is_none_or(|given| given.get(kind.name).is_none())
     });
     own.filter_map(|kind| Some((kind.name, (kind.pick)(world, &[])?)))
@@ -300,7 +300,15 @@ pub fn catalogue(registry: &Registry) -> Value {
         .filter(|kind| {
             !matches!(
                 kind.name,
-                "Clock" | "Controls" | "Touches" | "Level" | "Radio" | "Mix" | "Answers" | "Saves"
+                "Clock"
+                    | "Controls"
+                    | "Touches"
+                    | "Level"
+                    | "Radio"
+                    | "Mix"
+                    | "Answers"
+                    | "Saves"
+                    | "Rulebook"
             )
         })
         .map(|kind| entry(kind.name, (kind.kind)(), (kind.adapt)(&blank)))
@@ -345,12 +353,14 @@ mod tests {
         world.insert_resource(Score { points: 4.0 });
         let next = json!({ "world": { "Weather": { "hour": 3.0 } } });
         let kept = shared(&world, &registry, &next);
-        assert_eq!(kept.len(), 1);
+        let names: Vec<_> = kept.iter().map(|(name, _)| *name).collect();
+        assert_eq!(names, ["Rulebook", "Score"]);
         load(&mut world, &registry, &next).unwrap();
         assert_eq!(world.resource::<Score>().unwrap().points, 0.0);
         share(&mut world, &registry, &kept).unwrap();
         assert_eq!(world.resource::<Score>().unwrap().points, 4.0);
-        assert!(shared(&world, &registry, &json!({ "world": { "Score": {} } })).is_empty());
+        let given = json!({ "world": { "Score": {}, "Rulebook": {} } });
+        assert!(shared(&world, &registry, &given).is_empty());
     }
 
     struct Guard {

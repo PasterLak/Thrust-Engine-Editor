@@ -1,0 +1,14 @@
+[
+  {"new": {"folder": "@ROOT@", "name": "Rules", "template": "blocks"}},
+  {"wait": {"at": "/pictures", "above": 0}, "seconds": 50},
+  {"rules": "doors"},
+  {"frames": 30},
+  {"expect": {"at": "/desk/file", "is": "doors.rules"}},
+  {"expect": {"at": "/desk/text", "has": "can_open(Who, Door) :-"}},
+  {"wait": {"at": "/problems", "is": []}, "seconds": 10},
+  {"shot": "@ROOT@/rules.png"},
+  {"write": {"file": "@ROOT@/Rules/rules/bad.rules", "text": "good(a).\nbad(X) :- .\n"}},
+  {"wait": {"at": "/problems/0/line", "is": 2}, "seconds": 10},
+  {"write": {"file": "@ROOT@/Rules/rules/bad.rules", "text": "good(a).\nbad(X) :- good(X).\n"}},
+  {"wait": {"at": "/problems", "is": []}, "seconds": 10}
+]

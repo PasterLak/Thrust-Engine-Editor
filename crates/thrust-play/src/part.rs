@@ -26,6 +26,16 @@ macro_rules! described {
                     r::Value::Object(fields)
                 }
 
+                fn pick(&self, path: &[&str]) -> Option<r::Value> {
+                    let Some((first, rest)) = path.split_first() else {
+                        return Some(r::Reflect::show(self));
+                    };
+                    $(if *first == stringify!($field) {
+                        return r::Reflect::pick(&self.$field, rest);
+                    })+
+                    None
+                }
+
                 fn parse(value: &r::Value) -> r::Result<Self> {
                     let mut next = Self::default();
                     r::Reflect::patch(&mut next, value)?;

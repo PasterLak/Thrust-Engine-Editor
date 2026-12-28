@@ -245,7 +245,7 @@ pub fn kind_of(path: &Path, text: &str) -> Option<Kind> {
         Some(Tongue::Blocks) => Kind::Blocks,
         Some(_) => Kind::Code,
         None if name.ends_with(".glsl") && Graph::read(text).is_some() => Kind::Drawn,
-        None if name.ends_with(".glsl") => Kind::Code,
+        None if name.ends_with(".glsl") || name.ends_with(".rules") => Kind::Code,
         None => return None,
     })
 }
@@ -271,7 +271,7 @@ pub fn search(
     go_on: impl Fn() -> bool,
 ) -> Option<Answer> {
     let mut paths = Vec::new();
-    for folder in ["scripts", "shaders", "scenes", "prefabs"] {
+    for folder in ["scripts", "rules", "shaders", "scenes", "prefabs"] {
         files(&root.join(folder), DEEP, &mut paths);
     }
     let mut answer = Answer::default();

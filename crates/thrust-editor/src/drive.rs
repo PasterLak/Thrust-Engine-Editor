@@ -441,6 +441,7 @@ impl Driver {
             }
             "scene" => self.work()?.act(Act::OpenScene(word.to_owned())),
             "shader" => self.work()?.act(Act::MakeShader(word.to_owned(), "lava")),
+            "rules" => self.work()?.act(Act::MakeRules(word.to_owned())),
             "script" => self.work()?.act(Act::MakeScript(
                 word.to_owned(),
                 "spawner",

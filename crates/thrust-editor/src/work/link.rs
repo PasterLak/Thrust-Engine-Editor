@@ -238,6 +238,9 @@ impl Work {
             if let Some(shaders) = changes.shaders {
                 self.meet_shaders(shaders);
             }
+            if let Some(rules) = changes.rules {
+                self.meet_rules(rules);
+            }
             if changes.materials || changes.scenes.is_some() {
                 self.versions.look();
                 self.poll_saver();

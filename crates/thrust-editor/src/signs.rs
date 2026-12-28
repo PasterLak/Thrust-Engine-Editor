@@ -49,6 +49,7 @@ pub fn of_script(path: &std::path::Path) -> Icon {
     match Tongue::of(path) {
         Tongue::Blocks => Icon::Blocks,
         Tongue::Shader => Icon::Ball,
+        Tongue::Rules => Icon::Check,
         _ => Icon::Code,
     }
 }
@@ -213,6 +214,7 @@ fn of_mode(mode: &Mode) -> Icon {
         Mode::Script => Icon::Code,
         Mode::Scene | Mode::SceneCopy => Icon::Film,
         Mode::Material | Mode::Shader => Icon::Ball,
+        Mode::Rules => Icon::Check,
         Mode::Parent => Icon::Child,
         Mode::Thing(..) => Icon::Target,
         Mode::Folder(_) => Icon::Folder,
@@ -301,6 +303,7 @@ pub fn of_act(act: &Act) -> Option<Icon> {
         Act::Ask(mode) => of_mode(mode),
         Act::MakeScript(_, _, Tongue::Blocks) => Icon::Blocks,
         Act::MakeShader(..) => Icon::Ball,
+        Act::MakeRules(_) => Icon::Check,
         Act::Shelf(_) => return None,
         Act::PointAt(..) => Icon::Target,
         Act::Limb(Limb::Copy(_)) => Icon::Copy,

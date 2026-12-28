@@ -314,7 +314,7 @@ impl Project {
             })
             .collect();
         let path = self.root.join("scripts").join(match tongue {
-            Tongue::Rust | Tongue::Blocks | Tongue::Lua | Tongue::Shader => {
+            Tongue::Rust | Tongue::Blocks | Tongue::Lua | Tongue::Shader | Tongue::Rules => {
                 format!("{module}.{}", tongue.end())
             }
             Tongue::Sharp => format!("{kind}.cs"),
@@ -328,6 +328,18 @@ impl Project {
         let text = std::fs::read_to_string(source).map_err(Error::wrap("editor.template", recipe))?;
         write(&path, text.replace("@KIND@", &kind).as_bytes())?;
         Ok((path, kind))
+    }
+
+    pub fn add_rules(&self, name: &str) -> Result<PathBuf> {
+        let path = self.root.join("rules").join(format!("{name}.rules"));
+        if path.exists() {
+            return Err(Error::new("editor.exists", format!("{} exists", path.display())));
+        }
+        let text = std::fs::read(templates().join("rules/first.rules"));
+        let text = text.map_err(Error::wrap("editor.template", name))?;
+        std::fs::create_dir_all(self.root.join("rules")).map_err(Error::wrap("editor.write", name))?;
+        write(&path, &text)?;
+        Ok(path)
     }
 
     pub fn add_shader(&self, name: &str, recipe: &str) -> Result<PathBuf> {

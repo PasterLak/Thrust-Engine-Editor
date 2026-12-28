@@ -230,7 +230,19 @@ pub(super) fn scripts(work: &Work) -> Vec<Card> {
             )
         }
     });
-    std::iter::once(add).chain(own).chain(shaders).collect()
+    let rules = work.rules.iter().map(|path| {
+        let name = path.file_stem().unwrap_or_default().to_string_lossy();
+        Card {
+            spot: Some(Spot::Script(path.clone())),
+            ..Card::new(
+                name.into_owned(),
+                crate::signs::of_script(path),
+                Act::OpenFile(path.clone(), 1),
+            )
+        }
+    });
+    let own = own.chain(rules).chain(shaders);
+    std::iter::once(add).chain(own).collect()
 }
 
 pub(super) fn library(work: &Work) -> Vec<Card> {

@@ -33,6 +33,7 @@ pub enum Mode {
     SceneCopy,
     Material,
     Shader,
+    Rules,
     Parent,
     Thing(String, String),
     File(String, String),
@@ -221,6 +222,7 @@ fn commands(work: &Work, out: &mut Vec<Entry>) {
         (work.t("act.unparent"), "", Act::SetParent(0)),
         (work.t("act.script"), "", Act::Ask(Mode::Script)),
         (work.t("make.shader"), "", Act::Ask(Mode::Shader)),
+        (work.t("make.rules"), "", Act::Ask(Mode::Rules)),
         (work.t("make.scene"), "", Act::Ask(Mode::Scene)),
         (work.t("make.copy"), "", Act::Ask(Mode::SceneCopy)),
         (work.t("make.material"), "", Act::Ask(Mode::Material)),
@@ -354,6 +356,7 @@ fn named(work: &Work, mode: &Mode, name: &str) -> Vec<Entry> {
             });
             made.collect()
         }
+        Mode::Rules => vec![entry(work.t("make.rules").into(), Act::MakeRules(own))],
         Mode::Scene => vec![entry(work.t("make.scene").into(), Act::NewScene(own, false))],
         Mode::Folder(folder) => vec![entry(
             work.t("folder.new").into(),
@@ -388,6 +391,7 @@ pub fn entries(work: &Work, mode: &Mode, wanted: &str) -> Vec<Entry> {
         Mode::Part => parts(work, false, &mut all),
         Mode::Script
         | Mode::Shader
+        | Mode::Rules
         | Mode::Scene
         | Mode::SceneCopy
         | Mode::Material
@@ -489,6 +493,7 @@ pub fn show(ui: &mut Ui, work: &mut Work) {
     let hint = match palette.mode {
         Mode::Script => work.t("palette.script"),
         Mode::Shader => work.t("palette.shader"),
+        Mode::Rules => work.t("palette.rules"),
         Mode::Scene | Mode::SceneCopy => work.t("palette.scene"),
         Mode::Material => work.t("palette.material"),
         Mode::Folder(_) | Mode::Name(_) => work.t("palette.name"),
@@ -519,6 +524,7 @@ pub fn show(ui: &mut Ui, work: &mut Work) {
         palette.mode,
         Mode::Script
             | Mode::Shader
+            | Mode::Rules
             | Mode::Scene
             | Mode::SceneCopy
             | Mode::Material

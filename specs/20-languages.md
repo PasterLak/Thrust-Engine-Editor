@@ -71,6 +71,15 @@ NativeAOT would remove the runtime from exports. It needs the ILCompiler package
 - Waiting has no coroutine, which could not be saved or rewound. `lua/flows.rs` cuts a function given to `when` into states before the machine reads the file, `lua/heads.rs` runs them with the same `Flow` as blocks: a number, a timer and a few kept numbers in `Memory`.
 - The linker leaves the virtual machine out of a game without Lua: checked by searching an exported program.
 
+## Rules as built
+
+- `rules/*.rules` are read as one text by `thrust-rules` of the engine. They are no scripts: `thrust-stage/src/rules.rs` reads the folder, looks four times a second in the editor, and hands the text to the game. So they work the same in projects with and without a build, and exports copy the folder.
+- `Rulebook` in `thrust-play/src/rules.rs` is the only door for every language. It is an ordinary resource: `known` and `gone` hold what scripts said as text and are saved, rewound and taken to the next scene. The machine beside them is not saved; it is made again when it is missing or the text has changed.
+- `rules/scene.rs` answers the words that rules use and nobody states. It reads them once before the scripts of a step and hands over only differences. Scripts cannot change them.
+- A question solves the rules only if something changed since the last one, so a fact told by one script is known to the next in the same step.
+- C# asks through the call it already has for parts, with the number `uint.MaxValue - 1`, and gets the answer as text.
+- The editor checks the files with the same function as the stage (`rules::check`).
+
 ## Blocks as built
 
 - `thrust-play-build/src/blocks`: `catalog.rs` is the only list of blocks (words, slots, code), `model.rs` the file, `make.rs` the compiler. The editor uses the same crate, so it cannot show a block the game does not know.

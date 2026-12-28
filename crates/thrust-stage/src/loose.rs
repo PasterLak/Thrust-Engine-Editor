@@ -336,6 +336,79 @@ mod tests {
         std::fs::remove_dir_all(root).unwrap();
     }
 
+    #[test]
+    fn blocks_and_lua_ask_the_same_rules() {
+        let _turn = TURN.lock().unwrap_or_else(PoisonError::into_inner);
+        let program = json!({
+            "variables": [
+                { "name": "opened", "kind": "number", "start": "0" },
+                { "name": "who", "kind": "text", "start": "" },
+            ],
+            "stacks": [{ "blocks": [
+                { "is": "when_true", "slots": [{ "is": "is_true", "slots": ["can_open(me, red_door)"] }] },
+                { "is": "change", "slots": ["opened", "1"] },
+                { "is": "set", "slots": ["who", { "is": "find_fact", "slots": ["can_open(Who, red_door)"] }] },
+                { "is": "change_fact", "slots": ["stage(quest, 2)"] },
+            ]}],
+        });
+        let lua = "local Finder = part { ticks = 0, stage = 0, seen = 0 }\nfunction Finder:update()\n  self.ticks = self.ticks + 1\n  if self.ticks == 5 then self:know(\"has_key\", \"Big Player\", \"Red Key\") end\n  self.stage = tonumber(self:find_fact(\"stage(quest, Now)\")) or 0\n  self.seen = #self:find_facts(\"late(Who)\")\nend";
+        let root = project(
+            "rules",
+            &[("hero.blocks", &program.to_string()), ("finder.lua", lua)],
+        );
+        std::fs::create_dir_all(root.join("rules")).unwrap();
+        let rules = |late: u32| {
+            format!(
+                "can_open(P, D) :- has_key(P, K), fits(K, D).\nfits(red_key, red_door).\nlate(X) :- finder_ticks(X, T), T > {late}.\n"
+            )
+        };
+        std::fs::write(root.join("rules/doors.rules"), rules(8)).unwrap();
+        let mut session = Session::live(Path::new(""), &root).unwrap();
+        let named = |name: &str| json!({ "text": name });
+        let things = json!({ "things": [
+            { "id": 1, "parts": { "Name": named("Big Player"), "Hero": {} } },
+            { "id": 2, "parts": { "Name": named("Finder"), "Finder": {} } },
+        ]});
+        assert_eq!(session.load(&things).unwrap(), Vec::<String>::new());
+        steps(&mut session, 7);
+        let hero = part(&mut session, 1, "Hero");
+        assert_eq!(
+            (&hero["opened"], &hero["who"]),
+            (&json!(1.0), &json!("Big Player"))
+        );
+        assert_eq!(part(&mut session, 2, "Finder")["seen"], 0.0);
+        steps(&mut session, 5);
+        let finder = part(&mut session, 2, "Finder");
+        assert_eq!((&finder["stage"], &finder["seen"]), (&json!(2.0), &json!(1.0)));
+
+        session.rewind(0).unwrap();
+        steps(&mut session, 1);
+        let known = |session: &mut Session| {
+            let (world, registry) = session.parts();
+            scene::resources(world, registry)["Rulebook"]["known"].clone()
+        };
+        assert_eq!(known(&mut session), json!([]));
+        steps(&mut session, 4);
+        assert_eq!(
+            known(&mut session),
+            json!(["has_key(big_player, red_key)", "stage(quest, 2)"])
+        );
+        assert_eq!(part(&mut session, 1, "Hero")["opened"], 1.0);
+
+        std::fs::write(root.join("rules/doors.rules"), "late(X :-").unwrap();
+        std::thread::sleep(Duration::from_millis(300));
+        session.poll().unwrap();
+        steps(&mut session, 8);
+        assert_eq!(part(&mut session, 2, "Finder")["seen"], 1.0);
+        std::fs::write(root.join("rules/doors.rules"), rules(1000)).unwrap();
+        std::thread::sleep(Duration::from_millis(300));
+        session.poll().unwrap();
+        steps(&mut session, 1);
+        assert_eq!(part(&mut session, 2, "Finder")["seen"], 0.0);
+        drop(session);
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
     fn values(value: &Value, out: &mut Vec<f64>) {
         match value {
             Value::Number(number) => out.push(number.as_f64().unwrap()),

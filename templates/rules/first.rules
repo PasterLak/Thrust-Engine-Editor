@@ -1,0 +1,18 @@
+% Facts and rules. Words that start small are names, words that start big stand for anything.
+% The name of a thing is written small with _ for spaces: Red Door is red_door.
+
+% A fact is always true:
+fits(red_key, red_door).
+
+% A rule: the left side is true when everything on the right side is true.
+can_open(Who, Door) :- has_key(Who, Key), fits(Key, Door), not locked_by_magic(Door).
+
+% Scripts tell and ask:
+%   Lua     self:know("has_key(me, red_key)")    if self:is_true("can_open(me, red_door)") then
+%   Blocks  the group Rules
+%
+% The scene tells by itself, as soon as a rule asks for it:
+%   thing(X)  touches(X, Y)  near(X, Y)  part_of(X, Y)  heard(Message)  scene(Name)
+%   lamp(X)               X has the part Lamp
+%   lamp_power(X, P)      the value power of the part Lamp, rounded
+%   shared_score(S)       a shared value of the scripts

@@ -148,6 +148,7 @@ fn of_tab(work: &Work, tab: Tab) -> Groups {
                 vec![
                     script(),
                     own("make.shader", Act::Ask(Mode::Shader)),
+                    own("make.rules", Act::Ask(Mode::Rules)),
                     fresh(work, ""),
                 ],
                 vec![own("act.build", Act::Build), own("act.outside", Act::OpenOutside)],
@@ -165,6 +166,7 @@ fn of_tab(work: &Work, tab: Tab) -> Groups {
                 script(),
                 material(),
                 own("make.shader", Act::Ask(Mode::Shader)),
+                own("make.rules", Act::Ask(Mode::Rules)),
             ],
             back,
             show(root.join("assets").join(&work.folder)),

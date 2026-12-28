@@ -76,6 +76,9 @@ const WORDS: &[(&str, &str, &str)] = &[
     ("make.material", "New material", "Новый материал"),
     ("make.script", "New script", "Новый скрипт"),
     ("make.shader", "New shader", "Новый шейдер"),
+    ("make.rules", "New rules", "Новые правила"),
+    ("rules.made", "Rules are ready", "Правила готовы"),
+    ("palette.rules", "Name of the new rules", "Название новых правил"),
     (
         "palette.scene",
         "Name of the scene, then Enter",
@@ -1972,6 +1975,11 @@ const WORDS: &[(&str, &str, &str)] = &[
         "shelf.data",
         "Variables: remember values and lists",
         "Данные: помнить значения и списки",
+    ),
+    (
+        "shelf.rules",
+        "Rules: what is true and what follows from it",
+        "Правила: что верно и что из этого следует",
     ),
     (
         "shelf.own",

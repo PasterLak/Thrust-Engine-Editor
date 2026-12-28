@@ -142,6 +142,13 @@ sayings! {
     "count" "self:count_of({0})";
     "mouse_x" "self:mouse_at().x";
     "mouse_y" "self:mouse_at().y";
+    "is_true" "self:is_true({0})";
+    "know" "self:know({0})";
+    "forget" "self:forget({0})";
+    "change_fact" "self:change_fact({0})";
+    "find_fact" "self:find_fact({0})";
+    "count_facts" "self:count_facts({0})";
+    "why" "self:why({0})";
     "time" "self.time";
     "delta" "self.delta";
     "log" "print({0})";

@@ -223,7 +223,7 @@ impl World<'_> {
             out.push_str("pub ");
             self.rust_run(&mut out, index, name, run);
         }
-        out.push_str("extern \"C\" fn sharp_get(world: *mut ::std::ffi::c_void, part: u32, entity: u64, out: *mut ::std::ffi::c_void) -> i32 {\n    let world = sharp_host::world(world);\n    if part == u32::MAX { return sharp_heard(world, entity) }\n    let Some(entity) = ::thrust_play::ecs::Entity::from_bits(entity) else { return 0 };\n    match part {\n");
+        out.push_str("extern \"C\" fn sharp_get(world: *mut ::std::ffi::c_void, part: u32, entity: u64, out: *mut ::std::ffi::c_void) -> i32 {\n    if part == u32::MAX - 1 { return sharp_host::asked(world, out, |world, text| sharp_rule(world, entity, text)) }\n    let world = sharp_host::world(world);\n    if part == u32::MAX { return sharp_heard(world, entity) }\n    let Some(entity) = ::thrust_play::ecs::Entity::from_bits(entity) else { return 0 };\n    match part {\n");
         let own = || self.parts.iter().enumerate().filter(|(_, part)| !part.shared);
         for (index, part) in own() {
             let _ = writeln!(
