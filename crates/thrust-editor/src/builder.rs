@@ -1,6 +1,7 @@
 mod badge;
 mod bundle;
 mod goods;
+mod light;
 mod quick;
 mod ship;
 

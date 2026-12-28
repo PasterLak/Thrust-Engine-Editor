@@ -30,6 +30,8 @@ pub struct Dresses {
     #[cfg(feature = "live")]
     pub cover: Option<String>,
     #[cfg(feature = "live")]
+    pub warm: bool,
+    #[cfg(feature = "live")]
     touched: Option<std::time::Instant>,
     pub news: Vec<(String, Vec<Flaw>)>,
 }
@@ -51,6 +53,14 @@ fn own(name: &str, shade: &Shade) -> SurfaceShader {
         name: name.to_owned().into(),
         source: shade.source.clone().into(),
     }
+}
+
+#[cfg(feature = "rays")]
+pub fn sources(root: &Path) -> Vec<SurfaceShader> {
+    let mut found = settings::shaders(root);
+    found.sort();
+    let read = |(name, text): &(String, String)| Some(own(name, &Shade::read(text).ok()?));
+    found.iter().filter_map(read).collect()
 }
 
 impl Dresses {
@@ -111,6 +121,7 @@ impl Dresses {
     #[cfg(feature = "live")]
     pub fn enter(&mut self, painter: &mut Painter) {
         self.made.clear();
+        self.warm = false;
         for (name, mut known) in std::mem::take(&mut self.known) {
             let shade = known.shade.clone();
             known.index = known.index.and_then(|_| self.make(painter, &name, &shade).ok());

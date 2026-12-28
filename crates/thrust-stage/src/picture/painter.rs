@@ -163,7 +163,7 @@ impl Painter {
     ) -> Result<()> {
         match self {
             Self::Plain(painter) => painter.render_eyes(view, layers, environment),
-            #[cfg(feature = "live")]
+            #[cfg(feature = "rays")]
             _ => Err(thrust_core::Error::new("xr.light", "traced light has one eye")),
         }
     }
@@ -178,6 +178,22 @@ impl Painter {
 
     pub fn resize(&mut self, size: [u32; 2]) -> Result<()> {
         both!(self, painter => painter.resize(size))
+    }
+
+    #[cfg(feature = "rays")]
+    pub fn show_overlay(&mut self, canvas: Option<&Canvas>) -> Result<()> {
+        match self {
+            Self::Rays(painter) => painter.show_overlay(canvas),
+            _ => Ok(()),
+        }
+    }
+
+    pub fn about(&self) -> String {
+        match self {
+            #[cfg(feature = "rays")]
+            Self::Rays(painter) => painter.about(),
+            _ => String::from("plain"),
+        }
     }
 
     pub fn present(&mut self) -> Result<()> {

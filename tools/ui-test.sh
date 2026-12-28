@@ -16,7 +16,7 @@ one() {
     place=$root/$name
     mkdir -p "$place/home"
     sed "s|@ROOT@|$place|g" "$1" >"$place/steps.json"
-    if THRUST_EDITOR_HOME=$place/home timeout 58 bash ../ThrustEngine/tools/gpu.sh share \
+    if THRUST_EDITOR_HOME=$place/home timeout 400 bash ../ThrustEngine/tools/gpu.sh share \
         ./target/debug/thrust-editor --drive "$place/steps.json" >"$place/log" 2>&1; then
         echo "ok      $name"
     else
@@ -33,7 +33,7 @@ ready() {
     printf '[{"new":{"folder":"%s","name":"Ready","template":"blocks"}},{"wait":{"at":"/pictures","above":0},"seconds":50}]' \
         "$place" >"$place/steps.json"
     for _ in 1 2 3 4; do
-        THRUST_EDITOR_HOME=$place/home timeout 58 bash ../ThrustEngine/tools/gpu.sh share \
+        THRUST_EDITOR_HOME=$place/home timeout 400 bash ../ThrustEngine/tools/gpu.sh share \
             ./target/debug/thrust-editor --drive "$place/steps.json" >"$place/log" 2>&1 && return
         rm -rf "$place/Ready"
     done

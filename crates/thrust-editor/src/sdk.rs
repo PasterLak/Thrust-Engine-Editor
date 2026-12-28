@@ -12,6 +12,7 @@ use std::thread;
 use thrust_core::{Error, Fnv, Result};
 
 const OWN: [&str; 4] = ["thrust-play", "thrust-play-build", "thrust-stage", "thrust-wire"];
+const UPSCALERS: &str = "third_party/sdk/dlss/lib";
 const WARM: &str = "Warm Up";
 const MOST_LOOSE: usize = 64;
 const SKIPPED: [&str; 3] = ["target", "examples", "benches"];
@@ -124,7 +125,12 @@ pub fn stage_copy() -> Result<PathBuf> {
         std::env::consts::EXE_SUFFIX
     );
     let program = own.join(name);
-    std::fs::copy(stage_program(), &program).map_err(failed)?;
+    let source = if is_ready() {
+        stage_program()
+    } else {
+        ready_stage()
+    };
+    std::fs::copy(source, &program).map_err(failed)?;
     Ok(program)
 }
 
@@ -212,6 +218,14 @@ pub fn is_loose(root: &Path) -> bool {
         }
     }
     count <= MOST_LOOSE
+}
+
+pub fn library_of(root: &Path, slug: &str) -> PathBuf {
+    if is_loose(root) {
+        PathBuf::new()
+    } else {
+        library(slug)
+    }
 }
 
 pub fn library(slug: &str) -> PathBuf {
@@ -388,11 +402,22 @@ fn copy_changed(from: &Path, to: &Path) -> std::io::Result<()> {
     std::fs::write(to, bytes)
 }
 
+fn upscalers() -> PathBuf {
+    sdk().join("ThrustEngine").join(UPSCALERS)
+}
+
+pub fn has_upscalers() -> bool {
+    upscalers().is_dir()
+}
+
 fn sync() -> std::io::Result<()> {
     let editor = editor_root();
     let engine = editor.with_file_name("ThrustEngine");
     mirror(&engine.join("crates"), &sdk().join("ThrustEngine/crates"))?;
     copy_changed(&engine.join("Cargo.toml"), &sdk().join("ThrustEngine/Cargo.toml"))?;
+    if engine.join(UPSCALERS).is_dir() {
+        mirror(&engine.join(UPSCALERS), &upscalers())?;
+    }
     for name in OWN {
         mirror(&editor.join("crates").join(name), &crates().join(name))?;
     }

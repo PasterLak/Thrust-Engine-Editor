@@ -360,17 +360,22 @@ impl Gpu {
 
     #[cfg(feature = "live")]
     pub fn read(&self, size: [u32; 2]) -> Result<Vec<u8>> {
+        self.read_part(size, [0, 0, size[0], size[1]])
+    }
+
+    #[cfg(feature = "rays")]
+    pub fn read_part(&self, size: [u32; 2], [left, top, wide, high]: [u32; 4]) -> Result<Vec<u8>> {
         self.context.make_current()?;
-        let row = size[0] as usize * 4;
-        let mut pixels = vec![0; row * size[1] as usize];
+        let row = wide as usize * 4;
+        let mut pixels = vec![0; row * high as usize];
         let frame = self.target.as_ref().map(|target| target.frame);
         unsafe {
             self.gl.bind_framebuffer(glow::FRAMEBUFFER, frame);
             self.gl.read_pixels(
-                0,
-                0,
-                size[0] as i32,
-                size[1] as i32,
+                left as i32,
+                size[1].saturating_sub(top + high) as i32,
+                wide as i32,
+                high as i32,
                 glow::RGBA,
                 glow::UNSIGNED_BYTE,
                 glow::PixelPackData::Slice(Some(&mut pixels)),

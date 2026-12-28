@@ -4,8 +4,8 @@ use crate::menu::Menu;
 use crate::view::Lens;
 use crate::work::{Act, Mood, Work};
 use crate::{
-    board, carry, corners, gizmo, graphs, grasp, ground, joints, menu, pieces, plane, rows, sight, signals,
-    tiling,
+    board, carry, colliders, corners, gizmo, graphs, grasp, ground, joints, menu, pieces, plane, rows, sight,
+    signals, tiling,
 };
 use serde_json::{Value, json};
 use thrust_core::math::Vec3;
@@ -484,6 +484,7 @@ pub fn show(ui: &mut Ui, work: &mut Work, mut rect: Rect, flying: &Flying, delta
     let busy = pieces::show(ui, work, rect, usable)
         || tiling::stroke(ui, work, &lens, usable)
         || ground::stroke(ui, work, &lens, usable, delta)
+        || colliders::show(ui, work, &lens, usable)
         || gizmo::show(ui, work, &lens, usable)
         || grasped
         || tugged;

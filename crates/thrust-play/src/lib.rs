@@ -3,6 +3,7 @@ mod binds;
 pub mod blocks;
 mod car;
 mod character;
+mod collider;
 mod controls;
 mod effect;
 mod flat;
@@ -27,6 +28,7 @@ pub use actor::{Actor, soft};
 pub use binds::{ALL_BACK, Bind, Binds, KEYS, PADS, USUAL};
 pub use car::{Car, Chase, Wheel};
 pub use character::{CameraArm, CharacterController};
+pub use collider::Collider;
 pub use controls::{Button, Controls, Stroke};
 pub use effect::{Effect, Grain, Landing};
 pub use flat::{
@@ -57,10 +59,10 @@ pub use walker::Walker;
 pub mod prelude {
     pub use crate::{
         Actor, Align, Backdrop, Baked, Bar, Body, Bond, Button, Camera, CameraArm, Car, CharacterController,
-        Chase, Clock, Controls, Effect, Field, Figure, Follows, Frame, Grain, Gravity, Joint, Lamp, Land,
-        Landing, Level, Look, Menu, Mix, Motion, Name, Picture, Place, Press, Radio, Repeat, Saves, Scan,
-        Screen, Shape, Signals, Sound, Space, Sparks, Speech, Sprite, Text, Thing, Tiles, Touch, Touches,
-        Track, Tracked, Tunes, Walker, Weather, Wheel, part, resource,
+        Chase, Clock, Collider, Controls, Effect, Field, Figure, Follows, Frame, Grain, Gravity, Joint, Lamp,
+        Land, Landing, Level, Look, Menu, Mix, Motion, Name, Picture, Place, Press, Radio, Repeat, Saves,
+        Scan, Screen, Shape, Signals, Sound, Space, Sparks, Speech, Sprite, Text, Thing, Tiles, Touch,
+        Touches, Track, Tracked, Tunes, Walker, Weather, Wheel, part, resource,
     };
     pub use thrust_core::math::{EulerRot, Quat, Vec2, Vec3, Vec4};
     pub use thrust_core::{EventLog, Result};

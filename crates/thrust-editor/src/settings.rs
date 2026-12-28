@@ -8,7 +8,9 @@ use thrust_wire::numbers;
 
 const ROW: f32 = 36.0;
 pub const LIGHTS: [&str; 2] = ["plain", "traced"];
+const UPSCALERS: [&str; 4] = ["none", "dlss", "fsr", "xess"];
 const MIRRORS: [&str; 3] = ["off", "flat", "all"];
+const SMOOTH: [&str; 4] = ["off", "30", "60", "120"];
 const QUALITIES: [&str; 4] = ["low", "medium", "high", "ultra"];
 pub const SCALES: [f32; 9] = [0.75, 0.85, 1.0, 1.15, 1.3, 1.5, 1.75, 2.0, 2.5];
 
@@ -198,13 +200,35 @@ fn project(form: &mut Form, work: &mut Work) {
     if let Some(index) = form.choice(work.t("set.mirrors"), &names, mirrors.unwrap_or(1)) {
         change = Some(("reflections", json!(MIRRORS[index])));
     }
+    let smooth = settings.get("smooth").and_then(Value::as_str);
+    let smooth = SMOOTH.iter().position(|known| Some(*known) == smooth);
+    let names = SMOOTH.map(|name| work.word("smooth", name));
+    if let Some(index) = form.choice(work.t("set.smooth"), &names, smooth.unwrap_or(2)) {
+        change = Some(("smooth", json!(SMOOTH[index])));
+    }
+    form.note(work.t("set.smooth.hint"));
     let traced = settings.get("light").and_then(Value::as_str) == Some("traced");
     let lights = LIGHTS.map(|name| work.word("light", name));
     if let Some(index) = form.choice(work.t("set.light"), &lights, usize::from(traced)) {
         change = Some(("light", json!(LIGHTS[index])));
     }
     if traced {
-        form.note(work.t("set.light.hint"));
+        match work.light.as_str() {
+            "traced" => form.note(work.t("set.light.hint")),
+            _ if work.light_trouble.is_empty() => form.note(work.t("set.light.coming")),
+            _ => form.note(&format!(
+                "{}: {}",
+                work.t("set.light.refused"),
+                work.light_trouble
+            )),
+        }
+        let known = settings.get("upscaler").and_then(Value::as_str);
+        let known = UPSCALERS.iter().position(|own| Some(*own) == known);
+        let names = UPSCALERS.map(|name| work.word("upscaler", name));
+        if let Some(index) = form.choice(work.t("set.upscaler"), &names, known.unwrap_or(0)) {
+            change = Some(("upscaler", json!(UPSCALERS[index])));
+        }
+        form.note(work.t("set.upscaler.hint"));
     }
     let row = form.row(work.t("set.start"));
     form.ui.draw.label(row, &start, Theme::SIZE, Theme::text(), 0.0);

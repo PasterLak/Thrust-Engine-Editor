@@ -1,5 +1,7 @@
 mod actors;
 mod arm;
+#[cfg(feature = "live")]
+mod bakery;
 mod chase;
 mod eye;
 mod films;
@@ -35,6 +37,8 @@ mod shipped;
 mod solids;
 mod sound;
 mod strands;
+#[cfg(feature = "rays")]
+mod traced;
 #[cfg(feature = "trial")]
 pub mod trial;
 mod widgets;
@@ -69,6 +73,10 @@ fn attend() -> Result<()> {
     let mut words = std::env::args_os().skip(1);
     if words.next().is_some_and(|word| word == "--headset") {
         return try_on(words.map(PathBuf::from));
+    }
+    let mut words = std::env::args_os().skip(1);
+    if words.next().is_some_and(|word| word == "--bake") {
+        return bakery::run(&words.map(PathBuf::from).collect::<Vec<_>>());
     }
     let missing = || {
         Error::new(

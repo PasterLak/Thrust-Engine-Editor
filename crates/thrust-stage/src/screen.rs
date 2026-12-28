@@ -1,6 +1,11 @@
+#[cfg(feature = "rays")]
+mod overlay;
+
 use crate::eye::{Eye, camera, places};
 use crate::flat::{self, Flat, Frame};
 use crate::picture::Show;
+#[cfg(feature = "rays")]
+use crate::picture::rays::Rays;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -20,6 +25,8 @@ pub struct Screen {
     root: PathBuf,
     cache: PathBuf,
     solid: Option<Show>,
+    #[cfg(feature = "rays")]
+    overlay: Option<overlay::Overlay>,
     flat: Flat,
     size: [u32; 2],
     is_flat: bool,
@@ -52,6 +59,8 @@ impl Screen {
             root: root.to_owned(),
             cache: cache.to_owned(),
             solid,
+            #[cfg(feature = "rays")]
+            overlay: None,
             size,
             is_flat: false,
             frame: Frame::screen(size),
@@ -66,6 +75,42 @@ impl Screen {
             #[cfg(feature = "live")]
             cover: String::new(),
         })
+    }
+
+    #[cfg(feature = "rays")]
+    pub fn traced(context: GlContext, rays: Rays, size: [u32; 2], root: &Path, cache: &Path) -> Result<Self> {
+        let solid = Show::traced(rays, root, cache)?;
+        let mut screen = Self::new(context, Some(solid), size, root, cache)?;
+        screen.overlay = Some(overlay::Overlay::default());
+        Ok(screen)
+    }
+
+    #[cfg(feature = "rays")]
+    fn lay_over(&mut self, back: Option<Vec3>) -> Result<bool> {
+        let (Some(overlay), Some(solid)) = (&mut self.overlay, &mut self.solid) else {
+            return Ok(false);
+        };
+        if self.is_flat || self.over {
+            overlay.put(&mut self.flat, solid, (&self.frame, self.size), back)?;
+        } else {
+            overlay.hide(solid)?;
+        }
+        Ok(true)
+    }
+
+    #[cfg(not(feature = "rays"))]
+    fn lay_over(&mut self, _back: Option<Vec3>) -> Result<bool> {
+        Ok(false)
+    }
+
+    #[cfg(feature = "rays")]
+    fn is_apart(&self) -> bool {
+        self.overlay.is_some()
+    }
+
+    #[cfg(not(feature = "rays"))]
+    fn is_apart(&self) -> bool {
+        false
     }
 
     fn solid(&mut self) -> Result<&mut Show> {
@@ -121,6 +166,10 @@ impl Screen {
 
     fn gather(&mut self) -> bool {
         let mut changed = self.flat.collect();
+        #[cfg(feature = "rays")]
+        if let Some(overlay) = self.overlay.as_mut().filter(|_| changed) {
+            overlay.forget();
+        }
         if let Some(solid) = &mut self.solid {
             changed |= solid.collect();
             self.shapes.append(&mut solid.shapes);
@@ -166,14 +215,16 @@ impl Screen {
         self.over = !self.is_flat && shown && any;
         if self.is_flat {
             let back = world.resource::<Space>().map_or(Vec3::ZERO, |space| space.back);
-            self.flat.draw(&self.frame, size, Some(back))?;
+            if !self.lay_over(Some(back))? {
+                self.flat.draw(&self.frame, size, Some(back))?;
+            }
         } else {
             let show = self.solid()?;
             show.sync(world, delta)?;
             let unsettled = show.follow(&eye, shown);
             show.render(world, eye, time, delta)?;
             self.stale |= unsettled;
-            if self.over {
+            if !self.lay_over(None)? && self.over {
                 self.flat.draw(&self.frame, size, None)?;
             }
         }
@@ -195,9 +246,14 @@ impl Screen {
         Ok(())
     }
 
+    pub fn about(&self) -> String {
+        self.solid.as_ref().map_or(String::from("flat"), Show::about)
+    }
+
     pub fn present(&mut self) -> Result<()> {
+        let apart = self.is_apart();
         match &mut self.solid {
-            Some(solid) if !self.is_flat => solid.present(),
+            Some(solid) if !self.is_flat || apart => solid.present(),
             _ => self.flat.present(self.size),
         }
     }
@@ -243,12 +299,32 @@ mod live {
 
         pub fn show_buffer(&mut self, kind: &str) {
             kind.clone_into(&mut self.cover);
-            if let Some(solid) = &mut self.solid {
-                solid.cover(kind);
+            let Some(solid) = &mut self.solid else { return };
+            let ready = if kind.is_empty() {
+                Ok(())
+            } else {
+                solid.park_rays(self.context.clone(), self.size)
+            };
+            solid.cover(kind);
+            let woken = ready.and_then(|()| {
+                if kind.is_empty() {
+                    solid.wake_rays(self.size)
+                } else {
+                    Ok(())
+                }
+            });
+            if let Err(error) = woken {
+                solid.problems.push(error.message);
             }
         }
 
-        pub(super) fn renew(&mut self) -> Option<f32> {
+        pub fn warm_buffers(&mut self) {
+            if let Some(solid) = self.solid.as_mut().filter(|_| !self.is_flat) {
+                solid.warm_cover();
+            }
+        }
+
+        pub(super) fn renew(&mut self) -> Option<crate::settings::Fineness> {
             let old = |solid: &&crate::picture::Show| solid.worn_out && !solid.studio.is_busy();
             let solid = self.solid.as_ref().filter(old)?;
             let light = solid.tracing();
@@ -271,20 +347,26 @@ mod live {
             self.solid.as_ref().map_or(0, |solid| solid.loading())
         }
 
-        pub fn light_news(&mut self) -> Option<&'static str> {
-            self.solid.as_mut()?.light.news.take()
+        pub fn light_news(&mut self) -> Option<(&'static str, String)> {
+            let light = &mut self.solid.as_mut()?.light;
+            Some((light.news.take()?, std::mem::take(&mut light.trouble)))
         }
 
-        pub fn bake(
+        pub fn order_light(
             &mut self,
             world: &mut World,
             places: &HashMap<u32, Entity>,
             still: &HashSet<Entity>,
-        ) -> Result<()> {
-            let name = scene_of(world);
+        ) -> Result<crate::picture::oven::Order> {
             match &mut self.solid {
-                Some(solid) if !self.is_flat => solid.bake(world, places, still, &name),
+                Some(solid) if !self.is_flat => solid.order_light(world, places, still),
                 _ => Err(Error::new("light.flat", "only scenes in 3D can be baked")),
+            }
+        }
+
+        pub fn rebaked(&mut self) {
+            if let Some(solid) = &mut self.solid {
+                solid.rebaked();
             }
         }
 

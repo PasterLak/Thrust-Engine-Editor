@@ -1,4 +1,5 @@
 use crate::eye::{Eye, matrix_of, places};
+use crate::picture::painter::Painter;
 use crate::picture::studio::{self, Order};
 use crate::picture::{Outline, Show, oven};
 use crate::probes::{Probes, drops};
@@ -21,6 +22,7 @@ use thrust_play::Thing;
 use thrust_wire::{Link, Message, Picture, number, numbers, text};
 
 const IDLE: Duration = Duration::from_millis(25);
+const CALM: Duration = Duration::from_secs(3);
 const BUSY: Duration = Duration::from_micros(500);
 const PULSE: Duration = Duration::from_millis(500);
 const REPORT: Duration = Duration::from_millis(66);
@@ -236,14 +238,8 @@ impl Server {
                 self.show.show_buffer(text(message, "name"));
                 self.dirty = true;
             }
-            "bake" => {
-                let known = places(&mut self.session.world)?;
-                let (world, registry) = self.session.parts();
-                let still = scene::still(world, registry, &known);
-                if let Err(error) = self.show.bake(world, &known, &still) {
-                    self.link.say(json!({ "say": "baked", "state": "failed" }));
-                    self.problem(error.code, &error.message);
-                }
+            "rebaked" => {
+                self.show.rebaked();
                 self.dirty = true;
             }
             "unbake" => {
@@ -488,11 +484,13 @@ impl Server {
     }
 
     fn run(&mut self, beat: &AtomicU64) -> Result<()> {
+        let mut busy = Instant::now();
         loop {
             beat.fetch_add(1, Ordering::Relaxed);
             loop {
                 match self.link.incoming.try_recv() {
                     Ok(Message::Text(message)) => {
+                        busy = Instant::now();
                         if !self.hear(&message)? {
                             return Ok(());
                         }
@@ -527,8 +525,9 @@ impl Server {
                 self.loading = loading;
                 tell(&self.link, "files", loading);
             }
-            if let Some(state) = self.show.light_news() {
-                self.link.say(json!({ "say": "light", "state": state }));
+            if let Some((state, trouble)) = self.show.light_news() {
+                self.link
+                    .say(json!({ "say": "light", "state": state, "trouble": trouble }));
             }
             for mut news in self.show.baked_news() {
                 news["say"] = "baked".into();
@@ -557,16 +556,21 @@ impl Server {
                 self.report()?;
             }
             if drew {
+                busy = Instant::now();
                 continue;
             }
             let pause = if self.playing { BUSY } else { IDLE };
             match self.link.incoming.recv_timeout(pause) {
                 Ok(Message::Text(message)) => {
+                    busy = Instant::now();
                     if !self.hear(&message)? {
                         return Ok(());
                     }
                 }
                 Err(RecvTimeoutError::Disconnected) => return Ok(()),
+                Err(RecvTimeoutError::Timeout) if !self.playing && busy.elapsed() > CALM => {
+                    self.show.warm_buffers();
+                }
                 _ => {}
             }
             if !self.playing && self.reported.elapsed() >= REPORT * 4 {
@@ -624,7 +628,7 @@ pub fn run(address: &str, token: &str, cache: &Path) -> Result<()> {
         renderer = Renderer::new(context.clone(), &config)?;
     }
     tell(&link, "scene", 0);
-    let mut solid = Show::with(renderer, &root, cache)?;
+    let mut solid = Show::with(Painter::Plain(Box::new(renderer)), &root, cache)?;
     if let Some(scale) = settings::traced(&root) {
         solid.trace(size, scale);
     }

@@ -1,0 +1,22 @@
+[
+  {"new": {"folder": "@ROOT@", "name": "Shape", "template": "playground"}},
+  {"wait": {"at": "/pictures", "above": 0}, "seconds": 40},
+  {"press": "Barrel"},
+  {"frames": 5},
+  {"press": "Add a part"},
+  {"frames": 5},
+  {"type": "Collision shape"},
+  {"frames": 3},
+  {"key": "enter"},
+  {"frames": 10},
+  {"see": "Collision shape"},
+  {"expect": {"at": "/selected/Collider/shape", "is": "Box"}},
+  {"expect": {"at": "/selected/Collider/offset/1", "above": 0.1}},
+  {"act": "shape"},
+  {"frames": 5},
+  {"expect": {"at": "/shaping", "above": 0}},
+  {"act": "focus"},
+  {"frames": 60},
+  {"act": "play"},
+  {"wait": {"at": "/fps", "above": 5}, "seconds": 20}
+]

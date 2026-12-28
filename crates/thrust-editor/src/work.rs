@@ -1,9 +1,11 @@
 mod acts;
+mod bakery;
 mod bonds;
 mod disk;
 mod extra;
 mod files;
 mod link;
+mod pace;
 mod packs;
 mod safe;
 mod scene;
@@ -78,6 +80,8 @@ pub enum Act {
     Drop,
     Bake,
     Unbake,
+    StopBake,
+    Shape,
     Render,
     RenderEnough,
     Wear,
@@ -208,6 +212,8 @@ pub struct Work {
     pub joints: std::collections::HashMap<String, Vec<String>>,
     pub light: String,
     pub baked: String,
+    pub bakery: bakery::Bakery,
+    pub light_trouble: String,
     pub rendering: Rendering,
     pub goggles: crate::goggles::Goggles,
     pub newest: u32,
@@ -290,6 +296,9 @@ pub struct Work {
     pub notice: Option<(String, f64, Mood)>,
     pub grab: Option<gizmo::Grab>,
     pub tug: Option<(bool, u64)>,
+    pub shaping: Option<u32>,
+    pub mould: Option<crate::colliders::Mould>,
+    pub pace: pace::Pace,
     pub pull: Option<crate::corners::Pull>,
     pub warmth: crate::baking::Warmth,
     pub grasp: Option<crate::grasp::Grasp>,
@@ -339,7 +348,7 @@ pub struct Work {
     pub ground: crate::ground::Brush,
 }
 
-fn vector(value: &Value, name: &str, fallback: Vec3) -> Vec3 {
+pub fn vector(value: &Value, name: &str, fallback: Vec3) -> Vec3 {
     numbers::<3>(value.get(name)).map_or(fallback, Vec3::from)
 }
 
@@ -396,6 +405,8 @@ impl Work {
             joints: std::collections::HashMap::new(),
             light: String::new(),
             baked: String::new(),
+            bakery: bakery::Bakery::default(),
+            light_trouble: String::new(),
             rendering: Rendering::default(),
             goggles: crate::goggles::Goggles::default(),
             newest: 0,
@@ -478,6 +489,9 @@ impl Work {
             notice: None,
             grab: None,
             tug: None,
+            shaping: None,
+            mould: None,
+            pace: pace::Pace::default(),
             pull: None,
             warmth: crate::baking::Warmth::default(),
             grasp: None,
@@ -546,6 +560,11 @@ impl Work {
         find(self.language, &format!("{group}.{name}")).map_or_else(|| name.replace('_', " "), str::to_owned)
     }
 
+    pub fn field(&self, part: &str, field: &str) -> String {
+        let own = find(self.language, &format!("field.{part}.{field}"));
+        own.map_or_else(|| self.word("field", field), str::to_owned)
+    }
+
     pub fn tell(&mut self, text: impl Into<String>, mood: Mood) {
         self.notice = Some((text.into(), self.now + NOTICE, mood));
     }
@@ -588,6 +607,7 @@ impl Work {
         self.running = false;
         self.captured = false;
         self.light.clear();
+        self.light_trouble.clear();
         self.baked.clear();
         self.rendering.state.clear();
         self.told = None;
@@ -715,6 +735,7 @@ impl Work {
             | self.shells.poll(ended)
             | self.poll_stage()
             | self.poll_library()
+            | self.poll_bakery()
             | self.poll_goggles();
         let wanted = (self.flight.view(), self.size, self.through_game);
         if self.bare && self.pictures > 0 && now > self.covered {
@@ -755,6 +776,15 @@ impl Work {
         self.say(json!({ "do": "quit" }));
     }
 
+    pub fn has_script(&self, name: &str) -> bool {
+        let known = self.scripts.iter().filter_map(|(path, _)| path.file_stem());
+        let kind = thrust_play_build::blocks::part_name(name);
+        let parts = self.catalogue.get("parts").and_then(Value::as_array);
+        let mut parts = parts.into_iter().flatten();
+        known.map(|stem| stem.to_string_lossy()).any(|stem| stem == name)
+            || parts.any(|part| text(part, "name") == kind)
+    }
+
     pub fn describe(&self) -> Value {
         let scripts: Vec<_> = self.scripts.iter().map(|(path, _)| path).collect();
         let files = json!({
@@ -775,6 +805,8 @@ impl Work {
             "desk": self.desk.describe(), "graphs": self.graph_lengths(), "history": [self.document.notes().count(), self.document.place()], "views": self.count_views(), "rows": self.rows.is_some(),
             "catalogue": self.catalogue, "assets": self.assets, "files": files, "palette": self.palette.is_some(), "scene": self.scene, "scenes": self.scenes, "materials": *self.document.state.materials, "material": self.material, "away": self.away, "settings": self.settings.is_some(), "game": self.project.settings, "names": self.document.state.things.iter().map(|thing| thing.name()).collect::<Vec<_>>(),
         });
+        state["fps"] = json!(self.pace.rate(self.now));
+        state["shaping"] = json!(self.shaping);
         state["doing"] = self.doing_now().into();
         state["question"] = json!(self.question.as_ref().map(|asked| format!("{:?}", asked.matter)));
         state["shell"] = self.shells.describe();
@@ -792,6 +824,7 @@ impl Work {
         });
         state["light"] = json!(self.light);
         state["baked"] = json!(self.baked);
+        state["baking"] = json!(self.bakery.share());
         state["headset"] = json!({ "busy": self.goggles.is_busy(), "last": self.goggles.last, "file": self.goggles.file, "runtimes": self.goggles.runtimes });
         state["rendering"] = json!({ "state": self.rendering.state, "share": self.rendering.share, "file": self.rendering.file });
         state["motion"] = crate::motion::describe(self);

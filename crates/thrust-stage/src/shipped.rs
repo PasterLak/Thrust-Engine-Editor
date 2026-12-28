@@ -20,10 +20,15 @@ struct Game {
     session: Session,
     folder: PathBuf,
     show: Option<Screen>,
+    #[cfg(feature = "rays")]
+    coming: Option<crate::traced::Coming>,
+    #[cfg(feature = "rays")]
+    traced: bool,
     last: std::time::Instant,
     owed: f32,
     struck: u32,
     frames: Option<u32>,
+    times: Vec<f32>,
     steady: bool,
     full: bool,
     free: bool,
@@ -39,16 +44,19 @@ fn typed(input: &Input) -> String {
     letters.collect()
 }
 
-impl Host for Game {
-    fn menu_open(&self) -> Option<bool> {
-        self.free.then_some(true)
-    }
+#[cfg(feature = "rays")]
+fn failed(what: &str, error: &Error) {
+    eprintln!("{what}: {error}");
+}
 
-    fn buttons(&self) -> &Layout {
-        PAD
-    }
+fn pace(times: &mut [f32]) -> String {
+    times.sort_by(f32::total_cmp);
+    let at = |share: usize| times[(times.len() * share / 100).min(times.len() - 1)] * 1000.0;
+    format!("frame {:.2} ms, slowest hundredth {:.2} ms", at(50), at(99))
+}
 
-    fn start(&mut self, window: &Window) -> Result<()> {
+impl Game {
+    fn open_plain(&mut self, window: &Window) -> Result<()> {
         let context = GlContext::for_window(
             window,
             GlConfig {
@@ -60,11 +68,70 @@ impl Host for Game {
         let cache = self.folder.join("cache");
         self.show = Some(Screen::new(context, None, window.size(), &self.folder, &cache)?);
         self.last = std::time::Instant::now();
-        window.set_fullscreen(self.full);
         Ok(())
     }
 
+    #[cfg(feature = "rays")]
+    fn open_traced(&mut self, window: &Window, rays: crate::picture::rays::Rays) -> Result<()> {
+        let context = GlContext::offscreen(GlConfig {
+            flavor: GlFlavor::Desktop,
+            debug: false,
+            vertical_sync: false,
+        })?;
+        let cache = self.folder.join("cache");
+        let show = Screen::traced(context, rays, window.size(), &self.folder, &cache)?;
+        self.show = Some(show);
+        self.last = std::time::Instant::now();
+        Ok(())
+    }
+
+    #[cfg(feature = "rays")]
+    fn await_light(&mut self, window: &Window) -> Result<bool> {
+        let Some(coming) = &mut self.coming else {
+            return Ok(false);
+        };
+        let Some(rays) = coming.take() else {
+            coming.show(window);
+            return Ok(true);
+        };
+        self.coming = None;
+        if let Err(error) = rays.and_then(|rays| self.open_traced(window, rays)) {
+            failed("traced light", &error);
+            self.open_plain(window)?;
+        }
+        Ok(false)
+    }
+}
+
+impl Host for Game {
+    fn menu_open(&self) -> Option<bool> {
+        self.free.then_some(true)
+    }
+
+    fn buttons(&self) -> &Layout {
+        PAD
+    }
+
+    fn start(&mut self, window: &Window) -> Result<()> {
+        window.set_fullscreen(self.full);
+        #[cfg(feature = "rays")]
+        if self.traced {
+            match crate::traced::Coming::begin(window, &self.folder, self.steady) {
+                Ok(coming) => {
+                    self.coming = Some(coming);
+                    return Ok(());
+                }
+                Err(error) => failed("traced light", &error),
+            }
+        }
+        self.open_plain(window)
+    }
+
     fn frame(&mut self, window: &Window, input: &Input) -> Result<Flow> {
+        #[cfg(feature = "rays")]
+        if self.await_light(window)? {
+            return Ok(Flow::WaitAtMost(std::time::Duration::from_millis(16)));
+        }
         let delta = self.last.elapsed().as_secs_f32();
         self.last = std::time::Instant::now();
         let binding = self.session.awaits_key();
@@ -137,7 +204,9 @@ impl Host for Game {
         show.present()?;
         if let Some(frames) = &mut self.frames {
             *frames = frames.saturating_sub(1);
+            self.times.push(delta);
             if *frames == 0 {
+                println!("{} {}", show.about(), pace(&mut self.times));
                 println!("step {} things {}", self.session.at(), self.session.world.len());
                 return Ok(Flow::Exit);
             }
@@ -149,6 +218,14 @@ impl Host for Game {
 pub fn run(open: impl FnOnce(&Path) -> Result<Session>) -> Result<()> {
     let program = std::env::current_exe().map_err(Error::wrap("game.path", "program"))?;
     let folder = program.parent().unwrap_or(Path::new(".")).join("data");
+    #[cfg(feature = "rays")]
+    if std::env::args().any(|word| word == "--pack-light") {
+        if let Err(error) = crate::traced::pack(&folder) {
+            eprintln!("{error}");
+            std::process::exit(1);
+        }
+        return Ok(());
+    }
     let settings = read(&folder.join("thrust.json"))?;
     let first = settings.get("scene").and_then(Value::as_str);
     let scene = read(&folder.join(first.unwrap_or("scenes/main.scene.json")))?;
@@ -173,14 +250,20 @@ pub fn run(open: impl FnOnce(&Path) -> Result<Session>) -> Result<()> {
         }
     }
     let frames = std::env::args().skip_while(|word| word != "--frames").nth(1);
+    let is_flat_scene = is_flat(&session.world);
     let mut game = Game {
-        free: is_flat(&session.world),
+        free: is_flat_scene,
         session,
+        #[cfg(feature = "rays")]
+        coming: None,
+        #[cfg(feature = "rays")]
+        traced: !is_flat_scene && crate::traced::is_wanted(&folder, &settings),
         folder,
         show: None,
         last: std::time::Instant::now(),
         owed: 0.0,
         struck: 0,
+        times: Vec::new(),
         frames: frames.and_then(|frames| frames.parse().ok()),
         full: settings.get("fullscreen").and_then(Value::as_bool) == Some(true),
         steady: settings.get("vsync").and_then(Value::as_bool) != Some(false),

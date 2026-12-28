@@ -84,7 +84,7 @@ The scene of such a game is not editable: it exists only in its code.
 
 ## Flat scenes
 
-`Show` draws through `picture/painter.rs`: the OpenGL renderer, or with the feature `rays` the Vulkan one in `picture/rays.rs`. Both take the same `SceneDesc`. The Vulkan one is made on a thread of its own while OpenGL draws, then `picture/light.rs` swaps them. A still view keeps drawing for 48 frames so that the noise settles.
+`Show` draws through `picture/painter.rs`: the OpenGL renderer, or with the feature `rays` the Vulkan one in `picture/rays.rs`. Both take the same `SceneDesc`. The Vulkan one is made on a thread of its own while OpenGL draws, then `picture/light.rs` swaps them. A still view keeps drawing for 48 frames so that the noise settles. An exported game with rays (`traced.rs`) prepares them for its window while a bar fills. `Rays` then draws at `present`, and `screen/overlay.rs` hands it the flat layer, drawn by an OpenGL context without a window and read back only when something in it changed.
 
 `Screen` in `thrust-stage` holds two renderers: `Show` (3D, the engine) and `Flat` (sprites, tiles and letters as instanced quads). The resource `Space` decides which one draws a scene. An exported flat game never creates the 3D renderer. In a 3D game `Flat` draws only what is fixed on screen.
 

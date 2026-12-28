@@ -95,7 +95,9 @@ pub struct Grounds {
     laid: HashMap<Entity, Laid>,
     shaders: Option<[usize; 2]>,
     #[cfg(feature = "live")]
-    pub cover: Option<String>,
+    pub cover: bool,
+    #[cfg(feature = "live")]
+    spare: Option<[usize; 2]>,
 }
 
 fn weights(layer: u8) -> [f32; 2] {
@@ -213,8 +215,13 @@ impl Grounds {
     }
 
     #[cfg(feature = "live")]
-    pub fn cover(&mut self, kind: Option<String>) {
-        (self.shaders, self.cover) = (None, kind);
+    pub fn cover(&mut self, covered: bool) {
+        if self.cover == covered {
+            return;
+        }
+        self.cover = covered;
+        std::mem::swap(&mut self.shaders, &mut self.spare);
+        self.laid.values_mut().for_each(|laid| laid.color = [u32::MAX; 4]);
     }
 
     #[cfg(feature = "live")]
@@ -261,8 +268,11 @@ impl Grounds {
         }
         let [soil, blades] = looks();
         #[cfg(feature = "live")]
-        let [soil, blades] =
-            [soil, blades].map(|shader| super::cover::wrapped(self.cover.as_deref(), shader));
+        let [soil, blades] = if self.cover && !renderer.is_fixed() {
+            [soil, blades].map(super::cover::wrapped)
+        } else {
+            [soil, blades]
+        };
         let soil = renderer.add_surface_shader(&soil)?;
         let blades = renderer.add_surface_shader(&blades)?;
         self.shaders = Some([soil, blades]);

@@ -50,7 +50,7 @@ impl Work {
             let value = self.project.settings.get("keys").cloned();
             self.say(json!({ "do": "keys", "value": value }));
         }
-        if matches!(name, "quality" | "light" | "reflections") && self.stage.is_some() {
+        if matches!(name, "quality" | "light" | "reflections" | "smooth") && self.stage.is_some() {
             self.start_stage();
         }
     }

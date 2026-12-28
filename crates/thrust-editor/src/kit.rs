@@ -329,12 +329,7 @@ impl Kit {
         outcome
     }
 
-    pub fn command(&self, root: &Path, host: &str, icon: Option<&Path>, vr: bool) -> Command {
-        let features = if vr {
-            "shipping,thrust-stage/vr"
-        } else {
-            "shipping"
-        };
+    pub fn command(&self, root: &Path, host: &str, icon: Option<&Path>, features: &str) -> Command {
         let mut arguments = vec!["--release", "--no-default-features", "--features", features];
         arguments.extend(["-p", host]);
         if let Some(triple) = self.triple {
@@ -436,10 +431,12 @@ mod tests {
     #[test]
     fn exports_hide_the_folders_of_the_pc() {
         let root = std::env::temp_dir().join("My Game");
-        let command =
-            Kit::between("linux", "x86_64", "windows")
-                .unwrap()
-                .command(&root, "game_stage", None, false);
+        let command = Kit::between("linux", "x86_64", "windows").unwrap().command(
+            &root,
+            "game_stage",
+            None,
+            "shipping",
+        );
         let flags = command
             .get_envs()
             .find(|(name, _)| *name == "CARGO_ENCODED_RUSTFLAGS");

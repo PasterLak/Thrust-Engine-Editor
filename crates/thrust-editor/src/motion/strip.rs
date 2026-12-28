@@ -52,7 +52,7 @@ fn inner(work: &Work, own: u32, track: &Track) -> Vec<Strip> {
             Strip {
                 own,
                 row: Row::Line(index),
-                name: format!("{part}: {}", work.word("field", &line.field)),
+                name: format!("{part}: {}", work.field(&line.part, &line.field)),
                 marks: marks
                     .map(|mark| (mark.at, paint(&mark.value).filter(|_| color)))
                     .collect(),

@@ -255,7 +255,9 @@ pub fn resources(world: &World, registry: &Registry) -> Value {
 
 #[cfg(feature = "live")]
 pub fn still(world: &World, registry: &Registry, places: &HashMap<u32, Entity>) -> HashSet<Entity> {
-    const QUIET: [&str; 8] = ["Thing", "Name", "Place", "Look", "Lamp", "Land", "Sound", "Baked"];
+    const QUIET: [&str; 9] = [
+        "Thing", "Name", "Place", "Look", "Lamp", "Land", "Sound", "Baked", "Collider",
+    ];
     let parts = registry.components();
     let loud: Vec<_> = parts.iter().filter(|kind| !QUIET.contains(&kind.name)).collect();
     let alone = |entity: Entity| {

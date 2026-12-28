@@ -16,7 +16,7 @@ library=$(dirname "$(x86_64-w64-mingw32-gcc -print-file-name=libstdc++.a)")
 export RUSTFLAGS="$remap -C strip=symbols -L native=$library" CXXSTDLIB_STATIC=1 CARGO_TARGET_DIR=$place
 cargo build -q --offline --release --target "$triple" -p thrust-editor
 cargo build -q --offline --release --target "$triple" -p thrust-stage --features live --bin thrust-ready-stage
-cargo build -q --offline --release --target "$triple" -p thrust-stage --features loose --bin thrust-ready-game
+cargo build -q --offline --release --target "$triple" -p thrust-stage --features loose,upscaled --bin thrust-ready-game
 for program in thrust-editor thrust-ready-stage thrust-ready-game; do
     if x86_64-w64-mingw32-objdump -p "$place/$triple/release/$program.exe" | grep -iE "DLL Name: lib"; then
         echo "$program.exe needs a library that Windows does not have" >&2

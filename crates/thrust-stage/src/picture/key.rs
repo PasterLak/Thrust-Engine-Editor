@@ -36,6 +36,11 @@ fn texture(look: &Look) -> &str {
 }
 
 impl Key {
+    #[cfg(feature = "live")]
+    pub(crate) fn material(&self) -> &str {
+        &self.material
+    }
+
     pub(crate) fn of(look: &Look, edition: u32) -> Self {
         Self {
             shape: look.shape,

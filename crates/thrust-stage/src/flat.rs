@@ -19,6 +19,8 @@ use std::collections::HashMap;
 use std::path::Path;
 use thrust_core::Result;
 use thrust_core::math::{Affine3A, Vec2, Vec3};
+#[cfg(feature = "rays")]
+use thrust_core::{Fnv, bytemuck};
 use thrust_ecs::{Entity, World};
 use thrust_platform::GlContext;
 use thrust_play::{
@@ -591,6 +593,58 @@ impl Flat {
             &self.quads,
             &runs,
         )
+    }
+
+    #[cfg(feature = "rays")]
+    pub fn read_part(&self, size: [u32; 2], part: [u32; 4]) -> Result<Vec<u8>> {
+        self.gpu.read_part(size, part)
+    }
+
+    #[cfg(feature = "rays")]
+    pub fn print(&self, frame: &Frame, size: [u32; 2], back: Option<Vec3>) -> u64 {
+        let mut print = Fnv::default();
+        for piece in &self.pieces {
+            print = print
+                .write(&piece.page.to_le_bytes())
+                .write(bytemuck::bytes_of(&piece.quad));
+        }
+        let view = [frame.middle.x, frame.middle.y, frame.half.x, frame.half.y];
+        let back = back.map_or([-1.0; 3], |back| back.to_array());
+        print
+            .write(bytemuck::cast_slice(&view))
+            .write(bytemuck::cast_slice(&back))
+            .write(bytemuck::cast_slice(&size))
+            .write(&self.mood.light.to_le_bytes())
+            .write(bytemuck::cast_slice(&self.mood.places))
+            .write(bytemuck::cast_slice(&self.mood.colors))
+            .write(bytemuck::cast_slice(&self.mood.shade))
+            .finish()
+    }
+
+    #[cfg(feature = "rays")]
+    pub fn area(&self, frame: &Frame, size: [u32; 2]) -> Option<[u32; 4]> {
+        let whole = Vec2::new(size[0] as f32, size[1] as f32);
+        let mut area = [whole, Vec2::ZERO];
+        for Piece { quad, .. } in &self.pieces {
+            let [across, side, up, high] = quad.axes;
+            let half = Vec2::new(across.abs() + up.abs(), side.abs() + high.abs());
+            let place = Vec2::new(quad.place[0], quad.place[1]);
+            let [low, high] = [place - half, place + half].map(|point| {
+                let own = (point - frame.middle) / frame.half;
+                (Vec2::new(own.x, -own.y) * 0.5 + 0.5) * whole
+            });
+            area = [area[0].min(low.min(high)), area[1].max(low.max(high))];
+        }
+        let [low, high] = area.map(|point| point.clamp(Vec2::ZERO, whole));
+        let any = low.cmplt(high).all();
+        any.then(|| {
+            [
+                low.x as u32,
+                low.y as u32,
+                high.x.ceil() as u32,
+                high.y.ceil() as u32,
+            ]
+        })
     }
 
     #[cfg(feature = "live")]

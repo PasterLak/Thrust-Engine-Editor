@@ -40,7 +40,7 @@ mod light;
 pub(crate) mod oven;
 pub(crate) mod painter;
 #[cfg(feature = "rays")]
-mod rays;
+pub(crate) mod rays;
 mod scans;
 mod screens;
 mod skies;
@@ -126,6 +126,8 @@ pub struct Show {
     lamps: lamps::Lamps,
     round: u32,
     stale: bool,
+    #[cfg(feature = "live")]
+    first: usize,
     fresh: bool,
     weather: [f32; 6],
     skies: skies::Skies,
@@ -133,6 +135,8 @@ pub struct Show {
     screens: screens::Screens,
     #[cfg(feature = "live")]
     pub light: light::Light,
+    #[cfg(feature = "live")]
+    echo: u32,
     pub problems: Vec<String>,
     pub shapes: Vec<(String, Arc<physics::Solid>)>,
     pub moves: Vec<(String, Moves)>,
@@ -159,17 +163,28 @@ fn worn(look: &Look, model: &Model, own: bool, finish: &Finish, ready: bool) -> 
     }
 }
 
+#[cfg(feature = "rays")]
+pub fn shader_sources(root: &Path) -> Vec<thrust_gl::SurfaceShader> {
+    let mut all: Vec<_> = ground::looks().into();
+    all.extend(dresses::sources(root));
+    all
+}
+
 impl Show {
     pub fn new(context: GlContext, size: [u32; 2], root: &Path, cache: &Path) -> Result<Self> {
+        Self::with(Self::plain(context, size, root)?, root, cache)
+    }
+
+    fn plain(context: GlContext, size: [u32; 2], root: &Path) -> Result<Painter> {
         let config = RendererConfig {
             output: size,
             quality: settings::quality(root),
             coding: None,
         };
-        Self::with(Renderer::new(context, &config)?, root, cache)
+        Ok(Painter::Plain(Box::new(Renderer::new(context, &config)?)))
     }
 
-    pub fn with(renderer: Renderer, root: &Path, cache: &Path) -> Result<Self> {
+    pub fn with(renderer: Painter, root: &Path, cache: &Path) -> Result<Self> {
         let mut show = Self {
             root: root.to_owned(),
             warmth: Warmth::default(),
@@ -177,7 +192,7 @@ impl Show {
             oven: oven::Oven::default(),
             #[cfg(feature = "live")]
             studio: studio::Studio::default(),
-            renderer: Painter::Plain(Box::new(renderer)),
+            renderer,
             loader: Loader::new(&root.join("assets"), cache)?,
             models: HashMap::new(),
             finishes: HashMap::new(),
@@ -203,6 +218,8 @@ impl Show {
             lamps: lamps::Lamps::default(),
             round: 0,
             stale: false,
+            #[cfg(feature = "live")]
+            first: 0,
             fresh: true,
             weather: [f32::NAN; 6],
             skies: skies::Skies::default(),
@@ -210,6 +227,8 @@ impl Show {
             screens: screens::Screens::default(),
             #[cfg(feature = "live")]
             light: light::Light::default(),
+            #[cfg(feature = "live")]
+            echo: 0,
             problems: Vec::new(),
             shapes: Vec::new(),
         };
@@ -221,6 +240,11 @@ impl Show {
         show.dresses.touch(false);
         show.rebuild()?;
         Ok(show)
+    }
+
+    #[cfg(feature = "rays")]
+    pub fn traced(rays: rays::Rays, root: &Path, cache: &Path) -> Result<Self> {
+        Self::with(Painter::Rays(Box::new(rays)), root, cache)
     }
 
     fn rebuild(&mut self) -> Result<()> {
@@ -245,7 +269,11 @@ impl Show {
         self.renderer.load_scene(&desc, &self.loader.store)?;
         self.cast.dress(&mut self.renderer)?;
         #[cfg(feature = "live")]
-        self.cover_all(desc.materials.len())?;
+        {
+            self.first = desc.materials.len();
+            self.grounds.cover(self.dresses.cover.is_some());
+            self.cover_all()?;
+        }
         self.stale = false;
         self.fresh = true;
         Ok(())
@@ -263,7 +291,7 @@ impl Show {
 
     pub fn collect(&mut self) -> bool {
         #[cfg(feature = "live")]
-        let mut changed = self.switch_light() | self.take_out();
+        let mut changed = self.switch_light();
         #[cfg(not(feature = "live"))]
         let mut changed = false;
         while let Some((wanted, outcome)) = self.loader.take() {
@@ -590,7 +618,7 @@ impl Show {
         let (mut environment, reset) = self.surroundings(world);
         #[cfg(feature = "live")]
         if let Some(kind) = &self.dresses.cover {
-            cover::clear_air(kind, &mut environment);
+            cover::tell(kind, &mut environment);
         }
         #[cfg(feature = "live")]
         let time = if self.moving {
@@ -610,6 +638,7 @@ impl Show {
         #[cfg(feature = "live")]
         {
             self.studio.shot = Some((view, environment));
+            self.echo = self.echo.saturating_sub(1);
         }
         self.renderer.render(&view, &environment)
     }
@@ -621,6 +650,15 @@ impl Show {
     #[cfg(feature = "live")]
     pub fn read(&self) -> Result<Vec<u8>> {
         self.renderer.read_picture()
+    }
+
+    #[cfg(feature = "rays")]
+    pub fn show_overlay(&mut self, canvas: Option<&thrust_scene::Canvas>) -> Result<()> {
+        self.renderer.show_overlay(canvas)
+    }
+
+    pub fn about(&self) -> String {
+        self.renderer.about()
     }
 
     pub fn present(&mut self) -> Result<()> {

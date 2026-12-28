@@ -6,7 +6,8 @@ cargo clippy -q --offline --workspace --all-targets -- -D warnings
 cargo clippy -q --offline -p thrust-stage --all-targets --features live -- -D warnings
 cargo clippy -q --offline -p thrust-stage --all-targets --features vr -- -D warnings
 cargo clippy -q --offline -p thrust-stage --all-targets --features loose -- -D warnings
-if cargo tree --offline -p thrust-stage --no-default-features --features loose -e normal | grep -q "thrust-wire\|thrust-xr"; then
+cargo clippy -q --offline -p thrust-stage --all-targets --features loose,upscaled -- -D warnings
+if cargo tree --offline -p thrust-stage --no-default-features --features loose,upscaled -e normal | grep -q "thrust-wire\|thrust-xr"; then
     echo "a shipped game would contain editor or headset code" >&2
     exit 1
 fi

@@ -9,32 +9,11 @@ const PLAYERS: [&str; 5] = ["Player", "Walker", "Hero", "Character", "Controller
 const MOST_VIEWS: usize = 9;
 
 impl Work {
-    pub(super) fn bake(&mut self, wanted: bool) {
-        if self.flat {
-            let text = self.t("light.flat");
-            return self.tell(text, Mood::Bad);
-        }
-        if self.running {
-            self.stop();
-        }
-        self.note_warmth();
-        self.say(json!({ "do": if wanted { "bake" } else { "unbake" } }));
-    }
-
     pub(super) fn hear_baked(&mut self, message: &Value) {
-        let state = text(message, "state");
-        if state == "done" {
-            self.keep_warmth();
-            let value = |name: &str| number(message, name);
-            let words = format!(
-                "{}: {:.0} s, {:.0} KB",
-                self.t("light.done"),
-                value("seconds"),
-                value("bytes") / 1024.0
-            );
-            self.tell(words, Mood::Good);
+        if self.bakery.is_busy() {
+            return;
         }
-        state.clone_into(&mut self.baked);
+        text(message, "state").clone_into(&mut self.baked);
     }
 
     pub fn open_code(&mut self, path: &Path, line: u32) {

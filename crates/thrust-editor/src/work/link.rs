@@ -20,7 +20,10 @@ impl Work {
                 let left = message.get("left").and_then(Value::as_u64).unwrap_or(0);
                 self.doing = (text(&message, "what").to_owned(), left);
             }
-            "light" => text(&message, "state").clone_into(&mut self.light),
+            "light" => {
+                text(&message, "state").clone_into(&mut self.light);
+                text(&message, "trouble").clone_into(&mut self.light_trouble);
+            }
             "baked" => self.hear_baked(&message),
             "still" => self.hear_still(&message),
             "moves" => {
@@ -290,6 +293,7 @@ impl Work {
             match message {
                 Message::Picture(picture) => {
                     self.pictures += 1;
+                    self.pace.beat(self.now);
                     self.shown = Some(picture.view);
                     if self.now > self.covered {
                         self.bare = false;

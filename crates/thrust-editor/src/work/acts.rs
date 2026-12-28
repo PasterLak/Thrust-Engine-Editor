@@ -149,8 +149,13 @@ impl Work {
             Act::OpenFile(path, line) => self.open_code(&path, line),
             Act::Turn(path) => self.show_turn(&path),
             Act::PlayHere => self.play_here(),
-            Act::Bake => self.bake(true),
-            Act::Unbake => self.bake(false),
+            Act::Bake => self.bake(),
+            Act::Unbake => self.unbake(),
+            Act::Shape => {
+                let shaped = self.has_part(self.selection, "Collider") && self.shaping.is_none();
+                self.shaping = shaped.then_some(self.selection);
+            }
+            Act::StopBake => self.stop_baking(),
             Act::Wear => self.wear(None),
             Act::TakeOff => self.take_off(),
             Act::Peek(model) => self.wear(Some(model)),
@@ -245,8 +250,11 @@ impl Work {
             Act::AddPart(name) if chosen => {
                 let (ids, blank) = (self.chosen(), self.blank(&name));
                 self.added = Some(name.clone());
+                let fitted = (name == "Collider").then(|| crate::colliders::fitted(self, &blank));
+                let main = self.selection;
                 self.edit("", |state| {
                     for id in ids {
+                        let blank = fitted.as_ref().filter(|_| id == main).unwrap_or(&blank);
                         state.change(id, |thing| {
                             thing.parts.entry(name.clone()).or_insert_with(|| blank.clone());
                         });

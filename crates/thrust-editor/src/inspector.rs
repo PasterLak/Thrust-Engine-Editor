@@ -6,7 +6,7 @@ use crate::palette::Mode;
 use crate::work::{Act, Bond, MATERIAL, Work, blank_material};
 use crate::{carry, cars, graphs, joints, limits, refs, signals, signs};
 use serde_json::{Value, json};
-use thrust_ui::{Icon, Rect, Theme, Tone, Ui, id};
+use thrust_ui::{Icon, Rect, Theme, Tone, Ui, id, with_alpha};
 use thrust_wire::text;
 
 const LABEL: f32 = 104.0;
@@ -667,9 +667,22 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect) {
             }
             place.take_right(GAP);
         }
+        if work.bakery.is_busy() {
+            let tip = work.t("act.stop_bake");
+            if ui.icon_button("stop-bake", place.take_right(32.0), Icon::Stop, Tone::Plain, tip) {
+                act = Some(Act::StopBake);
+            }
+            place.take_right(GAP);
+            ui.draw.fill(place, 5.0, Theme::ground());
+            let share = work.bakery.share().unwrap_or(0.0);
+            let done = Rect::new(place.x, place.y, place.w * share, place.h);
+            ui.draw.fill(done, 5.0, with_alpha(Theme::accent(), 150));
+            let words = place.inset(10.0, 0.0);
+            ui.draw
+                .label(words, &work.baking_now(), Theme::SIZE, Theme::text(), 0.0);
+        }
         let old = work.baked == "kept" && work.light_is_old();
         let key = match work.baked.as_str() {
-            "baking" => "state.baking",
             "kept" if old => "light.stale",
             "kept" => "light.again",
             _ => "act.bake",
@@ -679,7 +692,7 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect) {
         } else {
             Tone::Plain
         };
-        if ui.sign_button("bake", place, Icon::Sun, work.t(key), tone) && work.baked != "baking" {
+        if !work.bakery.is_busy() && ui.sign_button("bake", place, Icon::Sun, work.t(key), tone) {
             act = Some(Act::Bake);
         }
     }
@@ -711,6 +724,7 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect) {
                 | "Name"
                 | "Body"
                 | "Joint"
+                | "Collider"
                 | "Car"
                 | "Wheel"
                 | "Chase"
@@ -750,6 +764,14 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect) {
                 work.t("inspector.remove"),
             ) {
                 act = Some(Act::RemovePart(card.name.clone()));
+            }
+        }
+        if card.name == "Collider" {
+            let place = head.take_right(26.0).inset(1.0, 3.0);
+            let lit = work.shaping == Some(selection);
+            let tone = if lit { Tone::Main } else { Tone::Quiet };
+            if ui.icon_button("shape", place, Icon::Pen, tone, work.t("act.shape")) {
+                act = Some(Act::Shape);
             }
         }
         if !known {
@@ -819,7 +841,7 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect) {
                 let value = work.part(selection, signals::PART).unwrap_or_default();
                 signals::title(work, &value, field)
             } else if known {
-                work.word("field", field).to_string()
+                work.field(&card.name, field)
             } else {
                 field.replace('_', " ")
             };

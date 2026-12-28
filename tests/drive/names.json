@@ -1,0 +1,14 @@
+[
+  {"new": {"folder": "@ROOT@", "name": "Names", "template": "blocks"}},
+  {"wait": {"at": "/pictures", "above": 0}, "seconds": 40},
+  {"act": "new scene"},
+  {"frames": 5},
+  {"see": "Scene 1"},
+  {"key": "enter"},
+  {"frames": 10},
+  {"expect": {"at": "/scene", "is": "Scene_1"}},
+  {"act": "new scene"},
+  {"frames": 5},
+  {"see": "Scene 2"},
+  {"key": "escape"}
+]

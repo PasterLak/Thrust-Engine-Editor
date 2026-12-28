@@ -1,27 +1,50 @@
+#[cfg(feature = "live")]
 use super::draft::Draft;
+use crate::settings::Fineness;
 use std::sync::Arc;
 use thrust_asset::{AssetStore, Backdrop};
 use thrust_core::math::Affine3A;
-use thrust_core::{Error, Result};
+use thrust_core::{Error, Result, ScaleController, ScaleLimits};
+#[cfg(feature = "live")]
+use thrust_gl::FrameStats;
 use thrust_gl::{
-    Actor, Burst, Effects, Environment, FrameStats, Instance, Lamp, Material, MaterialFlags, ParticleKind,
-    SceneDesc, SceneMesh, SurfaceShader, View,
+    Actor, Burst, Effects, Environment, Instance, Lamp, Material, MaterialFlags, ParticleKind, SceneDesc,
+    SceneMesh, SurfaceShader, View,
 };
 use thrust_gpu::{BufferId, BufferKind, Gpu, GpuConfig};
 use thrust_platform::Window;
-use thrust_render::{Renderer, RendererConfig, Settings, Still, StillDesc, StillProgress};
+use thrust_render::{Renderer, RendererConfig, Settings, Upscaler};
+#[cfg(feature = "live")]
+use thrust_render::{Still, StillDesc, StillProgress};
 use thrust_scene::{Board, Canvas};
 
 const SETTLED: u32 = 48;
+const LOWEST: f32 = 0.5;
+const STEP: f32 = 0.1;
 const PLACE: usize = u32::MAX as usize;
 
 pub struct Rays {
     renderer: Renderer,
     gpu: Gpu,
     looks: Vec<SurfaceShader>,
-    back: BufferId,
+    back: Option<BufferId>,
+    window: Option<Window>,
+    shot: Option<(View, Environment)>,
     size: [u32; 2],
     left: u32,
+    pace: Option<ScaleController>,
+}
+
+fn pace(Fineness { scale, budget }: Fineness) -> Option<ScaleController> {
+    (budget > 0.0).then(|| {
+        ScaleController::new(ScaleLimits {
+            lowest: scale * LOWEST,
+            highest: scale,
+            first: scale,
+            step: scale * STEP,
+            budget,
+        })
+    })
 }
 
 fn bytes([width, height]: [u32; 2]) -> u64 {
@@ -31,29 +54,69 @@ fn bytes([width, height]: [u32; 2]) -> u64 {
 impl Rays {
     pub fn new(
         size: [u32; 2],
-        scale: f32,
+        scale: Fineness,
         store: &Arc<AssetStore>,
         looks: Vec<SurfaceShader>,
         flags: MaterialFlags,
     ) -> Result<Self> {
-        let mut gpu = Gpu::new(GpuConfig { validation: false }, None::<&Window>)?;
+        let gpu = Gpu::new(GpuConfig { validation: false }, None::<&Window>)?;
+        let mut rays = Self::build(gpu, size, scale, store, looks, flags)?;
+        rays.back = Some(rays.gpu.create_buffer(bytes(size), BufferKind::Readback)?);
+        Ok(rays)
+    }
+
+    pub fn on_window(
+        gpu: Gpu,
+        window: Window,
+        scale: Fineness,
+        store: &Arc<AssetStore>,
+        looks: Vec<SurfaceShader>,
+        flags: MaterialFlags,
+    ) -> Result<Self> {
+        let size = window.size().map(|side| side.max(64));
+        let mut rays = Self::build(gpu, size, scale, store, looks, flags)?;
+        rays.window = Some(window);
+        Ok(rays)
+    }
+
+    pub fn upscale(&mut self, upscaler: Upscaler) -> Result<()> {
+        let own = self.renderer.settings();
+        let wanted = Settings { upscaler, ..own };
+        let done = self.renderer.apply(&mut self.gpu, wanted);
+        if done.is_err() {
+            self.renderer.apply(&mut self.gpu, own)?;
+        }
+        done
+    }
+
+    fn build(
+        mut gpu: Gpu,
+        size: [u32; 2],
+        scale: Fineness,
+        store: &Arc<AssetStore>,
+        looks: Vec<SurfaceShader>,
+        flags: MaterialFlags,
+    ) -> Result<Self> {
         if !gpu.caps().rays {
             return Err(Error::new("stage.rays", "this graphics card cannot trace rays"));
         }
         let config = RendererConfig {
             output: size,
             target_milliseconds: 100.0,
-            fixed_scale: Some(scale),
+            fixed_scale: Some(scale.scale),
         };
         let renderer = Renderer::with_surfaces(&mut gpu, &config, store, flags, &looks)?;
         gpu.finish_pipelines()?;
         Ok(Self {
-            back: gpu.create_buffer(bytes(size), BufferKind::Readback)?,
+            back: None,
+            window: None,
+            shot: None,
             renderer,
             gpu,
             looks,
             size,
             left: SETTLED,
+            pace: pace(scale),
         })
     }
 
@@ -150,13 +213,38 @@ impl Rays {
         self.renderer.apply(&mut self.gpu, wanted)
     }
 
+    fn keep_pace(&mut self) -> Result<()> {
+        let time = self.renderer.stats().gpu_milliseconds;
+        let Some(pace) = self.pace.as_mut().filter(|_| time > 0.0) else {
+            return Ok(());
+        };
+        if !pace.record(time) {
+            return Ok(());
+        }
+        let wanted = Settings {
+            scale: Some(pace.scale()),
+            ..self.renderer.settings()
+        };
+        self.renderer.apply(&mut self.gpu, wanted)
+    }
+
     pub fn render(&mut self, view: &View, environment: &Environment) -> Result<()> {
+        if self.window.is_some() || self.left == SETTLED {
+            self.keep_pace()?;
+        }
         self.left = self.left.saturating_sub(1);
+        self.shot = Some((*view, *environment));
+        let Some(back) = self.back else { return Ok(()) };
         let mut commands = self.renderer.render(&mut self.gpu, view, environment)?;
-        commands.copy_to_buffer(self.renderer.screen(), self.back)?;
+        commands.copy_to_buffer(self.renderer.screen(), back)?;
         commands.submit()
     }
 
+    pub fn show_overlay(&mut self, canvas: Option<&Canvas>) -> Result<()> {
+        self.renderer.show_overlay(&mut self.gpu, canvas)
+    }
+
+    #[cfg(feature = "live")]
     pub fn pose(&mut self, draft: &Draft, store: &Arc<AssetStore>) -> Result<()> {
         self.load_scene(&draft.desc, store)?;
         self.set_backdrop(draft.sky.as_deref())?;
@@ -175,6 +263,7 @@ impl Rays {
         Ok(())
     }
 
+    #[cfg(feature = "live")]
     pub fn still(
         &mut self,
         view: &View,
@@ -193,25 +282,34 @@ impl Rays {
         }
         self.gpu.wait_idle()?;
         self.renderer.resize(&mut self.gpu, size)?;
-        let back = self.gpu.create_buffer(bytes(size), BufferKind::Readback)?;
-        self.gpu.release_buffer(std::mem::replace(&mut self.back, back))?;
+        if let Some(old) = self.back.take() {
+            self.back = Some(self.gpu.create_buffer(bytes(size), BufferKind::Readback)?);
+            self.gpu.release_buffer(old)?;
+        }
         self.size = size;
         self.left = SETTLED;
         Ok(())
     }
 
     pub fn present(&mut self) -> Result<()> {
-        Err(Error::new(
-            "stage.rays",
-            "traced pictures are shown by the editor only",
-        ))
+        let missing = || Error::new("stage.rays", "traced pictures are shown by the editor only");
+        let window = self.window.as_ref().ok_or_else(missing)?;
+        let Some((view, environment)) = &self.shot else {
+            return Ok(());
+        };
+        let commands = self.renderer.render(&mut self.gpu, view, environment)?;
+        commands.submit_and_present(self.renderer.screen(), window.size())
     }
 
+    #[cfg(feature = "live")]
     pub fn read_picture(&self) -> Result<Vec<u8>> {
         self.gpu.wait_idle()?;
-        self.gpu.read(self.back, bytes(self.size) as usize)
+        let missing = || Error::new("stage.rays", "this picture is only shown in a window");
+        self.gpu
+            .read(self.back.ok_or_else(missing)?, bytes(self.size) as usize)
     }
 
+    #[cfg(feature = "live")]
     pub fn stats(&self) -> FrameStats {
         FrameStats {
             gpu_milliseconds: Some(self.renderer.stats().gpu_milliseconds),
@@ -219,10 +317,19 @@ impl Rays {
         }
     }
 
+    pub fn about(&self) -> String {
+        let (stats, settings) = (self.renderer.stats(), self.renderer.settings());
+        format!(
+            "traced {:?} gpu {:.2} ms",
+            settings.upscaler, stats.gpu_milliseconds
+        )
+    }
+
     pub fn unsettle(&mut self) {
         self.left = SETTLED;
     }
 
+    #[cfg(feature = "live")]
     pub fn is_settling(&self) -> bool {
         self.left > 0 || !self.renderer.textures_settled()
     }

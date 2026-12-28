@@ -22,6 +22,7 @@ pub fn engine_types(registry: &mut Registry) {
         .component::<Scan>()
         .component::<Screen>()
         .component::<Body>()
+        .component::<crate::Collider>()
         .component::<Joint>()
         .component::<Car>()
         .component::<Wheel>()

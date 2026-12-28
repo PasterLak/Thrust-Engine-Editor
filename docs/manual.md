@@ -157,7 +157,10 @@ A glTF model with a skeleton and animations plays them with the part `Moves of t
 - The view starts with the ordinary light and changes by itself when the rays are ready. The very first time takes about a minute, later about a second. The line at the bottom shows it.
 - **Picture quality** sets how many pixels are traced, from half to all of them.
 - Traced light needs the shader compiler of the engine: run `tools/setup-sdk.sh` in `ThrustEngine` once. When it or a fitting card is missing, the ordinary light stays and a message says why.
-- Exported games always use the ordinary light so far. Bake it, and light bounces in them too.
+- Games for Windows are exported with the rays too. The export compiles the shaders into `data/light.pack`; the first time takes two to three minutes. Such a game shows a line that fills while it prepares the light at its first start.
+- On a card without ray tracing, and in games for Linux, macOS and the headset, the ordinary light is used. Bake it, and light bounces there too.
+- **Upscaler** chooses DLSS, FSR or XeSS for an exported game with rays. **Picture quality** chooses its mode. The export puts the libraries of the maker with their licence beside the game: read it before you give the game to others. When the card does not fit, the game goes on without the upscaler.
+- `<game>.exe --frames 1000` closes the game after that many frames and writes the renderer and the usual and slowest time of a frame to its output.
 
 ### Baked light
 
@@ -167,6 +170,7 @@ Choose **World** and press **Bake light** (also in **Project** and with `Ctrl+K`
 
 - Baked are things that stand still: without scripts, tracks and moving bodies, and not inside of a thing that has them. Moving things are lit by the baked light, but throw none back.
 - The sun is baked for the whole day, so `Hour` can change in the game. Weather needs no new baking either.
+- While it bakes the button and the line at the bottom show how far it is, and the scene can be used meanwhile. A click on the square beside the bar stops it, the old light stays.
 - After moving walls or lamps press **Bake light again**. The bin beside it removes the baked light.
 - The area is found by itself: around all still things, without grounds wider than 60 m. To choose it, add **Create > Baked light area** and set `Size`. `Cell` is the distance between the points of light: smaller is finer, takes longer and needs more memory; 0 chooses it.
 - Glowing materials and shaders give no light, place a lamp for them.
@@ -314,6 +318,10 @@ The first four examples of `New shader` are made of nodes. The nodes are kept in
 
 ## Speed
 
+The line at the bottom begins with the pictures per second of the scene, `60 FPS`. A dash means that the scene stands still and nothing is drawn. The other numbers are the count of things, the time of a step, of a frame and of the graphics card, and the triangles.
+
+**Project > Keep the speed** lowers the resolution of the scene when the graphics card needs more time than the chosen rate allows, 60 FPS at first, down to a half of each side. It rises again when there is time. The interface stays sharp. It works in the editor and in exported games, with ordinary light and with rays; with DLSS, FSR or XeSS their mode decides instead.
+
 The window `Speed` shows where the time of the game goes while it runs.
 
 ![Speed](pictures/speed.jpg)
@@ -355,6 +363,18 @@ The part `When… then…` ties things together without code: the button is pres
 | When… then… | `A key is pressed` |
 
 To let the player change a key, give a button `Changes the key of` with the action. After a click the next key counts; when another action had it, the two swap. `{Keys.Jump}` in a text shows the present key. The choice is kept with the saved games.
+
+## Collision shapes
+
+**Drawn as** of the **Look** chooses what is seen, **Collides as** of a **Collision shape** what other things bump into. A thing has one shape for collisions only: without that part it is the shape of the **Look**, with it the **Look** no longer counts. A thing with a **Look** and no **Body** is only seen: everything goes through it.
+
+![A collision shape](pictures/collider.jpg)
+
+- Add the part **Collision shape** to choose another shape than the one that is seen: a simple box for a detailed model, a lower step, a wide trigger around a small thing.
+- A new shape is a box around the look. `Offset`, `Rotation` and `Size` are shares of the thing, so the shape grows with it. `Model` takes the shape of the look.
+- The green lines show it in the scene. The pencil in the head of the card, or **Drag the collision shape** with `Ctrl+K`, shows points: drag a side to make it larger or smaller, or the middle to move it. `Ctrl` turns the steps on or off.
+- Without a **Body** the shape stands still and stops others, also when nothing is seen there. With a **Body** it moves with it and can be a trigger.
+- A character controller, a landscape and tiles keep their own shapes. In 2D the shapes are a rectangle, a circle for `Ball` and a triangle for `Cone`.
 
 ## Joints
 
@@ -530,7 +550,7 @@ A click on a color swatch opens the picker: a square or a wheel, sliders for eac
 
 ![Surface directions](pictures/buffers.jpg)
 
-The eye in the tools of a 3D scene, or `View`, shows one part of the picture: light only, sun shadows, reflections, glow, color without light, normals, roughness, metal, shading, depth, position or texture coordinates. The name in the corner of the scene has a cross that brings the usual picture back. Games are not changed by it.
+The eye in the tools of a 3D scene, or `View`, shows one part of the picture at once, without loading the scene again: light only, sun shadows, reflections, glow, color without light, normals, roughness, metal, shading, depth, position or texture coordinates. The name in the corner of the scene has a cross that brings the usual picture back. With traced light the buffers are drawn by the ordinary renderer; the rays wait and come back with the usual picture. Games are not changed by it.
 
 ## Pointing at things
 
@@ -571,6 +591,7 @@ The Output window (F8) shows what scripts print and what goes wrong, and also ev
 
 The Files window shows everything the project consists of: the folders Scenes, Scripts (with blocks and shaders) and Materials, then the folders of `assets` and prefabs. The path above the cards leads back up. Searching looks through all of it, also by the name of a folder. Files that the editor does not know open in their own program.
 
+- A new scene, material, script, shader, folder or file is offered with the next free name, `Scene 1`, `Scene 2`. Press Enter to take it or type another one.
 - The buttons on the right show only prefabs, models, pictures or sounds, out of all folders.
 - Sort by name, kind, date or size; the arrow turns the order around. `Wall 2` comes before `Wall 10`.
 - Cards or a list with size and age. The slider changes the size of the cards.

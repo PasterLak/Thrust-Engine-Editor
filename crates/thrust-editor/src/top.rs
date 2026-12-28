@@ -155,7 +155,7 @@ pub fn status(ui: &mut Ui, work: &mut Work, rect: Rect) {
             (Theme::warn(), format!("{}  {seconds:.0} s", work.doing_now()))
         }
         None if work.light == "preparing" => (Theme::warn(), work.t("state.light").to_owned()),
-        None if work.baked == "baking" => (Theme::warn(), work.t("state.baking").to_owned()),
+        None if work.bakery.is_busy() => (Theme::warn(), work.baking_now()),
         None if work.doing.1 > 0 => (Theme::warn(), work.doing_now()),
         None => match crate::sdk::aside() {
             Some(name) => (Theme::live(), format!("{}  {name}", work.t("sdk.aside"))),
@@ -178,8 +178,10 @@ pub fn status(ui: &mut Ui, work: &mut Work, rect: Rect) {
         work.menu = Some(crate::offers::status(work, ui.pointer.at));
     }
     let value = |name: &str| number(&work.status, name);
+    let rate = work.pace.rate(work.now);
+    let rate = rate.map_or("—".to_owned(), |rate| format!("{rate:.0}"));
     let numbers = format!(
-        "{:.0} · {:.2} ms · {:.1} ms · GPU {:.1} ms · {:.0}k",
+        "{rate} FPS · {:.0} · {:.2} ms · {:.1} ms · GPU {:.1} ms · {:.0}k",
         value("count"),
         value("step_ms"),
         value("frame_ms"),

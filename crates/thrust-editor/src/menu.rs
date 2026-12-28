@@ -268,7 +268,11 @@ pub fn top(work: &Work, index: usize, at: [f32; 2]) -> Menu {
             vec![
                 own("act.save", "Ctrl+S", Act::Save),
                 own("act.build", "F7", Act::Build),
-                own("act.bake", "", Act::Bake),
+                if work.bakery.is_busy() {
+                    own("act.stop_bake", "", Act::StopBake)
+                } else {
+                    own("act.bake", "", Act::Bake)
+                },
                 own("set.render", "", Act::Settings(Page::Render)),
                 own("set.keys", "", Act::Settings(Page::Keys)),
                 own("set.headset", "", Act::Settings(Page::Headset)),

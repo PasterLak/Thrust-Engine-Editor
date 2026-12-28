@@ -117,7 +117,7 @@ fn line(ui: &mut Ui, work: &mut Work, mut row: Rect, track: &Track, [line, index
     curve_button(ui, work, row.take_right(BUTTON), &bent);
     row.take_right(8.0);
     let field = lines[line].field.clone();
-    let name = work.word("field", &field);
+    let name = work.field(&lines[line].part, &field);
     let label = row.take_left(110f32.min(row.w * 0.3));
     ui.draw.label(label, &name, 12.0, Theme::faint(), 0.0);
     let usual = work.blank(&lines[line].part).get(&field).cloned();

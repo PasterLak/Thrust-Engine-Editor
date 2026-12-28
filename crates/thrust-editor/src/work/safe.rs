@@ -188,7 +188,7 @@ impl Work {
             return;
         }
         let differs = |name: &str| settings.get(name) != self.project.settings.get(name);
-        let quality = differs("quality") || differs("reflections");
+        let quality = ["quality", "reflections", "smooth"].into_iter().any(differs);
         let keys = settings.get("keys").cloned();
         text(&settings, "name").clone_into(&mut self.project.name);
         self.project.settings = settings;

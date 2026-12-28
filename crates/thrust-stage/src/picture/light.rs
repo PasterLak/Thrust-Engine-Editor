@@ -1,23 +1,28 @@
 use super::painter::Painter;
 use super::rays::Rays;
 use super::{Show, ground};
+use crate::settings::Fineness;
 use std::sync::mpsc::{Receiver, TryRecvError, channel};
 use thrust_core::{Error, Result};
 use thrust_gl::MaterialFlags;
+use thrust_platform::GlContext;
 
 const CALM: f32 = 60.0;
+const ECHO: u32 = 4;
 
 #[derive(Default)]
 pub struct Light {
     coming: Option<Receiver<Result<Rays>>>,
     size: [u32; 2],
-    scale: f32,
+    scale: Fineness,
     waiting: Option<std::time::Instant>,
+    parked: Option<Box<Rays>>,
     pub news: Option<&'static str>,
+    pub trouble: String,
 }
 
 impl Show {
-    pub fn trace(&mut self, size: [u32; 2], scale: f32) {
+    pub fn trace(&mut self, size: [u32; 2], scale: Fineness) {
         let (deliver, coming) = channel();
         let mut looks: Vec<_> = ground::looks().into();
         looks.extend(self.dresses.sources());
@@ -30,7 +35,7 @@ impl Show {
             size,
             scale,
             news: Some("preparing"),
-            waiting: None,
+            ..Light::default()
         };
     }
 
@@ -44,12 +49,13 @@ impl Show {
         }
         self.learn_shaders();
         self.dresses.touch(true);
-        if self.light.coming.take().is_some() || self.light.waiting.is_some() {
+        let parked = self.light.parked.take().is_some();
+        if parked || self.light.coming.take().is_some() || self.light.waiting.is_some() {
             self.trace_later(self.light.scale);
         }
     }
 
-    pub fn trace_later(&mut self, scale: f32) {
+    pub fn trace_later(&mut self, scale: Fineness) {
         self.light = Light {
             waiting: Some(std::time::Instant::now()),
             size: self.light.size,
@@ -59,9 +65,10 @@ impl Show {
         };
     }
 
-    pub fn tracing(&self) -> Option<f32> {
+    pub fn tracing(&self) -> Option<Fineness> {
         let light = &self.light;
-        let wanted = self.renderer.is_fixed() || light.coming.is_some() || light.waiting.is_some();
+        let coming = light.coming.is_some() || light.waiting.is_some() || light.parked.is_some();
+        let wanted = self.renderer.is_fixed() || coming;
         wanted.then_some(light.scale)
     }
 
@@ -80,24 +87,45 @@ impl Show {
         self.light.size = size;
     }
 
-    fn wear(&mut self, mut rays: Rays) -> Result<()> {
+    pub fn park_rays(&mut self, context: GlContext, size: [u32; 2]) -> Result<()> {
+        if !self.renderer.is_fixed() {
+            return Ok(());
+        }
+        let plain = Self::plain(context, size, &self.root)?;
+        self.light.size = size;
+        if let Painter::Rays(rays) = self.change(plain)? {
+            self.light.parked = Some(rays);
+        }
+        Ok(())
+    }
+
+    pub fn wake_rays(&mut self, size: [u32; 2]) -> Result<()> {
+        self.light.size = size;
+        self.light.parked.take().map_or(Ok(()), |rays| self.wear(rays))
+    }
+
+    fn wear(&mut self, mut rays: Box<Rays>) -> Result<()> {
         rays.resize(self.light.size)?;
-        let plain = std::mem::replace(&mut self.renderer, Painter::Rays(Box::new(rays)));
+        self.change(Painter::Rays(rays)).map(|_| ())
+    }
+
+    fn change(&mut self, next: Painter) -> Result<Painter> {
+        let old = std::mem::replace(&mut self.renderer, next);
         self.scans.forget();
         self.screens.forget();
         self.grounds = ground::Grounds::default();
         let dresses = self.dresses.clone();
         self.dresses.enter(&mut self.renderer);
         self.refresh();
-        let traced = self.rebuild();
-        if traced.is_err() {
-            self.renderer = plain;
+        if let Err(error) = self.rebuild() {
+            self.renderer = old;
             self.dresses = dresses;
             self.refresh();
             self.grounds = ground::Grounds::default();
             self.rebuild()?;
+            return Err(error);
         }
-        traced
+        Ok(old)
     }
 
     pub(super) fn switch_light(&mut self) -> bool {
@@ -113,7 +141,14 @@ impl Show {
             }
         };
         self.light.coming = None;
-        let worn = outcome.and_then(|rays| self.wear(rays));
+        let worn = outcome.and_then(|rays| {
+            let rays = Box::new(rays);
+            if self.dresses.cover.is_some() {
+                self.light.parked = Some(rays);
+                return Ok(());
+            }
+            self.wear(rays)
+        });
         self.light.news = Some(if worn.is_ok() { "traced" } else { "plain" });
         if let Err(error) = worn {
             let why = if error.code == "shader.compiler" {
@@ -121,6 +156,7 @@ impl Show {
             } else {
                 &error.message
             };
+            why.clone_into(&mut self.light.trouble);
             self.problems.push(format!("traced light: {why}"));
         }
         true
@@ -128,9 +164,10 @@ impl Show {
 
     pub fn unsettle(&mut self) {
         self.renderer.unsettle();
+        self.echo = ECHO;
     }
 
     pub fn is_settling(&self) -> bool {
-        self.renderer.is_settling() || self.screens.is_unsettled()
+        self.echo > 0 || self.renderer.is_settling() || self.screens.is_unsettled()
     }
 }

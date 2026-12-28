@@ -126,7 +126,12 @@ impl Visit {
         let mut command = Command::new(&program);
         command
             .arg("--headset")
-            .args([&self.root, &sdk::library(&self.slug), &scene, &sdk::cache()])
+            .args([
+                &self.root,
+                &sdk::library_of(&self.root, &self.slug),
+                &scene,
+                &sdk::cache(),
+            ])
             .stdin(Stdio::null())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());

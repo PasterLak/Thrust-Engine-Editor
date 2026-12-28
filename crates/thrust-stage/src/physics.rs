@@ -1,7 +1,9 @@
+pub(crate) mod colliders;
 mod joints;
 mod layers;
 mod near;
 mod oneway;
+mod reading;
 mod stride;
 mod wheels;
 
@@ -10,15 +12,16 @@ use rapier3d::prelude::{
     ActiveCollisionTypes, ColliderBuilder, ColliderHandle, InteractionGroups, PhysicsWorld, Pose,
     RigidBodyBuilder, RigidBodyHandle, Rotation, SharedShape, TriMeshFlags, Vector,
 };
+use reading::{Loose, Reader, Row};
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use thrust_asset::Mesh;
 use thrust_core::Result;
 use thrust_core::math::{Affine3A, Quat, Vec3};
-use thrust_ecs::{Entity, World};
+use thrust_ecs::{Entity, Without, World};
 use thrust_play::{
-    Body, Car, CharacterController, Figure, Gravity, Land, Look, Motion, Place, Polygon, Relief, Shape,
-    Space, Sprite, Text, Thing, TileKind, Tiles, Touch, Touches,
+    Body, Car, CharacterController, Collider, Figure, Gravity, Land, Look, Motion, Place, Polygon, Relief,
+    Shape, Space, Sprite, Thing, TileKind, Tiles, Touch, Touches,
 };
 
 const THICK: f32 = 0.05;
@@ -33,7 +36,7 @@ pub struct Solid {
 }
 
 #[derive(Clone, Copy, PartialEq)]
-enum Form {
+pub(crate) enum Form {
     Solid(Shape),
     Flat(Figure),
     Polygon,
@@ -44,8 +47,9 @@ enum Form {
 }
 
 #[derive(Clone, PartialEq)]
-struct Key {
+pub(crate) struct Key {
     form: Form,
+    own: Option<Collider>,
     model: String,
     kinds: String,
     size: Vec3,
@@ -292,68 +296,36 @@ impl Physics {
             (entity, form)
         });
         let characters: HashMap<_, _> = characters.collect();
-        let mut query = world.query::<(
-            Entity,
-            &Place,
-            &Body,
-            Option<&Look>,
-            Option<&Thing>,
-            Option<&Sprite>,
-            Option<&Tiles>,
-            Option<&Text>,
-        ), ()>()?;
-        let mut nested = false;
-        let mut layers = std::mem::take(&mut self.layers);
-        let mut found: Vec<_> = query
-            .on(world)?
-            .iter()
-            .map(|(entity, place, body, look, thing, sprite, tiles, text)| {
-                nested |= thing.is_some_and(|thing| thing.parent != 0);
-                let character = characters.get(&entity);
-                let shape = look.map_or(Shape::Box, |look| look.shape);
-                let model = look.filter(|_| shape == Shape::Model);
-                let form = match (look, tiles, sprite) {
-                    _ if let Some(form) = character => *form,
-                    (None, Some(_), _) => Form::Tiles,
-                    (None, None, Some(sprite)) => Form::Flat(sprite.figure),
-                    (None, None, None) if text.is_some() => Form::Flat(Figure::Square),
-                    _ => Form::Solid(shape),
-                };
-                let tiles = tiles.filter(|_| form == Form::Tiles);
-                let map = tiles.map(|tiles| tiles.map.clone());
-                Found {
-                    entity,
-                    key: Key {
-                        form,
-                        model: map
-                            .or_else(|| model.map(|look| look.model.clone()))
-                            .unwrap_or_default(),
-                        kinds: tiles.map(|tiles| tiles.kinds.clone()).unwrap_or_default(),
-                        size: place.scale,
-                        motion: if character.is_some() && body.motion == Motion::Free {
-                            Motion::Carried
-                        } else {
-                            body.motion
-                        },
-                        numbers: [body.density, body.friction, body.bounce, body.drag],
-                        upright: body.upright || character.is_some(),
-                        trigger: body.trigger,
-                        one_way: body.one_way,
-                        layers: layers.of(body),
-                        edition: if model.is_some() { self.edition } else { 0 },
-                    },
-                    state: State {
-                        place: (place.position, place.turn()),
-                        velocity: body.velocity,
-                        spin: body.spin,
-                    },
-                    shown: (place.position, place.rotation),
-                    nested: false,
-                    through: body.through,
-                }
-            })
-            .collect();
-        self.layers = layers;
+        let mut query = world.query::<(Entity, &Collider), ()>()?;
+        let shapes = query.on(world)?;
+        let shapes: HashMap<_, _> = shapes.iter().map(|(entity, own)| (entity, *own)).collect();
+        let flat = world.resource::<Space>().is_some_and(|space| space.flat);
+        let mut reader = Reader {
+            characters,
+            shapes,
+            flat,
+            edition: self.edition,
+            layers: std::mem::take(&mut self.layers),
+            nested: false,
+        };
+        let mut query = world.query::<Row, ()>()?;
+        let mut found: Vec<_> = query.on(world)?.iter().map(|row| reader.read(row)).collect();
+        if !reader.shapes.is_empty() {
+            let mut query = world.query::<Loose, Without<Body>>()?;
+            let fixed = Body {
+                motion: Motion::Fixed,
+                ..Body::default()
+            };
+            let loose = query.on(world)?;
+            let loose = loose
+                .iter()
+                .map(|(entity, place, _, look, thing, sprite, tiles, text)| {
+                    reader.read((entity, place, &fixed, look, thing, sprite, tiles, text))
+                });
+            found.extend(loose);
+        }
+        let nested = reader.nested;
+        self.layers = reader.layers;
         let known = if nested { places(world)? } else { HashMap::new() };
         for found in found.iter_mut().filter(|_| nested) {
             if world
@@ -364,7 +336,6 @@ impl Physics {
                 found.nested = true;
             }
         }
-        let flat = world.resource::<Space>().is_some_and(|space| space.flat);
         let mut query = world.query::<(Entity, &Car, Option<&Look>, Option<&Sprite>), ()>()?;
         let cars = query.on(world)?;
         let bare = cars
@@ -385,16 +356,18 @@ impl Physics {
         let lands = query.on(world)?;
         let lands: HashMap<_, _> = lands.iter().collect();
         for found in &mut found {
-            if !matches!(found.key.form, Form::Character { .. })
+            if found.key.own.is_none()
+                && !matches!(found.key.form, Form::Character { .. })
                 && let Some(points) = polygons.remove(&found.entity)
             {
                 (found.key.form, found.key.model) = (Form::Polygon, points);
             }
-            if let Some(size) = cars.get(&found.entity) {
+            if let Some(size) = cars.get(&found.entity).filter(|_| found.key.own.is_none()) {
                 found.key.form = Form::Chassis(*size, flat);
             }
             if let Some(land) = lands.get(&found.entity) {
                 found.key.form = Form::Land(land.size, land.cells);
+                found.key.own = None;
                 found.key.model.clone_from(&land.heights);
                 found.key.motion = Motion::Fixed;
             }
@@ -407,7 +380,7 @@ impl Physics {
 
     fn insert(&mut self, found: &Found) -> Option<RigidBodyHandle> {
         let key = &found.key;
-        let whole = shape(key, self.solids.get(&key.model).map(Arc::as_ref));
+        let whole = colliders::build(key, self.solids.get(&key.model).map(Arc::as_ref));
         let own = whole.map(|collider| (collider, key.one_way));
         let open = (key.form == Form::Tiles)
             .then(|| tiles(key, TileKind::OneWay))

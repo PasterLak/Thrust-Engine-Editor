@@ -534,3 +534,58 @@ fn a_click_finds_the_body_it_points_at() {
     assert_eq!(physics.aimed(eye, Vec3::NEG_Z), Some(far));
     assert_eq!(physics.aimed(eye, Vec3::Y), None);
 }
+
+fn rested(world: &mut World, thing: Entity) -> f32 {
+    let mut physics = Physics::default();
+    run(&mut physics, world, 240);
+    world.get::<Place>(thing).unwrap().position.y
+}
+
+#[test]
+fn an_own_shape_replaces_the_one_of_the_look() {
+    let mut world = world();
+    let shape = Collider {
+        offset: Vec3::Y,
+        size: Vec3::new(1.0, 3.0, 1.0),
+        ..Collider::default()
+    };
+    let body = Body {
+        upright: true,
+        ..Body::default()
+    };
+    let thing = world
+        .spawn((Place::at(Vec3::Y * 3.0), body, Look::default(), shape))
+        .unwrap();
+    let height = rested(&mut world, thing);
+    assert!((height - 0.5).abs() < 0.02, "{height}");
+    world.get_mut::<Collider>(thing).unwrap().offset = Vec3::ZERO;
+    world.get_mut::<Place>(thing).unwrap().position = Vec3::Y * 3.0;
+    let height = rested(&mut world, thing);
+    assert!((height - 1.5).abs() < 0.02, "{height}");
+}
+
+#[test]
+fn a_shape_without_a_body_stands_still_and_a_look_alone_stops_nothing() {
+    let mut world = world();
+    let falling = |world: &mut World, x: f32| {
+        world
+            .spawn((
+                Place::at(Vec3::new(x, 4.0, 0.0)),
+                Body::default(),
+                Look::default(),
+            ))
+            .unwrap()
+    };
+    let [on_shape, on_look] = [0.0, 5.0].map(|x| falling(&mut world, x));
+    let wide = |x: f32| Place {
+        scale: Vec3::new(3.0, 1.0, 3.0),
+        ..Place::at(Vec3::new(x, 1.0, 0.0))
+    };
+    let shelf = world.spawn((wide(0.0), Collider::default())).unwrap();
+    world.spawn((wide(5.0), Look::default())).unwrap();
+    let height = rested(&mut world, on_shape);
+    assert!((height - 2.0).abs() < 0.02, "{height}");
+    let height = world.get::<Place>(on_look).unwrap().position.y;
+    assert!((height - 0.5).abs() < 0.02, "{height}");
+    assert_eq!(world.get::<Place>(shelf).unwrap().position.y, 1.0);
+}

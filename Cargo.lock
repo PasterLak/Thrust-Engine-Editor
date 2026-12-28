@@ -2699,6 +2699,7 @@ dependencies = [
  "ash",
  "ash-window",
  "bytemuck",
+ "libloading",
  "raw-window-handle",
  "thrust-core",
 ]

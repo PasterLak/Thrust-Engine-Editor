@@ -2,7 +2,10 @@ use serde_json::Value;
 use std::path::{Path, PathBuf};
 use thrust_core::{Error, Result};
 use thrust_gl::Quality;
+#[cfg(feature = "rays")]
+use thrust_render::Upscaler;
 
+const SHARE: f32 = 0.9;
 pub const SCENE_END: &str = ".scene.json";
 
 pub fn read(path: &Path) -> Result<Value> {
@@ -41,7 +44,38 @@ fn mirrored(quality: Quality, wanted: &str) -> Quality {
 pub fn quality(root: &Path) -> Quality {
     let settings = read(&root.join("thrust.json")).unwrap_or_default();
     let wanted = settings.get("reflections").and_then(Value::as_str);
-    mirrored(level(&settings), wanted.unwrap_or_default())
+    Quality {
+        frame_budget: budget(&settings),
+        ..mirrored(level(&settings), wanted.unwrap_or_default())
+    }
+}
+
+fn budget(settings: &Value) -> f32 {
+    let wanted = settings.get("smooth").and_then(Value::as_str);
+    let frames = match wanted {
+        Some("off") => return 0.0,
+        Some("30") => 30.0,
+        Some("120") => 120.0,
+        _ => 60.0,
+    };
+    1000.0 / frames * SHARE
+}
+
+#[cfg(feature = "rays")]
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub struct Fineness {
+    pub scale: f32,
+    pub budget: f32,
+}
+
+#[cfg(feature = "rays")]
+impl Default for Fineness {
+    fn default() -> Self {
+        Self {
+            scale: 1.0,
+            budget: 0.0,
+        }
+    }
 }
 
 fn level(settings: &Value) -> Quality {
@@ -73,16 +107,52 @@ fn level(settings: &Value) -> Quality {
     }
 }
 
-#[cfg(feature = "live")]
-pub fn traced(root: &Path) -> Option<f32> {
+#[cfg(feature = "rays")]
+pub fn traced(root: &Path) -> Option<Fineness> {
     let settings = read(&root.join("thrust.json")).unwrap_or_default();
     let text = |name: &str| settings.get(name).and_then(Value::as_str);
-    (text("light") == Some("traced")).then(|| match text("quality") {
+    let scale = match text("quality") {
         Some("low") => 0.5,
         Some("medium") => 0.6,
         Some("ultra") => 1.0,
         _ => 0.75,
-    })
+    };
+    let budget = budget(&settings);
+    (text("light") == Some("traced")).then_some(Fineness { scale, budget })
+}
+
+#[cfg(feature = "rays")]
+pub fn upscaler(root: &Path) -> Option<Upscaler> {
+    let settings = read(&root.join("thrust.json")).unwrap_or_default();
+    let text = |name: &str| settings.get(name).and_then(Value::as_str);
+    let level = match text("quality") {
+        Some("low") => 0,
+        Some("medium") => 1,
+        Some("ultra") => 3,
+        _ => 2,
+    };
+    let modes = match text("upscaler")? {
+        "dlss" => [
+            Upscaler::DlssPerformance,
+            Upscaler::DlssBalanced,
+            Upscaler::DlssQuality,
+            Upscaler::DlssNative,
+        ],
+        "fsr" => [
+            Upscaler::FsrPerformance,
+            Upscaler::FsrBalanced,
+            Upscaler::FsrQuality,
+            Upscaler::FsrNative,
+        ],
+        "xess" => [
+            Upscaler::XessPerformance,
+            Upscaler::XessBalanced,
+            Upscaler::XessQuality,
+            Upscaler::XessNative,
+        ],
+        _ => return None,
+    };
+    Some(modes[level])
 }
 
 pub fn materials(root: &Path) -> Vec<(String, Value)> {
@@ -113,6 +183,14 @@ pub fn shaders(root: &Path) -> Vec<(String, String)> {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn a_frame_gets_less_time_than_the_wanted_rate_allows() {
+        let of = |wanted: &str| budget(&json!({ "smooth": wanted }));
+        assert_eq!(of("off"), 0.0);
+        assert!((of("30") - 30.0).abs() < 0.01 && (of("120") - 7.5).abs() < 0.01);
+        assert!((budget(&json!({})) - 15.0).abs() < 0.01);
+    }
 
     #[test]
     fn mirrors_and_effects_follow_the_quality() {

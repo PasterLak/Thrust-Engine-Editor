@@ -1,8 +1,9 @@
 use super::Show;
-use super::painter::Painter;
 use thrust_core::Result;
 use thrust_gl::{Environment, SurfaceShader};
 use thrust_play::shade::Shade;
+
+const STEPS: f32 = 4096.0;
 
 const BACK: &str = "
 float backCurve(float shown) {
@@ -63,7 +64,12 @@ const LIT: [(&str, &str); 2] = [
     ),
 ];
 
-pub fn wrap(kind: &str, own: Option<&str>) -> Option<String> {
+fn number(kind: &str) -> Option<usize> {
+    let names = KINDS.iter().chain(&LIT).map(|(name, _)| *name);
+    names.into_iter().position(|name| name == kind).map(|at| at + 1)
+}
+
+pub fn wrap(own: Option<&str>) -> String {
     let start = own.map(|own| own.replace("dressSurface", "coveredSurface"));
     let call = if own.is_some() {
         "coveredSurface(dress);"
@@ -71,31 +77,32 @@ pub fn wrap(kind: &str, own: Option<&str>) -> Option<String> {
         ""
     };
     let start = start.unwrap_or_default();
-    if let Some((_, code)) = LIT.iter().find(|(name, _)| *name == kind) {
-        return Some(format!(
-            "{start}\nvoid dressSurface(inout Dress dress) {{\n{call}\n{code}\n}}\n"
-        ));
+    let mut shown = String::new();
+    for (index, (_, code)) in KINDS.iter().enumerate() {
+        shown += &format!("if (kind == {}) shown = {code};\n", index + 1);
     }
-    let (_, shown) = KINDS.iter().find(|(name, _)| *name == kind)?;
-    Some(format!(
-        "{start}\n{BACK}\nvoid dressSurface(inout Dress dress) {{\n{call}\nvec3 shown = clamp({shown}, 0.0, 1.0) * 0.9;\n\
+    let mut lit = String::new();
+    for (index, (_, code)) in LIT.iter().enumerate() {
+        lit += &format!("if (kind == {}) {{ {code} return; }}\n", KINDS.len() + index + 1);
+    }
+    format!(
+        "{start}\n{BACK}\nvoid dressSurface(inout Dress dress) {{\n{call}\n\
+        int kind = int(frame.windHeading.y * {STEPS:.1} + 0.5);\nif (kind == 0) return;\n{lit}\
+        vec3 shown = vec3(0.0);\n{shown}shown = clamp(shown, 0.0, 1.0) * 0.9;\n\
         dress.glow = backLight(shown) / frame.exposure;\ndress.color = vec3(0.0);\ndress.metal = 0.0;\ndress.shade = 0.0;\n\
         dress.roughness = 1.0;\ndress.normal = -frame.light;\n}}\n"
-    ))
+    )
 }
 
-pub fn wrapped(kind: Option<&str>, shader: SurfaceShader) -> SurfaceShader {
-    let source = kind.and_then(|kind| wrap(kind, Some(&shader.source)));
-    match source {
-        Some(source) => SurfaceShader {
-            name: shader.name,
-            source: source.into(),
-        },
-        None => shader,
+pub fn wrapped(shader: SurfaceShader) -> SurfaceShader {
+    SurfaceShader {
+        source: wrap(Some(&shader.source)).into(),
+        name: shader.name,
     }
 }
 
-pub fn clear_air(kind: &str, environment: &mut Environment) {
+pub fn tell(kind: &str, environment: &mut Environment) {
+    environment.wind_heading = [1.0, number(kind).unwrap_or(0) as f32 / STEPS];
     if LIT.iter().all(|(name, _)| *name != kind) {
         environment.mist = 0.0;
         environment.rain = 0.0;
@@ -107,38 +114,78 @@ pub fn clear_air(kind: &str, environment: &mut Environment) {
 
 impl Show {
     pub fn cover(&mut self, kind: &str) {
-        let kind = Some(kind.to_owned()).filter(|kind| wrap(kind, None).is_some());
-        if self.dresses.cover != kind {
-            self.grounds.cover(kind.clone());
-            self.dresses.cover = kind;
+        let kind = number(kind).map(|_| kind.to_owned());
+        let turned = self.dresses.cover.is_some() != kind.is_some();
+        self.dresses.cover = kind;
+        self.fresh = true;
+        if !turned {
+            return;
+        }
+        self.grounds.cover(self.dresses.cover.is_some());
+        if !self.stale
+            && let Err(error) = self.change_clothes()
+        {
+            self.problems.push(error.message);
             self.stale = true;
         }
     }
 
-    pub(super) fn covered(&mut self, own: Option<&Shade>) -> Result<Option<usize>> {
-        let Some(kind) = self.dresses.cover.clone().filter(|_| !self.renderer.is_fixed()) else {
-            return Ok(None);
-        };
-        let Some(source) = wrap(&kind, own.map(|own| own.source.as_str())) else {
-            return Ok(None);
-        };
+    pub fn warm_cover(&mut self) {
+        if self.dresses.warm || self.renderer.is_fixed() || self.loading() > 0 {
+            return;
+        }
+        self.dresses.warm = true;
+        if let Err(error) = self.covering(None) {
+            self.problems.push(error.message);
+        }
+    }
+
+    fn covering(&mut self, own: Option<&Shade>) -> Result<usize> {
         let shade = Shade {
-            source,
+            source: wrap(own.map(|own| own.source.as_str())),
             ..Shade::default()
         };
         let made = self.dresses.make(&mut self.renderer, "buffer", &shade);
         if made.as_ref().is_err_and(|error| error.code == "raster.limit") {
             self.worn_out = true;
         }
-        made.map(Some)
+        made
     }
 
-    pub(super) fn cover_all(&mut self, count: usize) -> Result<()> {
+    pub(super) fn covered(&mut self, own: Option<&Shade>) -> Result<Option<usize>> {
+        if self.dresses.cover.is_none() || self.renderer.is_fixed() {
+            return Ok(None);
+        }
+        self.covering(own).map(Some)
+    }
+
+    pub(super) fn cover_all(&mut self) -> Result<()> {
         let Some(shader) = self.covered(None)? else {
             return Ok(());
         };
-        (0..count)
-            .try_for_each(|material| Painter::dress(&mut self.renderer, material, Some(shader), [0.0; 8]))
+        (0..self.first).try_for_each(|material| self.renderer.dress(material, Some(shader), [0.0; 8]))
+    }
+
+    fn change_clothes(&mut self) -> Result<()> {
+        if self.renderer.is_fixed() {
+            return Ok(());
+        }
+        let worn: Vec<_> = self
+            .drawn
+            .iter()
+            .map(|(key, drawn)| (key.material().to_owned(), drawn.materials.clone()))
+            .collect();
+        let own = worn.iter().flat_map(|(_, materials)| materials.iter().copied());
+        for material in (0..self.first).chain(own) {
+            self.renderer.dress(material, None, [0.0; 8])?;
+        }
+        self.cast.dress(&mut self.renderer)?;
+        self.cover_all()?;
+        for (name, materials) in &worn {
+            let finish = self.finishes.get(name).map(|known| known.1.clone());
+            self.dress(&finish.unwrap_or_default(), materials)?;
+        }
+        Ok(())
     }
 }
 
@@ -149,9 +196,19 @@ mod tests {
     #[test]
     fn a_buffer_shows_what_the_own_shader_made() {
         let own = "void dressSurface(inout Dress dress) { dress.metal = 1.0; }";
-        let text = wrap("metal", Some(own)).unwrap();
+        let text = wrap(Some(own));
         assert!(text.contains("void coveredSurface(inout Dress dress) { dress.metal"));
         assert_eq!(text.matches("void dressSurface").count(), 1);
-        assert!(wrap("", None).is_none() && !wrap("light", None).unwrap().contains("covered"));
+        assert!(!wrap(None).contains("coveredSurface"));
+    }
+
+    #[test]
+    fn every_buffer_has_its_number() {
+        assert_eq!(number(""), None);
+        assert_eq!(number("color"), Some(1));
+        assert_eq!(number("mirror"), Some(KINDS.len() + LIT.len()));
+        let mut environment = Environment::default();
+        tell("mirror", &mut environment);
+        assert_eq!((environment.wind_heading[1] * STEPS).round(), 12.0);
     }
 }

@@ -1,4 +1,4 @@
-use super::{Job, News, Shop, bundle, copy_folder, goods, has_sharp};
+use super::{Job, News, Shop, bundle, copy_folder, goods, has_sharp, light};
 use crate::kit::Kit;
 use crate::sdk;
 use serde_json::Value;
@@ -40,16 +40,31 @@ impl Shop {
         };
         sdk::renew()?;
         sdk::claim(&kit.builds(), &self.root, &self.slug)?;
+        let mut features = String::from("shipping");
+        if self.wears(system) {
+            features += ",thrust-stage/vr";
+        }
+        if self.is_traced(system) {
+            features += if sdk::has_upscalers() {
+                ",thrust-stage/upscaled"
+            } else {
+                ",thrust-stage/rays"
+            };
+        }
         Ok(kit.command(
             &self.root,
             &format!("{}_stage", self.slug),
             icon.as_deref(),
-            self.wears(system),
+            &features,
         ))
     }
 
     fn wears(&self, system: &str) -> bool {
         system == "windows" && self.settings().get("vr").and_then(Value::as_bool) == Some(true)
+    }
+
+    fn is_traced(&self, system: &str) -> bool {
+        system == "windows" && light::is_traced(&self.settings())
     }
 
     fn settings(&self) -> Value {
@@ -82,6 +97,18 @@ impl Shop {
         if has_sharp(&self.root) {
             crate::sharp::pack(&place.join("dotnet"), kit.runtime().as_deref()).map_err(wrap())?;
         }
+        light::clear(&place).map_err(wrap())?;
+        if self.is_traced(system) {
+            let packed = if kit.is_own() {
+                light::pack(&own, &self.settings())
+            } else {
+                Err(Error::new("editor.light", "it can only be packed on Windows"))
+            };
+            if let Err(error) = packed {
+                let line = format!("warning: the game will use ordinary light: {}", error.message);
+                let _ = self.news.send(News::Line(false, line));
+            }
+        }
         if cfg!(windows) && !kit.is_own() {
             let bundle = place.with_file_name(format!("{} {system}.tar", self.name));
             bundle::pack(&place, &self.name, &own, &bundle).map_err(wrap())?;
@@ -105,7 +132,7 @@ pub fn export(root: &Path, system: &'static str) -> Result<PathBuf> {
         let mut troubles = Vec::new();
         for news in told {
             match news {
-                News::Compiled(name) => println!("{name}"),
+                News::Compiled(name) | News::Line(_, name) => println!("{}", name.trim_end()),
                 News::Ended(_, _, problems, _) => troubles = problems,
                 _ => {}
             }

@@ -11,7 +11,7 @@ mkdir -p ready
 "$built/thrust-editor$end" --seal
 mv ready/seal.json ready/seal.next
 cargo build -q --offline --release -p thrust-stage --features live --bin thrust-ready-stage
-cargo build -q --offline --release -p thrust-stage --features loose --bin thrust-ready-game
+cargo build -q --offline --release -p thrust-stage --features loose,upscaled --bin thrust-ready-game
 for program in stage game; do
     cp "$built/thrust-ready-$program$end" "ready/thrust-ready-$program$end"
 done

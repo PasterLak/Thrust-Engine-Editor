@@ -245,6 +245,8 @@ fn commands(work: &Work, out: &mut Vec<Entry>) {
         (work.t("act.build"), "F7", Act::Build),
         (work.t("act.bake"), "", Act::Bake),
         (work.t("act.unbake"), "", Act::Unbake),
+        (work.t("act.stop_bake"), "", Act::StopBake),
+        (work.t("act.shape"), "", Act::Shape),
         (work.t("set.render"), "", Act::Settings(Page::Render)),
         (work.t("act.render"), "", Act::Render),
         (work.t("set.keys"), "", Act::Settings(Page::Keys)),
@@ -459,7 +461,7 @@ pub fn show(ui: &mut Ui, work: &mut Work) {
     if std::mem::take(&mut palette.fresh) {
         let known = match &palette.mode {
             Mode::Name(spot) => work.label_of(spot),
-            _ => String::new(),
+            mode => crate::names::suggested(work, mode),
         };
         ui.focus(name, &known);
     }

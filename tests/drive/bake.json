@@ -1,0 +1,14 @@
+[
+  {"new": {"folder": "@ROOT@", "name": "Baked", "template": "playground"}},
+  {"wait": {"at": "/pictures", "above": 0}, "seconds": 40},
+  {"frames": 60},
+  {"act": "bake"},
+  {"wait": {"at": "/baking", "above": 0.02}, "seconds": 40},
+  {"act": "stop baking"},
+  {"frames": 10},
+  {"expect": {"at": "/baking", "is": null}},
+  {"expect": {"at": "/baked", "is": "none"}},
+  {"act": "bake"},
+  {"wait": {"at": "/baking", "above": 0.02}, "seconds": 40},
+  {"wait": {"at": "/baked", "is": "kept"}, "seconds": 45}
+]

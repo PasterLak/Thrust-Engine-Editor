@@ -3,6 +3,7 @@ use super::painter::Painter;
 use super::rays::Rays;
 use super::{Show, ground};
 use crate::eye::Eye;
+use crate::settings::Fineness;
 use serde_json::{Value, json};
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -96,7 +97,13 @@ impl Sitting {
         let order = &self.order;
         let stopped = || self.enough.load(Ordering::Relaxed);
         let looks = self.draft.looks.clone();
-        let mut rays = Rays::new(order.size, 1.0, &self.store, looks, self.draft.flags())?;
+        let mut rays = Rays::new(
+            order.size,
+            Fineness::default(),
+            &self.store,
+            looks,
+            self.draft.flags(),
+        )?;
         if stopped() {
             return Ok(json!({ "state": "stopped" }));
         }

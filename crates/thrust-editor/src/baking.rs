@@ -6,7 +6,9 @@ use std::hash::{DefaultHasher, Hash, Hasher};
 use std::path::PathBuf;
 
 const SEEN: [&str; 5] = ["Place", "Look", "Lamp", "Land", "Baked"];
-const QUIET: [&str; 8] = ["Name", "Place", "Look", "Lamp", "Land", "Sound", "Baked", "Body"];
+const QUIET: [&str; 9] = [
+    "Name", "Place", "Look", "Lamp", "Land", "Sound", "Baked", "Body", "Collider",
+];
 
 #[derive(Default)]
 pub struct Warmth {

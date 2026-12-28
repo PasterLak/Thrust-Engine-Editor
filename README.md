@@ -33,6 +33,8 @@ Blocks, Lua, Rust and C# · live code · a timeline that goes back · export wit
 - **A sky out of a photograph.** Drop an `.hdr` file and it lights the scene. Soft shadows, light shafts, darker corners, motion blur, mirrors and the colors of the picture are numbers of the world.
 - **Screens.** Drop a film on the window and it plays on a screen in the scene with its sound, or let a screen show live what another camera sees.
 - **Scanned places.** Drop a Gaussian splat file (`.ply`, `.splat`) and stand in a place made from photographs, together with ordinary things.
+- **Shapes of their own to bump into.** What is seen and what stops others are separate parts; drag the sides of the shape in the scene.
+- **Keeps the speed.** When the graphics card is too slow the scene is drawn with fewer pixels, and the interface stays sharp.
 - **See what the picture is made of.** Depth, normals, roughness, light only, shadows, reflections: one button in the scene.
 - **A terminal inside.** A real shell in the folder of the project, with colors, several tabs and full-screen programs. Ctrl and a click on a file name opens the file.
 - **Search everything.** Ctrl+Shift+F finds a word in scripts, blocks, shaders and scenes, and replaces it in code. After a new name for a thing it says which scripts still use the old one.

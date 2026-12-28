@@ -3,9 +3,10 @@ use crate::eye::matrix_of;
 use crate::finish::Finish;
 use serde_json::{Value, json};
 use std::collections::{HashMap, HashSet};
-use std::path::PathBuf;
-use std::sync::mpsc::{Receiver, TryRecvError, channel};
+use std::path::Path;
+use std::sync::Arc;
 use std::time::Instant;
+use thrust_asset::AssetStore;
 use thrust_core::math::{Affine3A, Vec3};
 use thrust_core::{Error, Result};
 use thrust_ecs::{Entity, World};
@@ -20,12 +21,45 @@ const WIDE: f32 = 60.0;
 const MARGIN: f32 = 1.0;
 const RAYS: u32 = 1024;
 
-type Baking = Receiver<Result<Value>>;
+const TRIES: [u32; 2] = [16, 48];
 
 #[derive(Default)]
 pub struct Oven {
-    coming: Option<Baking>,
     pub news: Vec<Value>,
+}
+
+pub struct Order {
+    scene: SceneDesc,
+    wish: BakeDesc,
+    store: Arc<AssetStore>,
+}
+
+impl Order {
+    fn time(&self, rays: u32) -> Result<f32> {
+        let begun = Instant::now();
+        let wish = BakeDesc {
+            rays,
+            ..self.wish.clone()
+        };
+        bake(&self.scene, &self.store, &wish)?;
+        Ok(begun.elapsed().as_secs_f32())
+    }
+
+    pub fn estimate(&self) -> Result<f32> {
+        let [few, more] = [self.time(TRIES[0])?, self.time(TRIES[1])?];
+        Ok(foreseen([few, more]))
+    }
+
+    pub fn bake(&self, path: &Path) -> Result<Value> {
+        let light = bake(&self.scene, &self.store, &self.wish)?;
+        keep(path, &light.to_bytes())?;
+        Ok(json!({ "things": self.scene.instances.len(), "probes": light.probes(), "bytes": light.bytes() }))
+    }
+}
+
+fn foreseen([few, more]: [f32; 2]) -> f32 {
+    let ray = ((more - few) / (TRIES[1] - TRIES[0]) as f32).max(0.0);
+    more + ray * (RAYS - TRIES[1]) as f32
 }
 
 type Span = [Vec3; 2];
@@ -171,25 +205,21 @@ impl Show {
         Ok(entities.iter().find_map(boxed))
     }
 
-    pub fn bake(
-        &mut self,
+    pub fn order_light(
+        &self,
         world: &mut World,
         places: &HashMap<u32, Entity>,
         still: &HashSet<Entity>,
-        name: &str,
-    ) -> Result<()> {
-        if self.oven.coming.is_some() {
-            return Ok(());
-        }
+    ) -> Result<Order> {
         let wanted = Self::wanted_area(world, places)?;
-        let (desc, spans) = self.still_scene(world, places, still)?;
+        let (scene, spans) = self.still_scene(world, places, still)?;
         let found = wanted.or_else(|| Some((around(&spans)?, 0.0)));
-        let Some((span, cell)) = found.filter(|_| !desc.instances.is_empty()) else {
+        let Some((span, cell)) = found.filter(|_| !scene.instances.is_empty()) else {
             return Err(Error::new("light.empty", "there is nothing that stands still"));
         };
         let hour = world.resource::<Weather>().map_or(12.0, |weather| weather.hour);
         let all = std::thread::available_parallelism().map_or(2, usize::from);
-        let order = BakeDesc {
+        let wish = BakeDesc {
             low: span[0],
             high: span[1],
             cell: cell_for(span, cell),
@@ -198,23 +228,11 @@ impl Show {
             threads: all.saturating_sub(2).max(1),
             ..BakeDesc::default()
         };
-        let (store, path) = (self.loader.store.clone(), self.light_path(name));
-        let (deliver, coming) = channel();
-        let things = desc.instances.len();
-        std::thread::spawn(move || {
-            let begun = Instant::now();
-            let done = bake(&desc, &store, &order).and_then(|light| {
-                keep(&path, &light.to_bytes())?;
-                Ok(json!({
-                    "state": "done", "things": things, "probes": light.probes(), "cell": order.cell,
-                    "seconds": begun.elapsed().as_secs_f32(), "bytes": light.bytes(),
-                }))
-            });
-            let _ = deliver.send(done);
-        });
-        self.oven.coming = Some(coming);
-        self.oven.news.push(json!({ "state": "baking" }));
-        Ok(())
+        Ok(Order {
+            scene,
+            wish,
+            store: self.loader.store.clone(),
+        })
     }
 
     pub fn unbake(&mut self, name: &str) {
@@ -222,22 +240,8 @@ impl Show {
         self.warmth.forget();
     }
 
-    pub(super) fn take_out(&mut self) -> bool {
-        let outcome = match self.oven.coming.as_ref().map(Receiver::try_recv) {
-            None | Some(Err(TryRecvError::Empty)) => return false,
-            Some(Ok(outcome)) => outcome,
-            Some(Err(TryRecvError::Disconnected)) => {
-                Err(Error::new("light.bake", "the light could not be baked"))
-            }
-        };
-        self.oven.coming = None;
-        let news = outcome.unwrap_or_else(|error| {
-            self.problems.push(error.message);
-            json!({ "state": "failed" })
-        });
-        self.oven.news.push(news);
+    pub fn rebaked(&mut self) {
         self.warmth.forget();
-        true
     }
 }
 
@@ -250,7 +254,7 @@ fn standing(mesh: usize, transform: Affine3A) -> Instance {
     }
 }
 
-fn keep(path: &PathBuf, bytes: &[u8]) -> Result<()> {
+fn keep(path: &Path, bytes: &[u8]) -> Result<()> {
     let fresh = path.with_extension("light.new");
     let wrap = || Error::wrap::<std::io::Error>("light.write", path.display());
     std::fs::write(&fresh, bytes).map_err(wrap())?;
@@ -263,6 +267,12 @@ mod tests {
 
     fn span(low: [f32; 3], high: [f32; 3]) -> Span {
         [low.into(), high.into()]
+    }
+
+    #[test]
+    fn the_time_grows_with_the_rays_and_keeps_what_every_try_costs() {
+        assert!((foreseen([1.16, 1.48]) - 11.24).abs() < 0.01);
+        assert_eq!(foreseen([2.0, 1.0]), 1.0);
     }
 
     #[test]
