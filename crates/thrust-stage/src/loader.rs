@@ -7,14 +7,18 @@ use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::thread;
 use thrust_asset::{
-    AssetStore, Backdrop, Detail, LightProfile, MaterialSource, Model, Splats, TextureJob, TextureKind,
-    load_model, load_rig, load_texture,
+    AssetStore, Backdrop, LightProfile, MaterialSource, Model, Splats, TextureJob, TextureKind, load_rig,
+    load_texture,
 };
 use thrust_core::{Error, Result};
+#[cfg(feature = "rays")]
+use thrust_ecs::{Entity, World};
 use thrust_gl::{Material, Room};
+#[cfg(feature = "rays")]
+use thrust_play::{Look, Shape};
 use thrust_video::Reel;
 
-const LARGEST_SIDE: u32 = 2048;
+const GLANCE: u32 = 4;
 const MOST_THREADS: usize = 6;
 const MOST_TRIES: usize = 3;
 const PAUSE: std::time::Duration = std::time::Duration::from_millis(50);
@@ -132,7 +136,7 @@ fn warm(store: &AssetStore, path: &Option<String>, kind: TextureKind) -> Result<
     let Some(path) = path.clone() else {
         return Ok(());
     };
-    load_texture(&TextureJob { path, kind }, store, LARGEST_SIDE).map(|_| ())
+    load_texture(&TextureJob { path, kind }, store, GLANCE).map(|_| ())
 }
 
 fn load(store: &AssetStore, assets: &Path, wanted: &Wanted) -> Result<Loaded> {
@@ -166,13 +170,12 @@ fn load(store: &AssetStore, assets: &Path, wanted: &Wanted) -> Result<Loaded> {
         }
         Wanted::Rig(path) => Ok(Loaded::Rig(Arc::new(Body::new(load_rig(store, path)?)))),
         Wanted::Model(path) => {
-            let (path, level) = coarse::parted(path);
-            let model = load_model(store, path, Detail::Full)?;
+            let model = coarse::load(store, path)?;
             if model.parts.is_empty() {
                 return Err(Error::new("asset.model", format!("{path} has no shape")));
             }
-            if level > 0 {
-                return Ok(Loaded::Model(Arc::new(coarse::thin(&model, level))));
+            if coarse::parted(path).1 > 0 {
+                return Ok(Loaded::Model(Arc::new(model)));
             }
             thrust_core::parallel::map(&model.materials, |material| {
                 let color = if material.cutout {
@@ -246,6 +249,17 @@ impl Loader {
         if self.asked.insert(wanted.clone()) {
             self.order(wanted);
         }
+    }
+
+    #[cfg(feature = "rays")]
+    pub fn ask_for(&mut self, world: &mut World) -> Result<()> {
+        let mut query = world.query::<(Entity, &Look), ()>()?;
+        for (_, look) in query.on(world)?.iter() {
+            if !look.hidden && look.shape == Shape::Model && !look.model.is_empty() {
+                self.ask(Wanted::Model(look.model.clone()));
+            }
+        }
+        Ok(())
     }
 
     fn order(&mut self, wanted: Wanted) {

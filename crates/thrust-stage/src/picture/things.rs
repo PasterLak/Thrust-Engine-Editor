@@ -59,15 +59,19 @@ impl Show {
         if let Some(solid) = self.solids.get(&(look.shape, model.to_owned())) {
             return solid.clone();
         }
-        let meshes = match self.models.get(model) {
-            Some(model) => model.parts.iter().map(|part| part.mesh.clone()).collect(),
-            None => vec![shapes::build(look.shape)],
-        };
-        let solid = Arc::new(Solid {
+        let model_of = self.models.get(model).cloned();
+        #[cfg_attr(not(feature = "live"), allow(unused_mut))]
+        let mut solid = Solid {
+            own: model_of.is_none().then(|| shapes::build(look.shape)),
+            model: model_of,
             #[cfg(feature = "live")]
-            bounds: shapes::bounds(&meshes),
-            meshes,
-        });
+            bounds: [thrust_core::math::Vec3::ZERO; 2],
+        };
+        #[cfg(feature = "live")]
+        {
+            solid.bounds = shapes::bounds(solid.meshes());
+        }
+        let solid = Arc::new(solid);
         self.solids.insert((look.shape, model.to_owned()), solid.clone());
         solid
     }
@@ -144,6 +148,7 @@ impl Show {
         let model = (look.shape == Shape::Model && !look.model.is_empty()).then(|| look.model.clone());
         if let Some(name) = &model {
             self.loader.ask(Wanted::Model(name.clone()));
+            self.flesh(name)?;
         }
         let shape = self.solid(look);
         let model = model.and_then(|name| self.models.get(&name).cloned());
@@ -171,7 +176,7 @@ impl Show {
             }
         }
         let number = |part: usize| model.as_ref().map_or(0, |model| model.parts[part].material);
-        let parts = shape.meshes.iter().enumerate();
+        let parts = shape.meshes().enumerate();
         let mesh = SceneMesh {
             parts: parts
                 .map(|(part, mesh)| (materials[number(part)], mesh.clone()))

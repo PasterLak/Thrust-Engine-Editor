@@ -2890,6 +2890,7 @@ dependencies = [
 name = "thrust-stage"
 version = "0.1.0"
 dependencies = [
+ "bytemuck",
  "fontdue",
  "glow",
  "image",

@@ -154,7 +154,7 @@ impl Show {
                 let garbs = self.garb(look, model.map(Arc::as_ref)).into_iter();
                 desc.materials.extend(garbs.map(|garb| garb.material));
                 let number = |part: usize| model.map_or(0, |model| model.parts[part].material);
-                let parts = drawn.shape.meshes.iter().enumerate();
+                let parts = drawn.shape.meshes().enumerate();
                 desc.meshes.push(SceneMesh {
                     parts: parts
                         .map(|(part, mesh)| (first + number(part), mesh.clone()))

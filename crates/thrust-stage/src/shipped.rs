@@ -1,6 +1,8 @@
 use crate::curtain::{Curtain, Hold, Stage};
 use crate::eye::Eye;
 use crate::keys;
+#[cfg(feature = "rays")]
+use crate::loader::Loader;
 use crate::saves::{album, home};
 use crate::screen::{Screen, is_flat};
 use crate::session::{STEP, Session};
@@ -25,6 +27,8 @@ struct Game {
     show: Option<Screen>,
     #[cfg(feature = "rays")]
     coming: Option<crate::traced::Coming>,
+    #[cfg(feature = "rays")]
+    ahead: Option<Loader>,
     curtain: Option<Curtain>,
     named: String,
     paced: [f32; 3],
@@ -138,9 +142,17 @@ impl Game {
                 show.veil(canvas)?;
             }
             self.curtain = Some(curtain);
+            show.load_first(true);
         }
         self.open(show);
         Ok(())
+    }
+
+    #[cfg(feature = "rays")]
+    fn load_ahead(&mut self) -> Result<Loader> {
+        let mut loader = Loader::new(&self.folder.join("assets"), &self.folder.join("cache"))?;
+        loader.ask_for(&mut self.session.world)?;
+        Ok(loader)
     }
 
     #[cfg(feature = "rays")]
@@ -151,7 +163,12 @@ impl Game {
             vertical_sync: false,
         })?;
         let cache = self.folder.join("cache");
-        let show = Screen::traced(context, rays, window.size(), &self.folder, &cache)?;
+        let loader = match self.ahead.take() {
+            Some(loader) => loader,
+            None => self.load_ahead()?,
+        };
+        let mut show = Screen::traced(context, (rays, loader), window.size(), &self.folder, &cache)?;
+        show.load_first(true);
         self.open(show);
         Ok(())
     }
@@ -168,6 +185,7 @@ impl Game {
         self.curtain = self.coming.take().map(crate::traced::Coming::curtain);
         if let Err(error) = rays.and_then(|rays| self.open_traced(window, rays)) {
             self.fall_back(&error);
+            self.ahead = None;
             self.open_plain(window)?;
         }
         Ok(false)
@@ -194,6 +212,7 @@ impl Host for Game {
             match crate::traced::Coming::begin(window, &self.folder, self.steady, curtain) {
                 Ok(coming) => {
                     self.coming = Some(coming);
+                    self.ahead = Some(self.load_ahead()?);
                     return Ok(());
                 }
                 Err(error) => self.fall_back(&error),
@@ -256,6 +275,7 @@ impl Host for Game {
                 steps = !waits;
             } else {
                 self.curtain = None;
+                show.load_first(false);
             }
         }
         let passed = if waits { 0.0 } else { delta };
@@ -394,6 +414,8 @@ pub fn run(open: impl FnOnce(&Path) -> Result<Session>) -> Result<()> {
         session,
         #[cfg(feature = "rays")]
         coming: None,
+        #[cfg(feature = "rays")]
+        ahead: None,
         curtain: None,
         named: title.to_owned(),
         paced: [0.0; 3],

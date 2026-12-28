@@ -48,6 +48,10 @@ impl Wide {
         self.profiles.remove(name);
     }
 
+    pub fn snow(&self) -> Option<(String, u32)> {
+        self.wished.snow.clone()
+    }
+
     pub fn profile(&self, name: &str) -> Option<usize> {
         self.profiles.keys().position(|known| known == name)
     }

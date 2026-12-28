@@ -132,7 +132,7 @@ impl Show {
         }
     }
 
-    fn looks_of(&mut self, field: &Field) -> Option<(Vec<Look>, f32)> {
+    pub(super) fn names_of(&mut self, field: &Field) -> Option<Vec<String>> {
         let model = self.models.get(&field.model)?.clone();
         let levels = if self.renderer.is_plain()
             && coarse::is_worth(&model)
@@ -151,12 +151,24 @@ impl Show {
                 ready = false;
             }
         }
+        ready.then_some(names)
+    }
+
+    fn looks_of(&mut self, field: &Field) -> Result<Option<(Vec<Look>, f32)>> {
+        self.flesh(&field.model)?;
+        let Some(names) = self.names_of(field) else {
+            return Ok(None);
+        };
+        let radius = self
+            .models
+            .get(&field.model)
+            .map_or(0.0, |model| coarse::radius(model));
         let look = |model| Look {
             shape: Shape::Model,
             model,
             ..Look::default()
         };
-        ready.then(|| (names.into_iter().map(look).collect(), coarse::radius(&model)))
+        Ok(Some((names.into_iter().map(look).collect(), radius)))
     }
 
     fn strew_one(&mut self, entity: Entity, file: &str, matrix: Affine3A) -> Result<()> {
@@ -215,7 +227,7 @@ impl Show {
             }
             return Ok(());
         }
-        let Some((looks, radius)) = self.looks_of(&field) else {
+        let Some((looks, radius)) = self.looks_of(&field)? else {
             return Ok(());
         };
         let old = self.strewn.remove(&entity);

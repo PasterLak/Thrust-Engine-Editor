@@ -59,6 +59,7 @@ See the reports of `tools/drive.sh`. The list in `docs/manual.md` holds only wha
 | Minds: built out of blocks, the running line shown in the file, a question for a free line of sight, tile maps by sample from the menu and with fixed places | `thrust-play/src/minds`, `thrust-play/src/maps.rs`; `Pattern::grow` already takes fixed cells |
 | Lua: things as values and not only names, spawning from nothing, checked hints | `20-languages.md` |
 | C#: NativeAOT export, a project file for other editors, debugger | See `20-languages.md` |
+| First start of exported games: pictures and models are prepared on the player's machine | `AssetStore` knows a prepared file by the time its source was changed, which copying and unpacking may alter, and a pack has no way back to loose files. A pack that falls back to them, or a key without the time, would let the export prepare everything |
 | First start of exported games on Windows and macOS | On Linux with Mesa helper threads build the shaders (engine `specs/022-opengl.md`). Elsewhere the driver is asked to do it, which nobody has timed |
 | Panes as separate system windows, dropping files on Linux | `thrust-platform` has one window and no event for dropped files; on Windows and macOS the editor listens itself |
 | Scene editing for projects written in code | They have no scene file. Possible step: read and change parts of a running game through `thrust-agent` |

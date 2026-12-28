@@ -33,13 +33,14 @@ impl Show {
             return changed;
         }
         while let Some((wanted, outcome)) = self.loader.take() {
-            changed = true;
+            (changed, self.arrived) = (true, true);
             let name = name_of(&wanted);
             match outcome {
                 Ok(loaded) => self.absorb(wanted, name, loaded),
                 Err(error) => {
                     self.solids.remove(&(Shape::Model, name.clone()));
                     self.models.remove(&name);
+                    self.husks.lose(&name);
                     self.model_editions.clear();
                     self.skies.take(&name, None);
                     self.wide.lose(&name);
@@ -67,10 +68,11 @@ impl Show {
                 self.known.extend(used.filter(|used| !used.plain()));
                 self.solids.remove(&(Shape::Model, name.clone()));
                 if coarse::parted(&name).1 == 0 {
-                    let meshes = model.parts.iter().map(|part| &part.mesh);
-                    let shape = Arc::new(physics::Solid::new(meshes));
+                    let shape = physics::Solid::of(&name, &model, &self.loader.store);
+                    let shape = Arc::new(shape);
                     self.shapes.push((name.clone(), shape));
                 }
+                self.husks.lose(&name);
                 self.models.insert(name, model);
                 self.model_editions.clear();
             }

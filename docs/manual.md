@@ -964,6 +964,7 @@ A Rust script can make sound itself, sample by sample: wind that follows the wea
 
 - `level.title = "..."` in a script writes the title of the game window. Empty, it stays the name of the game.
 - While a 3D game starts, its window shows the name, a bar and what it is doing, until all models and pictures of the first scene are there (20 seconds at most). With traced light the first start also prepares shaders and takes longest. Other words are set with `loading` in `thrust.json`: `{ "device": "...", "shaders": "...", "scene": "...", "light": "...", "of": "of", "color": "#E8B05C", "first": "only on the first start" }`. `of` stands between the numbers, `color` is the bar.
+- An exported game keeps the shapes of its models in memory only while it builds the picture. Two seconds after everything is there it lets them go and reads them again from `data/cache` when something needs them, such as a new thing from a script. In the editor they stay.
 - On a graphics card without ray tracing the game uses ordinary light. `trouble` of the resource `GraphicsState` then says why, so a menu can show it.
 
 ### Photos

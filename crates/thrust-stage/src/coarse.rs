@@ -1,5 +1,6 @@
 use std::collections::HashMap;
-use thrust_asset::{Mesh, Model, ModelPart, Vertex};
+use thrust_asset::{AssetStore, Detail, Mesh, Model, ModelPart, Vertex, load_model};
+use thrust_core::Result;
 use thrust_core::math::Vec3;
 
 pub const LEVELS: usize = 3;
@@ -12,6 +13,7 @@ const SHARES: [f32; 2] = [1.0 / 10.0, 1.0 / 40.0];
 const CELLS: [f32; 2] = [0.012, 0.03];
 const WIDEST: f32 = 3.5;
 const LARGEST: f32 = 8.0;
+const COOK: u32 = 1;
 
 pub fn name(model: &str, level: usize) -> String {
     format!("{model}{MARK}{level}")
@@ -55,6 +57,54 @@ pub fn thin(model: &Model, level: usize) -> Model {
         materials: model.materials.clone(),
         parts: parts.collect(),
     }
+}
+
+fn write(model: &Model) -> Vec<u8> {
+    let mut bytes = Vec::new();
+    for part in &model.parts {
+        let (vertices, indices) = (&part.mesh.vertices, &part.mesh.indices);
+        for count in [vertices.len(), indices.len()] {
+            bytes.extend((count as u32).to_le_bytes());
+        }
+        bytes.extend_from_slice(bytemuck::cast_slice(vertices));
+        bytes.extend_from_slice(bytemuck::cast_slice(indices));
+    }
+    bytes
+}
+
+fn read(mut bytes: &[u8], mut model: Model) -> Option<Model> {
+    let mut take = |count: usize| {
+        let (own, rest) = bytes.split_at_checked(count)?;
+        bytes = rest;
+        Some(own)
+    };
+    for part in &mut model.parts {
+        let [vertices, indices]: [u32; 2] = bytemuck::pod_read_unaligned(take(8)?);
+        let vertices = (vertices as usize).checked_mul(size_of::<Vertex>())?;
+        part.mesh.vertices = bytemuck::pod_collect_to_vec(take(vertices)?);
+        part.mesh.indices = bytemuck::pod_collect_to_vec(take((indices as usize).checked_mul(4)?)?);
+        let last = part.mesh.vertices.len() as u32;
+        if part.mesh.indices.iter().any(|index| *index >= last) {
+            return None;
+        }
+    }
+    Some(model)
+}
+
+pub fn load(store: &AssetStore, name: &str) -> Result<Model> {
+    let (path, level) = parted(name);
+    let model = load_model(store, path, Detail::Full)?;
+    if level == 0 || model.parts.is_empty() {
+        return Ok(model);
+    }
+    let bytes = store.cooked(path, &format!("coarse {level} {COOK}"), |_| {
+        Ok(write(&thin(&model, level)))
+    })?;
+    let bare = Model {
+        materials: model.materials.clone(),
+        parts: model.parts.clone(),
+    };
+    Ok(read(&bytes, bare).unwrap_or_else(|| thin(&model, level)))
 }
 
 fn root(parents: &mut [u32], mut index: u32) -> u32 {
@@ -214,6 +264,7 @@ fn largest(known: &[u32], spot: impl Fn(u32) -> Vec3, first: [u32; 3]) -> [u32; 
 }
 
 #[cfg(test)]
+#[allow(clippy::unwrap_used)]
 mod tests {
     use super::*;
 
@@ -283,6 +334,24 @@ mod tests {
         for share in [0.5, 1e-6] {
             assert!(!thinned(&blades(1), share, 0.01).indices.is_empty());
         }
+    }
+
+    #[test]
+    fn a_thinned_model_is_the_same_after_it_was_stored() {
+        let model = || Model {
+            materials: Vec::new(),
+            parts: vec![ModelPart {
+                node: 0,
+                material: 0,
+                mesh: blades(300),
+            }],
+        };
+        let thin = thin(&model(), 1);
+        let bytes = write(&thin);
+        let same = read(&bytes, model()).unwrap();
+        assert_eq!(same.parts[0].mesh.vertices, thin.parts[0].mesh.vertices);
+        assert_eq!(same.parts[0].mesh.indices, thin.parts[0].mesh.indices);
+        assert!(read(&bytes[..bytes.len() - 1], model()).is_none());
     }
 
     #[test]

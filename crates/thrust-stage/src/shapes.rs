@@ -122,8 +122,8 @@ pub fn build(shape: Shape) -> Mesh {
 }
 
 #[cfg(any(test, feature = "live"))]
-pub fn bounds(meshes: &[Mesh]) -> [Vec3; 2] {
-    let points = meshes.iter().flat_map(|mesh| &mesh.vertices);
+pub fn bounds<'a>(meshes: impl Iterator<Item = &'a Mesh>) -> [Vec3; 2] {
+    let points = meshes.flat_map(|mesh| &mesh.vertices);
     let wide = [Vec3::INFINITY, Vec3::NEG_INFINITY];
     let [low, high] = points.fold(wide, |[low, high], vertex| {
         let point = Vec3::from(vertex.position);
@@ -144,7 +144,7 @@ mod tests {
     fn shapes_fill_a_unit_cube_and_face_outwards() {
         for shape in [Shape::Box, Shape::Ball, Shape::Cylinder, Shape::Cone] {
             let mesh = build(shape);
-            let [low, high] = bounds(std::slice::from_ref(&mesh));
+            let [low, high] = bounds(std::iter::once(&mesh));
             assert!(
                 (low + 0.5).length() < 0.01 && (high - 0.5).length() < 0.01,
                 "{shape:?}"

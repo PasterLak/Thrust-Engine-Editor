@@ -26,6 +26,7 @@ thrust-video.workspace = true
 thrust-animation.workspace = true
 thrust-physics.workspace = true
 thrust-navigation.workspace = true
+bytemuck.workspace = true
 fontdue.workspace = true
 glow.workspace = true
 image.workspace = true

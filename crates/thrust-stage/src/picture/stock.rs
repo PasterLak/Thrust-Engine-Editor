@@ -6,7 +6,7 @@ use std::time::{Duration, Instant};
 use thrust_core::Result;
 use thrust_ecs::{Entity, World};
 use thrust_gl::{Instance, Material, MaterialFlags, SceneDesc, SceneMesh};
-use thrust_play::{Clock, Look};
+use thrust_play::{Clock, Look, Shape};
 
 const PATIENCE: u32 = 6;
 const DEEPEST: usize = 4;
@@ -147,6 +147,12 @@ impl Show {
 
     fn fill(&mut self, stand: &Stand) -> Result<()> {
         self.enter_wide()?;
+        let looks = stand.entities.iter();
+        let looks = looks.filter_map(|entity| stand.world.get::<Look>(*entity));
+        let looks = looks.filter(|look| !look.hidden && look.shape == Shape::Model);
+        let fields: Vec<_> = self.wide.fields.values().cloned().collect();
+        let fields = fields.iter().map(|field| field.model.as_str());
+        self.flesh_all(looks.map(|look| look.model.as_str()).chain(fields))?;
         self.tie(stand)?;
         self.place_all(stand.world, stand.places, stand.entities)?;
         self.strew(stand.world, stand.places)

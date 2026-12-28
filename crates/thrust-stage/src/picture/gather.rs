@@ -31,6 +31,10 @@ impl Show {
             if self.drapes.keep(entity, own, &key, matrix, look.hidden) {
                 continue;
             }
+            if modelled {
+                self.flesh(&look.model)?;
+            }
+            let model = model.and_then(|_| self.models.get(&look.model).cloned());
             let (mut materials, mut ready) = (Vec::new(), true);
             for garb in self.garb(look, model.as_deref()) {
                 if let Some(used) = garb.wants {

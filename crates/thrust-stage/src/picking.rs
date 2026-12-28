@@ -32,7 +32,12 @@ fn triangle(ray: &Ray, [a, b, c]: [Vec3; 3]) -> Option<f32> {
     (u >= 0.0 && v >= 0.0 && u + v <= 1.0 && distance > 1e-4).then_some(distance)
 }
 
-pub fn hit(ray: &Ray, matrix: &Affine3A, bounds: [Vec3; 2], meshes: &[Mesh]) -> Option<f32> {
+pub fn hit<'a>(
+    ray: &Ray,
+    matrix: &Affine3A,
+    bounds: [Vec3; 2],
+    meshes: impl Iterator<Item = &'a Mesh>,
+) -> Option<f32> {
     let back = matrix.inverse();
     let local = Ray {
         from: back.transform_point3a(Vec3A::from(ray.from)).into(),
@@ -61,17 +66,17 @@ mod tests {
     #[test]
     fn distances_are_in_world_units_for_scaled_things() {
         let meshes = [crate::shapes::build(Shape::Box)];
-        let bounds = crate::shapes::bounds(&meshes);
+        let bounds = crate::shapes::bounds(meshes.iter());
         let matrix = Affine3A::from_scale(Vec3::splat(4.0));
         let ray = Ray {
             from: Vec3::new(0.1, 0.2, 10.0),
             way: Vec3::NEG_Z,
         };
-        assert!((hit(&ray, &matrix, bounds, &meshes).unwrap() - 8.0).abs() < 1e-4);
+        assert!((hit(&ray, &matrix, bounds, meshes.iter()).unwrap() - 8.0).abs() < 1e-4);
         let aside = Ray {
             from: Vec3::new(3.0, 0.0, 10.0),
             way: Vec3::NEG_Z,
         };
-        assert!(hit(&aside, &matrix, bounds, &meshes).is_none());
+        assert!(hit(&aside, &matrix, bounds, meshes.iter()).is_none());
     }
 }

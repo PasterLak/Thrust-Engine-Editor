@@ -16,6 +16,7 @@ use thrust_gl::{Environment, Renderer, RendererConfig, SceneRoom, View, Visibili
 use thrust_platform::GlContext;
 use thrust_play::{Graphics, Look, Place, Shape, Weather};
 
+mod ahead;
 #[cfg(feature = "live")]
 mod aim;
 mod arrivals;
@@ -32,6 +33,7 @@ mod extras;
 mod gather;
 mod graphics;
 mod ground;
+mod husks;
 mod key;
 mod lamps;
 #[cfg(feature = "live")]
@@ -91,9 +93,17 @@ struct Drawn {
 }
 
 struct Solid {
-    meshes: Vec<Mesh>,
+    model: Option<Arc<Model>>,
+    own: Option<Mesh>,
     #[cfg(feature = "live")]
     bounds: [Vec3; 2],
+}
+
+impl Solid {
+    fn meshes(&self) -> impl Iterator<Item = &Mesh> {
+        let parts = self.model.iter().flat_map(|model| &model.parts);
+        parts.map(|part| &part.mesh).chain(&self.own)
+    }
 }
 
 struct Actor {
@@ -143,6 +153,9 @@ pub struct Show {
     known: BTreeSet<Surfaces>,
     darkroom: darkroom::Darkroom,
     pub trouble: String,
+    husks: husks::Husks,
+    patient: bool,
+    arrived: bool,
     solids: QuickMap<(Shape, String), Arc<Solid>>,
     drawn: QuickMap<Key, Drawn>,
     actors: QuickMap<Entity, Actor>,
@@ -206,6 +219,10 @@ impl Show {
     }
 
     pub fn with(renderer: Painter, root: &Path, cache: &Path) -> Result<Self> {
+        Self::loaded_by(Loader::new(&root.join("assets"), cache)?, renderer, root)
+    }
+
+    fn loaded_by(loader: Loader, renderer: Painter, root: &Path) -> Result<Self> {
         let mut show = Self {
             root: root.to_owned(),
             warmth: Warmth::default(),
@@ -216,7 +233,7 @@ impl Show {
             renderer,
             #[cfg(feature = "live")]
             wells: QuickMap::default(),
-            loader: Loader::new(&root.join("assets"), cache)?,
+            loader,
             models: QuickMap::default(),
             finishes: QuickMap::default(),
             dresses: Dresses::new(root),
@@ -237,6 +254,9 @@ impl Show {
             known: BTreeSet::new(),
             darkroom: darkroom::Darkroom::default(),
             trouble: String::new(),
+            husks: husks::Husks::default(),
+            patient: false,
+            arrived: false,
             solids: QuickMap::default(),
             drawn: QuickMap::default(),
             actors: QuickMap::default(),
@@ -288,8 +308,8 @@ impl Show {
     }
 
     #[cfg(feature = "rays")]
-    pub fn traced(rays: rays::Rays, root: &Path, cache: &Path) -> Result<Self> {
-        Self::with(Painter::Rays(Box::new(rays)), root, cache)
+    pub fn traced(rays: rays::Rays, root: &Path, loader: Loader) -> Result<Self> {
+        Self::loaded_by(loader, Painter::Rays(Box::new(rays)), root)
     }
 
     #[cfg(feature = "live")]
@@ -363,11 +383,15 @@ impl Show {
             .collect();
         self.round = self.round.wrapping_add(1);
         if self.stale {
-            self.rebuild(Some(&Stand {
+            let stand = Stand {
                 world,
                 places: &places,
                 entities: &entities,
-            }))?;
+            };
+            if self.is_held(&stand) {
+                return Ok(());
+            }
+            self.rebuild(Some(&stand))?;
         }
         self.cast.play(&mut self.renderer);
         self.play_cloths(world, &places, delta)?;
@@ -387,7 +411,9 @@ impl Show {
         let strewn = self.strew(world, &places);
         self.or_later(strewn)?;
         let dropped = self.drop_gone();
-        self.or_later(dropped)
+        self.or_later(dropped)?;
+        self.shed();
+        Ok(())
     }
 
     fn surroundings(&mut self, world: &World) -> (Environment, bool) {

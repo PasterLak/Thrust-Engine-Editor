@@ -15,7 +15,7 @@ use rapier3d::prelude::{
     RigidBodyBuilder, RigidBodyHandle, Rotation, SharedShape, TriMeshFlags, Vector,
 };
 use reading::{Loose, Reader, Row};
-pub use solid::Solid;
+pub use solid::{Solid, Surface};
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use thrust_core::math::{Affine3A, Quat, Vec3};
@@ -252,9 +252,12 @@ fn split(matrix: &Affine3A) -> (Vec3, (Vec3, Quat)) {
 }
 
 impl Physics {
-    pub fn solid(&self, model: &str) -> Option<(&[Vec3], &[[u32; 3]])> {
-        let solid = self.solids.get(model)?;
-        Some((&solid.points, &solid.triangles))
+    pub fn knows(&self, model: &str) -> bool {
+        self.solids.contains_key(model)
+    }
+
+    pub fn solid(&self, model: &str) -> Option<Arc<Surface>> {
+        self.solids.get(model)?.surface()
     }
 
     pub fn learn(&mut self, model: String, solid: Arc<Solid>) {

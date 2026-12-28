@@ -69,7 +69,7 @@ impl Paths {
         let still = found.iter().filter(|(_, body, look)| {
             body.motion == Motion::Fixed
                 && !body.trigger
-                && (look.shape != Shape::Model || physics.solid(&look.model).is_some())
+                && (look.shape != Shape::Model || physics.knows(&look.model))
         });
         let mut still: Vec<_> = still
             .map(|(entity, _, look)| (entity, look.shape, look.model.clone()))
@@ -81,6 +81,7 @@ impl Paths {
             let name = format!("{} {} {}", land.size, land.cells, land.heights);
             (entity, Shape::Plane, name)
         }));
+        let mut surfaces = HashMap::new();
         for (entity, shape, model) in still {
             let matrix = matrix_of(world, places, entity);
             if let Some(laid) = self.laid.get_mut(&entity) {
@@ -99,14 +100,16 @@ impl Paths {
                     .collect();
                 self.scenery.add(&points, &triangles, GROUND)
             } else if shape == Shape::Model {
-                let Some((points, triangles)) = physics.solid(&model) else {
+                let known = surfaces.entry(model.clone());
+                let Some(surface) = known.or_insert_with(|| physics.solid(&model)) else {
                     continue;
                 };
-                let points: Vec<_> = points
+                let points: Vec<_> = surface
+                    .points
                     .iter()
                     .map(|point| matrix.transform_point3(*point))
                     .collect();
-                self.scenery.add(&points, triangles, GROUND)
+                self.scenery.add(&points, &surface.triangles, GROUND)
             } else {
                 let mesh = shapes::build(shape);
                 let points = mesh.vertices.iter();

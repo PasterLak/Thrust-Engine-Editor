@@ -10,14 +10,14 @@ impl Show {
         let actors = self.actors.iter().filter(|(entity, _)| fits(**entity));
         let hits = actors.filter_map(|(entity, actor)| {
             let shape = &self.drawn.get(&actor.key)?.shape;
-            Some((*entity, hit(&ray, &actor.matrix, shape.bounds, &shape.meshes)?))
+            Some((*entity, hit(&ray, &actor.matrix, shape.bounds, shape.meshes())?))
         });
         let cast = self.cast.playing.iter().filter(|playing| fits(playing.entity));
         let cast = cast.filter_map(|playing| {
             let shape = self.solids.get(&(Shape::Model, playing.model.clone()))?;
             Some((
                 playing.entity,
-                hit(&ray, &playing.matrix, shape.bounds, &shape.meshes)?,
+                hit(&ray, &playing.matrix, shape.bounds, shape.meshes())?,
             ))
         });
         let drapes = self.drapes.list.iter().filter(|drape| fits(drape.entity));
@@ -25,7 +25,7 @@ impl Show {
             let shape = self.solids.get(&drape.solid())?;
             Some((
                 drape.entity,
-                hit(&ray, &drape.matrix, shape.bounds, &shape.meshes)?,
+                hit(&ray, &drape.matrix, shape.bounds, shape.meshes())?,
             ))
         });
         let grounds = self.grounds.hits(from, way).filter(|(entity, _)| fits(*entity));

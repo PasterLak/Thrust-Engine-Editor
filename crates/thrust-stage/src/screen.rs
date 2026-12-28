@@ -3,6 +3,8 @@ mod overlay;
 
 use crate::eye::{Eye, camera, places};
 use crate::flat::{self, Flat, Frame};
+#[cfg(feature = "rays")]
+use crate::loader::Loader;
 use crate::picture::Show;
 #[cfg(feature = "rays")]
 use crate::picture::rays::Rays;
@@ -25,6 +27,7 @@ pub struct Screen {
     root: PathBuf,
     cache: PathBuf,
     solid: Option<Show>,
+    patient: bool,
     #[cfg(feature = "rays")]
     overlay: Option<overlay::Overlay>,
     flat: Flat,
@@ -73,6 +76,7 @@ impl Screen {
             root: root.to_owned(),
             cache: cache.to_owned(),
             solid,
+            patient: false,
             #[cfg(feature = "rays")]
             overlay: None,
             size,
@@ -96,8 +100,14 @@ impl Screen {
     }
 
     #[cfg(feature = "rays")]
-    pub fn traced(context: GlContext, rays: Rays, size: [u32; 2], root: &Path, cache: &Path) -> Result<Self> {
-        let solid = Show::traced(rays, root, cache)?;
+    pub fn traced(
+        context: GlContext,
+        (rays, loader): (Rays, Loader),
+        size: [u32; 2],
+        root: &Path,
+        cache: &Path,
+    ) -> Result<Self> {
+        let solid = Show::traced(rays, root, loader)?;
         let mut screen = Self::new(context, Some(solid), size, root, cache)?;
         screen.overlay = Some(overlay::Overlay::default());
         Ok(screen)
@@ -151,6 +161,7 @@ impl Screen {
             }
             #[cfg(feature = "live")]
             show.cover(&self.cover);
+            show.load_first(self.patient);
             self.solid = Some(show);
         }
         let missing = || thrust_core::Error::new("stage.picture", "the renderer is missing");
@@ -283,6 +294,13 @@ impl Screen {
         self.stale |= self.gather();
         self.drawn = true;
         Ok(())
+    }
+
+    pub fn load_first(&mut self, wanted: bool) {
+        self.patient = wanted;
+        if let Some(solid) = &mut self.solid {
+            solid.load_first(wanted);
+        }
     }
 
     pub fn is_restless(&self) -> bool {

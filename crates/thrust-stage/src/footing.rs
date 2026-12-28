@@ -27,7 +27,7 @@ fn unknown(world: &mut World, physics: &Physics) -> Result<Vec<String>> {
         .iter()
         .filter(|(look, body, own)| stops(look, *body, *own))
         .map(|(look, ..)| &look.model)
-        .filter(|model| coarse::parted(model).1 == 0 && physics.solid(model).is_none())
+        .filter(|model| coarse::parted(model).1 == 0 && !physics.knows(model))
         .cloned()
         .collect();
     models.sort_unstable();
@@ -109,7 +109,7 @@ mod tests {
             ["floor.gltf", "wall.gltf"]
         );
         let mesh = crate::shapes::build(Shape::Box);
-        physics.learn("floor.gltf".into(), Arc::new(Solid::new([&mesh].into_iter())));
+        physics.learn("floor.gltf".into(), Arc::new(Solid::own(&mesh)));
         assert_eq!(unknown(&mut world, &physics).unwrap(), ["wall.gltf"]);
     }
 }
