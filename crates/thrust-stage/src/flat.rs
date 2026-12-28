@@ -662,6 +662,11 @@ impl Flat {
     }
 
     #[cfg(feature = "live")]
+    pub fn post_box(&mut self) -> &mut Gpu {
+        &mut self.gpu
+    }
+
+    #[cfg(feature = "live")]
     pub fn counts(&self) -> [usize; 2] {
         [self.runs, self.quads.len()]
     }

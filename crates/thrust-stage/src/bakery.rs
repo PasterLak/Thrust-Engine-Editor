@@ -37,7 +37,7 @@ pub fn run(paths: &[PathBuf]) -> Result<()> {
         angle: 1.0,
     };
     loop {
-        show.draw(&mut session.world, eye, [false, false], 0.0, 0.0)?;
+        show.draw(&mut session.world, eye, [false, false], 0.0, [0.0; 2])?;
         if show.loading() == 0 && !show.collect() {
             break;
         }

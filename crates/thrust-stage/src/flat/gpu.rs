@@ -28,6 +28,9 @@ pub struct Quad {
     pub color: [f32; 4],
 }
 
+#[cfg(feature = "live")]
+const PATIENCE: i32 = 1_000_000_000;
+
 pub struct Texture(glow::Texture);
 
 struct Target {
@@ -47,6 +50,19 @@ pub struct Gpu {
     view: Option<glow::UniformLocation>,
     mood: [Option<glow::UniformLocation>; 3],
     target: Option<Target>,
+    #[cfg(feature = "live")]
+    parcels: std::collections::VecDeque<Parcel>,
+    #[cfg(feature = "live")]
+    spare: Vec<glow::Buffer>,
+    #[cfg(feature = "live")]
+    carried: bool,
+}
+
+#[cfg(feature = "live")]
+struct Parcel {
+    buffer: glow::Buffer,
+    fence: glow::Fence,
+    size: [u32; 2],
 }
 
 fn failed(text: String) -> Error {
@@ -142,6 +158,12 @@ impl Gpu {
                 view,
                 mood,
                 target: None,
+                #[cfg(feature = "live")]
+                parcels: std::collections::VecDeque::new(),
+                #[cfg(feature = "live")]
+                spare: Vec::new(),
+                #[cfg(feature = "live")]
+                carried: false,
             })
         }
     }
@@ -286,6 +308,10 @@ impl Gpu {
     ) -> Result<()> {
         self.context.make_current()?;
         self.aim(size)?;
+        #[cfg(feature = "live")]
+        let carried = std::mem::take(&mut self.carried);
+        #[cfg(not(feature = "live"))]
+        let carried = false;
         let gl = &self.gl;
         unsafe {
             let layout = gl.get_parameter_vertex_array(glow::VERTEX_ARRAY_BINDING);
@@ -296,7 +322,7 @@ impl Gpu {
             gl.disable(glow::CULL_FACE);
             gl.disable(glow::SCISSOR_TEST);
             let [red, green, blue] = back.unwrap_or_default();
-            if back.is_some() || !self.context.has_window() {
+            if back.is_some() || !carried && !self.context.has_window() {
                 gl.clear_color(red, green, blue, f32::from(u8::from(back.is_some())));
                 gl.clear(glow::COLOR_BUFFER_BIT);
             }
@@ -381,12 +407,104 @@ impl Gpu {
                 glow::PixelPackData::Slice(Some(&mut pixels)),
             );
         }
-        Ok(pixels.chunks_exact(row).rev().flatten().copied().collect())
+        Ok(upright(&pixels, row))
     }
 
     pub fn present(&mut self, size: [u32; 2]) -> Result<()> {
         self.context.make_current()?;
         self.context.present(size)
+    }
+}
+
+#[cfg(feature = "rays")]
+fn upright(pixels: &[u8], row: usize) -> Vec<u8> {
+    let mut picture = Vec::with_capacity(pixels.len());
+    for line in pixels.chunks_exact(row).rev() {
+        picture.extend_from_slice(line);
+    }
+    picture
+}
+
+#[cfg(feature = "live")]
+impl Gpu {
+    pub fn source(&self) -> Option<glow::Framebuffer> {
+        unsafe { self.gl.get_parameter_framebuffer(glow::READ_FRAMEBUFFER_BINDING) }
+    }
+
+    pub fn carry(&mut self, from: glow::Framebuffer, size: [u32; 2]) -> Result<()> {
+        self.context.make_current()?;
+        self.aim(size)?;
+        let [wide, high] = size.map(|side| side as i32);
+        let gl = &self.gl;
+        unsafe {
+            gl.disable(glow::SCISSOR_TEST);
+            gl.bind_framebuffer(glow::READ_FRAMEBUFFER, Some(from));
+            let (mask, filter) = (glow::COLOR_BUFFER_BIT, glow::NEAREST);
+            gl.blit_framebuffer(0, 0, wide, high, 0, 0, wide, high, mask, filter);
+            gl.color_mask(false, false, false, true);
+            gl.clear_color(0.0, 0.0, 0.0, 1.0);
+            gl.clear(glow::COLOR_BUFFER_BIT);
+            gl.color_mask(true, true, true, true);
+        }
+        self.carried = true;
+        Ok(())
+    }
+
+    pub fn post(&mut self, size: [u32; 2]) -> Result<()> {
+        self.context.make_current()?;
+        self.carried = false;
+        let buffer = match self.spare.pop() {
+            Some(buffer) => buffer,
+            None => unsafe { self.gl.create_buffer() }.map_err(failed)?,
+        };
+        let frame = self.target.as_ref().map(|target| target.frame);
+        let [wide, high] = size.map(|side| side as i32);
+        let gl = &self.gl;
+        unsafe {
+            gl.bind_framebuffer(glow::FRAMEBUFFER, frame);
+            gl.bind_buffer(glow::PIXEL_PACK_BUFFER, Some(buffer));
+            gl.buffer_data_size(glow::PIXEL_PACK_BUFFER, wide * high * 4, glow::STREAM_READ);
+            let start = glow::PixelPackData::BufferOffset(0);
+            gl.read_pixels(0, 0, wide, high, glow::RGBA, glow::UNSIGNED_BYTE, start);
+            gl.bind_buffer(glow::PIXEL_PACK_BUFFER, None);
+            let fence = gl
+                .fence_sync(glow::SYNC_GPU_COMMANDS_COMPLETE, 0)
+                .map_err(failed)?;
+            gl.flush();
+            self.parcels.push_back(Parcel { buffer, fence, size });
+        }
+        Ok(())
+    }
+
+    pub fn arrived(&mut self, waits: bool) -> Result<Option<([u32; 2], Vec<u8>)>> {
+        let Some(parcel) = self.parcels.front() else {
+            return Ok(None);
+        };
+        self.context.make_current()?;
+        let gl = &self.gl;
+        let (size, buffer) = (parcel.size, parcel.buffer);
+        let bytes = size[0] as usize * size[1] as usize * 4;
+        let patience = if waits { PATIENCE } else { 0 };
+        let picture = unsafe {
+            let told = gl.client_wait_sync(parcel.fence, glow::SYNC_FLUSH_COMMANDS_BIT, patience);
+            if told == glow::TIMEOUT_EXPIRED && !waits {
+                return Ok(None);
+            }
+            gl.delete_sync(parcel.fence);
+            gl.bind_buffer(glow::PIXEL_PACK_BUFFER, Some(buffer));
+            let start = gl.map_buffer_range(glow::PIXEL_PACK_BUFFER, 0, bytes as i32, glow::MAP_READ_BIT);
+            let picture = (!start.is_null()).then(|| {
+                let picture = upright(std::slice::from_raw_parts(start, bytes), size[0] as usize * 4);
+                gl.unmap_buffer(glow::PIXEL_PACK_BUFFER);
+                picture
+            });
+            gl.bind_buffer(glow::PIXEL_PACK_BUFFER, None);
+            picture
+        };
+        self.parcels.pop_front();
+        self.spare.push(buffer);
+        let picture = picture.ok_or_else(|| failed("a picture could not be read".into()))?;
+        Ok(Some((size, picture)))
     }
 }
 

@@ -33,6 +33,10 @@ pub struct Screen {
     frame: Frame,
     over: bool,
     stale: bool,
+    #[cfg(feature = "live")]
+    pub ahead: bool,
+    #[cfg(feature = "live")]
+    views: std::collections::VecDeque<thrust_wire::View>,
     learned: HashMap<String, serde_json::Value>,
     pub album: PathBuf,
     pub films: bool,
@@ -76,6 +80,10 @@ impl Screen {
             frame: Frame::screen(size),
             over: false,
             stale: false,
+            #[cfg(feature = "live")]
+            ahead: false,
+            #[cfg(feature = "live")]
+            views: std::collections::VecDeque::new(),
             learned: HashMap::new(),
             shapes: Vec::new(),
             moves: Vec::new(),
@@ -120,6 +128,11 @@ impl Screen {
 
     #[cfg(not(feature = "rays"))]
     fn is_apart(&self) -> bool {
+        false
+    }
+
+    #[cfg(not(feature = "live"))]
+    fn goes_ahead(&self) -> bool {
         false
     }
 
@@ -223,7 +236,7 @@ impl Screen {
         eye: Eye,
         [game, playing]: [bool; 2],
         time: f32,
-        delta: f32,
+        [passed, delta]: [f32; 2],
     ) -> Result<()> {
         let (size, known) = (self.size, places(world)?);
         self.is_flat = is_flat(world);
@@ -244,10 +257,10 @@ impl Screen {
             if !trouble.is_empty() {
                 show.trouble = trouble;
             }
-            show.sync(world, if frozen { 0.0 } else { delta })?;
+            show.sync(world, if frozen { 0.0 } else { passed })?;
             let unsettled = show.follow(&eye, shown);
             show.hold(world, &eye, delta);
-            show.render(world, eye, time, delta)?;
+            show.render(world, eye, time, if frozen { delta } else { passed })?;
             let mut exposed = false;
             if let Some(solid) = &mut self.solid {
                 exposed = solid.expose(world, size, &self.album)?;
@@ -263,7 +276,7 @@ impl Screen {
                 }
             }
             self.stale |= unsettled;
-            if !self.lay_over(None)? && self.over {
+            if !self.lay_over(None)? && self.over && !self.goes_ahead() {
                 self.flat.draw(&self.frame, size, None)?;
             }
         }
@@ -335,6 +348,7 @@ mod live {
     use thrust_core::{Error, Result};
     use thrust_ecs::{Entity, World};
     use thrust_play::Level;
+    use thrust_wire::{Picture, View};
 
     fn scene_of(world: &World) -> String {
         world
@@ -344,6 +358,66 @@ mod live {
     }
 
     impl Screen {
+        pub(super) fn goes_ahead(&self) -> bool {
+            let plain = crate::picture::Show::is_plain;
+            self.ahead && (self.is_flat || self.solid.as_ref().is_some_and(plain))
+        }
+
+        pub fn is_sending(&self) -> bool {
+            !self.views.is_empty()
+        }
+
+        pub fn send(&mut self, view: View) -> Result<Vec<Picture>> {
+            if !self.goes_ahead() {
+                let mut sent = self.arrived(true)?;
+                let rgba = self.read()?;
+                sent.push(Picture {
+                    size: self.size,
+                    view,
+                    rgba,
+                });
+                return Ok(sent);
+            }
+            if !self.is_flat {
+                self.carry()?;
+                if self.over {
+                    self.flat.draw(&self.frame, self.size, None)?;
+                }
+            }
+            self.flat.post_box().post(self.size)?;
+            self.views.push_back(view);
+            self.arrived(false)
+        }
+
+        fn carry(&mut self) -> Result<()> {
+            let missing = || Error::new("stage.picture", "the picture is not drawn");
+            let solid = self.solid.as_mut().ok_or_else(missing)?;
+            let letters = self.flat.post_box();
+            let drawn = letters.source().ok_or_else(missing)?;
+            let well = match solid.wells.get(&drawn) {
+                Some(well) => *well,
+                None => {
+                    solid.read()?;
+                    let well = letters.source().ok_or_else(missing)?;
+                    solid.wells.insert(drawn, well);
+                    well
+                }
+            };
+            letters.carry(well, self.size)
+        }
+
+        pub fn arrived(&mut self, waits: bool) -> Result<Vec<Picture>> {
+            let mut sent = Vec::new();
+            while let Some(view) = self.views.front().copied() {
+                let Some((size, rgba)) = self.flat.post_box().arrived(waits)? else {
+                    break;
+                };
+                self.views.pop_front();
+                sent.push(Picture { size, view, rgba });
+            }
+            Ok(sent)
+        }
+
         pub fn assets_changed(&mut self, touched: &[&str]) {
             self.flat.assets_changed(touched);
             if let Some(solid) = &mut self.solid {

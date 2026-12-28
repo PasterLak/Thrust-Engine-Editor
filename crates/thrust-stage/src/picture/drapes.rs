@@ -1,6 +1,6 @@
 use super::key::Key;
 use super::painter::Painter;
-use std::sync::mpsc::{Receiver, TryRecvError, channel};
+use std::sync::mpsc::{Receiver, Sender, TryRecvError, channel};
 use thrust_asset::{Mesh, Vertex, encode_normal};
 use thrust_core::Result;
 use thrust_core::math::{Affine3A, Mat3, Vec2, Vec3};
@@ -15,6 +15,7 @@ const STEP: f32 = 1.0 / 60.0;
 const MOST: u32 = 64;
 const SHORTEST: f32 = 0.01;
 const TURNED: f32 = 1e-3;
+const LOOMS: usize = 3;
 
 pub type Worn = Option<(usize, [f32; 8])>;
 
@@ -28,7 +29,15 @@ struct Knot {
 enum Sim {
     Settles(Receiver<Weave>),
     Hangs(Box<Weave>),
+    Sways(Receiver<Box<Weave>>),
     Lost,
+}
+
+struct Gust {
+    weave: Box<Weave>,
+    delta: f32,
+    wind: Wind,
+    back: Sender<Box<Weave>>,
 }
 
 struct Part {
@@ -62,6 +71,7 @@ pub struct Drape {
 #[derive(Default)]
 pub struct Drapes {
     pub list: Vec<Drape>,
+    looms: Vec<Sender<Gust>>,
 }
 
 pub struct Bolt {
@@ -151,6 +161,17 @@ fn settle(desc: ClothDesc, wind: Wind) -> Sim {
     Sim::Settles(receiver)
 }
 
+fn loom() -> Sender<Gust> {
+    let (sender, gusts) = channel::<Gust>();
+    std::thread::spawn(move || {
+        for mut gust in gusts {
+            gust.weave.advance(gust.delta, gust.wind);
+            let _ = gust.back.send(gust.weave);
+        }
+    });
+    sender
+}
+
 impl Drape {
     #[cfg(feature = "live")]
     pub fn solid(&self) -> (Shape, String) {
@@ -173,7 +194,7 @@ impl Drape {
         Affine3A::from_translation(place)
     }
 
-    fn advance(&mut self, eye: Vec3, delta: f32) -> bool {
+    fn catch(&mut self) -> bool {
         match &mut self.sim {
             Sim::Settles(coming) => {
                 match coming.try_recv() {
@@ -184,16 +205,37 @@ impl Drape {
                 self.fresh = true;
                 true
             }
-            Sim::Hangs(weave) => {
-                let near = eye.distance(self.matrix.translation.into()) <= self.reach;
-                if near && !self.hidden && delta > 0.0 {
-                    weave.advance(delta, self.wind);
-                    self.fresh = true;
-                }
+            Sim::Sways(coming) => {
+                self.sim = coming.recv().map_or(Sim::Lost, Sim::Hangs);
+                self.fresh = true;
                 false
             }
-            Sim::Lost => false,
+            Sim::Hangs(_) | Sim::Lost => false,
         }
+    }
+
+    fn sway(&mut self, eye: Vec3, delta: f32, loom: &Sender<Gust>) {
+        let near = eye.distance(self.matrix.translation.into()) <= self.reach;
+        if !near || self.hidden || delta <= 0.0 {
+            return;
+        }
+        self.sim = match std::mem::replace(&mut self.sim, Sim::Lost) {
+            Sim::Hangs(weave) => {
+                let (back, coming) = channel();
+                let wind = self.wind;
+                let gust = Gust {
+                    weave,
+                    delta,
+                    wind,
+                    back,
+                };
+                match loom.send(gust) {
+                    Ok(()) => Sim::Sways(coming),
+                    Err(refused) => Sim::Hangs(refused.0.weave),
+                }
+            }
+            sim => sim,
+        };
     }
 
     fn show(&mut self, renderer: &mut Painter) {
@@ -348,12 +390,16 @@ impl Drapes {
 
     pub fn play(&mut self, renderer: &mut Painter, eye: Vec3, delta: f32) -> bool {
         let mut coming = false;
-        for drape in &mut self.list {
-            coming |= drape.advance(eye, delta);
+        if self.looms.is_empty() && !self.list.is_empty() {
+            self.looms = (0..LOOMS).map(|_| loom()).collect();
+        }
+        for (index, drape) in self.list.iter_mut().enumerate() {
+            coming |= drape.catch();
             if let Some([_, instance]) = drape.slot {
                 renderer.guide(instance, Some(drape.stand()));
             }
             drape.show(renderer);
+            drape.sway(eye, delta, &self.looms[index % LOOMS]);
         }
         coming
     }
@@ -389,6 +435,42 @@ mod tests {
         }
         let held = frame * own.hoist;
         assert!(held.distance(Vec3::from(mesh.vertices[0].position)) < 1e-4);
+    }
+
+    #[test]
+    fn a_cloth_sways_aside_and_stands_while_time_stands() {
+        let desc = describe(&Cloth::default(), &Affine3A::IDENTITY).unwrap();
+        let mut world = thrust_ecs::World::new(thrust_ecs::WorldLimits::default());
+        let mut drape = Drape {
+            entity: world.spawn(()).unwrap(),
+            key: Key::of(&thrust_play::Look::default(), 0),
+            #[cfg(feature = "live")]
+            solid: (Shape::Box, String::new()),
+            matrix: Affine3A::IDENTITY,
+            desc,
+            frame: Mat3::IDENTITY,
+            materials: Vec::new(),
+            parts: Vec::new(),
+            stride: 1,
+            sim: Sim::Hangs(Box::new(Weave::new(desc))),
+            wind: Drape::breeze(&Cloth::default()),
+            reach: 10.0,
+            first_material: 0,
+            slot: None,
+            hidden: false,
+            seen: true,
+            fresh: false,
+            ready: true,
+        };
+        let loom = loom();
+        drape.sway(Vec3::ZERO, 0.0, &loom);
+        assert!(matches!(drape.sim, Sim::Hangs(_)));
+        drape.sway(Vec3::X * 1000.0, STEP, &loom);
+        assert!(matches!(drape.sim, Sim::Hangs(_)));
+        drape.sway(Vec3::ZERO, STEP, &loom);
+        assert!(matches!(drape.sim, Sim::Sways(_)));
+        drape.catch();
+        assert!(matches!(drape.sim, Sim::Hangs(_)) && drape.fresh);
     }
 
     #[test]

@@ -36,6 +36,8 @@ impl Show {
                     let quality = settings::quality_as(&self.root, plain.grade.word(), plain.scale);
                     if quality != settings::quality_as(&self.root, known.grade.word(), known.scale) {
                         painter.change_quality(quality)?;
+                        #[cfg(feature = "live")]
+                        self.wells.clear();
                         self.stale = true;
                     }
                 }

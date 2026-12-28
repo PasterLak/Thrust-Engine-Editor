@@ -120,6 +120,8 @@ pub struct Show {
     #[cfg(feature = "live")]
     pub studio: studio::Studio,
     renderer: Painter,
+    #[cfg(feature = "live")]
+    pub wells: QuickMap<glow::Framebuffer, glow::Framebuffer>,
     loader: Loader,
     models: QuickMap<String, Arc<Model>>,
     finishes: QuickMap<String, (u32, Finish)>,
@@ -135,6 +137,7 @@ pub struct Show {
     movers: QuickSet<Entity>,
     strewn: QuickMap<Entity, Bed>,
     sighted: Option<Vec3>,
+    stood: Option<Vec3>,
     wide: Wide,
     tied: QuickMap<String, usize>,
     known: BTreeSet<Surfaces>,
@@ -211,6 +214,8 @@ impl Show {
             #[cfg(feature = "live")]
             studio: studio::Studio::default(),
             renderer,
+            #[cfg(feature = "live")]
+            wells: QuickMap::default(),
             loader: Loader::new(&root.join("assets"), cache)?,
             models: QuickMap::default(),
             finishes: QuickMap::default(),
@@ -226,6 +231,7 @@ impl Show {
             movers: QuickSet::default(),
             strewn: QuickMap::default(),
             sighted: None,
+            stood: None,
             wide: Wide::default(),
             tied: QuickMap::default(),
             known: BTreeSet::new(),
@@ -413,12 +419,18 @@ impl Show {
     }
 
     #[cfg(feature = "live")]
+    pub fn is_plain(&self) -> bool {
+        self.renderer.is_plain()
+    }
+
+    #[cfg(feature = "live")]
     pub fn painter(&mut self) -> &mut Painter {
         &mut self.renderer
     }
 
     pub fn render(&mut self, world: &World, eye: Eye, time: f32, delta: f32) -> Result<()> {
         self.focus(eye.from);
+        let moved = self.stood.replace(eye.from) != Some(eye.from);
         #[cfg(feature = "live")]
         let plain = self.dresses.cover.is_some();
         #[cfg(not(feature = "live"))]
@@ -436,6 +448,7 @@ impl Show {
         } else {
             time
         };
+        let reset = reset || moved && delta == 0.0 && self.renderer.is_plain();
         let view = View {
             eye: eye.from,
             forward: eye.forward,
@@ -454,6 +467,8 @@ impl Show {
     }
 
     pub fn resize(&mut self, size: [u32; 2]) -> Result<()> {
+        #[cfg(feature = "live")]
+        self.wells.clear();
         self.renderer.resize(size)
     }
 

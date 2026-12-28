@@ -111,6 +111,7 @@ impl Show {
 
     fn change(&mut self, next: Painter) -> Result<Painter> {
         let old = std::mem::replace(&mut self.renderer, next);
+        self.wells.clear();
         self.scans.forget();
         self.screens.forget();
         self.grounds = ground::Grounds::default();
@@ -119,6 +120,7 @@ impl Show {
         self.refresh();
         if let Err(error) = self.rebuild(None) {
             self.renderer = old;
+            self.wells.clear();
             self.dresses = dresses;
             self.refresh();
             self.grounds = ground::Grounds::default();

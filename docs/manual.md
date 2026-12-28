@@ -524,6 +524,7 @@ The part `Finds its way` (`Walker` in scripts) walks around walls, other walkers
 - `Opacity` 0 with `Glow` gives light, such as fire. A higher opacity covers what is behind, such as smoke.
 - `On the ground` lets them fall through, vanish, stay or bounce. At most 32 different looks fly at the same time.
 - After going back in time the picture starts without the particles that flew then.
+- While the game is paused, and while you drag the bar of time, cloth, particles, water and plants stand still too. Cloth keeps the shape it had last.
 - 2D scenes have `Sparks` instead.
 
 ### Thick smoke and flames

@@ -19,14 +19,14 @@ use thrust_ecs::Entity;
 use thrust_gl::{Renderer, RendererConfig};
 use thrust_platform::{GlConfig, GlContext, GlFlavor};
 use thrust_play::Thing;
-use thrust_wire::{Link, Message, Picture, number, numbers, text};
+use thrust_wire::{Link, Message, number, numbers, text};
 
 const IDLE: Duration = Duration::from_millis(25);
 const CALM: Duration = Duration::from_secs(3);
 const BUSY: Duration = Duration::from_micros(500);
 const PULSE: Duration = Duration::from_millis(500);
 const REPORT: Duration = Duration::from_millis(66);
-const CREDITS: u32 = 2;
+const CREDITS: u32 = 3;
 const MOST_STEPS: u32 = 5;
 const LISTED: usize = 200;
 
@@ -54,6 +54,7 @@ struct Server {
     owed: f32,
     last: Instant,
     reported: Instant,
+    shown: f32,
     events: u64,
     counts: HashMap<(u64, &'static str, u64), u32>,
     step_time: Duration,
@@ -101,6 +102,7 @@ impl Server {
             "rewind" => {
                 self.playing = false;
                 self.session.rewind(number(message, "to") as u32)?;
+                self.shown = self.session.time();
             }
             _ => return Err(Error::new("stage.message", format!("unknown time mode {mode}"))),
         }
@@ -355,24 +357,25 @@ impl Server {
         let start = Instant::now();
         let eye = self.eye()?;
         let time = self.session.time();
+        let passed = match self.session.at() {
+            0 => STEP,
+            _ => (time - self.shown).clamp(0.0, STEP * MOST_STEPS as f32),
+        };
+        self.shown = time;
         let how = [self.through_game, self.playing];
         let near = self.watched_entity();
         self.show.attend(near);
         self.session.aim_film(&mut self.show);
         let world = &mut self.session.world;
-        self.show.draw(world, eye, how, time, STEP)?;
+        self.show.draw(world, eye, how, time, [passed, STEP])?;
         if self.playing {
             self.session.film(&mut self.show);
         }
         let drawn = start.elapsed();
-        let rgba = self.show.read()?;
         let [x, y, z] = eye.from.to_array();
         let [right, up, back] = eye.forward.to_array();
-        self.link.show(Picture {
-            size: self.size,
-            view: [x, y, z, right, up, back, eye.angle],
-            rgba,
-        });
+        let sent = self.show.send([x, y, z, right, up, back, eye.angle])?;
+        sent.into_iter().for_each(|picture| self.link.show(picture));
         self.frame_time = start.elapsed();
         if self.playing {
             let [draw, read] = [drawn, self.frame_time - drawn].map(|time| time.as_secs_f32() * 1000.0);
@@ -514,6 +517,9 @@ impl Server {
                     Err(TryRecvError::Disconnected) => return Ok(()),
                 }
             }
+            for picture in self.show.arrived(false)? {
+                self.link.show(picture);
+            }
             self.poll_code();
             if self.playing {
                 self.play()?;
@@ -574,8 +580,11 @@ impl Server {
                 busy = Instant::now();
                 continue;
             }
-            let pause = if self.playing { BUSY } else { IDLE };
-            match self.link.incoming.recv_timeout(pause) {
+            if self.playing || self.show.is_sending() {
+                std::thread::sleep(BUSY);
+                continue;
+            }
+            match self.link.incoming.recv_timeout(IDLE) {
                 Ok(Message::Text(message)) => {
                     busy = Instant::now();
                     if !self.hear(&message)? {
@@ -583,13 +592,13 @@ impl Server {
                     }
                 }
                 Err(RecvTimeoutError::Disconnected) => return Ok(()),
-                Err(RecvTimeoutError::Timeout) if !self.playing && busy.elapsed() > CALM => {
+                Err(RecvTimeoutError::Timeout) if busy.elapsed() > CALM => {
                     self.show.warm_buffers();
                     self.session.physics.prepare(&mut self.session.world)?;
                 }
                 _ => {}
             }
-            if !self.playing && self.reported.elapsed() >= REPORT * 4 {
+            if self.reported.elapsed() >= REPORT * 4 {
                 self.report()?;
             }
         }
@@ -648,7 +657,8 @@ pub fn run(address: &str, token: &str, cache: &Path) -> Result<()> {
     if let Some(scale) = settings::traced(&root) {
         solid.trace(size, scale);
     }
-    let show = Screen::new(context, Some(solid), size, &root, cache)?;
+    let mut show = Screen::new(context, Some(solid), size, &root, cache)?;
+    show.ahead = true;
     let session = match Session::live(&library, &root) {
         Ok(session) => session,
         Err(error) => {
@@ -688,6 +698,7 @@ pub fn run(address: &str, token: &str, cache: &Path) -> Result<()> {
         owed: 0.0,
         last: now,
         reported: now,
+        shown: 0.0,
         events: 0,
         counts: HashMap::new(),
         step_time: Duration::ZERO,

@@ -117,7 +117,9 @@ impl Show {
         } else {
             clock.1
         };
-        let from = if self.effects.edited == editing {
+        let from = if delta == 0.0 {
+            now
+        } else if self.effects.edited == editing {
             self.effects.shown
         } else {
             START

@@ -303,10 +303,11 @@ impl Host for Game {
         let eye = seen(show, &mut self.session.world)?;
         sounds.hear(&mut self.session.world, &eye.ear())?;
         let time = self.session.time();
+        let passed = if self.session.is_paused()? { 0.0 } else { delta };
         self.session.aim_film(show);
         let world = &mut self.session.world;
         let begun = std::time::Instant::now();
-        show.draw(world, eye, [true, true], time, delta)?;
+        show.draw(world, eye, [true, true], time, [passed, delta])?;
         let drawn = begun.elapsed().as_secs_f32();
         self.session.film(show);
         let curtained = self.curtain.is_some();
