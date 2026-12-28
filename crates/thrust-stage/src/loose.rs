@@ -194,6 +194,7 @@ mod tests {
     use std::time::Duration;
 
     mod decisions;
+    mod paused;
     mod told;
 
     static TURN: Mutex<()> = Mutex::new(());

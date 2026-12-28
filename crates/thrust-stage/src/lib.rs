@@ -21,6 +21,7 @@ mod loader;
 #[cfg(feature = "loose")]
 mod loose;
 mod paths;
+mod paused;
 mod physics;
 #[cfg(feature = "live")]
 mod picking;

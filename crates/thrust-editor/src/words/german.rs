@@ -1102,6 +1102,7 @@ pub const WORDS: &[(&str, &str)] = &[
     ("field.open", "Am Anfang offen"),
     ("field.by_key", "Öffnet mit Escape"),
     ("field.pauses", "Hält das Spiel an"),
+    ("field.scripts", "Skripte laufen weiter"),
     ("field.music", "Ist Musik"),
     ("drawer.motion", "Animation"),
     ("act.key", "Schlüssel setzen"),

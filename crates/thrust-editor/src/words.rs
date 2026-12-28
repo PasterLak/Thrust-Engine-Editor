@@ -1557,6 +1557,11 @@ const WORDS: &[(&str, &str, &str)] = &[
     ("field.open", "Open at the start", "Открыто сразу"),
     ("field.by_key", "Opens with Escape", "Открывать по Escape"),
     ("field.pauses", "Stops the game", "Останавливает игру"),
+    (
+        "field.scripts",
+        "Scripts go on meanwhile",
+        "Скрипты при этом работают",
+    ),
     ("field.music", "Is music", "Это музыка"),
     ("drawer.motion", "Animation", "Анимация"),
     ("act.key", "Set a key", "Поставить ключ"),

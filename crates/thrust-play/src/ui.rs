@@ -184,11 +184,13 @@ pub struct Menu {
     pub open: bool,
     pub by_key: bool,
     pub pauses: bool,
+    pub scripts: bool,
 }
 part!(Menu {
     open: false,
     by_key: true,
     pauses: true,
+    scripts: false,
 });
 
 pub const BACK: char = '\u{8}';

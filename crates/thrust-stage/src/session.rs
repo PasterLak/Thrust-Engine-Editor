@@ -246,21 +246,24 @@ impl Session {
         Ok(Some((next, problems)))
     }
 
-    fn signal(&mut self, clicks: bool) -> Result<()> {
+    pub(crate) fn run_scripts(&mut self) -> Result<()> {
+        match &mut self.code {
+            #[cfg(feature = "live")]
+            Code::Live(reloader) => reloader.run(&mut self.world, &self.jobs),
+            #[cfg(feature = "loose")]
+            Code::Loose(loose) => loose.run(&mut self.world, &self.jobs),
+            Code::Built(built) => built.0.run(&mut self.world, &self.jobs),
+        }
+    }
+
+    pub(crate) fn signal(&mut self, clicks: bool) -> Result<()> {
         let (world, registry) = self.parts();
         thrust_play::play_signals(world, registry, STEP, clicks)
     }
 
     pub fn step(&mut self) -> Result<()> {
         if self.is_paused()? {
-            self.use_widgets()?;
-            self.signal(true)?;
-            self.sounds.step(&mut self.world, STEP)?;
-            self.answer()?;
-            if let Some(mut controls) = self.world.resource_mut::<Controls>() {
-                controls.settle();
-            }
-            return Ok(());
+            return self.stand();
         }
         #[cfg(feature = "live")]
         self.laps.start();
@@ -296,13 +299,7 @@ impl Session {
         self.rules.step(&mut self.world, self.code.types())?;
         #[cfg(feature = "live")]
         self.laps.lap("rules");
-        match &mut self.code {
-            #[cfg(feature = "live")]
-            Code::Live(reloader) => reloader.run(&mut self.world, &self.jobs)?,
-            #[cfg(feature = "loose")]
-            Code::Loose(loose) => loose.run(&mut self.world, &self.jobs)?,
-            Code::Built(built) => built.0.run(&mut self.world, &self.jobs)?,
-        }
+        self.run_scripts()?;
         #[cfg(feature = "live")]
         self.laps.lap("scripts");
         self.rules.link(&mut self.world, self.code.types())?;
