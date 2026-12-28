@@ -1,13 +1,15 @@
+mod doubt;
 mod machine;
 mod say;
 mod scene;
 
+pub use doubt::words_of;
 pub use machine::{Wrong, check, placed};
 pub use say::{plain, word};
 
 use crate::resource;
 use machine::Machine;
-use thrust_core::{Error, Result};
+use thrust_core::{Error, EventLog, Result};
 use thrust_ecs::World;
 use thrust_reflect::{Reflect, Registry, Value};
 
@@ -171,6 +173,14 @@ pub fn refresh(world: &mut World, registry: &Registry, text: &str, edition: u64)
         return Ok(());
     };
     let done = book.refresh(world, registry, text, edition);
+    let hints = book.engine.0.as_mut().map(|machine| &mut machine.doubt.hints);
+    if let Some(hints) = hints.filter(|hints| !hints.is_empty())
+        && let Some(mut log) = world.resource_mut::<EventLog>()
+    {
+        for hint in hints.drain(..) {
+            log.push("rules.hint", hint);
+        }
+    }
     world.insert_resource(book);
     done
 }

@@ -38,6 +38,7 @@ impl Work {
             Tongue::Minds => self.minds = paths,
             _ => self.rules = paths,
         }
+        self.learn_words();
         self.desk.refresh();
     }
 

@@ -1,3 +1,4 @@
+use super::doubt::Doubt;
 use super::say::{Saying, Term};
 use super::scene::{Want, wants};
 use crate::Name;
@@ -95,6 +96,7 @@ pub struct Machine {
     written: QuickMap<String, Value>,
     sayings: QuickMap<String, Asked>,
     stale: bool,
+    pub doubt: Doubt,
 }
 
 pub fn placed(error: &Error) -> (u32, String) {
@@ -131,6 +133,7 @@ impl Machine {
             written: QuickMap::default(),
             sayings: QuickMap::default(),
             stale: true,
+            doubt: Doubt::new(text, &missing),
         };
         for name in missing {
             let mut widths = 1..=WIDEST;
@@ -176,6 +179,7 @@ impl Machine {
             return *value;
         }
         let short = super::plain(text);
+        self.doubt.learn_name(&short);
         let value = self.rules.name(&short);
         self.written.insert(text.to_owned(), value);
         if short != text && !self.spoken.contains_key(&value) {
@@ -184,11 +188,11 @@ impl Machine {
         value
     }
 
-    fn asked(&mut self, me: &str, text: &str) -> Result<Asked> {
+    fn asked(&mut self, me: &str, text: &str, fresh: bool) -> Result<Asked> {
         let asked = match self.sayings.get(text) {
             Some(asked) => *asked,
             None => {
-                let asked = self.read(text)?;
+                let asked = self.read(text, fresh)?;
                 if self.sayings.len() >= MOST_SAYINGS {
                     self.sayings.clear();
                 }
@@ -205,8 +209,16 @@ impl Machine {
         Ok(asked)
     }
 
-    fn read(&mut self, text: &str) -> Result<Asked> {
+    fn read(&mut self, text: &str, fresh: bool) -> Result<Asked> {
         let saying = Saying::read(text)?;
+        self.doubt.meet_relation(&saying.relation);
+        for term in &saying.terms {
+            match term {
+                Term::Name(name) if fresh => self.doubt.learn_name(name),
+                Term::Name(name) => self.doubt.meet_name(name),
+                _ => {}
+            }
+        }
         let mut cells = [Cell::Any; WIDEST];
         let relation = self.relation(&saying.relation, saying.terms.len())?;
         for (place, term) in saying.terms.iter().enumerate() {
@@ -257,7 +269,7 @@ impl Machine {
     }
 
     pub fn know(&mut self, me: &str, fact: &str) -> Result<Option<String>> {
-        let asked = self.asked(me, fact)?;
+        let asked = self.asked(me, fact, true)?;
         self.told(&asked, fact)?;
         let row = asked.row().ok_or_else(|| {
             let text = format!("{fact} has an open place, a fact needs names");
@@ -286,13 +298,13 @@ impl Machine {
     }
 
     pub fn forget(&mut self, me: &str, fact: &str) -> Result<Vec<String>> {
-        let asked = self.asked(me, fact)?;
+        let asked = self.asked(me, fact, false)?;
         self.told(&asked, fact)?;
         self.remove(&asked, None)
     }
 
     pub fn forget_others(&mut self, me: &str, fact: &str) -> Result<Vec<String>> {
-        let mut asked = self.asked(me, fact)?;
+        let mut asked = self.asked(me, fact, true)?;
         self.told(&asked, fact)?;
         let keep = asked.row();
         asked.cells[asked.width - 1] = Cell::Any;
@@ -308,7 +320,7 @@ impl Machine {
     }
 
     pub fn is_true(&mut self, me: &str, question: &str) -> Result<bool> {
-        let asked = self.asked(me, question)?;
+        let asked = self.asked(me, question, false)?;
         self.solve()?;
         Ok(match asked.row() {
             Some(row) => self.rules.has(asked.relation, row.all()),
@@ -317,13 +329,13 @@ impl Machine {
     }
 
     pub fn count(&mut self, me: &str, question: &str) -> Result<usize> {
-        let asked = self.asked(me, question)?;
+        let asked = self.asked(me, question, false)?;
         self.solve()?;
         Ok(self.matching(&asked).count())
     }
 
     pub fn find(&mut self, me: &str, question: &str, most: usize) -> Result<Vec<String>> {
-        let asked = self.asked(me, question)?;
+        let asked = self.asked(me, question, false)?;
         self.solve()?;
         let open = |cell: &Cell| matches!(cell, Cell::Like(_));
         let place = asked.cells[..asked.width].iter().position(open);
@@ -345,7 +357,7 @@ impl Machine {
     }
 
     pub fn why(&mut self, me: &str, question: &str) -> Result<String> {
-        let asked = self.asked(me, question)?;
+        let asked = self.asked(me, question, false)?;
         self.solve()?;
         let row = self.matching(&asked).next();
         let reason = row.and_then(|row| self.rules.explain(asked.relation, row));

@@ -10,5 +10,18 @@
   {"write": {"file": "@ROOT@/Rules/rules/bad.rules", "text": "good(a).\nbad(X) :- .\n"}},
   {"wait": {"at": "/problems/0/line", "is": 2}, "seconds": 10},
   {"write": {"file": "@ROOT@/Rules/rules/bad.rules", "text": "good(a).\nbad(X) :- good(X).\n"}},
-  {"wait": {"at": "/problems", "is": []}, "seconds": 10}
+  {"wait": {"at": "/problems", "is": []}, "seconds": 10},
+  {"write": {"file": "@ROOT@/Rules/scripts/asker.lua", "text": "local Asker = part { answer = false }\n\nfunction Asker:update()\n    self.answer = self:is_true(\"can_opne(me, red_door)\")\nend\n"}},
+  {"write": {"file": "@ROOT@/Rules/scenes/main.scene.json", "swap": "\"Place\":", "text": "\"Asker\": {}, \"Place\":"}},
+  {"frames": 60},
+  {"act": "play"},
+  {"wait": {"at": "/events", "has": "maybe you mean `can_open`"}, "seconds": 20},
+  {"shot": "@ROOT@/hint.png"},
+  {"act": "stop"},
+  {"write": {"file": "@ROOT@/Rules/rules/more.rules", "text": "friendly(fox).\nca\n"}},
+  {"file": {"path": "rules/more.rules", "line": 2}},
+  {"key": "end"},
+  {"type": "n_o"},
+  {"expect": {"at": "/desk/offers", "has": "can_open"}},
+  {"shot": "@ROOT@/offers.png"}
 ]

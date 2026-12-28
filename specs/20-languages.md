@@ -80,7 +80,8 @@ NativeAOT would remove the runtime from exports. It needs the ILCompiler package
 - C# asks through the call it already has for parts, with the number `uint.MaxValue - 1`, and gets the answer as text.
 - The editor checks the files with the same function as the stage (`rules::check`).
 
-- Questions are read once and kept, so asking again is one look into a table. Names are compared with those of the last step instead of being looked up. Measured with `cargo run --release -p thrust-play --example rules_cost` on a Core i7-12700K: 40 ns a step without rules, 9 us with 500 things and rules that do not read the scene, 96 us when they read bodies and neighbours, 312 us while all move, 74 ns for a question, 1.2 us for a new fact with the question after it.
+- A relation or a name that nobody has said, but that is one or two letters away from a known one, gives the event `rules.hint` once. Words are compared only when a question is read for the first time, at most 2048 words and 8 hints.
+- Questions are read once and kept, so asking again is one look into a table. Names are compared with those of the last step instead of being looked up. Measured with `cargo run --release -p thrust-play --example rules_cost` on a Core i7-12700K: 37 ns a step without rules, 10 us with 500 things and rules that do not read the scene, 99 us when they read bodies and neighbours, 350 us while all move, 75 ns for a question, 1.2 us for a new fact with the question after it.
 
 ## Minds as built
 
@@ -89,7 +90,7 @@ NativeAOT would remove the runtime from exports. It needs the ILCompiler package
 - A single word is looked up in the parts of the thing, those of scripts first. Which parts have such a field is found out once, after each reload anew. Things asked for by name are looked up once per step for all characters.
 - Order of a step: rules, minds, scripts, linked values, ways, physics.
 - `Formulas` uses the same formulas. A value is written only when it changes.
-- `cargo run --release -p thrust-play --example minds_cost`: 1000 characters 333 us a step, 1000 linked values that all change 1.3 ms, most of it for writing a field by its name.
+- `cargo run --release -p thrust-play --example minds_cost`: 1000 characters 340 us a step, 1000 linked values that all change 1.4 ms, most of it for writing a field by its name.
 
 ## Blocks as built
 

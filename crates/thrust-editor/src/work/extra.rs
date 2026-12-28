@@ -102,6 +102,12 @@ impl Work {
                 words.extend(pieces.filter(|word| word.len() > 2).map(str::to_owned));
             }
         }
+        for path in &self.rules {
+            let text = std::fs::read_to_string(path).unwrap_or_default();
+            words.extend(thrust_play::rules::words_of(&text).map(|(word, _)| word.to_owned()));
+        }
+        let things = self.document.state.things.iter();
+        words.extend(things.map(|thing| thrust_play::rules::plain(thing.name())));
         words.sort();
         words.dedup();
         self.desk.words = words;

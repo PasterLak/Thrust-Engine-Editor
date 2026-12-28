@@ -13,7 +13,7 @@
   {"shot": "@ROOT@/blocks.png"},
   {"press": "Nodes"},
   {"frames": 20},
-  {"click": [33, 592]},
+  {"click": [33, 638]},
   {"frames": 15},
   {"see": "New block in Lua"},
   {"shot": "@ROOT@/nodes.png"},

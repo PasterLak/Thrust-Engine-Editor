@@ -986,6 +986,7 @@ strong(Who) :- hero_health(Who, H), H >= 20.
 - Words that start small are names, words that start big (or `_`) stand for anything. The name of a thing is written small with `_` for spaces: `Red Door` is `red_door`. Things with the same name count as one here. `%` starts a note.
 - Conditions can be `not` and the comparisons `< <= > >= = !=`. Numbers are whole. There is no arithmetic: a script counts and tells the result.
 - Saving the file changes the running game at once, without a build. A mistake is shown with its line, and the game keeps the last good rules.
+- A slip of the pen is noticed: a question about `can_opne` or `red_dor` writes to the output that nobody has said it so far and names the word that is meant. While typing, the words of all rules and the names of the things are offered, also in Lua.
 
 Every language tells facts and asks questions in the same words. `me` is the thing of the script, `Who` or any other word with a big letter asks for what fits:
 
@@ -1015,7 +1016,7 @@ The scene tells facts by itself, once a step, as soon as a rule asks for them:
 | `lamp_power(X, P)` | the value `power` of the part `Lamp`, rounded. A yes or no is `yes` or `no`; with one place, `hero_ready(X)`, it is true for yes. A list gives a fact for each text |
 | `shared_score(S)` | the shared value `score` |
 
-What scripts told is saved with the game, goes back with the timeline and stays when the scene changes. A game without rules pays nothing for them. With rules, the facts they ask for are read in every step: rules about 500 bodies and who is near whom take 0.1 ms a step on the test PC, 0.3 ms while all of them move. A question takes less than a tenth of a microsecond. So rules suit decisions about hundreds of things, for many thousands take Rust.
+What scripts told is saved with the game, goes back with the timeline and stays when the scene changes. A game without rules pays nothing for them. With rules, the facts they ask for are read in every step: rules about 500 bodies and who is near whom take 0.1 ms a step on the test PC, 0.35 ms while all of them move. A question takes less than a tenth of a microsecond. So rules suit decisions about hundreds of things, for many thousands take Rust.
 
 ## Minds
 
@@ -1056,7 +1057,7 @@ Every other word is a deed of your own. The scripts of the thing do it and say w
 | Rust | `mind.is_doing("flee")` of the part `Mind` | `mind.end(true)` |
 | C# | `game.IsDoing(self, "flee")`, `game.DeedWords(self)` | `game.DeedDone(self)`, `game.DeedFailed(self)` |
 
-`self:think("name")`, the block *think like* and `game.Think` give a thing another mind while the game runs. Saving the file changes the running game at once; the property *Is doing* shows what a character is at. Minds are saved and go back with the timeline. 1000 characters with four or five questions each take 0.33 ms a step.
+`self:think("name")`, the block *think like* and `game.Think` give a thing another mind while the game runs. Saving the file changes the running game at once; the property *Is doing* shows what a character is at. Minds are saved and go back with the timeline. 1000 characters with four or five questions each take 0.34 ms a step.
 
 ### Values that follow others
 

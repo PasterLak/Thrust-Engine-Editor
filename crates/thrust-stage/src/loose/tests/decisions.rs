@@ -75,6 +75,7 @@ fn blocks_and_lua_ask_the_same_rules() {
 
 #[test]
 fn a_mind_lets_lua_and_blocks_act() {
+    let _turn = TURN.lock().unwrap_or_else(PoisonError::into_inner);
     let program = json!({
         "variables": [{ "name": "rests", "kind": "number", "start": "0" }],
         "stacks": [{ "blocks": [
