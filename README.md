@@ -79,7 +79,7 @@ Blocks, ThrustScript, Lua, Rust and C# · live code · a timeline that goes back
 | ![Moving a thing along an axis](docs/pictures/move.jpg) | ![The list of keys](docs/pictures/keys.jpg) |
 | **Keys of Blender.** Move, turn and scale with letters and numbers | **F1.** All keys at a glance |
 | ![The animation window](docs/pictures/animation.jpg) | ![A linked prefab](docs/pictures/prefab.jpg) |
-| **Animation.** Keys on a time line, seen at once in the scene | **Prefabs.** What differs is counted, one button brings it to all copies |
+| **Animation.** Keys on a time line, seen at once in the scene | **Prefabs.** Each opens alone like a scene, saving renews all copies |
 | ![A pause menu in a game](docs/pictures/interface.jpg) | ![Robots and a bonfire](docs/pictures/characters.jpg) |
 | **Menus.** One click adds a pause menu that works | **Characters and particles.** Robots with own moves, a fire with smoke |
 | ![Painting a landscape](docs/pictures/meadow.jpg) | ![A person walking on the stairs](docs/pictures/third-person.jpg) |
