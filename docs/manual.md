@@ -1256,6 +1256,24 @@ The scene tells facts by itself, once a step, as soon as a rule asks for them:
 
 What scripts told is saved with the game, goes back with the timeline and stays when the scene changes. A game without rules pays nothing for them. With rules, the facts they ask for are read in every step: rules about 500 bodies and who is near whom take 0.1 ms a step on the test PC, 0.35 ms while all of them move. A question takes less than a tenth of a microsecond. So rules suit decisions about hundreds of things, for many thousands take Rust.
 
+### A game made of rules
+
+![The castle proves why its gate is open](pictures/castle.jpg)
+
+**Castle of Facts**, an example game for 2D in the start window, is played in three rooms. All its decisions stand in `rules/castle.rules`; six short ThrustScript files only move, paint and tell what the player did.
+
+| In the game | What rules are good at |
+| --- | --- |
+| Push crates until power reaches the gate. Pull one out, and everything behind it goes dark | A rule that uses its own result finds its way through any chain, also when the chain breaks |
+| A cloak makes you a friend of one house and an enemy of the other. Lure a knight away, and his gate stands open | A few rules about sides, `not`, and several rules with the same left side answer cases nobody wrote down |
+| Two names under a treaty end the war: knights calm down and gates open | One fact changes everything that follows from it. Nothing has to be told to anybody |
+| The panel proves why a gate is open, or names what it lacks | `why(...)` prints the facts and the lines of the rules |
+| The goal and the words beside `E` | They follow from what is true now, there is no counter of stages |
+
+Keys: arrows or WASD, `E` does what is offered, `Q` changes the cloak, `R` starts again. At the end of the file stand four rules behind a `%`. Take one of them in while the game runs and save: the castle obeys at once.
+
+In a flat scene `steer()` gives up and down as `z`: `set_velocity(way.x * speed, -way.z * speed)` walks in all four directions.
+
 ## Minds
 
 ![What a character does next, as text](pictures/minds.jpg)

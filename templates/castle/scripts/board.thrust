@@ -1,0 +1,16 @@
+shows = "goal"
+shared about
+shared offer
+
+every step {
+    if shows = "goal" { write(find_fact(goal(Goal, _))) }
+    if shows = "hint" { write(find_fact(goal(_, Hint))) }
+    if shows = "offer" {
+        write("")
+        if offer != "" { write("E: {find_fact(offers(offer, What))} {offer}") }
+    }
+    if shows = "proof" {
+        write("Walk up to a gate, a pole or\na knight: here stands why it is\nas it is.")
+        if about != "" { write(why(state(about, _))) }
+    }
+}

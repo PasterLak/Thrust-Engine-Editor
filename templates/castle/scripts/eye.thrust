@@ -1,0 +1,5 @@
+every step {
+    room = thing("Player").room
+    to = (room - 1) * 15 + 10.17
+    x += (to - x) * min(1, 8 per second)
+}

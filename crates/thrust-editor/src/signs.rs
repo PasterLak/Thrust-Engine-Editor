@@ -208,6 +208,7 @@ pub fn of_template(template: &str) -> Icon {
         "vr" => Icon::Goggles,
         "hero" | "walk" => Icon::Person,
         "isle" => Icon::Lamp,
+        "castle" => Icon::Check,
         "jumper" | "side" => Icon::Ball,
         _ => Icon::Spark,
     }

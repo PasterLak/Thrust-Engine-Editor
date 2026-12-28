@@ -210,6 +210,11 @@ pub const WORDS: &[(&str, &str)] = &[
         "template.jumper.hint",
         "Kacheln, Münzen, ein Aufzug: Blöcke und Lua zusammen",
     ),
+    ("template.castle", "Burg der Fakten"),
+    (
+        "template.castle.hint",
+        "Strom, Ritter und ein Vertrag: Regeln (Datalog) entscheiden, ThrustScript bewegt",
+    ),
     ("template.empty", "Leeres 3D"),
     ("template.flat", "Leeres 2D"),
     (

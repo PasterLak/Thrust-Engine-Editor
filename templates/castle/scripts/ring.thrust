@@ -1,0 +1,6 @@
+of = ""
+
+every step {
+    go_to(of)
+    if known(powered(of)) { paint(1, 0.8, 0.25) } else { paint(0.45, 0.5, 0.6) }
+}

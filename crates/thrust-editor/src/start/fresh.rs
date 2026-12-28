@@ -16,7 +16,7 @@ const TITLE: f32 = 30.0;
 type Shelf = &'static [&'static str];
 const KINDS: [(Kind, Shelf, Shelf); 3] = [
     (Kind::Space, &["empty", "walk"], &["hero", "isle"]),
-    (Kind::Flat, &["flat", "side"], &["jumper"]),
+    (Kind::Flat, &["flat", "side"], &["jumper", "castle"]),
     (Kind::Headset, &["bare", "vr"], &[]),
 ];
 const WINDOWS: [(&str, [u32; 2]); 3] = [

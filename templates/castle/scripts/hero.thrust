@@ -1,0 +1,65 @@
+speed = 5
+room = 1
+shared about = ""
+shared offer = ""
+
+function closest(names) {
+    best = ""
+    far = 1000
+    for one in names {
+        if distance_to(one) < far {
+            far = distance_to(one)
+            best = one
+        }
+    }
+    return best
+}
+
+when start {
+    forget(on(_))
+    forget(has(player, _))
+    forget(wears(player, _))
+    forget(signed(_))
+}
+
+every step {
+    way = steer()
+    set_velocity(way.x * speed, -way.z * speed)
+    if way.x != 0 { mirror(way.x < 0) }
+
+    room = 1
+    if x > 15.5 { room = 2 }
+    if x > 30.5 { room = 3 }
+
+    offer = closest(find_facts(offers(Thing, _)))
+    about = closest(find_facts(beside(Thing)))
+
+    if known(side(player, red)) { paint(1, 0.5, 0.45) }
+    else if known(side(player, blue)) { paint(0.5, 0.7, 1) }
+}
+
+when key("E") {
+    if offer != "" {
+        what = find_fact(offers(offer, What))
+        if what = "take" {
+            know(has(player, offer))
+            thing(offer).remove()
+        }
+        if what = "sign" { know(signed(offer)) }
+        if what = "switch" {
+            if known(on(offer)) { forget(on(offer)) } else { know(on(offer)) }
+        }
+    }
+}
+
+when key("Q") {
+    cloak = find_fact(may_wear(player, Cloak))
+    if cloak != "" { change_fact(wears(player, cloak)) }
+}
+
+when key("R") { restart() }
+
+when known(caught(player)) {
+    say("Caught!", 1)
+    put((room - 1) * 15 + 1.6, 0)
+}
