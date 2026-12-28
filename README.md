@@ -51,6 +51,7 @@ Blocks, ThrustScript, Lua, Rust and C# · live code · a timeline that goes back
 - **Versions built in.** Save a version, see what changed, go back, make branches, send them to a server. Git does the work.
 - **Your work is safe.** Nothing is written over a file that changed outside, and a frozen game can be started again.
 - **Menus without code.** Buttons, sliders, bars, text fields and a ready pause menu, by mouse, keys or gamepad. Lists, grids and edges fit them to every screen.
+- **Every value explains itself.** Rest the pointer on a property or a setting: what it does, its unit, what is usual, what 0 means. Comments in scripts become hints too.
 - **A list you can read.** Fifteen equal crates take one row, groups are folders, every kind has its color.
 - **Animation without code.** Drag the time, move the thing: a door, a lift or a platform is done.
 - **Characters that walk.** A model with a skeleton stands, walks and runs by its own speed, with a smooth mix between them, and waves on the way.

@@ -121,7 +121,7 @@ pub(crate) fn page(form: &mut Form, work: &mut Work) {
     let before = wanted.write();
     form.head(Icon::Camera, work.t("render.what"));
     let views = VIEWS.map(|name| work.word("render.pick", name));
-    if let Some(index) = form.choice(work.t("render.view"), &views, wanted.view) {
+    if let Some(index) = form.choice("render.view", &views, wanted.view) {
         wanted.view = index;
     }
     let names = SIZES.map(|[_, height]| match height {
@@ -129,20 +129,20 @@ pub(crate) fn page(form: &mut Form, work: &mut Work) {
         height => format!("{height}p"),
     });
     let known = SIZES.iter().position(|size| *size == wanted.size);
-    if let Some(index) = form.choice(work.t("render.size"), &names, known.unwrap_or(SIZES.len())) {
+    if let Some(index) = form.choice("render.size", &names, known.unwrap_or(SIZES.len())) {
         wanted.size = SIZES[index];
     }
     for (index, key) in ["render.width", "render.height"].into_iter().enumerate() {
         let side = wanted.size[index] as f32;
-        if let Some(side) = form.number(work.t(key), side, 2.0, [SMALLEST, LARGEST]) {
+        if let Some(side) = form.number(key, side, 2.0, [SMALLEST, LARGEST]) {
             wanted.size[index] = side as u32;
         }
     }
     let levels = LEVELS.map(|level| work.word("render.pick", level.0));
-    if let Some(index) = form.choice(work.t("render.level"), &levels, wanted.level) {
+    if let Some(index) = form.choice("render.level", &levels, wanted.level) {
         wanted.level = index;
     }
-    if form.toggle(work.t("render.light"), wanted.light) {
+    if form.toggle("render.light", wanted.light) {
         wanted.light = !wanted.light;
     }
     form.note(work.t("render.hint"));

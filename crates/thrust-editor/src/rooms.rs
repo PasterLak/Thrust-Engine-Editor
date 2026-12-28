@@ -191,7 +191,7 @@ pub fn section(form: &mut Form, work: &mut Work) {
         work.rooms.measure(now);
     }
     for (index, (room, key)) in Room::ALL.into_iter().enumerate() {
-        let mut row = form.row(work.t(key));
+        let mut row = form.row(key);
         let size = work.rooms.sizes.map(|sizes| sizes[index]);
         let text = size.map_or_else(|| "…".to_owned(), shown);
         let label = row.take_left(110.0);

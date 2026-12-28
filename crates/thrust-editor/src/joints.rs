@@ -23,6 +23,14 @@ struct Ends {
     other: Affine3A,
 }
 
+const TIES: [&str; 6] = ["there", "length", "stiffness", "damping", "width", "color"];
+
+pub fn is_known(field: &str) -> bool {
+    [&ALWAYS[..], &WAYS, &TIES]
+        .iter()
+        .any(|list| list.contains(&field))
+}
+
 pub fn shows(joint: &Value, field: &str) -> bool {
     let on = |name: &str| joint.get(name).and_then(Value::as_bool) == Some(true);
     if ALWAYS.contains(&field) {

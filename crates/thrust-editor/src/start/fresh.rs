@@ -220,15 +220,15 @@ impl Fresh {
             home.projects = PathBuf::from(folder.trim());
         }
         rest.take_top(8.0);
-        let mut form = Form { ui, rest };
-        if self.kind == 2 && form.toggle(t("vr.on"), self.headset) {
+        let mut form = Form { ui, rest, language };
+        if self.kind == 2 && form.toggle("vr.on", self.headset) {
             self.headset = !self.headset;
         }
         let names = QUALITIES.map(|name| {
             let key = format!("quality.{name}");
             find(language, &key).unwrap_or(name).to_owned()
         });
-        if let Some(index) = form.pick(t("set.quality"), &names, self.quality) {
+        if let Some(index) = form.pick("set.quality", &names, self.quality) {
             self.quality = index;
         }
         let names = LIGHTS.map(|name| {
@@ -236,14 +236,14 @@ impl Fresh {
                 .unwrap_or(name)
                 .to_owned()
         });
-        if let Some(index) = form.pick(t("set.light"), &names, self.light) {
+        if let Some(index) = form.pick("set.light", &names, self.light) {
             self.light = index;
         }
         let names = WINDOWS.map(|(name, _)| name.to_owned());
-        if let Some(index) = form.pick(t("start.window"), &names, self.window) {
+        if let Some(index) = form.pick("start.window", &names, self.window) {
             self.window = index;
         }
-        if form.toggle(t("start.full"), self.full) {
+        if form.toggle("start.full", self.full) {
             self.full = !self.full;
         }
         form.note(t("start.later"));

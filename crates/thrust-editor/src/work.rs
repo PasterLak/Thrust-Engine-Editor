@@ -28,6 +28,7 @@ use crate::menu::{Menu, for_selection};
 use crate::palette::{Mode, Palette};
 use crate::project::Project;
 use crate::reel::Reel;
+use crate::remarks::Remarks;
 use crate::rendering::Rendering;
 use crate::rows::Rows;
 use crate::saver::Saver;
@@ -245,6 +246,7 @@ pub struct Work {
     pub tab_acts: Vec<Act>,
     renamed: bool,
     scripts: Vec<(PathBuf, Vec<String>)>,
+    pub remarks: Remarks,
     pub scene: String,
     pub folded: HashSet<u32>,
     pub opened: HashSet<Crowd>,
@@ -446,6 +448,7 @@ impl Work {
             tab_acts: Vec::new(),
             renamed: false,
             scripts: Vec::new(),
+            remarks: Remarks::new(),
             scene: project_scene,
             folded: HashSet::new(),
             opened: HashSet::new(),

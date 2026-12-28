@@ -1,4 +1,5 @@
 use super::*;
+use crate::remarks::{self, Remarks};
 use crate::tongue::Tongue;
 use std::path::Path;
 use thrust_play_build::blocks::packs::is_pack;
@@ -223,9 +224,12 @@ impl Work {
                 if self.watching {
                     self.order(Job::Live);
                 }
-                let marked = |path: &PathBuf| {
+                let mut remarks = Remarks::new();
+                let mut marked = |path: &PathBuf| {
                     let text = std::fs::read_to_string(path).unwrap_or_default();
-                    Tongue::of(path).parts(path, &text)
+                    let parts = Tongue::of(path).parts(path, &text);
+                    remarks::gather(path, &text, &parts, &mut remarks);
+                    parts
                 };
                 let known = |path: &PathBuf| Tongue::known(path);
                 let scripts = scripts
@@ -233,6 +237,7 @@ impl Work {
                     .filter(known)
                     .map(|path| (path.clone(), marked(&path)));
                 self.scripts = scripts.collect();
+                self.remarks = remarks;
                 self.watching = true;
             }
             if let Some(shaders) = changes.shaders {

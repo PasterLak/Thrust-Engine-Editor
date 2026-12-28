@@ -31,6 +31,7 @@ mod grasp;
 mod ground;
 mod gui;
 mod heroes;
+mod hints;
 mod home;
 mod hunt;
 mod inspector;
@@ -59,6 +60,7 @@ mod project;
 mod question;
 mod reel;
 mod refs;
+mod remarks;
 mod rendering;
 mod rooms;
 #[cfg(test)]

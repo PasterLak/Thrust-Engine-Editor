@@ -1,4 +1,5 @@
 mod german;
+pub mod tips;
 
 use std::collections::HashMap;
 use std::sync::LazyLock;

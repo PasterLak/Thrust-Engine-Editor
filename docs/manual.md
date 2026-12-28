@@ -650,6 +650,10 @@ Settings, copies in rows, graphs and the color picker move by their head too.
 
 ## Properties
 
+![A hint beside a value](pictures/hint.jpg)
+
+- Rest the pointer on a name or its field: a hint says what the value does, its unit, what is usual and what 0 or empty means. The rows of the settings have such hints too.
+- For values of your own scripts the hint is the comment above the field, or behind it on the same line: `///` or `//` in Rust, C# and ThrustScript, `--` in Lua. Without a comment it says what kind of value it is and what it is at first.
 - A click on the title of a part, or on its arrow, folds it. The editor remembers which kinds of parts are folded. The right click menu folds and unfolds all of them.
 - Drag a part by its title to change the order; a line shows where it lands. The order belongs to the thing and is saved with the scene.
 - Drag the title onto another thing, in the list or in the scene, to move the part there. With Ctrl it is copied. `Place` is always copied, since a thing needs it.
