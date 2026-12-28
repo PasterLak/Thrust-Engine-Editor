@@ -291,20 +291,7 @@ pub fn outline(files: &[(&Path, &str)]) -> Result<String, (usize, u32, String)> 
 }
 
 pub fn rows(name: &str, fields: &[String]) -> String {
-    let (mut give, mut take) = (String::new(), String::new());
-    for field in fields {
-        let _ = writeln!(
-            give,
-            "        ::thrust_play::lua::give(lua, row, {field:?}, &self.{field})?;"
-        );
-        let _ = writeln!(
-            take,
-            "        ::thrust_play::lua::take(row, {field:?}, &mut self.{field})?;"
-        );
-    }
-    format!(
-        "impl ::thrust_play::lua::Rows for {name} {{\n    fn give(&self, lua: &::thrust_play::lua::Lua, row: &::thrust_play::lua::Table) -> ::thrust_play::lua::Done<()> {{\n{give}        Ok(())\n    }}\n    fn take(&mut self, row: &::thrust_play::lua::Table) -> ::thrust_play::lua::Done<()> {{\n{take}        Ok(())\n    }}\n}}\n"
-    )
+    format!("::thrust_play::rows!({name} {{ {} }});\n", fields.join(", "))
 }
 
 pub fn part(name: &str, file: usize, sheet: &Sheet) -> String {
@@ -335,7 +322,10 @@ mod tests {
         assert!(sheets[0].is_part && !sheets[1].is_part);
         let code = part("Door", 0, &sheets[0]);
         assert!(code.contains("aim: ::thrust_play::core::math::Vec3::new(1.0, 2.0, 3.0)"));
-        assert!(code.contains("\"re\\\"d\".to_owned()") && code.contains("lua::take(row, \"open\""));
+        assert!(
+            code.contains("\"re\\\"d\".to_owned()")
+                && code.contains("rows!(Door { speed, open, aim, color })")
+        );
         let order =
             "fields.aim vec3,fields.color text,fields.open flag,fields.speed number,shared.coins number";
         assert_eq!(sheets[0].shape, order);

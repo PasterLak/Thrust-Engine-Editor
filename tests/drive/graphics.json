@@ -1,0 +1,21 @@
+[
+  {"new": {"folder": "@ROOT@", "name": "Graphics", "template": "playground"}},
+  {"wait": {"at": "/pictures", "above": 0}, "seconds": 40},
+  {"act": "play"},
+  {"wait": {"at": "/live/world/Graphics/quality", "is": "Project"}, "seconds": 30},
+  {"act": "stop"},
+  {"wait": {"at": "/running", "is": false}, "seconds": 12},
+  {"frames": 60},
+  {"set": {"id": 0, "part": "Graphics", "field": "quality", "value": "Low"}},
+  {"set": {"id": 0, "part": "Graphics", "field": "scale", "value": 0.3}},
+  {"frames": 200},
+  {"act": "play"},
+  {"wait": {"at": "/live/world/Graphics/quality", "is": "Low"}, "seconds": 20},
+  {"act": "stop"},
+  {"wait": {"at": "/running", "is": false}, "seconds": 12},
+  {"set": {"id": 0, "part": "Graphics", "field": "quality", "value": "Project"}},
+  {"set": {"id": 0, "part": "Graphics", "field": "scale", "value": 0.0}},
+  {"frames": 200},
+  {"expect": {"at": "/failed", "is": false}},
+  {"expect": {"at": "/problems", "is": []}}
+]

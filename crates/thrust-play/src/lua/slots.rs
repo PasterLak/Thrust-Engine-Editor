@@ -1,4 +1,6 @@
-use super::{CopyPart, Done, Kit, Lua, Rows, Script, Table, copy, give, run, take};
+use super::{
+    CopyPart, Done, Kit, Lua, Rows, Script, Table, Value as Held, copy, give, pull, push, run, take, width,
+};
 use crate::blocks::{self, Flow, Me, Memory, Program};
 use std::sync::{Arc, PoisonError, RwLock};
 use thrust_core::math::{Vec2, Vec3};
@@ -167,6 +169,21 @@ fn returned(fields: &Fields, cells: &mut [Cell], row: &Table) -> Done<()> {
     Ok(())
 }
 
+fn widths(fields: &Fields) -> Vec<(&'static str, usize)> {
+    let one = |(name, start): &(&'static str, Cell)| (*name, inside!(start, value => width(value)));
+    fields.iter().map(one).collect()
+}
+
+fn pushed(cells: &[Cell], lua: &Lua, out: &mut Vec<Held>) -> Done<()> {
+    let mut cells = cells.iter();
+    cells.try_for_each(|cell| inside!(cell, value => push(lua, value, out)))
+}
+
+fn pulled(cells: &mut [Cell], values: &mut std::vec::IntoIter<Held>) -> Option<()> {
+    let mut cells = cells.iter_mut();
+    cells.try_for_each(|cell| inside!(cell, value => pull(value, values)))
+}
+
 pub struct Slot<const N: usize> {
     cells: Vec<Cell>,
     memory: Memory,
@@ -267,6 +284,18 @@ impl<const N: usize> Rows for Slot<N> {
 
     fn take(&mut self, row: &Table) -> Done<()> {
         with_part::<N, _>(|fields| returned(fields, &mut self.cells, row))
+    }
+
+    fn widths() -> Vec<(&'static str, usize)> {
+        with_part::<N, _>(widths)
+    }
+
+    fn push(&self, lua: &Lua, out: &mut Vec<Held>) -> Done<()> {
+        pushed(&self.cells, lua, out)
+    }
+
+    fn pull(&mut self, values: &mut std::vec::IntoIter<Held>) -> Option<()> {
+        pulled(&mut self.cells, values)
     }
 }
 
@@ -380,6 +409,18 @@ impl Rows for Everyone {
 
     fn take(&mut self, row: &Table) -> Done<()> {
         with_shared(|fields| returned(fields, &mut self.cells, row))
+    }
+
+    fn widths() -> Vec<(&'static str, usize)> {
+        with_shared(widths)
+    }
+
+    fn push(&self, lua: &Lua, out: &mut Vec<Held>) -> Done<()> {
+        pushed(&self.cells, lua, out)
+    }
+
+    fn pull(&mut self, values: &mut std::vec::IntoIter<Held>) -> Option<()> {
+        pulled(&mut self.cells, values)
     }
 }
 

@@ -1,43 +1,77 @@
 use super::value::{Given, from_data, number, spot, to_data};
 use crate::blocks::Me;
-use crate::goal::Goal;
+use crate::goal::{Goal, Road};
 use crate::{Body, Controls, Name, Radio, Sound};
 use mlua::{IntoLua, Lua, Value};
+use std::cell::RefCell;
+use std::collections::HashMap;
+use std::sync::Arc;
 use thrust_core::math::Vec3;
 use thrust_reflect::{Registry, Value as Data};
 
+const ROADS: usize = 1024;
+const SHORT: usize = 16;
+
+pub type Roads = RefCell<HashMap<String, Arc<Road>>>;
+
 pub struct Desk<'r> {
+    pub roads: &'r Roads,
     pub registry: &'r Registry,
     pub own: &'static str,
 }
 
+fn words_of<'p, 's>(rest: &'p [String], short: &'s mut [&'p str; SHORT]) -> &'s [&'p str] {
+    let count = rest.len().min(SHORT);
+    for (place, name) in short.iter_mut().zip(rest) {
+        *place = name;
+    }
+    &short[..count]
+}
+
 impl<'r> Desk<'r> {
-    fn goal(&self, me: &Me, path: &str) -> Result<(Goal<'r>, Vec<String>), String> {
+    fn road(&self, path: &str) -> Arc<Road> {
+        let mut roads = self.roads.borrow_mut();
+        if let Some(road) = roads.get(path) {
+            return road.clone();
+        }
+        if roads.len() >= ROADS {
+            roads.clear();
+        }
+        let road = Arc::new(Road::new(self.registry, path));
+        roads.insert(path.to_owned(), road.clone());
+        road
+    }
+
+    fn goal<'p>(&self, road: &'p Road, me: &Me, path: &str) -> Result<(Goal<'r>, &'p [String]), String> {
         let (first, rest) = path
             .split_once('.')
             .ok_or_else(|| format!("write `Part.value` or `Thing.Part.value`, not `{path}`"))?;
         if first.trim() == self.own {
             return Err(format!("write self.{} for a value of this script", rest.trim()));
         }
-        Goal::of_me(self.registry, me, path).ok_or_else(|| format!("there is nothing at `{path}`"))
+        road.goal(self.registry, me)
+            .ok_or_else(|| format!("there is nothing at `{path}`"))
     }
 
-    fn get(&self, lua: &Lua, me: &Me, path: &str) -> Result<Value, String> {
-        let (goal, rest) = self.goal(me, path)?;
-        let rest: Vec<_> = rest.iter().map(String::as_str).collect();
-        let data = goal.pick(me.world, &rest);
+    pub fn get(&self, lua: &Lua, me: &Me, path: &str) -> Result<Value, String> {
+        let road = self.road(path);
+        let (goal, rest) = self.goal(&road, me, path)?;
+        let mut short = [""; SHORT];
+        let data = goal.pick(me.world, words_of(rest, &mut short));
         let data = data.ok_or_else(|| format!("there is nothing at `{path}`"))?;
         from_data(lua, &data).map_err(|error| error.to_string())
     }
 
-    fn set(&self, me: &mut Me, path: &str, value: &Value) -> Result<(), String> {
-        let (goal, rest) = self.goal(me, path)?;
-        let rest: Vec<_> = rest.iter().map(String::as_str).collect();
-        let old = goal.pick(me.world, &rest);
+    pub fn set(&self, me: &mut Me, path: &str, value: &Value) -> Result<(), String> {
+        let road = self.road(path);
+        let (goal, rest) = self.goal(&road, me, path)?;
+        let mut short = [""; SHORT];
+        let rest = words_of(rest, &mut short);
+        let old = goal.pick(me.world, rest);
         let old = old.ok_or_else(|| format!("there is nothing at `{path}`"))?;
         let new = to_data(value, &old);
         let new = new.ok_or_else(|| format!("`{path}` cannot be a {}", value.type_name()))?;
-        let done = goal.set(me.world, &rest, new);
+        let done = goal.set(me.world, rest, new);
         let done = done.ok_or_else(|| format!("`{path}` cannot be changed"))?;
         done.map_err(|error| error.to_string())
     }
@@ -66,9 +100,6 @@ impl<'r> Desk<'r> {
             "get_value" => return Ok(number(me.value())),
             "set_value" => me.set_value(any(0)?),
             "get_name" => return text(me.world.get::<Name>(me.own).map_or("", |name| &name.text)),
-            "get_time" => return Ok(number(me.time)),
-            "get_delta" => return Ok(number(me.delta)),
-            "get_flat" => return flag(me.flat),
             "position" => return place(me.position()),
             "move" => {
                 let way = given.spot()?;

@@ -202,6 +202,25 @@ Choose **World**: the group **Picture** holds what concerns the whole picture. E
 - **Subsurface light** in a material lets light through the edge of a shadow, as in skin, wax or leaves.
 - Traced light has its own shadows, corners, shafts and mirrors. Of this group it uses the sky, the exposure and the motion blur.
 
+### Graphics settings inside the game
+
+The group **Graphics** of **World** says how finely the game is drawn. Untouched, it leaves everything as the project settings say. Scripts, blocks and the timeline can change every value while the game runs, so a game can have its own settings menu.
+
+| Field | What |
+| --- | --- |
+| Quality | `As in the project`, or `Low` to `Ultra` as in **Project settings** |
+| Resolution | The share of pixels, from 0.25 to 1. It is then kept as it is. 0 follows the project and its **Keep the speed** |
+| Upscaler, Ray reconstruction | Built in, DLSS, FSR or XeSS. An exported game has the libraries for it only when an **Upscaler** is chosen in the project settings |
+| Light bounces, Remembered light, Light resampling, Reflections, Light in the air, Fog, Contact shadows | What the rays are spent on |
+| Smooth edges, Sharpening, Surface relief, Sharp slanted textures, Texture memory | How sharp the picture is |
+| Light glare, Depth of field, Picture filter, HDR white | The look of the whole picture |
+
+- Quality and resolution work with both renderers. Everything else belongs to traced light.
+- With OpenGL a change of the quality or the resolution loads the scene into the graphics card again, which stops the picture for a moment. Do it from a menu, not in every step.
+- In Rust: `graphics: ResMut<Graphics>` and `graphics.quality = Grade::High`. In Lua: `self:set("Graphics.quality", "High")`.
+- `GraphicsState` tells the game what became of it: `traced`, the `upscaling` in use, `offers` with the upscalers this computer has (`dlss`, `fsr`, `xess`) and `trouble` with the reason when something could not be turned on. In that case the old value stays in use. The view in the editor has no DLSS, FSR or XeSS, so try these in the exported game.
+- Saved games do not contain these values. Keep them with `remember` and `recall`.
+
 ### Films and cameras on screens
 
 ![A film on the left screen, the view of another camera on the right one](pictures/screen.jpg)
@@ -967,6 +986,7 @@ end
 - The game calls, when the script has them: `start()`, `copied()` for a copy instead of `start`, `update(delta)` each step, `touch(other, speed)` when bodies meet, `message(name)`, `click()`.
 - Saving the file changes the running game at once, without a build. Only new values, other first values and new files need one; the editor does it by itself.
 - Values belong into `part` or `shared`, so that saved games and the timeline know them. The script refuses to change a global name while the game runs. A `local` of the file is not kept.
+- One small Lua script costs three to four microseconds in each step, about thirty times as much as in Rust. A few hundred of them are fine. For thousands of things take Rust, blocks or nodes, or one script that looks after all of them.
 - `require "tools"` gives what `scripts/tools.lua` returns. A file without `part` is only such a helper.
 - A mistake stops the game in the editor and names its line. An endless loop is stopped as well. An exported game writes the mistake down and goes on.
 - Files, processes and the network cannot be reached from a script.

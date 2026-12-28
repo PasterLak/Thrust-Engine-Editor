@@ -1,5 +1,6 @@
 #[cfg(feature = "live")]
 use super::draft::Draft;
+use super::tuning::Tuned;
 use crate::settings::Fineness;
 use std::sync::Arc;
 use thrust_asset::{AssetStore, Backdrop};
@@ -33,6 +34,7 @@ pub struct Rays {
     size: [u32; 2],
     left: u32,
     pace: Option<ScaleController>,
+    pub(super) tuned: Tuned,
 }
 
 fn pace(Fineness { scale, budget }: Fineness) -> Option<ScaleController> {
@@ -86,6 +88,34 @@ impl Rays {
         if done.is_err() {
             self.renderer.apply(&mut self.gpu, own)?;
         }
+        if done.is_ok() {
+            self.tuned.upscaler = upscaler;
+        }
+        done
+    }
+
+    pub(super) fn settings(&self) -> Settings {
+        self.renderer.settings()
+    }
+
+    pub(super) fn keep_to(&mut self, fine: Fineness) {
+        self.pace = pace(fine);
+    }
+
+    pub(super) fn apply(&mut self, wanted: Settings) -> Result<()> {
+        let own = self.renderer.settings();
+        let done = self.renderer.apply(&mut self.gpu, wanted);
+        if done.is_err() {
+            let safe = Settings {
+                upscaler: own.upscaler,
+                ray_reconstruction: own.ray_reconstruction,
+                neural: own.neural,
+                paper_white: own.paper_white,
+                generate_frames: own.generate_frames,
+                ..wanted
+            };
+            self.renderer.apply(&mut self.gpu, safe)?;
+        }
         done
     }
 
@@ -107,7 +137,9 @@ impl Rays {
         };
         let renderer = Renderer::with_surfaces(&mut gpu, &config, store, flags, &looks)?;
         gpu.finish_pipelines()?;
+        let tuned = Tuned::new(scale, &mut gpu);
         Ok(Self {
+            tuned,
             back: None,
             window: None,
             shot: None,

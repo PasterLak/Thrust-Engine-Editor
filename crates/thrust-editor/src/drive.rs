@@ -437,7 +437,12 @@ impl Driver {
                     text(value, "field"),
                 );
                 let new = value.get("value").cloned().unwrap_or(Value::Null);
-                self.work()?.set_field(id, part, field, new, "");
+                let work = self.work()?;
+                if id == 0 {
+                    work.set_world(part, field, new, "");
+                } else {
+                    work.set_field(id, part, field, new, "");
+                }
             }
             "scene" => self.work()?.act(Act::OpenScene(word.to_owned())),
             "shader" => self.work()?.act(Act::MakeShader(word.to_owned(), "lava")),

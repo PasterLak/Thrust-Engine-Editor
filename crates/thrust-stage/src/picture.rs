@@ -28,6 +28,7 @@ mod dresses;
 mod effects;
 mod extras;
 mod gather;
+mod graphics;
 mod ground;
 mod key;
 mod lamps;
@@ -47,6 +48,8 @@ mod strew;
 #[cfg(feature = "live")]
 pub(crate) mod studio;
 mod things;
+#[cfg(feature = "rays")]
+mod tuning;
 mod warmth;
 
 use cast::{Body, Cast};
@@ -151,6 +154,7 @@ pub struct Show {
     fresh: bool,
     weather: [f32; 6],
     skies: skies::Skies,
+    plain: graphics::Plain,
     scans: scans::Scans,
     screens: screens::Screens,
     #[cfg(feature = "live")]
@@ -236,6 +240,7 @@ impl Show {
             fresh: true,
             weather: [f32::NAN; 6],
             skies: skies::Skies::default(),
+            plain: graphics::Plain::default(),
             scans: scans::Scans::default(),
             screens: screens::Screens::default(),
             #[cfg(feature = "live")]
@@ -287,6 +292,7 @@ impl Show {
     pub fn sync(&mut self, world: &mut World, delta: f32) -> Result<()> {
         self.collect();
         self.recall_light(world);
+        self.tune(world)?;
         self.populate(world, delta)
     }
 

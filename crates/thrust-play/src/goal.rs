@@ -9,6 +9,49 @@ pub enum Goal<'r> {
     World(&'r ResourceType),
 }
 
+pub struct Road {
+    parts: Vec<String>,
+    own: Vec<usize>,
+    other: Vec<usize>,
+    world: Option<usize>,
+}
+
+impl Road {
+    pub fn new(registry: &Registry, path: &str) -> Self {
+        let parts: Vec<_> = path.split('.').map(|part| part.trim().to_owned()).collect();
+        let kinds = |name: Option<&String>| -> Vec<usize> {
+            let all = registry.components().iter().enumerate();
+            all.filter(|(_, kind)| name.is_some_and(|name| part_name(kind) == name))
+                .map(|(place, _)| place)
+                .collect()
+        };
+        let mut worlds = registry.resources().iter();
+        Self {
+            own: kinds(parts.first()),
+            other: kinds(parts.get(1)),
+            world: worlds.position(|kind| kind.name == parts[0]),
+            parts,
+        }
+    }
+
+    pub fn goal<'r>(&self, registry: &'r Registry, me: &Me) -> Option<(Goal<'r>, &[String])> {
+        let part = |entity: Entity, kinds: &[usize]| {
+            let mut kinds = kinds.iter().filter_map(|place| registry.components().get(*place));
+            kinds.find(|kind| (kind.has)(me.world, entity))
+        };
+        let (first, rest) = self.parts.split_first().filter(|(_, rest)| !rest.is_empty())?;
+        if let Some(kind) = part(me.own, &self.own) {
+            return Some((Goal::Part(kind, me.own), rest));
+        }
+        if rest.len() > 1
+            && let Some(entity) = me.find(first)
+        {
+            return Some((Goal::Part(part(entity, &self.other)?, entity), &rest[1..]));
+        }
+        Some((Goal::World(registry.resources().get(self.world?)?), rest))
+    }
+}
+
 fn placed<'p>(path: &[&'p str]) -> Vec<&'p str> {
     let digit = |(place, name): (usize, &&'p str)| match *name {
         "x" if place > 0 => "0",
@@ -19,26 +62,7 @@ fn placed<'p>(path: &[&'p str]) -> Vec<&'p str> {
     path.iter().enumerate().map(digit).collect()
 }
 
-impl<'r> Goal<'r> {
-    pub fn of_me(registry: &'r Registry, me: &Me, path: &str) -> Option<(Self, Vec<String>)> {
-        let path: Vec<_> = path.split('.').map(|part| part.trim().to_owned()).collect();
-        let part = |entity: Entity, name: &str| {
-            let mut kinds = registry.components().iter();
-            kinds.find(|kind| part_name(kind) == name && (kind.has)(me.world, entity))
-        };
-        let (first, rest) = path.split_first().filter(|(_, rest)| !rest.is_empty())?;
-        if let Some(kind) = part(me.own, first) {
-            return Some((Self::Part(kind, me.own), rest.to_vec()));
-        }
-        if rest.len() > 1
-            && let Some(entity) = me.find(first)
-        {
-            return Some((Self::Part(part(entity, &rest[0])?, entity), rest[1..].to_vec()));
-        }
-        let kind = registry.resources().iter().find(|kind| kind.name == first)?;
-        Some((Self::World(kind), rest.to_vec()))
-    }
-
+impl Goal<'_> {
     pub fn pick(&self, world: &World, path: &[&str]) -> Option<Value> {
         match self {
             Self::Part(kind, entity) => (kind.pick)(world, *entity, path),

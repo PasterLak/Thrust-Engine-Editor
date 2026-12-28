@@ -93,7 +93,7 @@ pub fn of_part(part: &str) -> Icon {
         "Traits" => Icon::Ball,
         "Tracked" | "hands" | "vr" => Icon::Goggles,
         "Weather" => Icon::Sun,
-        "Picture" => Icon::Paint,
+        "Picture" | "Graphics" => Icon::Paint,
         "Name" => Icon::Tag,
         "Body" | "Collider" => Icon::Weight,
         "Car" | "Wheel" | "car" => Icon::Wheel,

@@ -1,4 +1,4 @@
-use mlua::{Function, IntoLua, Lua, MultiValue, Table, Value};
+use mlua::{Function, IntoLua, Lua, MultiValue, Value};
 use thrust_core::math::{Vec2, Vec3};
 use thrust_reflect::Value as Data;
 
@@ -6,8 +6,22 @@ pub fn number(value: f32) -> Value {
     if value.fract() == 0.0 && value.abs() < 1e9 {
         return Value::Integer(value as i64);
     }
-    let near = value.to_string().parse();
-    Value::Number(near.unwrap_or_else(|_| f64::from(value)))
+    Value::Number(shortest(value))
+}
+
+fn shortest(value: f32) -> f64 {
+    let whole = f64::from(value);
+    if (1e-3..1e6).contains(&value.abs()) {
+        let mut scale = 10.0;
+        while scale < 1e13 {
+            let near = (whole * scale).round() / scale;
+            if near as f32 == value {
+                return near;
+            }
+            scale *= 10.0;
+        }
+    }
+    value.to_string().parse().unwrap_or(whole)
 }
 
 pub fn float(value: &Value) -> Option<f32> {
@@ -87,8 +101,18 @@ pub fn to_data(value: &Value, like: &Data) -> Option<Data> {
 
 pub trait Held {
     const KIND: &'static str;
+    const WIDTH: usize = 1;
     fn give(&self, lua: &Lua) -> mlua::Result<Value>;
     fn take(&mut self, value: &Value) -> Option<()>;
+
+    fn lay(&self, lua: &Lua, out: &mut Vec<Value>) -> mlua::Result<()> {
+        out.push(self.give(lua)?);
+        Ok(())
+    }
+
+    fn lift(&mut self, values: &mut impl Iterator<Item = Value>) -> Option<()> {
+        self.take(&values.next()?)
+    }
 }
 
 impl Held for f32 {
@@ -137,6 +161,21 @@ impl Held for String {
 
 impl Held for Vec2 {
     const KIND: &'static str = "vec(x, y)";
+    const WIDTH: usize = 2;
+
+    fn lay(&self, _: &Lua, out: &mut Vec<Value>) -> mlua::Result<()> {
+        out.extend(self.to_array().map(number));
+        Ok(())
+    }
+
+    fn lift(&mut self, values: &mut impl Iterator<Item = Value>) -> Option<()> {
+        let mut found = [0.0; 2];
+        for axis in &mut found {
+            *axis = float(&values.next()?)?;
+        }
+        *self = Self::from_array(found);
+        Some(())
+    }
 
     fn give(&self, lua: &Lua) -> mlua::Result<Value> {
         vector(lua, &self.to_array())
@@ -150,6 +189,21 @@ impl Held for Vec2 {
 
 impl Held for Vec3 {
     const KIND: &'static str = "vec(x, y, z)";
+    const WIDTH: usize = 3;
+
+    fn lay(&self, _: &Lua, out: &mut Vec<Value>) -> mlua::Result<()> {
+        out.extend(self.to_array().map(number));
+        Ok(())
+    }
+
+    fn lift(&mut self, values: &mut impl Iterator<Item = Value>) -> Option<()> {
+        let mut found = [0.0; 3];
+        for axis in &mut found {
+            *axis = float(&values.next()?)?;
+        }
+        *self = Self::from_array(found);
+        Some(())
+    }
 
     fn give(&self, lua: &Lua) -> mlua::Result<Value> {
         vector(lua, &self.to_array())
@@ -178,24 +232,6 @@ impl Held for Vec<String> {
             .collect::<Option<_>>()?;
         Some(())
     }
-}
-
-pub fn give<T: Held>(lua: &Lua, row: &Table, name: &str, value: &T) -> mlua::Result<()> {
-    row.raw_set(name, value.give(lua)?)
-}
-
-pub fn take<T: Held>(row: &Table, name: &str, value: &mut T) -> mlua::Result<()> {
-    let found = row.raw_get::<Value>(name)?;
-    value.take(&found).ok_or_else(|| {
-        mlua::Error::runtime(format!(
-            "`{name}` has to be {}, not {}",
-            T::KIND,
-            match &found {
-                Value::Integer(_) | Value::Number(_) => words(&found),
-                found => found.type_name().to_owned(),
-            }
-        ))
-    })
 }
 
 pub struct Given {
@@ -281,4 +317,23 @@ impl Given {
 
 pub fn spot(lua: &Lua, spot: Vec3) -> mlua::Result<Value> {
     vector(lua, &spot.to_array())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::shortest;
+
+    #[test]
+    fn a_number_reaches_lua_as_it_is_written() {
+        let mut bits = 1_u32;
+        for _ in 0..300_000 {
+            bits = bits.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+            let small = (f64::from(bits) / f64::from(u32::MAX) * 4.0 - 2.0) as f32;
+            for value in [f32::from_bits(bits), small, small * 700.0, small * 0.01] {
+                if value.is_finite() {
+                    assert_eq!(Ok(shortest(value)), value.to_string().parse(), "{value}");
+                }
+            }
+        }
+    }
 }

@@ -42,11 +42,30 @@ fn mirrored(quality: Quality, wanted: &str) -> Quality {
 }
 
 pub fn quality(root: &Path) -> Quality {
-    let settings = read(&root.join("thrust.json")).unwrap_or_default();
+    quality_as(root, None, 0.0)
+}
+
+pub fn quality_as(root: &Path, grade: Option<&str>, scale: f32) -> Quality {
+    let mut settings = read(&root.join("thrust.json")).unwrap_or_default();
+    if let (Some(grade), Some(fields)) = (grade, settings.as_object_mut()) {
+        fields.insert("quality".into(), grade.into());
+    }
+    let quality = wished(&settings);
+    if scale > 0.0 {
+        return Quality {
+            render_scale: scale,
+            frame_budget: 0.0,
+            ..quality
+        };
+    }
+    quality
+}
+
+fn wished(settings: &Value) -> Quality {
     let wanted = settings.get("reflections").and_then(Value::as_str);
     Quality {
-        frame_budget: budget(&settings),
-        ..mirrored(level(&settings), wanted.unwrap_or_default())
+        frame_budget: budget(settings),
+        ..mirrored(level(settings), wanted.unwrap_or_default())
     }
 }
 
@@ -108,15 +127,20 @@ fn level(settings: &Value) -> Quality {
 }
 
 #[cfg(feature = "rays")]
+pub fn traced_scale(grade: &str) -> f32 {
+    match grade {
+        "low" => 0.5,
+        "medium" => 0.6,
+        "ultra" => 1.0,
+        _ => 0.75,
+    }
+}
+
+#[cfg(feature = "rays")]
 pub fn traced(root: &Path) -> Option<Fineness> {
     let settings = read(&root.join("thrust.json")).unwrap_or_default();
     let text = |name: &str| settings.get(name).and_then(Value::as_str);
-    let scale = match text("quality") {
-        Some("low") => 0.5,
-        Some("medium") => 0.6,
-        Some("ultra") => 1.0,
-        _ => 0.75,
-    };
+    let scale = traced_scale(text("quality").unwrap_or_default());
     let budget = budget(&settings);
     (text("light") == Some("traced")).then_some(Fineness { scale, budget })
 }

@@ -8,6 +8,7 @@ mod controls;
 mod effect;
 mod flat;
 pub mod goal;
+mod graphics;
 mod joint;
 mod land;
 mod layout;
@@ -40,6 +41,7 @@ pub use flat::{
     Align, Backdrop, EMPTY_CELL, Figure, MOST_TILES, Radio, SCREEN, Space, Sparks, Speech, Sprite, Text,
     TileKind, Tiles, anchored,
 };
+pub use graphics::{Filter, Grade, Graphics, GraphicsState, Upscaling};
 pub use joint::{Bond, Joint};
 pub use land::{Land, Relief};
 pub use layout::{Dock, Flow, Laid, Rows, Side, Slot, Style, flat_place, lay, size_of_words};
@@ -67,11 +69,11 @@ pub use wide::{Decals, Profile, Rooms, Scatter, TRAITS};
 pub mod prelude {
     pub use crate::{
         Actor, Align, Backdrop, Baked, Bar, Body, Bond, Button, Camera, CameraArm, Car, CharacterController,
-        Chase, Clock, Collider, Controls, Decals, Effect, Field, Figure, Follows, Frame, Grain, Gravity,
-        Joint, Lamp, Land, Landing, Level, Look, Menu, Mix, Motion, Name, Picture, Place, Press, Profile,
-        Radio, Repeat, Rooms, Rulebook, Saves, Scan, Scatter, Screen, Shape, Signals, Sound, Space, Sparks,
-        Speech, Sprite, Text, Thing, Tiles, Touch, Touches, Track, Tracked, Tunes, Walker, Weather, Wheel,
-        part, resource,
+        Chase, Clock, Collider, Controls, Decals, Effect, Field, Figure, Filter, Follows, Frame, Grade,
+        Grain, Graphics, GraphicsState, Gravity, Joint, Lamp, Land, Landing, Level, Look, Menu, Mix, Motion,
+        Name, Picture, Place, Press, Profile, Radio, Repeat, Rooms, Rulebook, Saves, Scan, Scatter, Screen,
+        Shape, Signals, Sound, Space, Sparks, Speech, Sprite, Text, Thing, Tiles, Touch, Touches, Track,
+        Tracked, Tunes, Upscaling, Walker, Weather, Wheel, part, resource,
     };
     pub use thrust_core::math::{EulerRot, Quat, Vec2, Vec3, Vec4};
     pub use thrust_core::{EventLog, Result};

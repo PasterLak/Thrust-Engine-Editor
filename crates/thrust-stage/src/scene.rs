@@ -309,6 +309,7 @@ pub fn catalogue(registry: &Registry) -> Value {
                     | "Answers"
                     | "Saves"
                     | "Rulebook"
+                    | "GraphicsState"
             )
         })
         .map(|kind| entry(kind.name, (kind.kind)(), (kind.adapt)(&blank)))

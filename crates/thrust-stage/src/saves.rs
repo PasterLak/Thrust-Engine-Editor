@@ -14,7 +14,17 @@ const START: &str = "save-";
 const END: &str = ".json";
 const OLD: &str = "old";
 const MEMORY: &str = "memory.json";
-const PASSING: [&str; 7] = ["Answers", "Controls", "Level", "Mix", "Radio", "Saves", "Touches"];
+const PASSING: [&str; 9] = [
+    "Answers",
+    "Controls",
+    "Graphics",
+    "GraphicsState",
+    "Level",
+    "Mix",
+    "Radio",
+    "Saves",
+    "Touches",
+];
 
 #[derive(Default)]
 pub struct Shelf {

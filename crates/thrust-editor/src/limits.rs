@@ -12,6 +12,11 @@ fn range(part: &str, field: &str) -> Option<[f64; 2]> {
         ("Picture", "warmth" | "tint") => [-1.0, 1.0],
         ("Picture", "contrast" | "saturation" | "vignette") => [0.0, 4.0],
         ("Picture", "exposure" | "sky_light") => [0.0, 64.0],
+        (
+            "Graphics",
+            "scale" | "sharpness" | "depth_of_field" | "filter_strength" | "neural_scale" | "neural_strength",
+        ) => share,
+        ("Graphics", "fog" | "hdr_white") => above,
         ("Material", "subsurface" | "coat" | "sheen") => share,
         ("Material", "brushed") => [-1.0, 1.0],
         ("Material", "ior") => [1.0, 4.0],

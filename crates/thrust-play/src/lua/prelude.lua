@@ -1,43 +1,41 @@
 local base = _G
 local vector, methods, getters, setters = {}, {}, {}, {}
 local files, current = {}, nil
+local now, take, put = {}, nil, nil
 local call = function()
     return "this works only while the game runs"
 end
 
+local load = base.load
 base.load, base.loadfile, base.dofile, base.collectgarbage = nil, nil, nil, nil
 
 local function ask(name, ...)
-    local bad, a, b, c = call(name, ...)
+    local bad, found = call(name, ...)
     if bad then
         error(bad, 2)
     end
-    return a, b, c
+    return found
 end
 
 function base.vec(x, y, z, w)
     return setmetatable({ x = x or 0, y = y or 0, z = z, w = w }, vector)
 end
 
-local function side(from, key)
-    if type(from) == "number" then
-        return from
+local function sides(own)
+    if type(own) == "number" then
+        return own, own, own, own
+    elseif getmetatable(own) ~= vector then
+        error("a vector goes only with a vector or a number", 3)
     end
-    return from[key]
+    return own.x, own.y, own.z, own.w
 end
 
 local function blend(one, two, work)
-    for _, own in ipairs({ one or false, two or false }) do
-        if type(own) ~= "number" and getmetatable(own) ~= vector then
-            error("a vector goes only with a vector or a number", 2)
-        end
-    end
-    local more = {}
-    for _, key in ipairs({ "z", "w" }) do
-        local a, b = side(one, key), side(two, key)
-        more[key] = a and b and work(a, b)
-    end
-    return base.vec(work(side(one, "x"), side(two, "x")), work(side(one, "y"), side(two, "y")), more.z, more.w)
+    local ax, ay, az, aw = sides(one)
+    local bx, by, bz, bw = sides(two)
+    return setmetatable({
+        x = work(ax, bx), y = work(ay, by), z = az and bz and work(az, bz), w = aw and bw and work(aw, bw),
+    }, vector)
 end
 
 local signs = {
@@ -99,12 +97,33 @@ for name in ([[
         return ask(name, ...)
     end
 end
+local slow_get, slow_set = methods.get, methods.set
+
+function methods.get(own, path, ...)
+    if type(own) ~= "table" or type(path) ~= "string" or not take then
+        return slow_get(own, path, ...)
+    end
+    local bad, found = take(path)
+    if bad then
+        error(bad, 2)
+    end
+    return found
+end
+
+function methods.set(own, path, value, ...)
+    if type(own) ~= "table" or type(path) ~= "string" or not put then
+        return slow_set(own, path, value, ...)
+    end
+    local bad = put(path, value)
+    if bad then
+        error(bad, 2)
+    end
+end
+
 for name in ("x y z direction size words value"):gmatch("%S+") do
     getters[name], setters[name] = "get_" .. name, "set_" .. name
 end
-for name in ("name time delta flat"):gmatch("%S+") do
-    getters[name] = "get_" .. name
-end
+getters.name = "get_name"
 
 local function kind_of(value)
     local kind = type(value)
@@ -151,13 +170,19 @@ end
 
 local tools = {}
 
-local function row_of(own)
-    return setmetatable({}, {
+local function row_of(own, known, fields)
+    setmetatable(known, {
         __index = function(_, key)
             local found = own[key]
-            if found == nil then
-                found = methods[key]
+            if found ~= nil then
+                return found
             end
+            found = methods[key]
+            if found ~= nil then
+                known[key] = found
+                return found
+            end
+            found = now[key]
             if found ~= nil then
                 return found
             elseif getters[key] then
@@ -165,8 +190,13 @@ local function row_of(own)
             end
             error(("`%s` is not known: add it to part { } of this script"):format(tostring(key)), 2)
         end,
-        __newindex = function(_, key, value)
-            if setters[key] then
+    })
+    return setmetatable({}, {
+        __index = known,
+        __newindex = function(row, key, value)
+            if fields[key] ~= nil then
+                return rawset(row, key, value)
+            elseif setters[key] then
                 return ask(setters[key], value)
             end
             error(("`%s` is not known: add it to part { } of this script"):format(tostring(key)), 2)
@@ -187,8 +217,15 @@ function base.part(fields)
     for name, value in pairs(fields) do
         check(name, value)
     end
-    current.fields, current.own = fields, setmetatable({}, { __index = { when = tools.when } })
-    current.row = row_of(current.own)
+    local known = {}
+    current.fields, current.own = fields, setmetatable({}, {
+        __index = { when = tools.when },
+        __newindex = function(own, key, value)
+            known[key] = nil
+            rawset(own, key, value)
+        end,
+    })
+    current.row = row_of(current.own, known, fields)
     return current.own
 end
 
@@ -388,21 +425,16 @@ function blocks.has(list, wanted)
     return false
 end
 
-function tools.bind(work)
-    call = work
+function tools.bind(work, get, set, time, delta, flat)
+    take, put = get, set
+    call, now.time, now.delta, now.flat = work, time, delta, flat
 end
 
 function tools.place(name)
     local held, file = {}, { name = name, shared = {}, whens = {}, works = {} }
     files[name] = file
     return setmetatable({}, {
-        __index = function(_, key)
-            local value = held[key]
-            if value == nil then
-                value = base[key]
-            end
-            return value
-        end,
+        __index = setmetatable(held, { __index = base }),
         __newindex = function(_, key, value)
             if file.ready then
                 local text = "`%s` would be lost when the game is saved or goes back: write `local %s`, "
@@ -420,6 +452,38 @@ end
 
 function tools.file(name)
     return files[name]
+end
+
+function tools.bridge(name, list)
+    local file = files[name]
+    if file.list == list then
+        return file.fill, file.read
+    end
+    local names, sets, gets, gives = {}, {}, {}, {}
+    for field, width in list:gmatch("(%S+):(%d)") do
+        local place, axes = #names + 1, {}
+        for axis = 1, tonumber(width) do
+            axes[axis] = ("v%d"):format(place + axis - 1)
+            names[#names + 1], gives[#gives + 1] = axes[axis], axes[axis]
+        end
+        local all = table.concat(axes, ", ")
+        if #axes == 1 then
+            sets[#sets + 1] = ("row[%q] = %s"):format(field, all)
+            gets[#gets + 1] = ("local %s = row[%q]"):format(all, field)
+        else
+            local z = #axes == 3
+            sets[#sets + 1] = ("row[%q] = made({ x = %s, y = %s%s }, vector)")
+                :format(field, axes[1], axes[2], z and ", z = " .. axes[3] or "")
+            gets[#gets + 1] = ("local %s local a%d = row[%q] if kind(a%d) == vector and not a%d.%s then %s = a%d.x, a%d.y%s end")
+                :format(all, place, field, place, place, z and "w" or "z", all, place, place,
+                    z and (", a%d.z"):format(place) or "")
+        end
+    end
+    local text = ("local made, kind, vector = ... return function(row, %s) %s end, function(row) %s return %s end"):format(
+        table.concat(names, ", "), table.concat(sets, " "), table.concat(gets, " "), table.concat(gives, ", "))
+    file.fill, file.read = load(text, "=thrust")(setmetatable, getmetatable, vector)
+    file.list = list
+    return file.fill, file.read
 end
 
 function tools.shape(name)

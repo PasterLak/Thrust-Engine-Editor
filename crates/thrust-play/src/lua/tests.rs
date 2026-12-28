@@ -21,29 +21,8 @@ struct Common {
 }
 resource!(Common { coins: 0.0 });
 
-impl Rows for Hero {
-    fn give(&self, lua: &Lua, row: &Table) -> Done<()> {
-        give(lua, row, "speed", &self.speed)?;
-        give(lua, row, "seen", &self.seen)?;
-        give(lua, row, "aim", &self.aim)
-    }
-
-    fn take(&mut self, row: &Table) -> Done<()> {
-        take(row, "speed", &mut self.speed)?;
-        take(row, "seen", &mut self.seen)?;
-        take(row, "aim", &mut self.aim)
-    }
-}
-
-impl Rows for Common {
-    fn give(&self, lua: &Lua, row: &Table) -> Done<()> {
-        give(lua, row, "coins", &self.coins)
-    }
-
-    fn take(&mut self, row: &Table) -> Done<()> {
-        take(row, "coins", &mut self.coins)
-    }
-}
+crate::rows!(Hero { speed, seen, aim });
+crate::rows!(Common { coins });
 
 impl Script for Hero {
     type Shared = Common;
@@ -342,4 +321,46 @@ fn waiting_in_a_wrong_place_is_explained() {
     assert!(text.contains("never ends"), "{text}");
     assert!(said("Hero:when(\"fly\", function(self) end)").contains("hero.lua:3: write :when"));
     assert!(said("Hero:when(\"start\", function(self)\n\n  wait()\n  self.nothing = 1\nend)").is_empty());
+}
+
+#[test]
+fn values_come_back_whatever_a_script_puts_into_them() {
+    let kit = kit_of(
+        "function Hero:update(delta)
+    self.aim = self.aim + vec(1, 0.5, 0) * 2
+    self.speed = nil
+    self.speed = 0.1
+    self.seen = 4.5
+    self.y = self.time
+end",
+        false,
+        "",
+    );
+    let mut world = world_with(2);
+    world.resource_mut::<crate::Clock>().unwrap().time = 0.7;
+    run::<Hero>(&mut world, kit).unwrap();
+    run::<Hero>(&mut world, kit).unwrap();
+    for (speed, seen, aim, place) in heroes(&mut world) {
+        assert_eq!((speed, seen.as_str(), place.y), (0.1, "4.5", 0.7));
+        assert_eq!(aim, Vec3::new(4.0, 2.0, 0.0));
+    }
+}
+
+#[test]
+fn a_plain_table_is_a_vector_too_and_a_wrong_value_is_named() {
+    let plain = kit_of(
+        "function Hero:update() self.aim = { x = 1, y = 2, z = 3 } end",
+        false,
+        "",
+    );
+    let mut world = world_with(1);
+    run::<Hero>(&mut world, plain).unwrap();
+    assert_eq!(heroes(&mut world)[0].2, Vec3::new(1.0, 2.0, 3.0));
+    let wrong = kit_of("function Hero:update() self.aim = 5 end", true, "");
+    let error = run::<Hero>(&mut world_with(1), wrong).unwrap_err();
+    assert!(
+        error.message.contains("`aim` has to be vec(x, y, z), not 5"),
+        "{}",
+        error.message
+    );
 }

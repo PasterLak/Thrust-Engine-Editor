@@ -4,18 +4,20 @@ pub mod lexer;
 pub mod names;
 mod ops;
 pub mod print;
+mod rows;
 pub mod slots;
 pub mod tree;
 mod value;
 
-pub use mlua::{Lua, Result as Done, Table};
-pub use value::{give, take};
+pub use mlua::{Lua, Result as Done, Table, Value};
+pub use rows::{Rows, give, pull, push, take, width};
 
 use crate::blocks::{COPIED, CopyPart, Flow, MADE, Me, Memory, twin};
 use crate::{Name, Radio, Touches};
 use heads::Heads;
-use mlua::{Function, HookTriggers, IntoLua, IntoLuaMulti, LuaOptions, MultiValue, StdLib, Value, VmState};
-use ops::Desk;
+use mlua::{Function, HookTriggers, IntoLua, IntoLuaMulti, LuaOptions, MultiValue, StdLib, VmState};
+use ops::{Desk, Roads};
+use rows::Bridge;
 use std::cell::RefCell;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
@@ -46,11 +48,6 @@ pub struct Kit {
     pub live: bool,
 }
 
-pub trait Rows {
-    fn give(&self, lua: &Lua, row: &Table) -> Done<()>;
-    fn take(&mut self, row: &Table) -> Done<()>;
-}
-
 pub trait Script: Component + Reflect + Default + Rows {
     type Shared: Resource + Default + Rows;
     const FILE: usize;
@@ -78,6 +75,7 @@ struct Engine {
     kit: &'static Kit,
     machine: Machine,
     registry: Registry,
+    roads: Roads,
     stamps: Vec<Option<SystemTime>>,
     looked: Instant,
 }
@@ -219,6 +217,7 @@ impl Engine {
             kit,
             machine,
             registry,
+            roads: Roads::default(),
             stamps,
             looked: Instant::now(),
         })
@@ -267,6 +266,13 @@ fn call(work: Option<&Function>, given: impl IntoLuaMulti) -> Done<()> {
     work.map_or(Ok(()), |work| work.call(given))
 }
 
+fn told(lua: &Lua, name: &str, answer: std::result::Result<Value, String>) -> Done<(Value, Value)> {
+    match answer {
+        Ok(value) => Ok((Value::Nil, value)),
+        Err(text) => Ok((format!("{name}: {text}").into_lua(lua)?, Value::Nil)),
+    }
+}
+
 fn touched(world: &World, own: Entity) -> Vec<(String, f32)> {
     let Some(touches) = world.resource::<Touches>() else {
         return Vec::new();
@@ -298,6 +304,7 @@ fn work<T: Script>(engine: &Engine, world: &mut World, mine: &[Entity]) -> Done<
         return Ok(None);
     };
     let hooks = Hooks::of(&own)?;
+    let mut bridge = Bridge::of::<T>(tools, file.name)?;
     let heads = &heads[T::file()];
     let code = if heads.len() == 0 { RUNNING } else { heads.mark };
     let shared: Table = tools.get("shared")?;
@@ -309,21 +316,35 @@ fn work<T: Script>(engine: &Engine, world: &mut World, mine: &[Entity]) -> Done<
     let heard = world.resource::<Radio>().map(|radio| radio.heard.clone());
     let heard = heard.unwrap_or_default();
     let desk = Desk {
+        roads: &engine.roads,
         registry: &engine.registry,
         own: T::name(),
     };
     let mut wrong = None;
-    let me = RefCell::new(Me::new(world, mine[0], engine.kit.copies, [false; 2]));
+    let me = Me::new(world, mine[0], engine.kit.copies, [false; 2]);
+    let (time, delta, flat) = (me.time, me.delta, me.flat);
+    let me = RefCell::new(me);
     let result = lua.scope(|scope| {
         let ask = scope.create_function(|lua, (name, given): (mlua::LuaString, MultiValue)| {
             let name = name.to_str()?;
             let answer = desk.answer(lua, &mut me.borrow_mut(), &name, &Given::new(given));
-            match answer {
-                Ok(value) => (Value::Nil, value).into_lua_multi(lua),
-                Err(text) => format!("{}: {text}", &*name).into_lua_multi(lua),
-            }
+            told(lua, &name, answer)
         })?;
-        tools.get::<Function>("bind")?.call::<()>(ask)?;
+        let get = scope.create_function(|lua, path: mlua::LuaString| {
+            told(lua, "get", desk.get(lua, &me.borrow(), &path.to_str()?))
+        })?;
+        let set = scope.create_function(|lua, (path, value): (mlua::LuaString, Value)| {
+            let done = desk.set(&mut me.borrow_mut(), &path.to_str()?, &value);
+            told(lua, "set", done.map(|()| Value::Nil))
+        })?;
+        tools.get::<Function>("bind")?.call::<()>((
+            ask,
+            get,
+            set,
+            value::number(time),
+            value::number(delta),
+            flat,
+        ))?;
         for &entity in mine {
             let mut now = me.borrow_mut();
             let Some(mut part) = now.world.get_mut::<T>(entity) else {
@@ -339,7 +360,7 @@ fn work<T: Script>(engine: &Engine, world: &mut World, mine: &[Entity]) -> Done<
             if anew || copied {
                 flows = vec![Flow::default(); heads.len()];
             }
-            part.give(lua, &row)?;
+            bridge.give(&*part, lua, &row)?;
             now.turn_to(entity, [begins, copied]);
             let clicked = hooks.click.is_some() && now.clicked();
             let touches = if hooks.touch.is_some() {
@@ -401,7 +422,7 @@ fn work<T: Script>(engine: &Engine, world: &mut World, mine: &[Entity]) -> Done<
             let mut kept = Ok(());
             let mut copies = Vec::new();
             if let Some(mut part) = now.world.get_mut::<T>(entity) {
-                kept = part.take(&row);
+                kept = bridge.take(&mut *part, &row);
                 part.memory().flows = flows;
                 for copy in twins {
                     let mut fresh = twin(&*part).map_err(mlua::Error::external)?;
