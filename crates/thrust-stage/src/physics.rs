@@ -2,12 +2,13 @@ mod joints;
 mod layers;
 mod near;
 mod oneway;
+mod stride;
 mod wheels;
 
 use crate::eye::{matrix_of, places};
 use rapier3d::prelude::{
-    ColliderBuilder, ColliderHandle, InteractionGroups, PhysicsWorld, Pose, RigidBodyBuilder,
-    RigidBodyHandle, Rotation, SharedShape, TriMeshFlags, Vector,
+    ActiveCollisionTypes, ColliderBuilder, ColliderHandle, InteractionGroups, PhysicsWorld, Pose,
+    RigidBodyBuilder, RigidBodyHandle, Rotation, SharedShape, TriMeshFlags, Vector,
 };
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
@@ -16,8 +17,8 @@ use thrust_core::Result;
 use thrust_core::math::{Affine3A, Quat, Vec3};
 use thrust_ecs::{Entity, World};
 use thrust_play::{
-    Body, Car, Figure, Gravity, Land, Look, Motion, Person, Place, Polygon, Relief, Shape, Space, Sprite,
-    Text, Thing, TileKind, Tiles, Touch, Touches,
+    Body, Car, CharacterController, Figure, Gravity, Land, Look, Motion, Place, Polygon, Relief, Shape,
+    Space, Sprite, Text, Thing, TileKind, Tiles, Touch, Touches,
 };
 
 const THICK: f32 = 0.05;
@@ -25,9 +26,6 @@ const STEEPEST: f32 = 0.6;
 const SMALLEST: f32 = 0.001;
 const FLAT: f32 = 0.5;
 const ROUNDING: f32 = 1e-5;
-const LIFTED: f32 = 0.35;
-const TALL: f32 = 1.8;
-const WIDE: f32 = 0.28;
 
 pub struct Solid {
     points: Vec<Vec3>,
@@ -40,7 +38,7 @@ enum Form {
     Flat(Figure),
     Polygon,
     Tiles,
-    Person,
+    Character { tall: f32, radius: f32, lift: f32 },
     Land(f32, u32),
     Chassis(Vec3, bool),
 }
@@ -90,6 +88,7 @@ pub struct Physics {
     kept: HashMap<Entity, Kept>,
     owners: HashMap<ColliderHandle, Entity>,
     pairs: HashSet<(Entity, Entity)>,
+    met: Vec<stride::Met>,
     solids: HashMap<String, Arc<Solid>>,
     ties: joints::Ties,
     layers: layers::Layers,
@@ -117,8 +116,6 @@ fn plain(value: Vector) -> Vec3 {
 fn pose((position, turn): (Vec3, Quat)) -> Pose {
     Pose::from_parts(vector(position), Rotation::from_array(turn.to_array()))
 }
-
-pub use near::Near;
 
 impl Solid {
     pub fn new<'a>(meshes: impl Iterator<Item = &'a Mesh>) -> Self {
@@ -228,9 +225,12 @@ fn shape(key: &Key, solid: Option<&Solid>) -> Option<ColliderBuilder> {
             let deep = if flat { FLAT } else { half.z };
             return Some(ColliderBuilder::cuboid(half.x, half.y, deep));
         }
-        Form::Person => {
-            let [low, high] = [LIFTED + WIDE, TALL - WIDE].map(|y| vector(Vec3::Y * y));
-            return Some(ColliderBuilder::new(SharedShape::capsule(low, high, WIDE)));
+        Form::Character { tall, radius, lift } => {
+            let low = lift * size.y + stride::SKIN;
+            let high = (low + tall * size.y - stride::SKIN).max(low + SMALLEST * 4.0);
+            let wide = (radius * size.x.max(size.z)).clamp(SMALLEST, (high - low) * 0.5 - SMALLEST);
+            let [low, high] = [low + wide, high - wide].map(|y| vector(Vec3::Y * y));
+            return Some(ColliderBuilder::new(SharedShape::capsule(low, high, wide)));
         }
     };
     Some(match shape {
@@ -281,12 +281,17 @@ impl Physics {
     }
 
     fn gather(&mut self, world: &mut World) -> Result<(Vec<Found>, HashMap<u32, Entity>)> {
-        let mut query = world.query::<(Entity, &Person), ()>()?;
-        let people = query.on(world)?;
-        let people: HashMap<_, _> = people
-            .iter()
-            .map(|(entity, person)| (entity, person.fallen))
-            .collect();
+        let mut query = world.query::<(Entity, &CharacterController), ()>()?;
+        let characters = query.on(world)?;
+        let characters = characters.iter().map(|(entity, own)| {
+            let form = Form::Character {
+                tall: own.stature,
+                radius: own.radius,
+                lift: own.feet,
+            };
+            (entity, form)
+        });
+        let characters: HashMap<_, _> = characters.collect();
         let mut query = world.query::<(
             Entity,
             &Place,
@@ -304,11 +309,11 @@ impl Physics {
             .iter()
             .map(|(entity, place, body, look, thing, sprite, tiles, text)| {
                 nested |= thing.is_some_and(|thing| thing.parent != 0);
-                let person = people.get(&entity);
+                let character = characters.get(&entity);
                 let shape = look.map_or(Shape::Box, |look| look.shape);
                 let model = look.filter(|_| shape == Shape::Model);
                 let form = match (look, tiles, sprite) {
-                    _ if person.is_some() => Form::Person,
+                    _ if let Some(form) = character => *form,
                     (None, Some(_), _) => Form::Tiles,
                     (None, None, Some(sprite)) => Form::Flat(sprite.figure),
                     (None, None, None) if text.is_some() => Form::Flat(Figure::Square),
@@ -325,14 +330,14 @@ impl Physics {
                             .unwrap_or_default(),
                         kinds: tiles.map(|tiles| tiles.kinds.clone()).unwrap_or_default(),
                         size: place.scale,
-                        motion: if person.is_some() {
-                            Motion::Free
+                        motion: if character.is_some() && body.motion == Motion::Free {
+                            Motion::Carried
                         } else {
                             body.motion
                         },
                         numbers: [body.density, body.friction, body.bounce, body.drag],
-                        upright: body.upright || person.is_some(),
-                        trigger: body.trigger || person.is_some_and(|down| *down),
+                        upright: body.upright || character.is_some(),
+                        trigger: body.trigger,
                         one_way: body.one_way,
                         layers: layers.of(body),
                         edition: if model.is_some() { self.edition } else { 0 },
@@ -380,7 +385,7 @@ impl Physics {
         let lands = query.on(world)?;
         let lands: HashMap<_, _> = lands.iter().collect();
         for found in &mut found {
-            if found.key.form != Form::Person
+            if !matches!(found.key.form, Form::Character { .. })
                 && let Some(points) = polygons.remove(&found.entity)
             {
                 (found.key.form, found.key.model) = (Form::Polygon, points);
@@ -430,9 +435,6 @@ impl Physics {
         if key.upright {
             builder = builder.lock_rotations();
         }
-        if key.form == Form::Person {
-            builder = builder.gravity_scale(0.0).linear_damping(0.0).can_sleep(false);
-        }
         if key.form.is_flat() {
             builder =
                 builder
@@ -447,6 +449,11 @@ impl Physics {
                 .restitution(bounce)
                 .collision_groups(key.layers)
                 .sensor(key.trigger);
+            let collider = if matches!(key.form, Form::Character { .. }) {
+                collider.active_collision_types(ActiveCollisionTypes::all())
+            } else {
+                collider
+            };
             let collider = oneway::mark(collider, open);
             let world = &mut self.world;
             let collider = world
@@ -513,7 +520,8 @@ impl Physics {
             found.shown != kept.shown
         };
         if moved {
-            if kept.key.motion == Motion::Carried {
+            let character = matches!(kept.key.form, Form::Character { .. });
+            if kept.key.motion == Motion::Carried && !character {
                 body.set_next_kinematic_position(pose(found.state.place));
             } else {
                 body.set_position(pose(found.state.place), true);
@@ -538,7 +546,7 @@ impl Physics {
                 continue;
             }
             let owner = |collider| self.owners.get(&collider).copied();
-            let Some((first, second)) = owner(pair.collider1).zip(owner(pair.collider2)) else {
+            let Some((mut first, mut second)) = owner(pair.collider1).zip(owner(pair.collider2)) else {
                 continue;
             };
             let mut normal = Vec3::ZERO;
@@ -549,6 +557,9 @@ impl Physics {
                 } else if normal.y < -STEEPEST {
                     grounded.insert(first);
                 }
+            }
+            if self.is_character(second) && (!self.is_character(first) || second < first) {
+                (first, second) = (second, first);
             }
             if !self.pairs.contains(&(first, second)) {
                 let speed = |entity| {
@@ -563,6 +574,19 @@ impl Physics {
                 });
             }
             pairs.insert((first, second));
+        }
+        for met in &self.met {
+            let (mut first, mut second) = met.pair;
+            if self.is_character(second) && second < first {
+                (first, second) = (second, first);
+            }
+            if pairs.insert((first, second)) && !self.pairs.contains(&(first, second)) {
+                touches.push(Touch {
+                    first,
+                    second,
+                    speed: met.speed,
+                });
+            }
         }
         for (one, two, inside) in self.world.narrow_phase.intersection_pairs() {
             let owner = |collider| self.owners.get(&collider).copied();
@@ -607,6 +631,7 @@ impl Physics {
             .map_or(Vec3::ZERO, |gravity| gravity.pull);
         self.world.gravity = vector(pull);
         self.world.integration_parameters.dt = delta;
+        self.stride(world, pull, delta)?;
         let axles = wheels::axles(world)?;
         self.drive(world, &axles, delta);
         self.world.step_with_events(&oneway::Hooks, &());
@@ -616,7 +641,8 @@ impl Physics {
             let Some(body) = self.world.bodies.get(kept.handle) else {
                 continue;
             };
-            if kept.key.motion != Motion::Free {
+            let character = matches!(kept.key.form, Form::Character { .. });
+            if kept.key.motion != Motion::Free && !(character && kept.key.motion == Motion::Carried) {
                 continue;
             }
             let on_ground = grounded.contains(entity);
@@ -627,7 +653,9 @@ impl Physics {
             }
             let position = body.position();
             let turn = Quat::from_array(position.rotation.to_array()).normalize();
-            let (velocity, spin) = if body.is_sleeping() {
+            let (velocity, spin) = if character {
+                (kept.state.velocity, Vec3::ZERO)
+            } else if body.is_sleeping() {
                 (Vec3::ZERO, Vec3::ZERO)
             } else {
                 (plain(body.linvel()), plain(body.angvel()).map(f32::to_degrees))
@@ -665,7 +693,7 @@ impl Physics {
                 kept.shown = (place.position, place.rotation);
             }
             if let Some(mut own) = world.get_mut::<Body>(*entity) {
-                let on_ground = on_ground || (kept.key.form == Form::Person && own.grounded);
+                let on_ground = if character { own.grounded } else { on_ground };
                 (own.velocity, own.spin, own.grounded) = (velocity, spin, on_ground);
             }
         }

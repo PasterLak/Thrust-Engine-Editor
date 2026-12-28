@@ -68,6 +68,7 @@ NativeAOT would remove the runtime from exports. It needs the ILCompiler package
 - `thrust-play/src/lua.rs` runs the scripts: one virtual machine for the game, one system for each script. Values of a thing are put into the table `self` before the calls and taken back after them, so nothing lives in the machine between steps.
 - `lua/prelude.lua` is used by both crates: names of actions, vectors, and the messages for mistakes. `lua/ops.rs` does the actions, mostly through `Me` of the blocks.
 - In the editor the game library looks at the files four times a second. New text is taken when it runs and declares the same values (`shape`). `thrust-editor/src/builder/quick.rs` decides the same way that no build is needed. First values are compared only there, because the library holds them.
+- Waiting has no coroutine, which could not be saved or rewound. `lua/flows.rs` cuts a function given to `when` into states before the machine reads the file, `lua/heads.rs` runs them with the same `Flow` as blocks: a number, a timer and a few kept numbers in `Memory`.
 - The linker leaves the virtual machine out of a game without Lua: checked by searching an exported program.
 
 ## Blocks as built
@@ -76,6 +77,8 @@ NativeAOT would remove the runtime from exports. It needs the ILCompiler package
 - A `.blocks` file becomes a part with its variables as fields, and one system. Shared variables of all files are fields of one resource, `Everyone`.
 - A stack that begins with an event is a flow: a state machine with a number, a timer and a few counters in `Memory`, a field of the part. So a flow that waits is ordinary data, and rewinding, saving and reloading work without anything special. When the code of the file changes, its flows start again.
 - Every round of `forever` and `repeat` takes one step of the game. `at once` does not wait.
+- `speech.rs` is one table of pairs, a block and its line in Lua, used in both directions: `to_lua.rs` fills it in, `from_lua.rs` compares the syntax tree with it. What fits nothing becomes a `Lua` block with the text. Tests turn every template both ways, and `thrust-stage/src/loose.rs` plays the blocks and their Lua side by side and compares the worlds.
+- A program with a `Lua` block is turned into Lua as a whole and runs as such; the lit block of a running stack is then not shown.
 - Stacks without an event are kept in the file and not compiled.
 - A block of one's own is compiled into every flow that calls it, once. `Flow.calls` holds where to return, `Flow.kept` the numbers of each call. A flow makes at most 200 000 jumps in a step and goes on in the next one.
 - The editor finds the lit block by compiling the same program and looking up the state number of the flow.

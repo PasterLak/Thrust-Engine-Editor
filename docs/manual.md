@@ -404,7 +404,7 @@ The part `Finds its way` (`Walker` in scripts) walks around walls, other walkers
 
 - `Walks to` is the name of a thing; it is followed when it moves. `Strolls around` walks to one place after another near the first one. `Stops at a distance of` leaves room before the goal.
 - Ground and walls are all things with a body that is `Fixed`. The way is found again when they move, so a door can close.
-- Together with `Moves of the model`, the character walks and runs by itself. With a loose body, it is pushed by its speed and can fall. A `Person` with `Moved by keys` off walks too.
+- Together with `Moves of the model`, the character walks and runs by itself. With a loose body, it is pushed by its speed and can fall; with a `CharacterController` it also climbs stairs.
 - Rust: `walker.go(place)`, `walker.walk_to("Door")`, `walker.stop()`, `walker.arrived`, `walker.lost`. Blocks: `walk around things to %`, `stop walking`, `have I arrived?`.
 - In 2D scenes the same part goes around fixed bodies, tile maps and polygons in the plane.
 - In 3D, walkers are 0.3 m wide to each side and 1.8 m high when the way is searched, whatever their own size is. Steps up to 0.35 m are climbed.
@@ -493,6 +493,7 @@ Every window has a tab with its name.
 - Drag the line between windows, or the edges and corners of a floating one, to resize. Every window keeps a useful width, and the title of a floating one always stays in reach.
 - Click the shown tab to fold a window that lies above or below another to its strip, click again to open it. Double click fills the screen.
 - The cross closes a window; the View menu opens it again and has the usual layout. The layout is kept between starts.
+- History, Versions, Speed, Terminal and Search are not open at first. The View menu opens them.
 
 Settings, copies in rows, graphs and the color picker move by their head too.
 
@@ -505,7 +506,10 @@ Settings, copies in rows, graphs and the color picker move by their head too.
 - A key on the right marks an animation, a ribbon marks a copy of a prefab.
 - Search shows in which group a thing is. The cross or Escape clears it, and so does adding a thing.
 - A thing picked in the scene is scrolled into view.
-- *Open all groups* and *Close all groups* are in the right click menu of the tab and in all commands.
+- A right click on a thing offers what can be done with it: rename, duplicate, hide, add something inside it, add a part or a script, make a prefab, delete.
+- A right click on an empty place adds an empty thing, a shape, a person, a lamp, a camera or anything else, pastes, picks all, and opens or closes all groups.
+
+![The right click menu of a thing](pictures/hierarchy.jpg)
 
 ## Properties
 
@@ -556,8 +560,8 @@ The Output window (F8) shows what scripts print and what goes wrong, and also ev
 | --- | --- |
 | Model, prefab, library item | the scene, the list (as a child of the thing under it) |
 | Material, texture, sound, part | a thing in the scene or in the list, the properties, a fitting field |
-| Texture | a material card, the Materials window (makes a material) |
-| Thing in the list | a field that means a thing, a hole of a block, another thing, between two things, the scene (moves it there), Files (makes a prefab), Materials |
+| Texture | a material card, the folder Materials (makes a material) |
+| Thing in the list | a field that means a thing, a hole of a block, another thing, between two things, the scene (moves it there), Files (makes a prefab), the folder Materials |
 | Color swatch | another color field, a thing |
 | Title of a part | another place in the properties, another thing (moves it, Ctrl copies it) |
 | Files from Explorer (Windows) | the scene, a thing, a field, a window: glTF, PNG, JPEG, WAV, OGG, Tiled maps, scripts are copied into the project. A folder comes with all its pictures, sounds and models |
@@ -565,7 +569,7 @@ The Output window (F8) shows what scripts print and what goes wrong, and also ev
 
 ## Files and right click
 
-The Files window shows the folders of `assets`; the path above the cards leads back up. Searching looks through all folders, also by the name of a folder.
+The Files window shows everything the project consists of: the folders Scenes, Scripts (with blocks and shaders) and Materials, then the folders of `assets` and prefabs. The path above the cards leads back up. Searching looks through all of it, also by the name of a folder. Files that the editor does not know open in their own program.
 
 - The buttons on the right show only prefabs, models, pictures or sounds, out of all folders.
 - Sort by name, kind, date or size; the arrow turns the order around. `Wall 2` comes before `Wall 10`.
@@ -575,7 +579,7 @@ The Files window shows the folders of `assets`; the path above the cards leads b
 
 | Right click on | Offers |
 | --- | --- |
-| an empty place | new folder, material, script, scene; bring back what was deleted; show in the file manager |
+| an empty place | new folder, scene, script, material, shader; bring back what was deleted; show in the file manager |
 | a file, folder, scene, material, script | open or use, rename, duplicate, delete, copy the path, show in the file manager |
 | a picture | also a new material from it, import settings |
 | a model | also import settings: size and turn when it is added |
@@ -628,7 +632,7 @@ Another program can be named in the editor settings.
 
 A script can be put together from blocks, without typing code. New script, then a recipe marked `Blocks`.
 
-- One program, three views: **Blocks** (stacks, as in Scratch), **Nodes** (the same program as a graph with wires) and **Code** (what it means, to read only). A change in one is a change in all.
+- One program, three views: **Blocks** (stacks, as in Scratch), **Nodes** (the same program as a graph with wires) and **Code** (the same program in Lua, to read). A change in one is a change in all. A button in Code turns the script into a Lua file for good, see [Blocks into Lua and back](#blocks-into-lua-and-back).
 - The shape tells what fits where. Blocks that do something have a tooth below and a notch above. Round blocks are values, pointed ones answer yes or no, and they go into holes of the same shape.
 - Drag a block from the shelf, or click it to add it below the chosen one. While you drag, a pale copy shows where it will land, fitting holes light up, and a line beside the pointer says what happens on release.
 - Every block, hole and kind of block has a hint: rest the pointer on it. `+` below a stack adds the next block, and an empty hollow says `blocks go here`.
@@ -650,6 +654,8 @@ A script can be put together from blocks, without typing code. New script, then 
 - **Conditions.** Besides `<`, `=` and `>` there are `≥`, `≤`, `≠`, `is between`, `and`, `or`, `not` and `either … or …, not both`.
 - Things are called by name: `Coin` also means `Coin 2`, `Coin 3`.
 - A variable can be a list: add, remove, replace, count, look for a thing in it.
+- `every step of the game` runs its stack in each step, `seconds of one step` is how long it lasted.
+- What blocks cannot say fits into the pink `Lua` blocks of **My blocks**: one that does something, three that give a number, a text or yes and no, and one for code that stands beside all stacks. They take code in one line.
 - `My blocks`: `my block` starts a block of one's own, `do` runs it, with two numbers `a` and `b` if wanted. It may wait and may call itself; endless calls slow nothing else down.
 - While the game plays, the block at which the selected thing waits is lit.
 - Blocks run without a build, or are compiled to Rust when the project has Rust or C# scripts too. Both do the same. They rewind and reload while the game runs.
@@ -660,16 +666,32 @@ A script can be put together from blocks, without typing code. New script, then 
 | Delete, Ctrl+D, Ctrl+C, Ctrl+V | on the chosen block |
 | Wheel, right button | zoom, move the view |
 
-## A person
+### Blocks into Lua and back
 
-`Create`, `Person` puts a walking person into a 3D scene; the part is `Person`, together with `Body`. The motion is computed from the engine crate `thrust-character`: steps follow the ground, falls are a ragdoll that stands up again.
+Blocks, nodes and Lua are three ways to write one script, and a script can change from one to the other at any time.
 
-- WASD walks, Shift runs, Space jumps, the mouse turns the view. The first active `Camera` without a parent follows; walls push it closer, loose things do not. `Moved by keys` and `Camera follows` switch that off for a person that belongs to the game.
-- With `Moved by keys` off a script moves the person: each step it writes `Person.way` (sideways and ahead, from -1 to 1), `Person.view` (degrees to turn the view), `Person.hurry` and `Person.leap`. The examples do so in `scripts/player.lua`: keys, speeds and jump are there to change.
-- `Person.fall(push)` in Rust and the block `a person falls over` knock it down, so does a landing faster than `Falls over from`. `Person.fallen` tells that it lies.
-- A `Sound` on the same thing plays at every step.
-- Rewinding, live reload and export keep the state in `Person.memory`. A rewind into a fall goes on falling.
-- A person has its own size and gravity: `Scale`, `Friction` and the scene gravity do not act on it.
+- From blocks or nodes: open **Code** and press `Turn into a Lua script`. From Lua: press `Turn into blocks` above the code. A right click on the script in Files offers the same.
+- Lua is shown as blocks before anything happens. The line above tells how many pieces stay Lua code; they become pink `Lua` blocks and work as before.
+- The script keeps its name, so the things that have it keep it, with their values. The old file goes into the bin: a right click on an empty place in Files brings it back, and the new one takes its place in the bin.
+- Comments become notes, which the Nodes view shows, and notes become comments. Blank lines and the places of the blocks are laid out anew.
+- A value whose name has large letters gets small ones, and one named like a command of `self` gets a `_`. The line above lists new names: values set in the scene and other scripts that use the old name have to be changed by hand.
+- Only a script with `part { }` can become blocks, not a helper file. Rust and C# scripts stay what they are.
+
+![A Lua script shown as blocks before it is turned](pictures/convert.jpg)
+
+## Characters that walk
+
+`CharacterController` moves anything through a scene: a person, a robot, a cat, a slime, in 3D and in 2D. It belongs on a thing with a `Body` and only knows about walls, stairs, slopes, ceilings and moving floors. Keys, speeds, jumps, animation and camera are in scripts of the project, so everything about them can be changed.
+
+`Create`, `Person` puts together a ready one: the controller, a simple figure in two pieces to replace with a model, a camera, and the script `scripts/player.lua`. If the project has a part `Player` already, the new person gets that one.
+
+- A script sets the speed as for any body: `self:set_velocity(x, y, z)`, `self:push(x, y, z)`, `self:jump_up(5)`, `self:velocity()`, `self:grounded()`. Blocks, `Body.velocity` in Rust and C#, and `Walks by itself` work the same way. Gravity is added by the controller.
+- `Height`, `Radius` and `Feet above its place` give the size; the `Scale` of the thing counts too. A sprite, whose place is in its middle, has its feet below: `-0.5`.
+- `Steps up to` is the highest stair, `Climbs slopes to` the steepest slope; on a steeper one it slips. `Keeps to the ground within` holds it on stairs and slopes when it goes down. `Gravity` is a share of the gravity of the scene: 0 floats.
+- `Pushes with the force` moves loose things out of the way. Moving floors carry it, moving walls push it.
+- What it met is there to read: `self:get("CharacterController.floor")` is the direction the ground faces, zero in the air, `wall` the same for a wall, `roof` tells that it hit its head, and `landed` is the speed of a landing, for example to take away health.
+
+`CameraArm` holds a camera behind a thing and keeps it out of walls. `Length`, `Side gap` and `Looks above it by` place it, a script turns it with `Camera.Place.rotation`. A length of 0 looks through the eyes.
 
 ## Import settings
 
@@ -855,9 +877,9 @@ What `self` has besides its own values: `x`, `y`, `z`, `direction`, `size`, `wor
 
 | | |
 | --- | --- |
-| Move | `move(x, y, z)`, `put(x, y, z)` or `put("Door")`, `position()`, `forward(steps)`, `turn(degrees)`, `rotate(degrees, "x")`, `face(name)`, `look_at(name)`, `turn_towards(name, degrees)`, `follow(name, speed)`, `trail(name, softness)`, `walk_to(name)`, `stop_walking()`, `has_arrived()` |
-| Body | `velocity()`, `set_velocity(x, y, z)`, `push(x, y, z)`, `jump_up(speed)`, `grounded()`, `walk(speed)`, `run_and_jump(speed, jump)`, `hold_still(yes)`, `fall_over(x, y, z)`, `bounce()`, `stay_on_screen()` |
-| Player | `steer()` is the way of the keys, `holds("shift")`, `pressed("space")`, `released("K")`, `clicked()`, `mouse_at()`. Keys: `up`, `down`, `left`, `right`, `space`, `shift`, `E`, `enter`, `mouse`, `right mouse` |
+| Move | `move(x, y, z)`, `put(x, y, z)` or `put("Door")`, `position()`, `forward(steps)`, `turn(degrees)`, `rotate(degrees, "x")`, `rotation_of("y")`, `set_turn("y", degrees)`, `turn_all(x, y, z)`, `way_to(name)`, `face(name)`, `look_at(name)`, `turn_towards(name, degrees)`, `follow(name, speed)`, `trail(name, softness)`, `walk_to(name)`, `stop_walking()`, `has_arrived()` |
+| Body | `velocity()`, `set_velocity(x, y, z)`, `push(x, y, z)`, `jump_up(speed)`, `grounded()`, `walk(speed)`, `run_and_jump(speed, jump)`, `hold_still(yes)`, `bounce()`, `stay_on_screen()` |
+| Player | `steer()` is the way of the keys, `holds("shift")`, `pressed("space")`, `released("K")`, `clicked()`, `mouse_on("held down")`, `mouse_at()`. Keys: `up`, `down`, `left`, `right`, `space`, `shift`, `E`, `enter`, `mouse`, `right mouse` |
 | Hands | `body_ahead(reach)` and `nearest_body(reach)` give the number of a free body in the way this thing looks or around it, 0 if there is none; a name as the second value leaves that thing out. `pull_body(number, vec(x, y, z), strength)` draws it to a place, `throw_body(number, vec(x, y, z))` gives it a speed, `body_position(number)` tells where it is. `from_own(0, 0, -2)` is the place two units in front of this thing, `into_own(x, y, z)` the way back. The script `grab.lua` of the starting scene `VR with a player` shows them |
 | Look | `paint(red, green, blue)`, `see_through(percent)`, `grow(percent)`, `hide()`, `show()`, `set_picture(file)`, `set_figure(name)`, `set_frame(number)`, `next_frame()`, `animate(first, last, pace)`, `mirror(yes)`, `set_layer(number)`, `set_sparks(rate)`, `burst(count)`, `write(words)`, `say(words, seconds)`, `camera_height(height)` |
 | Animation | `act(clip)`, `act_once(clip)`, `act_over(clip)`, `act_over_once(clip)`, `has_acted()`, `start_track()`, `stop_track()` |
@@ -866,6 +888,27 @@ What `self` has besides its own values: `x`, `y`, `z`, `direction`, `size`, `wor
 | Others | `touches(name)`, `distance_to(name)`, `count_of(name)`, `send(message)`, `heard(message)`, `copy()`, `copy(name)`, `remove()` |
 | Game | `go_to_scene(name)`, `restart()`, `open_menu(name)`, `close_menu(name)`, `save_game(name)`, `load_game(name)`, `has_save(name)`, `remember(name, number)`, `recall(name)`, `quit()` |
 | Everything else | `get("Body.friction")`, `set("Look.glow", 2)`, `get("Player.Place.position")`, `set("Weather.rain", 1)`: any value of a part of this thing, of a named thing, or of the world |
+
+**Waiting.** `when` starts a function that may take its time, one line for each event:
+
+```lua
+Hover:when("key", "E", function(self)
+    self:say("Up we go", 1)
+    for _ = 1, 3 do
+        self:glide(0.5, self.x, self.y + 1)
+        wait(1)
+    end
+end)
+```
+
+- Events: `"start"`, `"copied"`, `"step"`, `"key"` with a key and, if wanted, `"released"`, `"held down"` or `"not held"`, `"mouse"` with `"clicked"` and the other states of blocks, `"touch"` and `"apart"` with a name, `"hear"` with a message. A function in place of the event is a condition: `Hover:when(function(self) return self.y > 5 end, function(self) … end)` starts each time it becomes true.
+- `wait(2)` waits two seconds, `wait()` until the next step. `self:glide(seconds, x, y)` and `self:turn_slowly(degrees, "y", seconds)` go on when they are done. `stop()` ends the whole `when`, also from inside a function of one's own.
+- Functions of the script may wait too, if they are called as a line of their own: `self:open(3)`.
+- What waits is saved, rewound and copied with the thing. So values that must outlive a wait are numbers in a `local`, or belong into `part`. Where waiting is not possible, a mistake names the line.
+- An event that comes again while its function still waits starts it anew.
+- After a change of the script, functions that wait go on if the order of the waits is the same, else they stop.
+
+A list of texts in `part` or `shared` is a list variable: `names = { "Fox", "Owl" }`. `blocks` holds small helpers that work as blocks do: `blocks.round`, `blocks.divide` (0 for a division by 0), `blocks.same`, `blocks.within`, `blocks.has(list, text)`, `blocks.remove(list, place)` and others.
 
 Vectors add, subtract, multiply and divide, and have `length()`, `distance(other)`, `unit()`. `math.random` comes from the game, so that going back in time repeats the same luck. `print` writes to the events.
 
@@ -888,7 +931,7 @@ Vectors add, subtract, multiply and divide, and have `length()`, `distance(other
 | `scenes/*.light` | baked light of the scene with the same name |
 | `thrust.json` | name, window, picture quality, light, first scene |
 
-The windows Files, Scenes, Materials and Scripts each have a card that creates a new one.
+The folders Scenes, Scripts and Materials in Files each have a card that creates a new one.
 
 ## Library
 

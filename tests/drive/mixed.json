@@ -1,0 +1,12 @@
+[
+  {"new": {"folder": "@ROOT@", "name": "Mixed", "template": "start"}},
+  {"wait": {"at": "/pictures", "above": 0}, "seconds": 40},
+  {"wait": {"at": "/events", "has": "Finished"}, "seconds": 45},
+  {"write": {"file": "@ROOT@/Mixed/scripts/climb.blocks", "text": "{\"version\": 1, \"variables\": [{\"name\": \"n\", \"kind\": \"number\", \"start\": \"1\"}], \"stacks\": [{\"at\": [20, 20], \"blocks\": [{\"is\": \"when_start\"}, {\"is\": \"wait\", \"slots\": [\"0.2\"]}, {\"is\": \"lua\", \"slots\": [\"local far = 5 self.n = self.n + far print(\\\"climbed \\\" .. self.n)\"]}]}]}"}},
+  {"wait": {"at": "/reloads", "above": 0}, "seconds": 50},
+  {"write": {"file": "@ROOT@/Mixed/scenes/main.scene.json", "swap": "\"Place\":", "text": "\"Climb\": {}, \"Place\":"}},
+  {"frames": 60},
+  {"act": "play"},
+  {"wait": {"at": "/events", "has": "climbed 6"}, "seconds": 10},
+  {"expect": {"at": "/problems", "is": []}}
+]

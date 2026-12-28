@@ -2,7 +2,7 @@ use super::canvas::Canvas;
 use super::nodes::{Graph, links::Seated};
 use super::{Bench, Look};
 use crate::work::Work;
-use thrust_play_build::blocks::{Program, pretty};
+use thrust_play_build::blocks::Program;
 use thrust_ui::{Icon, Rect, Theme, Tone, Ui, with_alpha};
 
 pub fn fitted(
@@ -88,25 +88,6 @@ pub fn tools(ui: &mut Ui, bench: &mut Bench, work: &Work, mut bar: Rect) -> (Opt
     }
     ui.draw.fill(bar.take_bottom(1.0), 0.0, Theme::edge());
     (travel, home)
-}
-
-pub fn listing(ui: &mut Ui, program: &Program, rect: Rect) {
-    let text = pretty(program);
-    let size = 13.0;
-    let row = 21.0;
-    let offset = ui.scroll("bench-code", rect, text.lines().count() as f32 * row + 40.0);
-    ui.draw.push_clip(rect);
-    for (index, line) in text.lines().enumerate() {
-        let y = rect.y + 22.0 + index as f32 * row - offset;
-        let place = [rect.x + 18.0, y];
-        let ink = if line.starts_with("when") || line == "}" {
-            Theme::accent()
-        } else {
-            Theme::text()
-        };
-        ui.draw.code(line, place, size, ink);
-    }
-    ui.draw.pop_clip();
 }
 
 pub fn dots(ui: &mut Ui, rect: Rect, [pan, zoom]: [[f32; 2]; 2]) {

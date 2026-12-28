@@ -135,12 +135,50 @@ def jump(p):
     }
 
 
+def fall(p):
+    sway = 4 * wave(p)
+    return {
+        "Chest": turn(x=6),
+        "Head": turn(x=8),
+        "LegL": turn(x=-30 + sway),
+        "LegR": turn(x=14 - sway),
+        "FootL": turn(x=48),
+        "FootR": turn(x=34),
+        "ArmL": turn(x=-14 + sway, z=42),
+        "ArmR": turn(x=-14 - sway, z=-42),
+        "HandL": turn(x=-24),
+        "HandR": turn(x=-24),
+    }
+
+
+def tumble(p):
+    down = min(1.0, p / 0.16) if p < 0.7 else max(0.0, 1 - (p - 0.7) / 0.3)
+    down = down * down * (3 - 2 * down)
+    bent = down * (1 - down) * 4
+    return {
+        "lift": -0.68 * down,
+        "Hips": turn(x=-86 * down),
+        "Chest": turn(x=26 * bent),
+        "Head": turn(x=12 * bent),
+        "LegL": turn(x=-60 * bent - 6 * down),
+        "LegR": turn(x=-44 * bent),
+        "FootL": turn(x=70 * bent + 14 * down),
+        "FootR": turn(x=60 * bent),
+        "ArmL": turn(x=30 * bent, z=6 + 48 * down),
+        "ArmR": turn(x=30 * bent, z=-6 - 40 * down),
+        "HandL": turn(x=-10),
+        "HandR": turn(x=-10),
+    }
+
+
 CLIPS = [
     ("Idle", 2.4, idle),
     ("Walk", 1.0, lambda p: stride(p, 28, 24, 42, 3, 0.03)),
     ("Run", 0.62, lambda p: stride(p, 46, 46, 85, 13, 0.07)),
     ("Wave", 1.8, wave_hand),
     ("Jump", 1.1, jump),
+    ("Fall", 1.2, fall),
+    ("Tumble", 1.7, tumble),
 ]
 
 

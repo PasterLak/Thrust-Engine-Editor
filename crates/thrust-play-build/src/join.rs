@@ -67,12 +67,18 @@ pub fn lua_scripts(
     for (index, (source, sheet)) in sources.iter().zip(sheets).enumerate() {
         let file = source.path.file_name().unwrap_or_default().to_string_lossy();
         let path = source.path.to_string_lossy();
+        let spoken = source.path.extension().is_some_and(|end| end == "blocks");
+        let text = if spoken {
+            format!("{:?}", source.text)
+        } else {
+            format!("include_str!({path:?})")
+        };
         let _ = writeln!(
             files,
-            "    ::thrust_play::lua::File {{ name: {:?}, show: {:?}, path: {:?}, text: include_str!({path:?}), shape: {:?} }},",
+            "    ::thrust_play::lua::File {{ name: {:?}, show: {:?}, path: {:?}, text: {text}, shape: {:?} }},",
             source.module,
             format!("scripts/{file}"),
-            if live { &*path } else { "" },
+            if live && !spoken { &*path } else { "" },
             sheet.shape
         );
         if !sheet.is_part {

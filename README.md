@@ -16,7 +16,7 @@ Blocks, Lua, Rust and C# · live code · a timeline that goes back · export wit
 
 - **Play in the scene.** Press F5, change values while the game runs, drag the timeline back and go on from there.
 - **Live code.** Save a script and the running game takes it without a restart.
-- **Four ways to script.** Blocks as in Scratch, whose shapes show what fits where, with own blocks and named inputs, Lua, Rust, and C#. They work together in one project.
+- **Four ways to script.** Blocks as in Scratch, whose shapes show what fits where, with own blocks and named inputs, Lua, Rust, and C#. They work together in one project, and blocks, nodes and Lua turn into each other.
 - **Lua without a build.** Save the file, and a quarter of a second later the running game does something else.
 - **Keys you know from Blender.** `G X 2`, `R Z 45`, `Shift+D`, middle button to look around. F1 shows them all.
 - **Rendered pictures.** One button makes a picture of the scene by tracing its light, as in Blender, up to 8K.
@@ -74,7 +74,7 @@ Blocks, Lua, Rust and C# · live code · a timeline that goes back · export wit
 | ![A pause menu in a game](docs/pictures/interface.jpg) | ![Robots and a bonfire](docs/pictures/characters.jpg) |
 | **Menus.** One click adds a pause menu that works | **Characters and particles.** Robots with own moves, a fire with smoke |
 | ![Painting a landscape](docs/pictures/meadow.jpg) | ![A person walking on the stairs](docs/pictures/third-person.jpg) |
-| **Landscapes.** Hills, coats, grass and trees with brushes | **A person.** Moved by physics, not by clips |
+| **Landscapes.** Hills, coats, grass and trees with brushes | **A person.** The controller climbs stairs, a script of the project decides the rest |
 | ![A Lua script changes the running game](docs/pictures/lua.jpg) | ![A lamp in the evening with traced light](docs/pictures/light.jpg) |
 | **Lua.** The game runs on while its script is replaced | **Light.** Rays traced in the editor view |
 | ![Lantern Isle running in the editor](docs/pictures/isle.jpg) | ![A text of the game is placed by hand](docs/pictures/pieces.jpg) |
@@ -103,8 +103,8 @@ Blocks, Lua, Rust and C# · live code · a timeline that goes back · export wit
 | **Blocks as nodes.** Moved freely, the links hold | **Colors.** Wheel, sliders, 0–255, hex and a dropper |
 | ![The surface directions of a scene](docs/pictures/buffers.jpg) | ![The export window](docs/pictures/export.jpg) |
 | **Buffers.** Depth, directions, roughness and more, drawn over the scene | **Export.** Platforms, name and size in one window |
-| ![A brick wall made of shader nodes](docs/pictures/shader_nodes.jpg) | |
-| **Shader nodes.** Every step shows its picture, the code writes itself | |
+| ![A brick wall made of shader nodes](docs/pictures/shader_nodes.jpg) | ![A Lua script as blocks](docs/pictures/convert.jpg) |
+| **Shader nodes.** Every step shows its picture, the code writes itself | **Blocks, nodes, Lua.** One script turns into the other and back |
 | ![A shell in the folder of the project](docs/pictures/shell.jpg) | ![A script field points at a thing](docs/pictures/references.jpg) |
 | **Terminal.** A real shell in the folder of the project | **References.** A field points at one certain thing |
 | ![The page for headsets](docs/pictures/headset.jpg) | ![What both eyes see](docs/pictures/headset-eyes.jpg) |
@@ -167,7 +167,7 @@ The editor holds nothing for export, so it stays small and a new game plays at o
 
 | Example game | What is in it |
 | --- | --- |
-| Third person | a person with live animation and physics, stairs, crates, a lift, a turnstile |
+| Third person | a robot moved by a script of the project, stairs, crates, a lift, a turnstile |
 | Lantern Isle | a whole game made only in the editor: title, two levels, robots, a pause menu, win and lose; scripts in Lua and of blocks |
 | 2D platformer | tiles, coins, a lift; blocks and Lua together |
 

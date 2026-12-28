@@ -1,7 +1,10 @@
 pub mod catalog;
+pub mod from_lua;
 mod make;
 pub mod model;
+mod speech;
 mod states;
+pub mod to_lua;
 
 pub use catalog::{Form, Group, KEYS, KINDS, Kind, Slot, Type, find};
 use make::Maker;
@@ -147,63 +150,7 @@ pub fn rust(name: &str, program: &Program) -> String {
     out
 }
 
-fn own_name(block: &Block) -> String {
-    match block.slots.first() {
-        Some(Fill::Plain(name)) => field(name),
-        _ => String::new(),
-    }
-}
-
 pub fn running(program: &Program, flow: usize, at: usize) -> Option<&Block> {
     let stack = program.flows().nth(flow)?;
     Walk::over(program, &stack.blocks[1..]).running(at)
-}
-
-pub fn pretty(program: &Program) -> String {
-    let mut maker = Maker::new(program);
-    maker.plain = true;
-    let mut out = String::new();
-    for variable in &program.variables {
-        let shared = if variable.shared {
-            "   // shared by everyone"
-        } else {
-            ""
-        };
-        let (name, kind) = (field(&variable.name), rust_type(variable.kind));
-        let _ = writeln!(out, "let mut {name}: {kind} = {};{shared}", start(variable));
-    }
-    for stack in &program.stacks {
-        let Some(head) = stack.blocks.first().filter(|head| head.is.form == Form::Event) else {
-            continue;
-        };
-        let words = match head.is.id {
-            "define" => {
-                let inputs = program.inputs(&match &head.slots[0] {
-                    Fill::Plain(name) => name.clone(),
-                    Fill::Block(_) => String::new(),
-                });
-                let inputs: Vec<_> = inputs.iter().map(|name| field(name)).collect();
-                format!("fn {}({})", own_name(head), inputs.join(", "))
-            }
-            _ => format!("when {}", maker.event(head)),
-        };
-        let _ = writeln!(out, "\n{words} {{");
-        maker.pretty(&stack.blocks[1..], 1, &mut out);
-        out.push_str("}\n");
-    }
-    let mut text = out.trim_start().to_owned();
-    for (long, short) in [
-        ("::thrust_play::", ""),
-        ("self.", ""),
-        ("all.", ""),
-        ("blocks::", ""),
-        (".to_owned()", ""),
-        (".clone()", ""),
-        ("(*", "("),
-        ("== *", "== "),
-        ("flow.turned", "just_became"),
-    ] {
-        text = text.replace(long, short);
-    }
-    text
 }

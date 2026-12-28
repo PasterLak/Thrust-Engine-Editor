@@ -297,8 +297,7 @@ mod tests {
             for scene in std::fs::read_dir(root.join("scenes")).unwrap().flatten() {
                 let scene = crate::home::read(&scene.path()).unwrap();
                 let things = scene["things"].as_array().unwrap().iter();
-                for person in things.filter_map(|thing| thing["parts"].get("Person")) {
-                    assert_eq!(person["keys"], false, "{template}");
+                for _ in things.filter_map(|thing| thing["parts"].get("CharacterController")) {
                     assert!(root.join("scripts/player.lua").is_file(), "{template}");
                 }
             }

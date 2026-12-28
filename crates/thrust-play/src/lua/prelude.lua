@@ -81,13 +81,14 @@ end
 
 for name in ([[
     get set move put forward turn face follow walk_to stop_walking has_arrived trail walk steer
-    run_and_jump push set_velocity jump_up fall_over hold_still bounce stay_on_screen paint
+    run_and_jump push set_velocity jump_up hold_still bounce stay_on_screen paint
     see_through grow hide show set_picture set_figure set_frame next_frame animate mirror
     set_layer set_sparks burst write say play_sound act act_once act_over act_over_once has_acted start_track stop_track
     stop_sounds start_film stop_film film_time set_volume send random go_to_scene restart copy remove camera_height touches
     distance_to count_of mouse_at clicked holds pressed released rotate look_at turn_towards heard grounded velocity position open_menu
     close_menu tune save_game load_game has_save remember recall quit
     nearest_body body_ahead body_position pull_body throw_body from_own into_own
+    set_turn turn_all rotation_of way_to spin_body mouse_on keys_way
 ]]):gmatch("%S+") do
     methods[name] = function(own, ...)
         if type(own) ~= "table" then
@@ -113,22 +114,36 @@ local function kind_of(value)
         return "flag"
     elseif getmetatable(value) == vector and not value.w then
         return value.z and "vec3" or "vec2"
+    elseif kind == "table" and not getmetatable(value) then
+        for key, own in pairs(value) do
+            if type(key) ~= "number" or type(own) ~= "string" then
+                return nil
+            end
+        end
+        return "list"
     end
+end
+
+local late = {}
+for name in ("set_turn turn_all rotation_of way_to spin_body mouse_on keys_way glide turn_slowly"):gmatch("%S+") do
+    late[name] = true
 end
 
 local function check(name, value, plain)
     if type(name) ~= "string" then
         error("every value needs a name: speed = 1", 3)
-    elseif methods[name] then
+    elseif methods[name] and not plain and not late[name] then
         error(("`%s` is something a thing can do, choose another name"):format(name), 3)
     end
     local kind = kind_of(value)
     if not kind or (plain and kind:find("vec")) then
-        local more = plain and "" or " or vec(x, y, z)"
-        error(("`%s` can be a number, a text, true, false%s"):format(name, more), 3)
+        local more = plain and "" or ", vec(x, y, z)"
+        error(("`%s` can be a number, a text, true, false, a list of texts%s"):format(name, more), 3)
     end
     return kind
 end
+
+local tools = {}
 
 local function row_of(own)
     return setmetatable({}, {
@@ -166,7 +181,7 @@ function base.part(fields)
     for name, value in pairs(fields) do
         check(name, value)
     end
-    current.fields, current.own = fields, {}
+    current.fields, current.own = fields, setmetatable({}, { __index = { when = tools.when } })
     current.row = row_of(current.own)
     return current.own
 end
@@ -228,14 +243,151 @@ function base.require(name)
     return bring(name)
 end
 
-local tools = { bring = bring, shared = base.shared }
+tools.bring, tools.shared = bring, base.shared
+
+local waits = { __call = function()
+    error("this function waits: call it on a line of its own in :when(...) or in another function that waits", 2)
+end }
+
+function base.__flow(entry, list)
+    for place, work in pairs(list) do
+        current.works[place] = work
+    end
+    return setmetatable({ entry = entry }, waits)
+end
+
+for _, name in ipairs({ "wait", "stop" }) do
+    base[name] = function()
+        error(("%s(...) works in Name:when(...) and in functions of the part, on a line of its own"):format(name), 2)
+    end
+end
+
+for _, name in ipairs({ "glide", "turn_slowly" }) do
+    methods[name] = function()
+        error(("self:%s(...) waits, it works in Name:when(...)"):format(name), 2)
+    end
+end
+
+local heads = { start = 0, copied = 0, step = 0, key = 1, mouse = 0, touch = 1, apart = 1, hear = 1 }
+
+function tools.when(_, what, ...)
+    local given = { ... }
+    local work = table.remove(given)
+    if type(what) == "function" then
+        what, given = "true", { what }
+    end
+    if not current then
+        error(":when(...) belongs to the top of a script", 2)
+    elseif what ~= "true" and (not heads[what] or #given < heads[what]) then
+        error("write :when(\"start\"), \"copied\", \"step\", \"key\", \"mouse\", \"touch\", \"apart\", \"hear\" or a function", 2)
+    elseif type(work) ~= "table" and type(work) ~= "function" then
+        error("the last value of :when(...) has to be function(self) ... end", 2)
+    end
+    local plain = type(work) == "function"
+    current.whens[#current.whens + 1] = {
+        what = what, given = given, entry = plain and 0 or work.entry, work = plain and work or nil,
+    }
+end
+
+local blocks = {}
+base.blocks = blocks
+
+function blocks.text(value)
+    if type(value) == "number" then
+        local near = ("%.3f"):format(value):gsub("0+$", ""):gsub("%.$", "")
+        return near == "-0" and "0" or near
+    elseif type(value) == "boolean" then
+        return value and "yes" or "no"
+    end
+    return tostring(value)
+end
+
+function blocks.number(value)
+    if type(value) == "boolean" then
+        return value and 1 or 0
+    end
+    return tonumber(value) or 0
+end
+
+function blocks.flag(value)
+    return value == "yes" or value == "true" or value == "1"
+end
+
+function blocks.list(value)
+    local list = {}
+    for item in value:gmatch("[^,]+") do
+        item = item:match("^%s*(.-)%s*$")
+        list[#list + 1] = item ~= "" and item or nil
+    end
+    return list
+end
+
+function blocks.same(one, other)
+    return blocks.text(one) == blocks.text(other)
+end
+
+function blocks.within(value, low, high)
+    return math.min(low, high) <= value and value <= math.max(low, high)
+end
+
+function blocks.round(value)
+    return value < 0 and math.ceil(value - 0.5) or math.floor(value + 0.5)
+end
+
+function blocks.divide(above, below)
+    return below == 0 and 0 or above / below
+end
+
+function blocks.remainder(above, below)
+    return below == 0 and 0 or above % math.abs(below)
+end
+
+function blocks.letter(place, text)
+    place = blocks.round(place)
+    if place < 1 or place > (utf8.len(text) or 0) then
+        return ""
+    end
+    return utf8.char(utf8.codepoint(text, utf8.offset(text, place)))
+end
+
+local function spot(list, place)
+    place = blocks.round(place)
+    return list[place] and place
+end
+
+function blocks.item(list, place)
+    return list[blocks.round(place)] or ""
+end
+
+function blocks.remove(list, place)
+    place = spot(list, place)
+    if place then
+        table.remove(list, place)
+    end
+end
+
+function blocks.replace(list, place, item)
+    place = spot(list, place)
+    if place then
+        list[place] = item
+    end
+end
+
+function blocks.has(list, wanted)
+    for _, item in ipairs(list) do
+        if item == wanted then
+            return true
+        end
+    end
+    return false
+end
 
 function tools.bind(work)
     call = work
 end
 
 function tools.place(name)
-    local held, file = {}, { name = name, shared = {} }
+    local held, file = {}, { name = name, shared = {}, whens = {}, works = {} }
     files[name] = file
     return setmetatable({}, {
         __index = function(_, key)

@@ -1,4 +1,5 @@
 mod actors;
+mod arm;
 mod chase;
 mod eye;
 mod films;
@@ -16,7 +17,6 @@ mod loader;
 #[cfg(feature = "loose")]
 mod loose;
 mod paths;
-mod people;
 mod physics;
 #[cfg(feature = "live")]
 mod picking;

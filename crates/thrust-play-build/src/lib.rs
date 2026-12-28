@@ -4,6 +4,14 @@ mod glue;
 mod join;
 pub mod loose;
 pub mod lua;
+#[path = "../../thrust-play/src/lua"]
+pub mod script {
+    pub mod flows;
+    pub mod lexer;
+    pub mod names;
+    pub mod print;
+    pub mod tree;
+}
 mod shapes;
 mod sharp;
 
@@ -22,7 +30,7 @@ const ENGINE: &str = concat!(
     include_str!("../../thrust-play/src/land.rs"),
     include_str!("../../thrust-play/src/walker.rs"),
     include_str!("../../thrust-play/src/effect.rs"),
-    include_str!("../../thrust-play/src/person.rs"),
+    include_str!("../../thrust-play/src/character.rs"),
     include_str!("../../thrust-play/src/flat.rs"),
     include_str!("../../thrust-play/src/polygon.rs"),
     include_str!("../../thrust-play/src/ui.rs"),
@@ -364,6 +372,17 @@ pub fn scan(folder: &str) -> io::Result<()> {
             scripts.push(script);
         } else {
             let text = text.trim_start_matches('\u{feff}').to_owned();
+            let spoken = loose::speak(&path, &text).map_err(|text| {
+                let module = name.to_owned();
+                let source = Source {
+                    module,
+                    path: path.clone(),
+                    text: String::new(),
+                };
+                fail(&source, &Trouble { line: 1, text })
+            })?;
+            let end = if spoken.is_some() { "lua" } else { end };
+            let text = spoken.unwrap_or(text);
             let list = match end {
                 "cs" => &mut sources,
                 "lua" => &mut tables,

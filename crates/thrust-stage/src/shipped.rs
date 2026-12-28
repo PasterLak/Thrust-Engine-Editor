@@ -132,9 +132,8 @@ impl Host for Game {
         let eye = seen(show, &mut self.session.world)?;
         sounds.hear(&mut self.session.world, &eye.ear())?;
         let time = self.session.at() as f32 * STEP;
-        self.session.settle()?;
-        let (world, people) = (&mut self.session.world, &self.session.people);
-        show.draw(world, people, eye, [true, true], time, delta)?;
+        let world = &mut self.session.world;
+        show.draw(world, eye, [true, true], time, delta)?;
         show.present()?;
         if let Some(frames) = &mut self.frames {
             *frames = frames.saturating_sub(1);

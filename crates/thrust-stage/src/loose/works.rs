@@ -100,6 +100,7 @@ pub fn work(id: &str) -> Option<Work> {
         "when_touch" => |stand, given| Flag(stand.flow.turned(stand.me.touches(text(given, 0)))),
         "when_hear" => |stand, given| Flag(stand.me.heard(text(given, 0))),
         "when_true" => |stand, given| Flag(stand.flow.turned(flag(given, 0))),
+        "when_step" => |_, _| Flag(true),
         "when_copied" => |stand, _| Flag(stand.me.copied),
         "send" => |stand, given| {
             stand.me.send(text(given, 0));
@@ -260,10 +261,6 @@ pub fn work(id: &str) -> Option<Work> {
         },
         "jump" => |stand, given| {
             stand.me.jump(number(given, 0));
-            Nothing
-        },
-        "fall_over" => |stand, given| {
-            stand.me.fall_over(number(given, 0), number(given, 1));
             Nothing
         },
         "freeze" => |stand, _| {
@@ -463,6 +460,7 @@ pub fn work(id: &str) -> Option<Work> {
         "mouse_x" => |stand, _| Number(stand.me.mouse().x),
         "mouse_y" => |stand, _| Number(stand.me.mouse().y),
         "time" => |stand, _| Number(stand.me.time),
+        "delta" => |stand, _| Number(stand.me.delta),
         "log" => |stand, given| {
             stand.me.log(text(given, 0));
             Nothing
@@ -508,7 +506,8 @@ mod tests {
     #[test]
     fn every_block_with_code_has_its_work() {
         for kind in KINDS {
-            assert_eq!(work(kind.id).is_some(), !kind.code.is_empty(), "{}", kind.id);
+            let own = !kind.code.is_empty() && !kind.id.starts_with("lua");
+            assert_eq!(work(kind.id).is_some(), own, "{}", kind.id);
         }
     }
 }

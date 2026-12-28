@@ -67,22 +67,28 @@
      ]
     },
     "Body": {
-     "motion": "Free",
-     "density": 1.0
-    },
-    "Person": {
-     "keys": false
+     "motion": "Free"
     },
     "Sound": {
      "file": "sounds/step.wav",
      "volume": 0.35
     },
-    "Stumble": {
-     "over": "Bar",
-     "force": 4.5,
-     "up": 2.0
+    "Stumble": {},
+    "Player": {},
+    "CharacterController": {},
+    "Look": {
+     "shape": "Model",
+     "model": "models/robot/robot.gltf",
+     "roughness": 0.6
     },
-    "Player": {}
+    "Actor": {
+     "standing": "Idle",
+     "walking": "Walk",
+     "running": "Run",
+     "falling": "Fall",
+     "walk_speed": 1.5,
+     "run_speed": 4.0
+    }
    }
   },
   {
@@ -109,7 +115,10 @@
       1
      ]
     },
-    "Camera": {}
+    "Camera": {},
+    "CameraArm": {
+     "target": "Person"
+    }
    }
   },
   {

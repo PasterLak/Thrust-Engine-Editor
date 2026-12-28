@@ -259,7 +259,7 @@ impl Physics {
             let Some(kept) = self.kept.get(&entity) else {
                 continue;
             };
-            if kept.key.form == Form::Person {
+            if matches!(kept.key.form, Form::Character { .. }) {
                 continue;
             }
             let flat = kept.key.form.is_flat();

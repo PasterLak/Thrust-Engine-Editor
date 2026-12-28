@@ -118,7 +118,7 @@ impl Block {
         named.map_or_else(words, String::as_str).trim()
     }
 
-    pub(super) fn plain(&self, index: usize) -> &str {
+    pub fn plain(&self, index: usize) -> &str {
         match self.slots.get(index) {
             Some(Fill::Plain(text)) => text,
             _ => "",
@@ -414,8 +414,16 @@ impl Program {
     pub fn flows(&self) -> impl Iterator<Item = &Stack> {
         self.stacks.iter().filter(|stack| {
             let head = stack.blocks.first();
-            head.is_some_and(|head| head.is.form == super::Form::Event && head.is.id != "define")
+            head.is_some_and(|head| {
+                head.is.form == super::Form::Event && !matches!(head.is.id, "define" | "lua_file")
+            })
         })
+    }
+
+    pub fn has_lua(&self) -> bool {
+        let mut found = false;
+        self.blocks(|block| found |= block.is.id.starts_with("lua"));
+        found
     }
 
     pub fn variable(&self, name: &str) -> Option<&Variable> {

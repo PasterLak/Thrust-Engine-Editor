@@ -16,15 +16,12 @@ pub enum Pane {
     Drawer(Tab),
 }
 
-pub const PANES: [(Pane, &str); 16] = [
+pub const PANES: [(Pane, &str); 13] = [
     (Pane::View, "view"),
     (Pane::Things, "things"),
     (Pane::Inspector, "inspector"),
     (Pane::Code, "code"),
     (Pane::Drawer(Tab::Files), "files"),
-    (Pane::Drawer(Tab::Scenes), "scenes"),
-    (Pane::Drawer(Tab::Materials), "materials"),
-    (Pane::Drawer(Tab::Scripts), "scripts"),
     (Pane::Drawer(Tab::Library), "library"),
     (Pane::Drawer(Tab::Motion), "motion"),
     (Pane::Drawer(Tab::History), "history"),
@@ -34,6 +31,9 @@ pub const PANES: [(Pane, &str); 16] = [
     (Pane::Drawer(Tab::Shell), "shell"),
     (Pane::Drawer(Tab::Search), "search"),
 ];
+
+const USUAL: [Tab; 4] = [Tab::Files, Tab::Library, Tab::Motion, Tab::Problems];
+const RARE: [Tab; 5] = [Tab::History, Tab::Versions, Tab::Speed, Tab::Shell, Tab::Search];
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Side {
@@ -325,7 +325,7 @@ pub fn within(area: Rect, rect: Rect) -> Rect {
 
 impl Default for Dock {
     fn default() -> Self {
-        let drawers = PANES.iter().map(|(pane, _)| *pane).skip(4).collect::<Vec<_>>();
+        let drawers = USUAL.map(Pane::Drawer);
         let tabs = |pane| Node::Tabs(Tabs::new(&[pane]));
         let top = Node::split(false, 0.22, tabs(Pane::Things), tabs(Pane::View));
         let left = Node::split(true, 0.72, top, Node::Tabs(Tabs::new(&drawers)));
@@ -359,6 +359,9 @@ impl Dock {
         };
         if !dock.has(Pane::View) {
             dock.root = dock.root.beside(Side::Right, Pane::View, 0.6);
+        }
+        if value.is_some_and(|value| value.to_string().contains("\"scripts\"")) {
+            RARE.iter().for_each(|tab| dock.remove(Pane::Drawer(*tab)));
         }
         dock
     }

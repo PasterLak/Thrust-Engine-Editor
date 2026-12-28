@@ -2,7 +2,6 @@ use crate::actors::Moves;
 use crate::eye::{Eye, matrix_of, places};
 use crate::finish::Finish;
 use crate::loader::{Loaded, Loader, Surfaces, Wanted};
-use crate::people::People;
 use crate::{physics, settings, shapes};
 use std::collections::{BTreeSet, HashMap};
 use std::path::Path;
@@ -48,7 +47,6 @@ mod skies;
 mod strands;
 #[cfg(feature = "live")]
 pub(crate) mod studio;
-mod troupe;
 mod warmth;
 
 use cast::{Body, Cast};
@@ -56,7 +54,6 @@ use dresses::Dresses;
 use effects::Effects;
 use key::Key;
 use painter::Painter;
-use troupe::Troupe;
 use warmth::Warmth;
 
 const ROOM: SceneRoom = SceneRoom {
@@ -117,7 +114,6 @@ pub struct Show {
     drawn: HashMap<Key, Drawn>,
     actors: HashMap<Entity, Actor>,
     strands: HashMap<Entity, Vec<Actor>>,
-    troupe: Troupe,
     cast: Cast,
     effects: Effects,
     grounds: ground::Grounds,
@@ -193,7 +189,6 @@ impl Show {
             drawn: HashMap::new(),
             actors: HashMap::new(),
             strands: HashMap::new(),
-            troupe: Troupe::default(),
             cast: Cast::default(),
             effects: Effects::default(),
             grounds: ground::Grounds::default(),
@@ -245,7 +240,6 @@ impl Show {
         };
         desc.materials.extend(self.known.iter().map(Surfaces::material));
         self.lamps.enter(&mut desc);
-        self.troupe.enter(&mut desc);
         self.cast.enter(&mut desc);
         self.effects.enter(&mut desc);
         self.renderer.load_scene(&desc, &self.loader.store)?;
@@ -489,23 +483,22 @@ impl Show {
         Ok(())
     }
 
-    pub fn sync(&mut self, world: &mut World, people: &People, delta: f32) -> Result<()> {
+    pub fn sync(&mut self, world: &mut World, delta: f32) -> Result<()> {
         self.collect();
         self.recall_light(world);
-        self.populate(world, people, delta)
+        self.populate(world, delta)
     }
 
-    fn populate(&mut self, world: &mut World, people: &People, delta: f32) -> Result<()> {
+    fn populate(&mut self, world: &mut World, delta: f32) -> Result<()> {
         let places = places(world)?;
         self.update_lamps(world, &places)?;
         self.gather_actors(world, &places)?;
-        self.stale |= self.troupe.lacks(people.list().count()) | self.cast.lacks();
+        self.stale |= self.cast.lacks();
         let effects = self.find_effects(world)?;
         self.stale |= self.effects.lacks();
         if self.stale {
             self.rebuild()?;
         }
-        self.troupe.play(&mut self.renderer, people);
         self.cast.play(&mut self.renderer);
         self.throw(world, &places, &effects, delta)?;
         #[cfg(feature = "live")]

@@ -283,3 +283,63 @@ fn first(world: &mut World) -> Entity {
     let found = query.on(world).unwrap().iter().next().map(|(entity, _)| entity);
     found.unwrap()
 }
+
+fn story(body: &str, steps: usize) -> Vec<(f32, String, Vec3)> {
+    let mut world = world_with(1);
+    let kit = kit_of(body, true, "");
+    let mut seen = Vec::new();
+    for _ in 0..steps {
+        run::<Hero>(&mut world, kit).unwrap();
+        let (speed, text, _, place) = heroes(&mut world).remove(0);
+        seen.push((speed, text, place));
+    }
+    seen
+}
+
+#[test]
+fn a_script_waits_and_goes_on_where_it_was() {
+    let seen = story(
+        "function Hero:hop(count)
+  for i = 1, count do
+    self.seen = self.seen .. i
+    wait()
+  end
+end
+Hero:when(\"start\", function(self)
+  self:hop(2)
+  wait(1)
+  while self.speed < 5 do
+    if self.speed == 4 then break end
+    self.speed = self.speed + 1
+    wait()
+  end
+  self:glide(1, 3, 0)
+  self.seen = self.seen .. \"!\"
+end)
+Hero:when(function(self) return self.speed > 3 end, function(self) shared.coins = shared.coins + 1 end)",
+        10,
+    );
+    let texts: Vec<_> = seen.iter().map(|(_, text, _)| text.as_str()).collect();
+    assert_eq!(texts[..3], ["1", "12", "12"]);
+    assert_eq!(
+        seen.iter().map(|(speed, ..)| *speed).collect::<Vec<_>>()[2..7],
+        [2.0, 3.0, 4.0, 4.0, 4.0]
+    );
+    assert_eq!(seen[5].2.x, 1.5);
+    assert_eq!((seen[6].2.x, texts[6]), (3.0, "12!"));
+}
+
+#[test]
+fn waiting_in_a_wrong_place_is_explained() {
+    let said = |body: &str| mistake(body);
+    assert!(said("function Hero:update() wait(1) end").contains("hero.lua:3: `update` cannot wait"));
+    assert!(
+        said("local f = function() wait(1) end\nfunction Hero:update() f() end").contains("line of its own")
+    );
+    let text = said(
+        "Hero:when(\"start\", function(self)\n  while true do\n  self.x = 1 if self.x < 0 then wait() end end\nend)",
+    );
+    assert!(text.contains("never ends"), "{text}");
+    assert!(said("Hero:when(\"fly\", function(self) end)").contains("hero.lua:3: write :when"));
+    assert!(said("Hero:when(\"start\", function(self)\n\n  wait()\n  self.nothing = 1\nend)").is_empty());
+}

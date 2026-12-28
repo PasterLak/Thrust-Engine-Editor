@@ -16,6 +16,7 @@ fn count(dock: &Dock) -> usize {
 #[test]
 fn panes_are_never_lost_or_doubled() {
     let mut dock = Dock::default();
+    RARE.iter().for_each(|tab| dock.reveal(Pane::Drawer(*tab)));
     assert_eq!(count(&dock), PANES.len() - 1);
     let rect = Rect::new(10.0, 10.0, 300.0, 200.0);
     let targets = [
@@ -119,4 +120,14 @@ fn a_pane_beside_another_never_folds_to_an_empty_column() {
     let mut old = dock.save();
     old["root"]["parts"][0]["parts"][0]["parts"][0]["folded"] = true.into();
     assert!(Dock::read(Some(&old)).is_shown(Pane::Things));
+}
+
+#[test]
+fn a_layout_with_windows_that_are_gone_is_tidied() {
+    let old = json!({ "root": { "panes": ["view", "files", "scenes", "scripts", "history", "library"] } });
+    let mut dock = Dock::read(Some(&old));
+    assert!(dock.has(FILES) && !dock.has(Pane::Drawer(Tab::History)));
+    assert_eq!(count(&dock), 3);
+    let kept = json!({ "root": { "panes": ["view", "files", "history"] } });
+    assert!(Dock::read(Some(&kept)).has(Pane::Drawer(Tab::History)));
 }

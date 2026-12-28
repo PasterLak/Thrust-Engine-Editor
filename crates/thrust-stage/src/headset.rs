@@ -362,7 +362,6 @@ impl Game {
             angle: 1.0,
         };
         self.session.sounds.hear(&mut self.session.world, &ear.ear())?;
-        self.session.settle()?;
         let eyes = head.eyes.map(|eye| thrust_core::Eye {
             pose: joined(base, eye.pose),
             ..eye
@@ -373,8 +372,8 @@ impl Game {
             delta: head.delta,
             reset: false,
         };
-        let (world, people) = (&mut self.session.world, &self.session.people);
-        self.show.draw_eyes(world, people, &view, layers)
+        let world = &mut self.session.world;
+        self.show.draw_eyes(world, &view, layers)
     }
 }
 

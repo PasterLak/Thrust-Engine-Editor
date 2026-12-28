@@ -3,7 +3,6 @@ use super::painter::Painter;
 use super::rays::Rays;
 use super::{Show, ground};
 use crate::eye::Eye;
-use crate::people::People;
 use serde_json::{Value, json};
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -134,7 +133,7 @@ impl Show {
     pub fn shoot(
         &mut self,
         order: Order,
-        (world, people): (&mut World, &People),
+        world: &mut World,
         eye: Eye,
         [time, delta]: [f32; 2],
     ) -> Result<()> {
@@ -144,7 +143,7 @@ impl Show {
         if order.file.exists() {
             return Err(Error::new("stage.still", "a file with this name exists already"));
         }
-        let (draft, shot) = self.pose((world, people), eye, [time, delta])?;
+        let (draft, shot) = self.pose(world, eye, [time, delta])?;
         let (tell, working) = channel();
         let enough = Arc::<AtomicBool>::default();
         self.studio.working = Some(working);
@@ -165,7 +164,7 @@ impl Show {
 
     fn pose(
         &mut self,
-        (world, people): (&mut World, &People),
+        world: &mut World,
         eye: Eye,
         [time, delta]: [f32; 2],
     ) -> Result<(Draft, (View, Environment))> {
@@ -177,7 +176,7 @@ impl Show {
         self.studio.shot = None;
         let posed = self
             .rebuild()
-            .and_then(|()| self.populate(world, people, delta))
+            .and_then(|()| self.populate(world, delta))
             .and_then(|()| self.render(world, eye, time, delta));
         let draft = std::mem::replace(&mut self.renderer, plain);
         self.dresses = dresses;

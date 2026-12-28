@@ -168,6 +168,11 @@ pub fn for_selection(work: &Work, at: [f32; 2]) -> Menu {
             own("act.wire", "", Act::Wire),
             own("act.drop", "End", Act::Drop),
             own("act.copy", "Ctrl+C", Act::Copy),
+            if work.is_seen() {
+                own("things.hide", "", Act::Hide(true))
+            } else {
+                own("things.reveal", "", Act::Hide(false))
+            },
         ]);
     }
     let mut middle = Vec::new();
@@ -175,7 +180,9 @@ pub fn for_selection(work: &Work, at: [f32; 2]) -> Menu {
         middle.push(own("act.paste", "Ctrl+V", Act::Paste));
     }
     if work.selected().is_some() {
+        middle.push(own("things.inside", "", Act::Adding(true)));
         middle.push(own("inspector.add", "", Act::Ask(Mode::Part)));
+        middle.push(own("make.script", "", Act::Ask(Mode::Script)));
         middle.push(own("act.parent", "", Act::Ask(Mode::Parent)));
         if work.selected().is_some_and(|thing| thing.parent != 0) {
             middle.push(own("act.unparent", "", Act::SetParent(0)));
@@ -360,11 +367,10 @@ pub fn top(work: &Work, index: usize, at: [f32; 2]) -> Menu {
             ],
             vec![
                 own("drawer.files", "F9", Act::Open(Tab::Files)),
-                own("drawer.scenes", "", Act::Open(Tab::Scenes)),
-                own("drawer.materials", "", Act::Open(Tab::Materials)),
-                own("drawer.scripts", "", Act::Open(Tab::Scripts)),
                 own("drawer.library", "", Act::Open(Tab::Library)),
                 own("drawer.motion", "", Act::Open(Tab::Motion)),
+                own("drawer.history", "", Act::Open(Tab::History)),
+                own("drawer.versions", "", Act::Open(Tab::Versions)),
                 own("drawer.speed", "", Act::Open(Tab::Speed)),
                 own("act.log", "F8", Act::Log),
                 own("drawer.shell", "Ctrl+`", Act::OpenShell),

@@ -62,6 +62,7 @@ pub struct Desk {
     pub root: PathBuf,
     pub hints: bool,
     pub drawn: Option<Drawing>,
+    pub turning: Option<crate::convert::Preview>,
     thought: Thought,
     looked: f64,
     offer: Option<Offer>,
@@ -233,6 +234,7 @@ impl Page {
 pub fn panel(ui: &mut Ui, work: &mut Work, rect: Rect) {
     match show(ui, &mut work.desk, rect, &work.problems, work.language) {
         Ok(None) => {}
+        Ok(Some(rest)) if work.desk.turning.is_some() => return crate::convert::show(ui, work, rest),
         Ok(Some(rest)) if work.desk.page().is_some_and(|page| page.is_drawn()) => {
             return crate::shades::show(ui, work, rest);
         }

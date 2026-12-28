@@ -50,7 +50,7 @@
     "Place": {
      "position": [
       0,
-      0.9,
+      0,
       5
      ],
      "rotation": [
@@ -59,22 +59,18 @@
       0
      ],
      "scale": [
-      0.7,
-      1.7,
-      0.7
+      1,
+      1,
+      1
      ]
     },
-    "Look": {
-     "shape": "Cylinder",
-     "hidden": true
-    },
     "Body": {
-     "motion": "Free",
-     "upright": true,
-     "friction": 0.0,
-     "bounce": 0.0
+     "motion": "Free"
     },
-    "Player": {}
+    "Player": {},
+    "CharacterController": {
+     "stature": 1.75
+    }
    }
   },
   {

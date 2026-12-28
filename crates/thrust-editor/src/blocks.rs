@@ -12,11 +12,12 @@ mod stacks;
 mod tips;
 mod tree;
 
+use crate::convert::{Listing, listing};
 use crate::palette::{is_picture, is_sound};
 use crate::work::Work;
 use ask::Ask;
 use canvas::{Canvas, What, kind_among};
-use frame::{dots, fitted, listing, tools};
+use frame::{dots, fitted, tools};
 use serde_json::Value;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -68,6 +69,7 @@ pub struct Bench {
     flyout: bool,
     tidying: bool,
     homing: bool,
+    told: Option<Listing>,
 }
 
 pub struct View {
@@ -138,7 +140,7 @@ fn known(work: &Work) -> Known {
 }
 
 fn running(work: &Work, path: &Path, program: &Program) -> Vec<*const Block> {
-    if !work.playing {
+    if !work.playing || program.has_lua() {
         return Vec::new();
     }
     let name = path.file_stem().unwrap_or_default().to_string_lossy();
@@ -156,13 +158,18 @@ fn running(work: &Work, path: &Path, program: &Program) -> Vec<*const Block> {
     blocks.map(std::ptr::from_ref).collect()
 }
 
+pub fn draw_program(ui: &mut Ui, program: &Program, view: &View) {
+    let mut canvas = Canvas::new(ui, view.origin(), view.zoom).knowing(program);
+    canvas.stacks(program);
+}
+
 pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect) {
     let mut bench = std::mem::take(&mut work.bench);
     let Some(page) = work.desk.page() else {
         work.bench = bench;
         return;
     };
-    let path = page.path.clone();
+    let (path, edition) = (page.path.clone(), page.text.edition);
     let Some(mut program) = page.take_program() else {
         work.bench = bench;
         return;
@@ -173,8 +180,13 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect) {
     let mut travel = travel;
     let mut changed = false;
     let mut unsettled = None;
+    let mut turn = false;
+    let own = path.clone();
     if bench.look == Look::Code {
-        listing(ui, &program, rest);
+        let told = bench.told.take().filter(|told| told.fits(&path, edition));
+        let told = told.unwrap_or_else(|| Listing::of(path.clone(), edition, &program));
+        turn = listing(ui, work, &told, rest);
+        bench.told = Some(told);
     } else {
         let narrow = rest.w < NARROW;
         let shelf = (!bench.hidden).then(|| {
@@ -355,4 +367,7 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect) {
         }
     }
     work.bench = bench;
+    if turn {
+        work.turn_script(&own);
+    }
 }

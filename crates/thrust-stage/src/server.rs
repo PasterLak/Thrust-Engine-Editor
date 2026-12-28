@@ -275,9 +275,9 @@ impl Server {
         };
         let eye = camera.ok_or_else(|| Error::new("still.camera", "the scene has no camera"))?;
         let time = self.session.at() as f32 * STEP;
-        let who = (&mut self.session.world, &self.session.people);
+        let world = &mut self.session.world;
         self.dirty = true;
-        self.show.shoot(order, who, eye, [time, STEP])
+        self.show.shoot(order, world, eye, [time, STEP])
     }
 
     fn advance(&mut self) -> Result<()> {
@@ -350,11 +350,10 @@ impl Server {
         let eye = self.eye()?;
         let time = self.session.at() as f32 * STEP;
         let how = [self.through_game, self.playing];
-        self.session.settle()?;
         let near = self.watched_entity();
         self.show.attend(near);
-        let (world, people) = (&mut self.session.world, &self.session.people);
-        self.show.draw(world, people, eye, how, time, STEP)?;
+        let world = &mut self.session.world;
+        self.show.draw(world, eye, how, time, STEP)?;
         let drawn = start.elapsed();
         let rgba = self.show.read()?;
         let [x, y, z] = eye.from.to_array();

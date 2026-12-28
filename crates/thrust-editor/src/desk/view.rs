@@ -349,6 +349,12 @@ pub fn show(
         ui.draw
             .label(bar.inset(12.0, 0.0), &mistake, Theme::SMALL, Theme::bad(), 0.0);
     }
+    let turning = desk.turning.take();
+    desk.turning = turning.filter(|own| desk.page().is_some_and(|page| own.fits(page)));
+    if desk.turning.is_some() {
+        return Ok(Some(rest));
+    }
+    crate::convert::offer(ui, desk, &mut rest, language);
     let drawing = desk.page().map(Page::drawing).unwrap_or_default();
     match drawing {
         Drawing::Whole => return Ok(Some(rest)),

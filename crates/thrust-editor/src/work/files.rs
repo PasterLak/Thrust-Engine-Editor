@@ -112,7 +112,8 @@ impl Work {
                 self.scenes.push(name.clone());
                 self.scenes.sort();
                 self.open_scene(&name);
-                self.reveals.push((Pane::Drawer(Tab::Scenes), false));
+                self.enter(":scenes");
+                self.reveals.push((Pane::Drawer(Tab::Files), false));
             }
             Err(error) => self.tell(error.message, Mood::Bad),
         }
@@ -168,7 +169,8 @@ impl Work {
         }
         self.put_material(&name, value, true);
         self.edit_material(Some(name));
-        self.reveals.push((Pane::Drawer(Tab::Materials), false));
+        self.enter(":materials");
+        self.reveals.push((Pane::Drawer(Tab::Files), false));
     }
 
     pub fn edit_material(&mut self, name: Option<String>) {
@@ -229,6 +231,10 @@ impl Work {
         }
     }
 
+    pub(crate) fn give_later(&mut self, kind: String, ids: Vec<u32>) {
+        self.pending = Some((kind, ids));
+    }
+
     pub(super) fn give_pending(&mut self) {
         let Some((kind, ids)) = self.pending.take() else {
             return;
@@ -276,6 +282,16 @@ impl Work {
         } else {
             self.focus();
         }
+    }
+
+    pub fn is_seen(&self) -> bool {
+        let hidden = |id: &u32| {
+            let parts = self.document.state.find(*id).map(|thing| &thing.parts);
+            let looks = ["Look", "Sprite", "Text", "Tiles"].iter();
+            let mut looks = looks.filter_map(|kind| parts?.get(*kind)?.get("hidden")?.as_bool());
+            looks.any(|hidden| hidden)
+        };
+        !self.chosen().iter().any(hidden)
     }
 
     pub fn hide(&mut self, ids: &[u32], hidden: bool) {

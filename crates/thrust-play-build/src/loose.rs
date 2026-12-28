@@ -11,6 +11,7 @@ pub struct Page {
     pub part: Option<String>,
     pub fields: Vec<(String, Start)>,
     pub program: Option<Program>,
+    pub lua: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -50,6 +51,7 @@ fn of_sheet(sheet: &Sheet, part: String) -> Page {
             .map(|((name, ..), start)| (name.clone(), start.clone()))
             .collect(),
         program: None,
+        lua: None,
     }
 }
 
@@ -68,12 +70,25 @@ fn of_program(program: Program, part: String) -> Result<Page, String> {
         part: Some(part),
         fields,
         program: Some(program),
+        lua: None,
     })
 }
 
-fn sheets(files: &[(&Path, &str)]) -> Result<Vec<Option<Sheet>>, Mistake> {
+pub fn speak(path: &Path, text: &str) -> Result<Option<String>, String> {
+    if path.extension().is_none_or(|end| end != "blocks") || !text.contains("\"lua") {
+        return Ok(None);
+    }
+    let program = Program::read(text)?;
+    let name = blocks::part_name(&path.file_stem().unwrap_or_default().to_string_lossy());
+    Ok(program
+        .has_lua()
+        .then(|| blocks::to_lua::to_lua(&name, &program).text))
+}
+
+fn sheets(files: &[(&Path, &str, bool)]) -> Result<Vec<Option<Sheet>>, Mistake> {
     let is_lua = |path: &Path| path.extension().is_some_and(|end| end == "lua");
-    let places: Vec<_> = (0..files.len()).filter(|index| is_lua(files[*index].0)).collect();
+    let places = (0..files.len()).filter(|index| files[*index].2 || is_lua(files[*index].0));
+    let places: Vec<_> = places.collect();
     let names: Vec<_> = places.iter().map(|index| module_of(files[*index].0)).collect();
     let texts = names.iter().zip(&places);
     let texts: Vec<_> = texts
@@ -91,12 +106,21 @@ fn sheets(files: &[(&Path, &str)]) -> Result<Vec<Option<Sheet>>, Mistake> {
 pub fn read(files: &[(&Path, &str)]) -> Result<Loose, Mistake> {
     let mut pages: Vec<Page> = Vec::new();
     let mut shared: Vec<Variable> = Vec::new();
+    let mut spoken = Vec::new();
+    for (index, (path, text)) in files.iter().enumerate() {
+        spoken.push(speak(path, text).map_err(|text| (index, 1, text))?);
+    }
+    let own: Vec<_> = files
+        .iter()
+        .zip(&spoken)
+        .map(|((path, text), lua)| (*path, lua.as_deref().unwrap_or(text), lua.is_some()))
+        .collect();
     let sheets = if files.is_empty() {
         Vec::new()
     } else {
-        sheets(files)?
+        sheets(&own)?
     };
-    for (index, ((path, text), sheet)) in files.iter().zip(sheets).enumerate() {
+    for (index, (((path, text), sheet), lua)) in files.iter().zip(sheets).zip(spoken).enumerate() {
         let mistake = |text: String| (index, 1, text);
         let name = module_of(path);
         if pages.iter().any(|page| page.module == name) {
@@ -129,7 +153,11 @@ pub fn read(files: &[(&Path, &str)]) -> Result<Loose, Mistake> {
                 None => shared.push(variable),
             }
         }
-        pages.push(Page { module: name, ..page });
+        pages.push(Page {
+            module: name,
+            lua,
+            ..page
+        });
     }
     let shared = shared.iter();
     let shared = shared.map(|own| (blocks::field(&own.name), start(own))).collect();

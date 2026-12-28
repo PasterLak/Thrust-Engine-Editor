@@ -92,6 +92,14 @@ fn decimal(value: &Value) -> String {
     format!("{:?}", value as f32)
 }
 
+fn is_list(table: &Table) -> mlua::Result<bool> {
+    Ok(table.raw_get::<Value>("x")?.is_nil())
+}
+
+fn texts(table: &Table) -> mlua::Result<Vec<String>> {
+    table.sequence_values().collect()
+}
+
 fn rust(value: &Value) -> mlua::Result<(String, String)> {
     Ok(match value {
         Value::Boolean(flag) => ("bool".into(), flag.to_string()),
@@ -99,6 +107,13 @@ fn rust(value: &Value) -> mlua::Result<(String, String)> {
             "String".into(),
             format!("{:?}.to_owned()", text.to_string_lossy()),
         ),
+        Value::Table(table) if is_list(table)? => {
+            let items: String = texts(table)?
+                .iter()
+                .map(|item| format!("{item:?}.to_owned(), "))
+                .collect();
+            ("Vec<String>".into(), format!("vec![{items}]"))
+        }
         Value::Table(table) => {
             let mut axes = Vec::new();
             for key in ["x", "y", "z"] {
@@ -120,6 +135,7 @@ fn begun(value: &Value) -> mlua::Result<Start> {
     Ok(match value {
         Value::Boolean(flag) => Start::Flag(*flag),
         Value::String(text) => Start::Text(text.to_string_lossy()),
+        Value::Table(table) if is_list(table)? => Start::List(texts(table)?),
         Value::Table(table) => {
             let axis = |key: &str| table.raw_get::<Value>(key).map(|value| number(&value));
             let (x, y) = (axis("x")?, axis("y")?);
@@ -137,6 +153,7 @@ fn variable(name: String, value: &Value) -> Variable {
     let (kind, start) = match value {
         Value::Boolean(flag) => (Type::Flag, flag.to_string()),
         Value::String(text) => (Type::Text, text.to_string_lossy()),
+        Value::Table(table) => (Type::List, texts(table).unwrap_or_default().join(", ")),
         value => (Type::Number, decimal(value)),
     };
     Variable {
@@ -150,10 +167,10 @@ fn variable(name: String, value: &Value) -> Variable {
 fn allowed(name: &str, text: &str, shared: bool) -> Result<(), Trouble> {
     let plain = name
         .chars()
-        .all(|letter| letter.is_ascii_alphanumeric() || letter == '_')
-        && name.starts_with(|letter: char| letter.is_ascii_alphabetic());
+        .all(|letter| letter.is_alphanumeric() || letter == '_')
+        && name.starts_with(char::is_alphabetic);
     let why = if !plain {
-        "has to be made of English letters, digits and `_`"
+        "has to be made of letters, digits and `_`"
     } else if KEYWORDS.contains(&name) {
         "is taken, choose another name"
     } else if shared && blocks::field(name) != name {
@@ -338,7 +355,7 @@ mod tests {
         has("local a = part {\n  b = 1\n  c = 2 }", 3, "'}' expected");
         has("part {\n  move = 1 }", 1, "`move` is something a thing can do");
         has("part {\n  loop = 1 }", 2, "`loop` is taken");
-        has("part {\n  speed = {} }", 1, "`speed` can be a number");
+        has("part {\n  speed = { 1 } }", 1, "`speed` can be a number");
         has("shared {\n\n  Coins = 1 }", 3, "small letters");
         has("part {}\npart {}", 2, "only one part");
         has("while true do end", 1, "never ends");

@@ -2,7 +2,7 @@ use serde_json::{Value, json};
 use std::time::Instant;
 
 pub const NAMES: [&str; 8] = [
-    "keep", "widgets", "scripts", "ways", "people", "physics", "moves", "sounds",
+    "keep", "widgets", "scripts", "ways", "physics", "follow", "moves", "sounds",
 ];
 const MOST: usize = 256;
 

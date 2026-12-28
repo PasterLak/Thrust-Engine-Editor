@@ -2637,18 +2637,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "thrust-character"
-version = "0.1.0"
-dependencies = [
- "thrust-animation",
- "thrust-asset",
- "thrust-core",
- "thrust-physics",
- "thrust-reflect",
- "thrust-scene",
-]
-
-[[package]]
 name = "thrust-core"
 version = "0.1.0"
 dependencies = [
@@ -2736,14 +2724,6 @@ version = "0.1.0"
 dependencies = [
  "thrust-core",
  "thrust-spatial",
-]
-
-[[package]]
-name = "thrust-physics"
-version = "0.1.0"
-dependencies = [
- "rapier3d",
- "thrust-core",
 ]
 
 [[package]]
@@ -2883,14 +2863,12 @@ dependencies = [
  "thrust-animation",
  "thrust-asset",
  "thrust-audio",
- "thrust-character",
  "thrust-core",
  "thrust-ecs",
  "thrust-gl",
  "thrust-gpu",
  "thrust-jobs",
  "thrust-navigation",
- "thrust-physics",
  "thrust-platform",
  "thrust-play",
  "thrust-play-build",

@@ -1,6 +1,6 @@
 use rapier3d::prelude::{
-    ActiveHooks, ColliderBuilder, ColliderSet, ContactModificationContext, ContactPair, PhysicsHooks,
-    RigidBody, Vector,
+    ActiveHooks, Collider, ColliderBuilder, ColliderSet, ContactModificationContext, ContactPair,
+    PhysicsHooks, RigidBody, Vector,
 };
 
 const OPEN: u128 = 1;
@@ -28,12 +28,16 @@ pub fn let_through(body: &mut RigidBody, through: bool) {
     }
 }
 
+pub fn is_let_through(body: &RigidBody) -> bool {
+    body.user_data == THROUGH
+}
+
+pub fn is_open(collider: &Collider) -> bool {
+    collider.user_data == OPEN
+}
+
 pub fn is_passed(colliders: &ColliderSet, pair: &ContactPair) -> bool {
-    let open = |handle| {
-        colliders
-            .get(handle)
-            .is_some_and(|collider| collider.user_data == OPEN)
-    };
+    let open = |handle| colliders.get(handle).is_some_and(is_open);
     (open(pair.collider1) || open(pair.collider2))
         && pair
             .manifolds()

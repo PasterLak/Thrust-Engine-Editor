@@ -180,7 +180,9 @@ fn cards(work: &Work) -> Vec<Card> {
             card.fields.retain(|(field, ..)| {
                 (shaped || field != "model")
                     && field != "memory"
-                    && !(name == "Person" && matches!(field.as_str(), "way" | "view" | "hurry" | "leap"))
+                    && !(name == "CharacterController"
+                        && matches!(field.as_str(), "floor" | "wall" | "roof" | "landed"))
+                    && !(name == "CameraArm" && matches!(field.as_str(), "made" | "reach"))
                     && !(name == "Bar" && field == "changed")
                     && !(name == "Walker" && WALKER_STATE.contains(&field.as_str()))
                     && !(name == "Actor" && !ACTOR_SHOWN.contains(&field.as_str()))
@@ -721,7 +723,8 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect) {
                 | "Text"
                 | "Tiles"
                 | "Press"
-                | "Person"
+                | "CharacterController"
+                | "CameraArm"
                 | "Sparks"
                 | "Track"
                 | "Actor"

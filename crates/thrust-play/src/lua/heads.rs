@@ -1,0 +1,281 @@
+use super::flows::{Step, Woven};
+use super::value::{number, words};
+use super::{Done, Table};
+use crate::blocks::{Flow, Me, TURNS, moment};
+use mlua::{Function, MultiValue, Value};
+use std::cell::RefCell;
+use std::hash::{DefaultHasher, Hash, Hasher};
+
+struct Head {
+    what: String,
+    given: Vec<Value>,
+    entry: u32,
+    work: Value,
+}
+
+#[derive(Default)]
+pub struct Heads {
+    list: Vec<Head>,
+    woven: Woven,
+    works: Vec<Option<Function>>,
+    pub mark: u32,
+}
+
+fn shown(value: Option<&Value>, usual: &str, row: &Table) -> Done<String> {
+    Ok(match value {
+        None | Some(Value::Nil) => usual.to_owned(),
+        Some(Value::Function(work)) => words(&work.call::<Value>(row)?),
+        Some(value) => words(value),
+    })
+}
+
+fn truth(value: &Value) -> bool {
+    !matches!(value, Value::Nil | Value::Boolean(false))
+}
+
+impl Heads {
+    pub fn of(file: &Table, woven: Woven) -> Done<Self> {
+        let mut list = Vec::new();
+        for head in file.raw_get::<Vec<Table>>("whens")? {
+            list.push(Head {
+                what: head.raw_get("what")?,
+                given: head.raw_get("given")?,
+                entry: head.raw_get("entry")?,
+                work: head.raw_get("work")?,
+            });
+        }
+        let works: Table = file.raw_get("works")?;
+        let works = (1..=woven.places.len()).map(|place| works.raw_get(place));
+        let works = works.collect::<Done<_>>()?;
+        let mut mark = DefaultHasher::new();
+        woven.states.hash(&mut mark);
+        for head in &list {
+            (&head.what, head.entry).hash(&mut mark);
+        }
+        Ok(Self {
+            mark: (mark.finish() as u32).max(2),
+            list,
+            woven,
+            works,
+        })
+    }
+
+    pub fn len(&self) -> usize {
+        self.list.len()
+    }
+
+    fn starts(head: &Head, flow: &mut Flow, me: &RefCell<Me>, row: &Table) -> Done<bool> {
+        let text = |place: usize, usual: &str| shown(head.given.get(place), usual, row);
+        Ok(match head.what.as_str() {
+            "start" => me.borrow().made,
+            "copied" => me.borrow().copied,
+            "step" => true,
+            "key" => {
+                let (key, state) = (text(0, "")?, text(1, "pressed")?);
+                flow.eager(me.borrow().key(&key, &state), &state)
+            }
+            "mouse" => {
+                let state = text(0, "clicked")?;
+                let now = me.borrow().mouse_on(&state);
+                flow.mouse(now, &state)
+            }
+            "touch" => {
+                let name = text(0, "")?;
+                let now = me.borrow().touches(&name);
+                flow.turned(now)
+            }
+            "apart" => {
+                let name = text(0, "")?;
+                let now = !me.borrow().touches(&name);
+                flow.turned(now)
+            }
+            "hear" => me.borrow().heard(&text(0, "")?),
+            _ => match head.given.first() {
+                Some(Value::Function(work)) => {
+                    let now = truth(&work.call::<Value>(row)?);
+                    flow.turned(now)
+                }
+                _ => false,
+            },
+        })
+    }
+
+    pub fn run(&self, flows: &mut [Flow], me: &RefCell<Me>, row: &Table) -> Done<()> {
+        for (head, flow) in self.list.iter().zip(flows) {
+            if me.borrow().gone {
+                return Ok(());
+            }
+            let done = self.follow(head, flow, me, row);
+            if done.is_err() {
+                *flow = Flow {
+                    was: flow.was,
+                    ..Flow::default()
+                };
+                return done;
+            }
+        }
+        Ok(())
+    }
+
+    fn follow(&self, head: &Head, flow: &mut Flow, me: &RefCell<Me>, row: &Table) -> Done<()> {
+        let begins = Self::starts(head, flow, me, row)?;
+        if let Value::Function(work) = &head.work {
+            return if begins { work.call(row) } else { Ok(()) };
+        }
+        if begins {
+            flow.start();
+            flow.at = head.entry;
+        }
+        let delta = me.borrow().delta;
+        let mut turns = 0;
+        while flow.at != 0 && !me.borrow().gone {
+            turns += 1;
+            if turns > TURNS {
+                return Err(mlua::Error::runtime("this never ends, a wait() is missing"));
+            }
+            let states = &self.woven.states;
+            let Some(state) = states.get(flow.at as usize - 1) else {
+                flow.at = 0;
+                return Ok(());
+            };
+            for step in state {
+                match self.step(*step, flow, (me, delta), row)? {
+                    Then::On => {}
+                    Then::Again => break,
+                    Then::Rest => return Ok(()),
+                }
+            }
+        }
+        Ok(())
+    }
+
+    fn call(&self, work: usize, flow: &Flow, row: &Table) -> Done<MultiValue> {
+        let mut given = MultiValue::new();
+        given.push_back(Value::Table(row.clone()));
+        for place in &self.woven.places[work] {
+            given.push_back(number(flow.kept(*place as usize)));
+        }
+        match &self.works[work] {
+            Some(own) => own.call(given),
+            None => Ok(MultiValue::new()),
+        }
+    }
+
+    fn numbers<const N: usize>(&self, work: usize, flow: &Flow, row: &Table) -> Done<[f32; N]> {
+        let found = self.call(work, flow, row)?;
+        let mut all = [0.0; N];
+        for (place, own) in all.iter_mut().enumerate() {
+            *own = of_number(found.get(place).unwrap_or(&Value::Nil))?;
+        }
+        Ok(all)
+    }
+
+    fn step(&self, step: Step, flow: &mut Flow, own: (&RefCell<Me>, f32), row: &Table) -> Done<Then> {
+        let (me, delta) = own;
+        match step {
+            Step::Run(work) => {
+                self.call(work, flow, row)?;
+                if me.borrow().gone {
+                    return Ok(Then::Rest);
+                }
+                return Ok(Then::On);
+            }
+            Step::Wait(work, next) => {
+                [flow.wait] = self.numbers(work, flow, row)?;
+                flow.at = next;
+            }
+            Step::Waits => return Ok(rest(flow, delta)),
+            Step::Glide(work, kept, next) => {
+                let [seconds, x, y] = self.numbers(work, flow, row)?;
+                flow.wait = seconds;
+                for (more, value) in [x, y, me.borrow().position().z].into_iter().enumerate() {
+                    flow.keep(kept as usize + more, value);
+                }
+                flow.at = next;
+            }
+            Step::Gliding(kept) => {
+                let to = [0, 1, 2].map(|more| flow.kept(kept as usize + more));
+                me.borrow_mut().glide(flow.wait, to);
+                return Ok(rest(flow, delta));
+            }
+            Step::Swing(work, kept, next) => {
+                let found = self.call(work, flow, row)?;
+                let given = |place: usize| found.get(place).unwrap_or(&Value::Nil);
+                let axis = me.borrow().axis(&words(given(1)));
+                flow.wait = moment(of_number(given(2))?);
+                flow.keep(kept as usize, axis as f32);
+                flow.keep(kept as usize + 1, of_number(given(0))? / flow.wait);
+                flow.at = next;
+            }
+            Step::Swinging(kept) => {
+                let [axis, speed] = [0, 1].map(|more| flow.kept(kept as usize + more));
+                me.borrow_mut().swing(flow.wait, axis as usize, speed);
+                return Ok(rest(flow, delta));
+            }
+            Step::Go(next) => flow.at = next,
+            Step::Rest(next) => {
+                flow.at = next;
+                return Ok(Then::Rest);
+            }
+            Step::Branch(work, yes, no) => {
+                let found = self.call(work, flow, row)?;
+                flow.at = if found.front().is_some_and(truth) { yes } else { no };
+            }
+            Step::Call(work, entry, after) => {
+                let found = self.call(work, flow, row)?;
+                let given: Vec<_> = found.iter().map(of_number).collect::<Done<_>>()?;
+                flow.call(entry, after, &given);
+            }
+            Step::Begin(work, kept, next) => {
+                let found = self.call(work, flow, row)?;
+                for place in 0..3 {
+                    let value = match found.get(place) {
+                        None if place == 2 => 1.0,
+                        value => of_number(value.unwrap_or(&Value::Nil))?,
+                    };
+                    flow.keep(kept as usize + place, value);
+                }
+                flow.at = next;
+            }
+            Step::Left(kept, after) => {
+                let [now, end, more] = [0, 1, 2].map(|place| flow.kept(kept as usize + place));
+                if (more >= 0.0 && now > end) || (more < 0.0 && now < end) {
+                    flow.at = after;
+                } else {
+                    return Ok(Then::On);
+                }
+            }
+            Step::More(kept, head) => {
+                let kept = kept as usize;
+                let value = flow.kept(kept) + flow.kept(kept + 2);
+                flow.keep(kept, value);
+                flow.at = head;
+            }
+            Step::Stop => {
+                flow.at = 0;
+                return Ok(Then::Rest);
+            }
+            Step::Back => flow.back(),
+        }
+        Ok(Then::Again)
+    }
+}
+
+enum Then {
+    On,
+    Again,
+    Rest,
+}
+
+fn rest(flow: &mut Flow, delta: f32) -> Then {
+    if flow.waits(delta) { Then::Rest } else { Then::On }
+}
+
+fn of_number(value: &Value) -> Done<f32> {
+    super::value::float(value).ok_or_else(|| {
+        mlua::Error::runtime(format!(
+            "a function that waits takes only numbers, not {}",
+            value.type_name()
+        ))
+    })
+}

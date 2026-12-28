@@ -3,7 +3,7 @@ use std::collections::HashMap;
 use thrust_core::Result;
 use thrust_core::math::{Affine3A, Vec2};
 use thrust_ecs::{Entity, World};
-use thrust_play::{Body, Figure, Look, Motion, Person, Polygon, Sprite, Text, TileKind, Tiles, triangles};
+use thrust_play::{Body, Figure, Look, Motion, Polygon, Sprite, Text, TileKind, Tiles, triangles};
 
 const ROUND: usize = 14;
 
@@ -69,14 +69,13 @@ impl Solids {
             Option<&Tiles>,
             Option<&Polygon>,
             Option<&Text>,
-            Option<&Person>,
         ), ()>()?;
         let bodies = query.on(world)?;
         let mut known = Vec::new();
         self.maps.values_mut().for_each(|map| map.seen = false);
-        for (entity, body, look, sprite, tiles, polygon, text, person) in bodies.iter() {
+        for (entity, body, look, sprite, tiles, polygon, text) in bodies.iter() {
             let open = body.trigger || body.one_way || only_fixed && body.motion != Motion::Fixed;
-            if open || look.is_some() || person.is_some() {
+            if open || look.is_some() {
                 continue;
             }
             if let Some(polygon) = polygon {

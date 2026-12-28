@@ -6,7 +6,6 @@ use crate::history::History;
 use crate::laps::Laps;
 #[cfg(feature = "loose")]
 use crate::loose::Loose;
-use crate::people::People;
 use crate::physics::Physics;
 use crate::saves::Shelf;
 use crate::sound::Sounds;
@@ -44,7 +43,6 @@ pub struct Session {
     code: Code,
     jobs: Jobs,
     pub physics: Physics,
-    pub people: People,
     pub sounds: Sounds,
     pub films: Films,
     pub(crate) widgets: Widgets,
@@ -74,7 +72,6 @@ impl Session {
             code,
             jobs: jobs()?,
             physics: Physics::default(),
-            people: People::default(),
             films: Films::default(),
             sounds: Sounds::new(&root.join("assets")),
             widgets: Widgets::default(),
@@ -170,16 +167,11 @@ impl Session {
         }
     }
 
-    pub fn settle(&mut self) -> Result<()> {
-        self.people.settle(&mut self.world, &mut self.physics)
-    }
-
     pub fn load(&mut self, value: &Value) -> Result<Vec<String>> {
         #[cfg(feature = "live")]
         self.history.clear();
         self.physics.clear();
         self.ways.clear();
-        self.people.clear();
         self.sounds.silence();
         let (world, registry) = self.parts();
         let problems = scene::load(world, registry, value)?;
@@ -297,17 +289,14 @@ impl Session {
         self.ways.step(&mut self.world, &self.physics, STEP)?;
         #[cfg(feature = "live")]
         self.laps.lap("ways");
-        self.people.step(&mut self.world, &mut self.physics)?;
-        #[cfg(feature = "live")]
-        self.laps.lap("people");
         self.physics.step(&mut self.world, STEP)?;
         #[cfg(feature = "live")]
         self.laps.lap("physics");
-        self.people.after(&mut self.world, &self.physics);
         crate::chase::step(&mut self.world, STEP)?;
+        crate::arm::step(&mut self.world, &self.physics, STEP)?;
         self.signal(false)?;
         #[cfg(feature = "live")]
-        self.laps.lap("people");
+        self.laps.lap("follow");
         self.act()?;
         #[cfg(feature = "live")]
         self.laps.lap("moves");

@@ -124,7 +124,11 @@ impl Work {
 
     pub fn add(&mut self, name: &str, more: Map<String, Value>, at: Option<Vec3>, height: f32) {
         let height = if self.flat { 0.0 } else { height };
-        let position = at.unwrap_or_else(|| self.spot()) + Vec3::Y * height;
+        let position = match self.nest {
+            Some(_) => Vec3::ZERO,
+            None => at.unwrap_or_else(|| self.spot()) + Vec3::Y * height,
+        };
+        let parent = self.nest.unwrap_or(0);
         let id = self.document.fresh_id();
         let mut place = self.blank("Place");
         place["position"] = triple(position);
@@ -136,7 +140,7 @@ impl Work {
         self.edit("", |state| {
             state.things.push(Arc::new(Thing {
                 id,
-                parent: 0,
+                parent,
                 parts,
                 link: None,
                 order: Vec::new(),
@@ -190,11 +194,7 @@ impl Work {
                 parts.insert("Body".into(), body);
                 self.add(&title, parts, None, 0.0);
             }
-            "person" => {
-                let mut parts = one("Person", self.blank("Person"));
-                parts.insert("Body".into(), self.blank("Body"));
-                self.add(&title, parts, None, 0.0);
-            }
+            "person" => self.add_person(&title),
             "empty" => self.add(&title, Map::new(), None, 0.0),
             "lamp" => self.add(&title, one("Lamp", self.blank("Lamp")), None, 2.5),
             "screen" => self.add(&title, one("Screen", self.blank("Screen")), None, 1.2),

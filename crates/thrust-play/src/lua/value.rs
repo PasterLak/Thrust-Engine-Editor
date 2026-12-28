@@ -10,7 +10,7 @@ pub fn number(value: f32) -> Value {
     Value::Number(near.unwrap_or_else(|_| f64::from(value)))
 }
 
-fn float(value: &Value) -> Option<f32> {
+pub fn float(value: &Value) -> Option<f32> {
     let value = match value {
         Value::Integer(value) => *value as f32,
         Value::Number(value) => *value as f32,

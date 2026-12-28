@@ -1,3 +1,5 @@
+mod cards;
+
 use crate::library::Cargo;
 use crate::palette::{Mode, is_film, is_model, is_picture, is_scan, is_sky, is_sound, score};
 use crate::shelves::{self, Kind, Mark, Sort};
@@ -7,15 +9,15 @@ use std::path::PathBuf;
 use thrust_ui::{Color, Icon, Rect, Theme, Ui, id};
 use thrust_wire::{numbers, text};
 
+pub use cards::Room;
+use cards::{Card, every_file, files, library, materials, scenes, scripts};
+
 const CARD: [f32; 2] = [100.0, 118.0];
 const LINE: f32 = 28.0;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Tab {
     Files,
-    Scenes,
-    Materials,
-    Scripts,
     Library,
     Motion,
     History,
@@ -24,207 +26,6 @@ pub enum Tab {
     Speed,
     Problems,
     Shell,
-}
-
-struct Card {
-    name: String,
-    icon: Icon,
-    picture: Option<PathBuf>,
-    ink: Option<Color>,
-    marked: bool,
-    cargo: Option<Cargo>,
-    spot: Option<Spot>,
-    act: Act,
-}
-
-impl Card {
-    fn path(&self, work: &Work) -> Option<PathBuf> {
-        self.spot.as_ref().map(|spot| work.path_of(spot))
-    }
-
-    fn place(&self) -> String {
-        match &self.spot {
-            Some(Spot::Asset(path)) => path.to_lowercase(),
-            _ => String::new(),
-        }
-    }
-
-    fn kind(&self) -> Kind {
-        match &self.cargo {
-            Some(Cargo::Folder(_)) => Kind::Folder,
-            Some(Cargo::Prefab(_)) => Kind::Prefab,
-            Some(Cargo::Model(_) | Cargo::Scan(_)) => Kind::Model,
-            Some(Cargo::Texture(_) | Cargo::Sky(_) | Cargo::Film(_)) => Kind::Picture,
-            Some(Cargo::Sound(_)) => Kind::Sound,
-            _ => Kind::Other,
-        }
-    }
-
-    fn new(name: impl Into<String>, icon: Icon, act: Act) -> Self {
-        Self {
-            name: name.into(),
-            icon,
-            picture: None,
-            ink: None,
-            marked: false,
-            cargo: None,
-            spot: None,
-            act,
-        }
-    }
-
-    fn carried(name: impl Into<String>, icon: Icon, picture: Option<PathBuf>, cargo: Cargo) -> Self {
-        Self {
-            picture,
-            cargo: Some(cargo.clone()),
-            ..Self::new(name, icon, Act::Put(cargo))
-        }
-    }
-}
-
-fn title(path: &str) -> String {
-    let file = path.rsplit('/').next().unwrap_or(path);
-    let name = file.split('.').next().unwrap_or(file);
-    let folder = path.rsplit('/').nth(1).unwrap_or(name);
-    if name == "albedo" { folder } else { name }.replace('_', " ")
-}
-
-fn file(work: &Work, path: &str, name: String) -> Option<Card> {
-    let own = path.to_owned();
-    let (icon, picture, cargo) = if is_model(path) {
-        let picture = work.library.preview_of(path);
-        let picture = picture.or_else(|| Some(work.project.root.join("assets").join(path)));
-        (Icon::Box, picture, Cargo::Model(own))
-    } else if is_picture(path) {
-        let picture = work.project.root.join("assets").join(path);
-        (Icon::Picture, Some(picture), Cargo::Texture(own))
-    } else if is_sound(path) {
-        (Icon::Sound, None, Cargo::Sound(own))
-    } else if is_film(path) {
-        (Icon::Play, None, Cargo::Film(own))
-    } else if is_scan(path) {
-        (Icon::Eye, None, Cargo::Scan(own))
-    } else if is_sky(path) {
-        (Icon::Sun, None, Cargo::Sky(own))
-    } else {
-        return None;
-    };
-    Some(Card {
-        spot: Some(Spot::Asset(path.to_owned())),
-        ..Card::carried(name, icon, picture, cargo)
-    })
-}
-
-fn prefabs(work: &Work) -> impl Iterator<Item = Card> {
-    work.prefabs.iter().map(|path| {
-        let name = path.file_stem().unwrap_or_default().to_string_lossy();
-        Card {
-            spot: Some(Spot::Prefab(path.clone())),
-            ..Card::carried(
-                name.replace('_', " "),
-                Icon::Keep,
-                Some(path.clone()),
-                Cargo::Prefab(path.clone()),
-            )
-        }
-    })
-}
-
-fn files(work: &Work) -> Vec<Card> {
-    let here = |path: &&String| above(path) == work.folder;
-    let folders = work.folders.iter().filter(here).map(|path| Card {
-        cargo: Some(Cargo::Folder(path.clone())),
-        spot: Some(Spot::Asset(path.clone())),
-        ink: work.folder_color(path).map(crate::colors::ink),
-        ..Card::new(last(path), Icon::Folder, Act::Enter(path.clone()))
-    });
-    let own = work.assets.iter().filter(here);
-    let own = own.filter_map(|path| {
-        let name = last(path);
-        let name = name.rsplit_once('.').map_or(name, |(name, _)| name);
-        file(work, path, name.replace('_', " "))
-    });
-    let prefabs = prefabs(work).filter(|_| work.folder.is_empty());
-    folders.chain(prefabs).chain(own).collect()
-}
-
-fn every_file(work: &Work) -> Vec<Card> {
-    let inner = |path: &str| path.starts_with("models/") && !is_model(path);
-    let maps = |path: &str| ["/normal.jpg", "/arm.jpg"].iter().any(|end| path.ends_with(end));
-    let own = work.assets.iter().filter(|path| !inner(path) && !maps(path));
-    let own = own.filter_map(|path| file(work, path, title(path)));
-    prefabs(work).chain(own).collect()
-}
-
-fn scenes(work: &Work) -> Vec<Card> {
-    let add = Card::new(work.t("make.scene"), Icon::Plus, Act::Ask(Mode::Scene));
-    let own = work.scenes.iter().map(|name| Card {
-        marked: *name == work.scene,
-        cargo: Some(Cargo::Scene(name.clone())),
-        spot: Some(Spot::Scene(name.clone())),
-        ..Card::new(name.clone(), Icon::Film, Act::OpenScene(name.clone()))
-    });
-    std::iter::once(add).chain(own).collect()
-}
-
-fn materials(work: &Work) -> Vec<Card> {
-    let add = Card::new(work.t("make.material"), Icon::Plus, Act::Ask(Mode::Material));
-    let assets = work.project.root.join("assets");
-    let own = work.document.state.materials.iter().map(|(name, value)| {
-        let texture = text(value, "texture");
-        let color = work.shader_color(value);
-        let color = color.unwrap_or_else(|| numbers::<3>(value.get("color")).unwrap_or([1.0; 3]));
-        let [red, green, blue] = color.map(|side| (side.clamp(0.0, 1.0) * 255.0) as u8);
-        Card {
-            picture: (!texture.is_empty()).then(|| assets.join(texture)),
-            ink: Some([red, green, blue, 255]),
-            marked: work.material.as_ref() == Some(name),
-            cargo: Some(Cargo::Material(name.clone())),
-            spot: Some(Spot::Material(name.clone())),
-            ..Card::new(
-                name.replace('_', " "),
-                Icon::Ball,
-                Act::EditMaterial(name.clone()),
-            )
-        }
-    });
-    std::iter::once(add).chain(own).collect()
-}
-
-fn scripts(work: &Work) -> Vec<Card> {
-    let add = Card::new(work.t("make.script"), Icon::Plus, Act::Ask(Mode::Script));
-    let shaders = work.shaders.iter().map(|(name, shader)| Card {
-        spot: Some(Spot::Script(shader.path.clone())),
-        ..Card::new(
-            name.clone(),
-            crate::signs::of_script(&shader.path),
-            Act::OpenFile(shader.path.clone(), 1),
-        )
-    });
-    let own = work.script_list().map(|(path, parts)| {
-        let name = path.file_stem().map(|name| name.to_string_lossy().into_owned());
-        Card {
-            cargo: parts.first().cloned().map(Cargo::Part),
-            spot: Some(Spot::Script(path.clone())),
-            ..Card::new(
-                name.unwrap_or_default(),
-                crate::signs::of_script(path),
-                Act::OpenFile(path.clone(), 1),
-            )
-        }
-    });
-    std::iter::once(add).chain(own).chain(shaders).collect()
-}
-
-fn library(work: &Work) -> Vec<Card> {
-    let items = work.library.items.iter().enumerate();
-    items
-        .map(|(index, item)| {
-            let icon = if item.texture { Icon::Picture } else { Icon::Box };
-            let name = item.name.replace('_', " ");
-            Card::carried(name, icon, Some(item.preview.clone()), Cargo::Library(index))
-        })
-        .collect()
 }
 
 fn face(ui: &mut Ui, work: &mut Work, card: &Card, place: Rect) {
@@ -236,16 +37,22 @@ fn face(ui: &mut Ui, work: &mut Work, card: &Card, place: Rect) {
             ui.draw.fill(ground, 8.0, thrust_ui::with_alpha(ink, 38));
             ui.icon(card.icon, place.center(), 30.0, ink);
         }
+        (None, Some(ink)) if matches!(card.act, Act::Enter(_)) => {
+            ui.icon(card.icon, place.center(), 28.0, ink)
+        }
         (None, Some(ink)) => ui.draw.dot(place.center(), place.w * 0.4, ink),
         (None, None) => ui.icon(card.icon, place.center(), 26.0, Theme::soft()),
     }
 }
 
 fn receive(ui: &mut Ui, work: &mut Work, tab: Tab, rect: Rect) {
-    let fits = |cargo: &Cargo| match tab {
-        Tab::Files => matches!(cargo, Cargo::Files(_) | Cargo::Thing(_) | Cargo::Library(_)),
-        Tab::Materials => matches!(cargo, Cargo::Texture(_) | Cargo::Thing(_) | Cargo::Files(_)),
-        Tab::Scenes | Tab::Scripts => matches!(cargo, Cargo::Files(_)),
+    let room = Room::of(&work.folder);
+    let fits = |cargo: &Cargo| match (tab, room) {
+        (Tab::Files, None) => matches!(cargo, Cargo::Files(_) | Cargo::Thing(_) | Cargo::Library(_)),
+        (Tab::Files, Some(Room::Materials)) => {
+            matches!(cargo, Cargo::Texture(_) | Cargo::Thing(_) | Cargo::Files(_))
+        }
+        (Tab::Files, _) => matches!(cargo, Cargo::Files(_)),
         _ => false,
     };
     let Some(cargo) = carry::accept(ui, work, rect, fits) else {
@@ -256,7 +63,7 @@ fn receive(ui: &mut Ui, work: &mut Work, tab: Tab, rect: Rect) {
             if !work.is_chosen(id) {
                 work.select(id);
             }
-            if tab == Tab::Files {
+            if room.is_none() {
                 work.act(Act::SavePrefab);
             } else {
                 work.act(Act::Ask(Mode::Material));
@@ -281,6 +88,9 @@ fn asset_of(cargo: &Cargo) -> Option<&String> {
 }
 
 fn take_in(ui: &mut Ui, work: &mut Work, place: Rect, folder: &str) {
+    if Room::of(folder).is_some() {
+        return;
+    }
     let fits = |cargo: &Cargo| asset_of(cargo).is_some_and(|path| path != folder && above(path) != folder);
     if let Some(cargo) = carry::accept(ui, work, place, fits)
         && let Some(path) = asset_of(&cargo)
@@ -292,12 +102,16 @@ fn take_in(ui: &mut Ui, work: &mut Work, place: Rect, folder: &str) {
 
 fn trail(ui: &mut Ui, work: &mut Work, head: &mut Rect) {
     let folder = work.folder.clone();
-    let mut steps = vec![(String::new(), "assets".to_owned())];
+    let mut steps = vec![(String::new(), work.t("drawer.root").to_owned())];
+    let room = Room::ALL.iter().find(|(_, own, ..)| *own == folder);
+    if let Some((_, own, name, _)) = room {
+        steps.push(((*own).to_owned(), work.t(name).to_owned()));
+    }
     for (at, _) in folder
         .match_indices('/')
         .chain(std::iter::once((folder.len(), "")))
     {
-        if !folder.is_empty() {
+        if !folder.is_empty() && room.is_none() {
             steps.push((folder[..at].to_owned(), last(&folder[..at]).to_owned()));
         }
     }
@@ -449,10 +263,12 @@ fn arranged(work: &mut Work, cards: Vec<Card>, wanted: &str) -> Vec<Card> {
         .collect();
     let places = shelves::order(&marks, sort, work.prefs.turned, !wanted.is_empty());
     let mut cards: Vec<_> = cards.into_iter().map(Some).collect();
-    places
+    let cards = places
         .into_iter()
-        .filter_map(|place| cards.get_mut(place)?.take())
-        .collect()
+        .filter_map(|place| cards.get_mut(place)?.take());
+    let is_room = |card: &Card| matches!(&card.act, Act::Enter(folder) if Room::of(folder).is_some());
+    let (rooms, rest): (Vec<_>, Vec<_>) = cards.partition(is_room);
+    rooms.into_iter().chain(rest).collect()
 }
 
 fn ask_menu(ui: &Ui, work: &mut Work, tab: Tab, rect: Rect) {
@@ -503,11 +319,12 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect, tab: Tab, filter: &mut Str
     if tab == Tab::Files {
         trail(ui, work, &mut head);
     }
-    let hint = match tab {
+    let room = Room::of(&work.folder).filter(|_| tab == Tab::Files);
+    let hint = match room {
         _ if work.library.is_busy() => work.t("drawer.busy"),
-        Tab::Scenes => work.t("drawer.scenes.hint"),
-        Tab::Materials => work.t("drawer.materials.hint"),
-        Tab::Scripts => work.t("drawer.scripts.hint"),
+        Some(Room::Scenes) => work.t("drawer.scenes.hint"),
+        Some(Room::Materials) => work.t("drawer.materials.hint"),
+        Some(Room::Scripts) => work.t("drawer.scripts.hint"),
         _ => work.t("drawer.hint"),
     };
     let sorted = !matches!(tab, Tab::Library);
@@ -517,13 +334,13 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect, tab: Tab, filter: &mut Str
     if ui.draw.width(hint, Theme::SMALL) <= head.w {
         ui.draw.label(head, hint, Theme::SMALL, Theme::faint(), 0.0);
     }
-    let mut cards = match tab {
-        Tab::Scenes => scenes(work),
-        Tab::Materials => materials(work),
-        Tab::Scripts => scripts(work),
-        Tab::Library => library(work),
-        _ if wanted.is_empty() && work.only.is_none() => files(work),
-        _ => every_file(work),
+    let mut cards = match (tab, room) {
+        (Tab::Library, _) => library(work),
+        _ if !wanted.is_empty() || work.only.is_some() => every_file(work),
+        (_, Some(Room::Scenes)) => scenes(work),
+        (_, Some(Room::Materials)) => materials(work),
+        (_, Some(Room::Scripts)) => scripts(work),
+        _ => files(work),
     };
     if !wanted.is_empty() {
         let plain = wanted.to_lowercase();

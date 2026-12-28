@@ -73,11 +73,11 @@
      "motion": "Free",
      "density": 1.0
     },
-    "Person": {},
     "Sound": {
      "file": "sounds/step.wav",
      "volume": 0.3
-    }
+    },
+    "CharacterController": {}
    }
   },
   {

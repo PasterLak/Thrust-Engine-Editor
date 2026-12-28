@@ -10,7 +10,7 @@ use thrust_navigation::{
     Builder, Crowd, GROUND, Gait, ItemId, Mesh, Obstacle, Scenery, Shape as Size, State, WalkerId,
 };
 use thrust_play::{
-    Actor, Body, Land, Look, Motion, Name, Person, Place, Shape, Space, Thing, Walker, is_meant,
+    Actor, Body, CharacterController, Land, Look, Motion, Name, Place, Shape, Space, Thing, Walker, is_meant,
 };
 
 const MOST_TILES: usize = 16_384;
@@ -136,17 +136,18 @@ impl Paths {
     }
 
     fn obstacles(&self, world: &mut World, places: &HashMap<u32, Entity>) -> Result<Vec<Obstacle>> {
-        let mut query = world.query::<(Entity, &Body, Option<&Person>, Option<&Walker>), ()>()?;
+        let mut query =
+            world.query::<(Entity, &Body, Option<&CharacterController>, Option<&Walker>), ()>()?;
         let found = query.on(world)?;
         let loose = found
             .iter()
             .filter(|(_, body, _, walker)| body.motion != Motion::Fixed && !body.trigger && walker.is_none());
         let loose: Vec<_> = loose
-            .map(|(entity, body, person, _)| (entity, body.velocity, person.is_some()))
+            .map(|(entity, body, person, _)| (entity, body.velocity, person.map(|own| own.radius)))
             .collect();
         let near = loose.into_iter().filter_map(|(entity, velocity, person)| {
             let (size, _, place) = matrix_of(world, places, entity).to_scale_rotation_translation();
-            let radius = if person { 0.35 } else { size.x.max(size.z) * 0.5 };
+            let radius = size.x.max(size.z) * person.unwrap_or(0.5);
             (radius <= WIDEST).then_some(Obstacle {
                 place,
                 velocity,
@@ -339,9 +340,6 @@ fn walk(paths: &Paths, world: &mut World, seen: &Seen, delta: f32) {
     if let Some(mut walker) = world.get_mut::<Walker>(seen.entity) {
         walker.wish = wish;
         walker.lost = matches!(state, State::Lost | State::Nearest) && !walker.arrived;
-    }
-    if world.get::<Person>(seen.entity).is_some() {
-        return;
     }
     let free = world
         .get::<Body>(seen.entity)

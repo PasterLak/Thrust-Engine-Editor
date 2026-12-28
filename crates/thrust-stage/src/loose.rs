@@ -96,8 +96,11 @@ fn wear(known: &loose::Loose, stamps: &Stamps, texts: &[String], live: bool) {
             files.push(File {
                 name: lasting(&page.module),
                 show: lasting(&format!("scripts/{name}")),
-                path: lasting(&path.to_string_lossy()),
-                text: lasting(text),
+                path: match page.lua {
+                    Some(_) => "",
+                    None => lasting(&path.to_string_lossy()),
+                },
+                text: lasting(page.lua.as_deref().unwrap_or(text)),
                 shape: lasting(&page.shape),
             });
             Work::Lua(files.len() - 1)
@@ -307,6 +310,141 @@ mod tests {
         assert!(session.poll().unwrap().is_some());
         steps(&mut session, 10);
         assert_eq!(part(&mut session, 1, "Climb")["n"], 21.0);
+        drop(session);
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    fn values(value: &Value, out: &mut Vec<f64>) {
+        match value {
+            Value::Number(number) => out.push(number.as_f64().unwrap()),
+            Value::Bool(flag) => out.push(f64::from(u8::from(*flag))),
+            Value::Array(list) => list.iter().for_each(|own| values(own, out)),
+            Value::Object(fields) => {
+                let own = fields.iter().filter(|(name, _)| *name != "memory");
+                own.for_each(|(_, own)| values(own, out));
+            }
+            _ => {}
+        }
+    }
+
+    fn lived(root: &Path, scene: &Value, back: bool) -> Vec<Vec<f64>> {
+        let mut session = Session::live(Path::new(""), root).unwrap();
+        assert_eq!(session.load(scene).unwrap(), Vec::<String>::new());
+        let mut seen = Vec::new();
+        for step in 0..240 {
+            steps(&mut session, 1);
+            if back && step == 200 {
+                session.rewind(150).unwrap();
+                steps(&mut session, 51);
+            }
+            if step % 20 == 0 || step == 239 {
+                let mut own = Vec::new();
+                for id in scene["things"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .filter_map(|own| own["id"].as_u64())
+                {
+                    let (world, registry) = session.parts();
+                    let Some(entity) = scene::find(world, id as u32) else {
+                        own.push(-1.0);
+                        continue;
+                    };
+                    values(&scene::parts_of(world, registry, entity), &mut own);
+                }
+                seen.push(own);
+            }
+        }
+        seen
+    }
+
+    #[test]
+    fn blocks_and_their_lua_do_the_same() {
+        use thrust_play_build::blocks::{Program, part_name, to_lua::to_lua};
+        let _turn = TURN.lock().unwrap_or_else(PoisonError::into_inner);
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        for template in ["templates/jumper", "tests/templates/blocks"] {
+            let scene = std::fs::read_to_string(root.join(template).join("scenes/main.scene.json")).unwrap();
+            let scene: Value = serde_json::from_str(&scene).unwrap();
+            let folder = std::fs::read_dir(root.join(template).join("scripts")).unwrap();
+            let (mut old, mut new) = (Vec::new(), Vec::new());
+            for file in folder.flatten().map(|file| file.path()) {
+                let (name, text) = (
+                    file.file_stem().unwrap().to_string_lossy().into_owned(),
+                    std::fs::read_to_string(&file).unwrap(),
+                );
+                let end = file.extension().unwrap().to_string_lossy().into_owned();
+                let told = if end == "blocks" {
+                    let told = to_lua(&part_name(&name), &Program::read(&text).unwrap());
+                    assert!(told.renamed.is_empty());
+                    (format!("{name}.lua"), told.text)
+                } else {
+                    (format!("{name}.{end}"), text.clone())
+                };
+                old.push((format!("{name}.{end}"), text));
+                new.push(told);
+            }
+            let made = |name: &str, all: &[(String, String)]| {
+                let all: Vec<_> = all
+                    .iter()
+                    .map(|(name, text)| (name.as_str(), text.as_str()))
+                    .collect();
+                project(name, &all)
+            };
+            let roots = [made("same-blocks", &old), made("same-lua", &new)];
+            let before = lived(&roots[0], &scene, false);
+            for back in [false, true] {
+                let after = lived(&roots[1], &scene, back);
+                for (place, (one, other)) in before.iter().zip(&after).enumerate() {
+                    assert_eq!(one.len(), other.len(), "{template} {place}");
+                    let far = one
+                        .iter()
+                        .zip(other)
+                        .map(|(a, b)| (a - b).abs())
+                        .fold(0.0, f64::max);
+                    assert!(
+                        far < 0.02,
+                        "{template}: {far} after {place} looks, rewound: {back}"
+                    );
+                }
+                assert!(before[0] != before[before.len() - 1]);
+            }
+            roots
+                .iter()
+                .for_each(|root| std::fs::remove_dir_all(root).unwrap());
+        }
+    }
+
+    #[test]
+    fn a_piece_of_lua_among_blocks_runs() {
+        let _turn = TURN.lock().unwrap_or_else(PoisonError::into_inner);
+        let program = json!({
+            "variables": [
+                { "name": "n", "kind": "number", "start": "1" },
+                { "name": "m", "kind": "number", "start": "0" },
+            ],
+            "stacks": [{ "blocks": [
+                { "is": "when_start" },
+                { "is": "repeat", "slots": ["3"], "arms": [[{ "is": "change", "slots": ["n", { "is": "lua_number", "slots": ["2 ^ 3"] }] }]] },
+                { "is": "lua", "slots": ["local far = 5 self.n = self.n * far"] },
+            ]}, { "blocks": [
+                { "is": "when_step" },
+                { "is": "set", "slots": ["m", { "is": "lua_number", "slots": ["7"] }] },
+            ]}],
+        });
+        let root = project("piece", &[("climb.blocks", &program.to_string())]);
+        let mut session = Session::live(Path::new(""), &root).unwrap();
+        let things = json!({ "things": [{ "id": 1, "parts": { "Place": {}, "Climb": {} } }] });
+        assert_eq!(session.load(&things).unwrap(), Vec::<String>::new());
+        steps(&mut session, 5);
+        assert_eq!(part(&mut session, 1, "Climb")["n"], 125.0);
+        assert_eq!(part(&mut session, 1, "Climb")["m"], 7.0);
+        let text = program.to_string().replace("\"7\"", "\"9\"");
+        std::fs::write(root.join("scripts/climb.blocks"), text).unwrap();
+        std::thread::sleep(Duration::from_millis(300));
+        assert!(session.poll().unwrap().is_some());
+        steps(&mut session, 5);
+        assert_eq!(part(&mut session, 1, "Climb")["m"], 9.0);
         drop(session);
         std::fs::remove_dir_all(root).unwrap();
     }

@@ -130,7 +130,8 @@ fn damaged_blocks_never_stop_the_editor() {
             if let Ok(program) = Program::read(text) {
                 let shown = program.show();
                 assert_eq!(Program::read(&shown).unwrap().show(), shown);
-                let _ = thrust_play_build::blocks::pretty(&program);
+                let told = thrust_play_build::blocks::to_lua::to_lua("Fox", &program).text;
+                let _ = thrust_play_build::blocks::from_lua::from_lua(&told);
             }
         });
     }

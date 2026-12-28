@@ -32,7 +32,7 @@ See the reports of `tools/drive.sh`. The list in `docs/manual.md` holds only wha
 | Saved games: written while the game runs on, `Entity` numbers inside own parts, what physics and animated people remember between steps | `thrust-stage/src/saves.rs` writes all parts as JSON in one step |
 | Blocks: text and yes/no as inputs of own blocks | inputs are numbers kept in the frame of the call, `thrust-play/src/blocks.rs` |
 | Particles that come back when the time is turned back; in 2D, sparks that stay behind a moving thing | `Sparks` has no state, its picture follows from the time alone, so it rewinds for free |
-| Other bodies and clothes for `Person` | The mannequin comes from `thrust-character` |
+| Steps that follow the ground and falls as a ragdoll for any model | `CharacterController` moves any thing; `thrust-character` of the engine only knows its own mannequin |
 | Ways: the walkable ground shown in the scene, sizes of walkers, jumps and ladders, a crowd that comes back when the time is turned back | `thrust-stage/src/paths.rs` has one mesh for all walkers |
 | Landscape: own textures for the coats, finer and larger grounds with less detail far away, holes, wind in the grass, copies scattered without one thing each | `thrust-stage/src/picture/ground.rs`; the grass is one mesh per patch, so `Motion::Grass` cannot bend single blades |
 | Shaders: for sprites, for the whole screen, textures of their own; quick changes with traced light | The engine adds surface shaders to a running OpenGL renderer but has only 32 places and never frees one, so the stage starts a new renderer when they are full. The traced renderer compiles all of them again for each change. Effects for the whole screen exist only in the traced renderer |
@@ -52,7 +52,7 @@ See the reports of `tools/drive.sh`. The list in `docs/manual.md` holds only wha
 | macOS export from elsewhere, Linux on ARM | macOS needs the SDK of Apple |
 | Linux games exported from Windows: on a real desktop with sound and gamepads | Started in Ubuntu 24.04 on a hidden screen with a software renderer |
 | Windows programs exported from Linux started on Windows | Built and their imports checked, not run |
-| Lua: waiting inside a script, things as values and not only names, spawning from nothing, checked hints | `20-languages.md`; a waiting coroutine could not be saved or rewound |
+| Lua: things as values and not only names, spawning from nothing, checked hints | `20-languages.md` |
 | C#: NativeAOT export, a project file for other editors, debugger | See `20-languages.md` |
 | First start of exported games on Windows and macOS | On Linux with Mesa helper threads build the shaders (engine `specs/022-opengl.md`). Elsewhere the driver is asked to do it, which nobody has timed |
 | Panes as separate system windows, dropping files outside Windows | `thrust-platform` has one window and no event for dropped files; on Windows the editor listens itself |

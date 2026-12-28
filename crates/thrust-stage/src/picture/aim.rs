@@ -23,15 +23,11 @@ impl Show {
         let grounds = self.grounds.hits(from, way).filter(|(entity, _)| fits(*entity));
         hits.chain(cast)
             .chain(grounds)
-            .chain(self.troupe.hits(&ray).filter(|(entity, _)| fits(*entity)))
             .min_by(|a, b| a.1.total_cmp(&b.1))
             .map(|(entity, distance)| (entity, from + way * distance))
     }
 
     pub fn outline(&self, entity: Entity) -> Option<Outline> {
-        if let Some((matrix, [low, high])) = self.troupe.outline(entity) {
-            return Some(Outline { matrix, low, high });
-        }
         if let Some((matrix, [low, high])) = self.grounds.bounds(entity) {
             return Some(Outline { matrix, low, high });
         }

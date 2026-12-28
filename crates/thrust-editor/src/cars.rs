@@ -136,11 +136,11 @@ impl Work {
         let name = self.document.state.find(car).map_or("", |thing| thing.name());
         let mut chase = self.blank("Chase");
         chase["to"] = name.into();
-        self.lead_camera(chase, spot);
+        self.lead_camera(("Chase", chase), spot);
         self.select(car);
     }
 
-    fn lead_camera(&mut self, chase: Value, spot: Vec3) {
+    pub(crate) fn lead_camera(&mut self, (part, chase): (&str, Value), spot: Vec3) {
         let things = self.document.state.things.iter();
         let mut cameras = things.filter(|thing| thing.parts.contains_key("Camera"));
         let known = cameras.next().map(|thing| (thing.id, thing.parts.len()));
@@ -163,7 +163,7 @@ impl Work {
             };
             self.set_field(camera, "Place", "position", triple(at), &merge);
             self.set_field(camera, "Place", "rotation", triple(Vec3::ZERO), &merge);
-            self.set_field(camera, "Chase", "", chase, &merge);
+            self.set_field(camera, part, "", chase, &merge);
             return;
         }
         let mut place = self.blank("Place");
@@ -171,7 +171,7 @@ impl Work {
         let mut parts = one("Place", place);
         parts.insert("Name".into(), json!({ "text": self.t("add.chaser") }));
         parts.insert("Camera".into(), self.blank("Camera"));
-        parts.insert("Chase".into(), chase);
+        parts.insert(part.into(), chase);
         let camera = Thing {
             id: u32::MAX,
             parent: 0,

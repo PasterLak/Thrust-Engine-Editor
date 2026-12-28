@@ -64,9 +64,7 @@ fn mark_of(thing: &Thing) -> Option<Icon> {
         Some(Icon::Sun)
     } else if has("Camera") {
         Some(Icon::Camera)
-    } else if ["Look", "Person", "Sprite", "Tiles", "Text"].into_iter().any(has)
-        || !(has("Sound") || has("Place"))
-    {
+    } else if ["Look", "Sprite", "Tiles", "Text"].into_iter().any(has) || !(has("Sound") || has("Place")) {
         None
     } else {
         Some(if has("Sound") { Icon::Sound } else { Icon::Dot })

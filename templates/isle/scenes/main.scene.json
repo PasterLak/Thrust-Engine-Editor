@@ -27,6 +27,9 @@
             1,
             1
           ]
+        },
+        "CameraArm": {
+          "target": "Player"
         }
       }
     },
@@ -94,47 +97,10 @@
       "parent": 0,
       "parts": {
         "Body": {
-          "bounce": 0.1,
-          "density": 1.0,
-          "drag": 0.05,
-          "friction": 0.6,
-          "grounded": false,
-          "motion": "Free",
-          "spin": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "trigger": false,
-          "upright": false,
-          "velocity": [
-            0.0,
-            0.0,
-            0.0
-          ]
+          "motion": "Free"
         },
         "Name": {
           "text": "Player"
-        },
-        "Person": {
-          "camera": true,
-          "distance": 3.3,
-          "fallen": false,
-          "gravity": 12.5,
-          "hard_landing": 11.0,
-          "jump": 4.6,
-          "keys": false,
-          "knock": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "lie": 2.0,
-          "memory": [],
-          "run": 4.2,
-          "sense": 0.12,
-          "shoulder": 0.3,
-          "walk": 1.5
         },
         "Place": {
           "position": [
@@ -153,10 +119,22 @@
             1
           ]
         },
-        "Stumble": {
-          "up": 1.0
+        "Stumble": {},
+        "Player": {},
+        "CharacterController": {},
+        "Look": {
+          "shape": "Model",
+          "model": "models/robot/robot.gltf",
+          "roughness": 0.6
         },
-        "Player": {}
+        "Actor": {
+          "standing": "Idle",
+          "walking": "Walk",
+          "running": "Run",
+          "falling": "Fall",
+          "walk_speed": 1.5,
+          "run_speed": 4.0
+        }
       }
     },
     {

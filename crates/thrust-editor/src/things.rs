@@ -227,6 +227,9 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect, filter: &mut String) {
         };
         dropped = carry::accept(ui, work, rest, any).map(|cargo| (cargo, 0, Zone::Under));
     }
+    if (ui.over(rest) || ui.over(world)) && ui.right_clicked() && work.menu.is_none() {
+        work.menu = Some(crate::offers::things(work, ui.pointer.at));
+    }
     if let Some((cargo, id, zone)) = dropped {
         receive(work, cargo, id, zone);
     }

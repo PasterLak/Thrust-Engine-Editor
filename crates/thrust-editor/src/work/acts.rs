@@ -145,6 +145,7 @@ impl Work {
                 launch::code(&self.project.root, &self.project.root, 0, &self.prefs.code);
             }
             Act::OpenFile(path, line) => self.open_code(&path, line),
+            Act::Turn(path) => self.show_turn(&path),
             Act::PlayHere => self.play_here(),
             Act::Bake => self.bake(true),
             Act::Unbake => self.bake(false),
@@ -229,6 +230,16 @@ impl Work {
                 }
             }
             Act::Add(kind) => self.add_kind(kind),
+            Act::AddInside(kind) if chosen => {
+                self.nest = Some(self.selection);
+                self.add_kind(kind);
+                self.nest = None;
+            }
+            Act::Adding(inside) => self.menu = Some(crate::offers::adding(self, self.menu_at, inside)),
+            Act::Hide(hidden) if chosen => {
+                let ids = self.chosen();
+                self.hide(&ids, hidden);
+            }
             Act::AddPart(name) if chosen => {
                 let (ids, blank) = (self.chosen(), self.blank(&name));
                 self.added = Some(name.clone());

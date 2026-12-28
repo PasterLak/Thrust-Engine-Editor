@@ -59,7 +59,8 @@ pub fn of_part(part: &str) -> Icon {
         "Sprite" => Icon::Picture,
         "Text" => Icon::Pen,
         "Tiles" => Icon::Grid,
-        "Person" => Icon::Person,
+        "CharacterController" => Icon::Person,
+        "CameraArm" => Icon::Camera,
         "Press" => Icon::Button,
         "Bar" => Icon::Bar,
         "Field" => Icon::Tag,
@@ -124,7 +125,7 @@ pub fn of_thing(thing: &Thing) -> Icon {
         Icon::Eye
     } else if has("Baked") {
         Icon::Sun
-    } else if has("Person") {
+    } else if has("CharacterController") {
         Icon::Person
     } else if has("Sound") && !has("Look") {
         Icon::Sound
@@ -159,9 +160,6 @@ pub fn of_note(kind: Kind) -> Icon {
 pub fn of_tab(tab: Tab) -> Icon {
     match tab {
         Tab::Files => Icon::Folder,
-        Tab::Scenes => Icon::Film,
-        Tab::Materials => Icon::Ball,
-        Tab::Scripts => Icon::Code,
         Tab::Library => Icon::Book,
         Tab::Motion => Icon::Key,
         Tab::History => Icon::Clock,
@@ -176,9 +174,6 @@ pub fn of_tab(tab: Tab) -> Icon {
 pub fn word_of_tab(tab: Tab) -> &'static str {
     match tab {
         Tab::Files => "drawer.files",
-        Tab::Scenes => "drawer.scenes",
-        Tab::Materials => "drawer.materials",
-        Tab::Scripts => "drawer.scripts",
         Tab::Library => "drawer.library",
         Tab::Motion => "drawer.motion",
         Tab::History => "drawer.history",
@@ -336,6 +331,7 @@ pub fn of_act(act: &Act) -> Option<Icon> {
         Act::Disk(Deed::Palette | Deed::Paint(_) | Deed::Mix, _) => Icon::Paint,
         Act::Disk(Deed::CopyPath, _) | Act::CopyLog | Act::CopyText(_) => Icon::Copy,
         Act::Restore => Icon::Undo,
+        Act::Turn(_) => Icon::Blocks,
         Act::FoldAll(false) => Icon::Down,
         Act::FoldAll(true) => Icon::Right,
         Act::Join => Icon::Link,
@@ -368,6 +364,9 @@ pub fn of_act(act: &Act) -> Option<Icon> {
         Act::SetParent(0) => Icon::Leave,
         Act::SetParent(_) => Icon::Child,
         Act::Export(_) => Icon::Export,
+        Act::AddInside(kind) => return self::of_act(&Act::Add(kind)),
+        Act::Adding(_) => Icon::Plus,
+        Act::Hide(_) => Icon::Eye,
         Act::Add(kind) => of_kind(kind),
         Act::Put(cargo) => of_cargo(cargo),
         Act::Copy => Icon::Copy,

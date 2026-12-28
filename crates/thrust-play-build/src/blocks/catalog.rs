@@ -297,6 +297,7 @@ kinds! {
     "when_apart" Events Event, "when I stop touching %", [Thing("")], "flow.turned(!me.touches({0}))";
     "when_hear" Events Event, "when I hear %", [Message("go")], "me.heard({0})";
     "when_true" Events Event, "when % becomes true", [Flag], "flow.turned({0})";
+    "when_step" Events Event, "every step of the game", [], "true";
     "when_copied" Events Event, "when I start as a copy", [], "me.copied";
     "send" Events Action, "tell everyone %", [Message("go")], "me.send({0});";
 
@@ -342,7 +343,6 @@ kinds! {
     "set_speed" Physics Action, "set my speed to x % y %", [Number("3"), Number("0")], "me.set_speed({0}, {1});";
     "spin_body" Physics Action, "spin my body % degrees a second %", [Number("180"), Pick(AXES)], "me.spin_body({0}, me.axis({1}));";
     "jump" Physics Action, "jump with speed %", [Number("8")], "me.jump({0});";
-    "fall_over" Physics Action, "a person falls over, push x % y %", [Number("0"), Number("2")], "me.fall_over({0}, {1});";
     "freeze" Physics Action, "stop falling and moving", [], "me.hold_still(true);";
     "release" Physics Action, "fall and move again", [], "me.hold_still(false);";
     "grounded" Physics YES, "am I on the ground?", [], "me.grounded()";
@@ -424,6 +424,7 @@ kinds! {
     "mouse_x" Sensing NUMBER, "mouse x", [], "me.mouse().x";
     "mouse_y" Sensing NUMBER, "mouse y", [], "me.mouse().y";
     "time" Sensing NUMBER, "seconds since the start", [], "me.time";
+    "delta" Sensing NUMBER, "seconds of one step", [], "me.delta";
     "log" Sensing Action, "note % in the events", [Text("here")], "me.log({0});";
 
     "add" Math NUMBER, "% + %", [Number("1"), Number("1")], "({0} + {1})";
@@ -460,6 +461,11 @@ kinds! {
     "define" Own Event, "my block % with %", [Slot::Own("dance"), Slot::Inputs], "";
     "do" Own Action, "do %", [Slot::Own("dance")], "";
     "given" Own NUMBER, "%", [Slot::Input], "flow.given({0})";
+    "lua" Own Action, "Lua: %", [Text("")], "";
+    "lua_number" Own NUMBER, "Lua number %", [Text("0")], "0.0f32";
+    "lua_text" Own WORDS, "Lua text %", [Text("\"\"")], "String::new()";
+    "lua_flag" Own YES, "Lua yes or no %", [Text("true")], "false";
+    "lua_file" Own Event, "Lua for the whole script: %", [Text("")], "";
     "back" Own End, "finish my block", [], "";
 }
 

@@ -5,7 +5,7 @@
   {"frames": 30},
   {"see": "Exposure"},
   {"see": "Light shafts"},
-  {"press": "Find", "after": "Terminal"},
+  {"press": "Find", "after": "Output"},
   {"type": "dusk"},
   {"frames": 30},
   {"click": [60, 770]},

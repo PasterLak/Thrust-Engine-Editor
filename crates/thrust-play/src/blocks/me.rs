@@ -1,15 +1,15 @@
 use super::{CopyPart, copy_part};
 use crate::{
-    Actor, Bar, Body, Button, Camera, Car, Chase, Clock, Controls, Effect, Field, Figure, Joint, Lamp, Land,
-    Level, Look, Menu, Motion, Name, Person, Place, Press, Radio, Signals, Sound, Space, Sparks, Speech,
-    Sprite, Text, Thing, Tiles, Track, Tracked, Walker, Wheel,
+    Actor, Bar, Body, Button, Camera, CameraArm, Car, CharacterController, Chase, Clock, Controls, Effect,
+    Field, Figure, Joint, Lamp, Land, Level, Look, Menu, Motion, Name, Place, Press, Radio, Signals, Sound,
+    Space, Sparks, Speech, Sprite, Text, Thing, Tiles, Track, Tracked, Walker, Wheel,
 };
 use thrust_core::EventLog;
 use thrust_core::math::{Vec2, Vec3};
 use thrust_ecs::{Component, Entity, World};
 
 const FOREVER: f32 = 1e9;
-const ENGINE: [CopyPart; 33] = [
+const ENGINE: [CopyPart; 34] = [
     copy_part::<Signals>,
     copy_part::<Land>,
     copy_part::<Walker>,
@@ -33,7 +33,8 @@ const ENGINE: [CopyPart; 33] = [
     copy_part::<Chase>,
     copy_part::<Sound>,
     copy_part::<Press>,
-    copy_part::<Person>,
+    copy_part::<CharacterController>,
+    copy_part::<CameraArm>,
     copy_part::<Sparks>,
     copy_part::<Lamp>,
     copy_part::<Camera>,
@@ -312,16 +313,6 @@ impl<'w> Me<'w> {
                 body.velocity.y = speed;
             }
         });
-    }
-
-    pub fn fall_over(&mut self, x: f32, y: f32) {
-        self.fall(Vec3::new(x, y, 0.0));
-    }
-
-    pub fn fall(&mut self, push: Vec3) {
-        if let Some(mut person) = self.world.get_mut::<Person>(self.own) {
-            person.fall(push);
-        }
     }
 
     pub fn hold_still(&mut self, still: bool) {

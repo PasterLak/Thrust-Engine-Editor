@@ -1,6 +1,5 @@
 use crate::eye::{Eye, camera, places};
 use crate::flat::{self, Flat, Frame};
-use crate::people::People;
 use crate::picture::Show;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -154,7 +153,6 @@ impl Screen {
     pub fn draw(
         &mut self,
         world: &mut World,
-        people: &People,
         eye: Eye,
         [game, playing]: [bool; 2],
         time: f32,
@@ -171,7 +169,7 @@ impl Screen {
             self.flat.draw(&self.frame, size, Some(back))?;
         } else {
             let show = self.solid()?;
-            show.sync(world, people, delta)?;
+            show.sync(world, delta)?;
             let unsettled = show.follow(&eye, shown);
             show.render(world, eye, time, delta)?;
             self.stale |= unsettled;
@@ -187,12 +185,11 @@ impl Screen {
     pub fn draw_eyes(
         &mut self,
         world: &mut World,
-        people: &People,
         view: &thrust_gl::Eyes<'_>,
         layers: &[thrust_core::HostLayer; 2],
     ) -> Result<()> {
         let show = self.solid()?;
-        show.sync(world, people, view.delta)?;
+        show.sync(world, view.delta)?;
         show.render_eyes(world, view, layers)?;
         self.gather();
         Ok(())
@@ -210,7 +207,6 @@ impl Screen {
 mod live {
     use super::Screen;
     use crate::eye::Eye;
-    use crate::people::People;
     use crate::picture::Outline;
     use crate::picture::studio::Order;
     use serde_json::Value;
@@ -324,15 +320,9 @@ mod live {
             thrust_asset::save_png(file, [wide * 2, high], &both)
         }
 
-        pub fn shoot(
-            &mut self,
-            order: Order,
-            who: (&mut World, &People),
-            eye: Eye,
-            times: [f32; 2],
-        ) -> Result<()> {
+        pub fn shoot(&mut self, order: Order, world: &mut World, eye: Eye, times: [f32; 2]) -> Result<()> {
             match &mut self.solid {
-                Some(solid) if !self.is_flat => solid.shoot(order, who, eye, times),
+                Some(solid) if !self.is_flat => solid.shoot(order, world, eye, times),
                 _ => Err(Error::new("still.flat", "only scenes in 3D can be rendered")),
             }
         }

@@ -75,15 +75,11 @@ pub fn type_of(program: &Program, block: &Block) -> Type {
 
 pub struct Maker<'a> {
     pub program: &'a Program,
-    pub plain: bool,
 }
 
 impl<'a> Maker<'a> {
     pub fn new(program: &'a Program) -> Self {
-        Self {
-            program,
-            plain: false,
-        }
+        Self { program }
     }
 
     fn place(variable: &Variable) -> String {
@@ -108,15 +104,14 @@ impl<'a> Maker<'a> {
             };
         }
         if id == "given" {
-            return match (self.plain, block.slots.get(1)) {
-                (true, _) => field(plain(0)),
-                (_, Some(Fill::Plain(place))) => format!("flow.given({place})"),
+            return match block.slots.get(1) {
+                Some(Fill::Plain(place)) => format!("flow.given({place})"),
                 _ => "0.0f32".into(),
             };
         }
         if id == "function" {
             let mut value = self.slot(block, 1, Type::Number);
-            if !self.plain && matches!(block.slots.get(1), Some(Fill::Plain(_))) {
+            if matches!(block.slots.get(1), Some(Fill::Plain(_))) {
                 value.push_str("_f32");
             }
             return match plain(0) {
@@ -165,7 +160,6 @@ impl<'a> Maker<'a> {
                 (Slot::Color(_), Fill::Plain(text)) => color(text).map(|side| format!("{side:?}")).join(", "),
                 (_, Fill::Plain(text)) if slot.wants() == Type::Text => quoted(text),
                 (_, Fill::Plain(_)) => self.slot(block, index, slot.wants()),
-                (_, Fill::Block(_)) if self.plain => self.slot(block, index, slot.wants()),
                 (_, Fill::Block(_)) => {
                     let _ = write!(
                         before,
@@ -316,60 +310,5 @@ impl<'a> Maker<'a> {
             lines.collect()
         };
         states.iter().map(state).collect()
-    }
-
-    pub fn pretty(&self, blocks: &[Block], depth: usize, out: &mut String) {
-        let pad = "    ".repeat(depth);
-        for block in blocks {
-            let flag = || self.slot(block, 0, Type::Flag);
-            let count = || self.slot(block, 0, Type::Number);
-            let head = match block.is.id {
-                "wait" => format!("wait({}).await;", count()),
-                "say_for" => format!(
-                    "{}\n{pad}wait({}).await;",
-                    self.filled(block),
-                    self.slot(block, 1, Type::Number)
-                ),
-                "glide" => {
-                    let [seconds, x, y] = [0, 1, 2].map(|index| self.slot(block, index, Type::Number));
-                    format!("glide({seconds}, {x}, {y}).await;")
-                }
-                "turn_slowly" => {
-                    let [degrees, seconds] = [0, 2].map(|index| self.slot(block, index, Type::Number));
-                    let axis = quoted(block.plain(1));
-                    format!("turn({degrees}, {axis}, {seconds}).await;")
-                }
-                "wait_until" => format!("wait_until({}).await;", flag()),
-                "stop" => "return;".into(),
-                "remove" => "me.remove();".into(),
-                "back" => "return;".into(),
-                "do" => {
-                    let name = super::own_name(block);
-                    let given: Vec<_> = (1..block.slots.len())
-                        .map(|index| self.slot(block, index, Type::Number))
-                        .collect();
-                    format!("{name}({}).await;", given.join(", "))
-                }
-                "set" | "change" => self.data(block),
-                "forever" => "loop {".into(),
-                "repeat" | "at_once" => format!("for _ in 0..{} {{", count().trim_end_matches(".0")),
-                "repeat_until" => format!("while !{} {{", flag()),
-                "if" | "if_else" => format!("if {} {{", flag()),
-                _ => self.filled(block),
-            };
-            let _ = writeln!(out, "{pad}{head}");
-            for (index, arm) in block.arms.iter().enumerate() {
-                if index > 0 {
-                    let _ = writeln!(out, "{pad}}} else {{");
-                }
-                self.pretty(arm, depth + 1, out);
-            }
-            if !block.arms.is_empty() {
-                if matches!(block.is.id, "forever" | "repeat" | "repeat_until") {
-                    let _ = writeln!(out, "{pad}    next_step().await;");
-                }
-                let _ = writeln!(out, "{pad}}}");
-            }
-        }
     }
 }

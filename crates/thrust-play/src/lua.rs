@@ -1,12 +1,19 @@
+pub mod flows;
+mod heads;
+pub mod lexer;
+pub mod names;
 mod ops;
+pub mod print;
 pub mod slots;
+pub mod tree;
 mod value;
 
 pub use mlua::{Lua, Result as Done, Table};
 pub use value::{give, take};
 
-use crate::blocks::{COPIED, CopyPart, MADE, Me, Memory, twin};
+use crate::blocks::{COPIED, CopyPart, Flow, MADE, Me, Memory, twin};
 use crate::{Name, Radio, Touches};
+use heads::Heads;
 use mlua::{Function, HookTriggers, IntoLuaMulti, LuaOptions, MultiValue, StdLib, Value, VmState};
 use ops::Desk;
 use std::cell::RefCell;
@@ -64,6 +71,7 @@ struct Machine {
     tools: Table,
     pieces: Arc<AtomicU32>,
     broken: Vec<Option<String>>,
+    heads: Vec<Heads>,
 }
 
 struct Engine {
@@ -87,7 +95,7 @@ fn plain(error: &mlua::Error) -> String {
 }
 
 fn placed(file: &File, text: String) -> String {
-    if text.contains(".lua:") {
+    if text.contains(".lua:") || text.starts_with(file.show) {
         text
     } else {
         format!("{}:1: {text}", file.show)
@@ -110,10 +118,19 @@ impl Machine {
             Err(mlua::Error::runtime(format!("{name}:{line}: this never ends")))
         })?;
         let tools: Table = lua.load(PRELUDE).set_name("=thrust").call(())?;
-        let mut broken = Vec::new();
+        let (mut broken, mut woven) = (Vec::new(), Vec::new());
         for (file, text) in files.iter().zip(texts) {
             let place: Table = tools.get::<Function>("place")?.call(file.name)?;
-            let chunk = lua.load(text.as_str()).set_name(format!("={}", file.show));
+            let own = match flows::weave(text) {
+                Ok(own) => own,
+                Err(wrong) => {
+                    broken.push(Some(format!("{}:{}: {}", file.show, wrong.line, wrong.text)));
+                    woven.push(flows::Woven::default());
+                    continue;
+                }
+            };
+            let chunk = lua.load(own.text.as_str()).set_name(format!("={}", file.show));
+            woven.push(own.clone());
             broken.push(match chunk.set_environment(place).into_function() {
                 Ok(run) => {
                     tools.get::<Function>("add")?.call::<()>((file.name, run))?;
@@ -122,11 +139,12 @@ impl Machine {
                 Err(error) => Some(placed(file, plain(&error))),
             });
         }
-        let machine = Self {
+        let mut machine = Self {
             lua,
             tools,
             pieces,
             broken,
+            heads: Vec::new(),
         };
         for (place, file) in files.iter().enumerate() {
             if machine.broken[place].is_none() {
@@ -142,6 +160,14 @@ impl Machine {
                     });
                 }
             }
+        }
+        for ((file, woven), broken) in files.iter().zip(woven).zip(&machine.broken) {
+            machine.heads.push(if broken.is_some() {
+                Heads::default()
+            } else {
+                let own = machine.tools.get::<Function>("file")?.call(file.name)?;
+                Heads::of(&own, woven)?
+            });
         }
         Ok(machine)
     }
@@ -164,6 +190,9 @@ fn stamps(kit: &Kit) -> Vec<Option<SystemTime>> {
 
 fn outside(kit: &Kit) -> Option<Vec<String>> {
     let texts = kit.files.iter().map(|file| {
+        if file.path.is_empty() {
+            return Some(file.text.to_owned());
+        }
         let text = std::fs::read_to_string(file.path).ok()?;
         Some(text.trim_start_matches('\u{feff}').to_owned())
     });
@@ -254,7 +283,11 @@ fn touched(world: &World, own: Entity) -> Vec<(String, f32)> {
 
 fn work<T: Script>(engine: &Engine, world: &mut World, mine: &[Entity]) -> Done<Option<String>> {
     let Machine {
-        lua, tools, pieces, ..
+        lua,
+        tools,
+        pieces,
+        heads,
+        ..
     } = &engine.machine;
     let file = &engine.kit.files[T::file()];
     let kept: Table = tools.get::<Function>("file")?.call(file.name)?;
@@ -265,6 +298,8 @@ fn work<T: Script>(engine: &Engine, world: &mut World, mine: &[Entity]) -> Done<
         return Ok(None);
     };
     let hooks = Hooks::of(&own)?;
+    let heads = &heads[T::file()];
+    let code = if heads.len() == 0 { RUNNING } else { heads.mark };
     let shared: Table = tools.get("shared")?;
     let mut all = world
         .resource_mut::<T::Shared>()
@@ -296,10 +331,16 @@ fn work<T: Script>(engine: &Engine, world: &mut World, mine: &[Entity]) -> Done<
             };
             let memory = part.memory();
             let copied = memory.fresh == COPIED;
-            let made = memory.code != RUNNING || memory.fresh == MADE;
-            (memory.code, memory.fresh) = (RUNNING, 0);
+            let made = memory.code == 0 || memory.fresh == MADE;
+            let anew = memory.code != code || memory.flows.len() != heads.len();
+            let begins = (made || (anew && memory.code != RUNNING)) && !copied;
+            (memory.code, memory.fresh) = (code, 0);
+            let mut flows = std::mem::take(&mut memory.flows);
+            if anew || copied {
+                flows = vec![Flow::default(); heads.len()];
+            }
             part.give(lua, &row)?;
-            now.turn_to(entity, [made && !copied, copied]);
+            now.turn_to(entity, [begins, copied]);
             let clicked = hooks.click.is_some() && now.clicked();
             let touches = if hooks.touch.is_some() {
                 touched(now.world, entity)
@@ -329,6 +370,7 @@ fn work<T: Script>(engine: &Engine, world: &mut World, mine: &[Entity]) -> Done<
                 if clicked {
                     call(hooks.click.as_ref(), &row)?;
                 }
+                heads.run(&mut flows, &me, &row)?;
                 call(hooks.update.as_ref(), (&row, delta))
             };
             let done = step();
@@ -338,9 +380,10 @@ fn work<T: Script>(engine: &Engine, world: &mut World, mine: &[Entity]) -> Done<
             let mut copies = Vec::new();
             if let Some(mut part) = now.world.get_mut::<T>(entity) {
                 kept = part.take(&row);
+                part.memory().flows = flows;
                 for copy in twins {
                     let mut fresh = twin(&*part).map_err(mlua::Error::external)?;
-                    fresh.memory().fresh = COPIED;
+                    (fresh.memory().fresh, fresh.memory().flows) = (COPIED, Vec::new());
                     copies.push((copy, fresh));
                 }
             }
@@ -369,7 +412,7 @@ fn work<T: Script>(engine: &Engine, world: &mut World, mine: &[Entity]) -> Done<
 pub fn copy<T: Script>(world: &mut World, from: Entity, to: Entity) -> Result<()> {
     match world.get::<T>(from).map(twin).transpose()? {
         Some(mut part) => {
-            part.memory().fresh = COPIED;
+            (part.memory().fresh, part.memory().flows) = (COPIED, Vec::new());
             world.insert(to, (part,))
         }
         None => Ok(()),

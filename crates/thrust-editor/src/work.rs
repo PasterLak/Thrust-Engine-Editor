@@ -8,6 +8,7 @@ mod safe;
 mod scene;
 mod shades;
 mod swap;
+mod turns;
 
 use crate::builder::{Builder, Job, News, Problem};
 use crate::colors::Picker;
@@ -127,6 +128,7 @@ pub enum Act {
     OpenCode,
     OpenOutside,
     OpenFile(PathBuf, u32),
+    Turn(PathBuf),
     Build,
     Close,
     Language,
@@ -152,6 +154,9 @@ pub enum Act {
     Buffers,
     Buffer(&'static str),
     Add(&'static str),
+    AddInside(&'static str),
+    Adding(bool),
+    Hide(bool),
     Put(Cargo),
     Copy,
     Paste,
@@ -257,6 +262,7 @@ pub struct Work {
     pub palette: Option<Palette>,
     pub reveals: Vec<(Pane, bool)>,
     pub usual_layout: bool,
+    pub nest: Option<u32>,
     pub aimed: bool,
     pub menu: Option<Menu>,
     pub picker: Option<Picker>,
@@ -443,6 +449,7 @@ impl Work {
             palette: None,
             reveals: Vec::new(),
             usual_layout: false,
+            nest: None,
             aimed: false,
             menu: None,
             picker: None,

@@ -4,7 +4,6 @@ use crate::edits::merged;
 use crate::library::needs;
 use crate::project::{SCENE_END, file_name, scene_name, slug_of, valid_name};
 use std::path::Path;
-use std::time::{SystemTime, UNIX_EPOCH};
 use thrust_core::Error;
 
 #[derive(Clone, PartialEq, Debug)]
@@ -53,7 +52,7 @@ fn stem(path: &Path) -> String {
     stem.to_string_lossy().into_owned()
 }
 
-fn rename(from: &Path, to: &Path) -> Result<()> {
+pub(super) fn rename(from: &Path, to: &Path) -> Result<()> {
     let listed = |path: &Path| {
         let files = path.parent().and_then(|folder| std::fs::read_dir(folder).ok());
         files.is_some_and(|files| files.flatten().any(|file| file.path() == path))
@@ -467,25 +466,16 @@ impl Work {
             }
             Spot::Script(path) => {
                 self.calm()?;
-                while let Some(index) = self.desk.pages.iter().position(|page| page.path == *path) {
-                    self.desk.close(index)?;
-                }
+                self.close_page(path)?;
             }
             _ => {}
         }
         let path = self.path_of(&spot);
-        let time = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default();
-        let bin = self
-            .project
-            .root
-            .join(".thrust/bin")
-            .join(time.as_millis().to_string());
-        let kept = bin.join(path.file_name().unwrap_or_default());
-        rename(&path, &kept)?;
+        let kept = self.bin(&path)?;
         if let Spot::Scene(name) = &spot {
             let light = self.project.light_path(name);
             if light.is_file() {
-                rename(&light, &bin.join(format!("{name}.light")))?;
+                rename(&light, &kept.with_file_name(format!("{name}.light")))?;
             }
         }
         if let Spot::Asset(path) = &spot {
@@ -502,9 +492,14 @@ impl Work {
         let Some((path, kept)) = self.binned.pop() else {
             return;
         };
-        if let Err(error) = rename(&kept, &path) {
-            self.binned.push((path, kept));
-            return self.tell(error.message, Mood::Bad);
+        let aside = self.step_aside(&path);
+        let done = aside.and_then(|aside| rename(&kept, &path).map(|()| aside));
+        match done {
+            Ok(aside) => self.binned.extend(aside),
+            Err(error) => {
+                self.binned.push((path, kept));
+                return self.tell(error.message, Mood::Bad);
+            }
         }
         if path.to_string_lossy().ends_with(SCENE_END) {
             let name = scene_name(&path);
@@ -527,6 +522,9 @@ impl Work {
     }
 
     pub fn enter(&mut self, folder: &str) {
+        if crate::drawer::Room::of(folder).is_some() {
+            return folder.clone_into(&mut self.folder);
+        }
         let mut folder = folder;
         while !folder.is_empty() && !self.is_folder(folder) {
             folder = above(folder);
