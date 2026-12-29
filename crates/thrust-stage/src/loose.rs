@@ -201,6 +201,7 @@ mod tests {
     mod paused;
     mod sight;
     mod told;
+    mod valley;
 
     static TURN: Mutex<()> = Mutex::new(());
 

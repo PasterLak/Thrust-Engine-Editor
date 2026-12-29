@@ -358,7 +358,7 @@ fn work<T: Script>(engine: &Engine, world: &mut World, mine: &[Entity]) -> Done<
         let other = scope.create_function(|lua, (id, name, given): (i64, mlua::LuaString, MultiValue)| {
             let (name, given) = (name.to_str()?, Given::new(given));
             let mut me = me.borrow_mut();
-            if others::of_id(id) == Some(me.own) {
+            if others::of_id(id) == Some(me.own) && !matches!(&*name, "=own" | "=put") {
                 return Ok((Value::Nil, Value::Nil, true));
             }
             let answer = desk.other(lua, &mut me, (id, &name), &given);

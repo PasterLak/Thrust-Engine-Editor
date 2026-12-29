@@ -1,0 +1,205 @@
+// Everything that breathes: it ages, gets hungry, has children and dies.
+// When it does what, its mind decides. Whom it may eat or has to fear, the rules know.
+species = "rabbit"
+called = "Rabbit"
+names = [""]
+sex = "female"
+age = 0
+span = 3
+grown_at = 0.4
+hunger = 30
+appetite = 100
+meal_size = 30
+litter = 3
+expecting_for = 0.25
+rest_after = 0.3
+child_mind = ""
+adult_mind = ""
+
+// Handed down from both parents, a little different each time. Speed stands in legs.thrust.
+sight = 2.2
+courage = 60
+
+adult = false
+fed = true
+expecting = false
+tired = false
+left = 0
+mate = ""
+mate_speed = 0
+mate_sight = 0
+mate_courage = 0
+mother = ""
+father = ""
+generation = 1
+killed_by = ""
+closest = 99
+shared births
+shared pace
+shared year_length
+shared last_death
+
+every step {
+    years = (1 per second) * pace / year_length
+    age += years
+    hunger += appetite * years * (0.5 + Legs.speed * Legs.speed / 5)
+    fed = hunger < 45
+    size = 50 + 50 * min(1, age / grown_at)
+    if not adult and age >= grown_at {
+        adult = true
+        if adult_mind != "" { think(adult_mind) }
+    }
+    if left > 0 {
+        left -= years
+        if left <= 0 {
+            tired = false
+            if expecting { give_birth() }
+        }
+    }
+    if killed_by != "" { die("eaten by {killed_by}") }
+    else if hunger >= 100 { die("hunger") }
+    else if age > span { die("old age") }
+}
+
+every 0.2 {
+    closest = 99
+    for foe in find_facts(danger(me, Who)) { closest = min(closest, distance_to(foe)) }
+}
+
+function die(reason) {
+    last_death = "{name}: {reason}"
+    send("death")
+    forget(parent(_, me))
+    forget(married(me, _))
+    forget(married(_, me))
+    remove()
+}
+
+function give_birth() {
+    expecting = false
+    tired = true
+    left = rest_after
+    repeat litter { copy() }
+}
+
+// The copy of a mother becomes the child of two parents.
+when copied {
+    births += 1
+    mother = name
+    father = mate
+    set("Name.text", new_name())
+    Legs.speed = inherit(Legs.speed, mate_speed, 0.12)
+    sight = inherit(sight, mate_sight, 0.2)
+    courage = inherit(courage, mate_courage, 6)
+    generation += 1
+    age = 0
+    hunger = 30
+    left = 0
+    tired = false
+    expecting = false
+    adult = false
+    mate = ""
+    killed_by = ""
+    sex = "male"
+    if random(0, 1) < 0.5 { sex = "female" }
+    x += random(-0.5, 0.5)
+    y += random(-0.5, 0.5)
+    know(parent(mother, me))
+    know(parent(father, me))
+    if child_mind != "" { think(child_mind) }
+}
+
+function inherit(own, others, change) {
+    return max(0.2, (own + others) / 2 + random(-1, 1) * change)
+}
+
+function new_name() {
+    if names[1] = "" { return "{called} {births}" }
+    chosen = names[floor(random(1, names.count + 0.99))]
+    if count_of(chosen) > 0 { return "{chosen} {births}" }
+    return chosen
+}
+
+function go(place_x, place_y, hurry) {
+    Legs.to_x = place_x
+    Legs.to_y = place_y
+    Legs.rush = hurry
+}
+
+function go_to_one(one, hurry) { go(thing(one).x, thing(one).y, hurry) }
+
+// Deeds. The mind calls them in every step for as long as it wants them.
+function wander() {
+    if Legs.rush = 0 and (Legs.there or random(0, 1) < 0.004) {
+        Legs.to_x = min(15.5, max(-15.5, x + random(-4, 4)))
+        Legs.to_y = min(8, max(-8, y + random(-4, 4)))
+        if abs(Legs.to_x - 2) < 1.4 or (Legs.to_x > 2) != (x > 2) { Legs.to_x = x }
+        Legs.there = false
+    }
+    Legs.rush = 0.5 + hunger / 200
+}
+
+function rest() { }
+
+function flee() {
+    away_x = 0
+    away_y = 0
+    for foe in find_facts(danger(me, Who)) {
+        if count_of(foe) > 0 {
+            far = max(0.2, distance_to(foe))
+            away_x += (x - thing(foe).x) / far / far
+            away_y += (y - thing(foe).y) / far / far
+        }
+    }
+    way = vec(away_x, away_y)
+    if way.length() > 0.001 {
+        way = way.unit()
+        run_x = x + way.x * 2
+        run_y = y + way.y * 2
+        if abs(run_x) > 15.8 or abs(run_x - 2) < 1.2 or (run_x > 2) != (x > 2) { run_x = x - way.x }
+        if abs(run_y) > 8.2 { run_y = y - way.y }
+        go(run_x, run_y, 1.35)
+    }
+}
+
+function graze() {
+    found = nearest_fact(meal(me, What))
+    if found = "" { wander() }
+    else if distance_to(found) > 0.6 { go_to_one(found, 0.8) }
+    else {
+        bite = min(thing(found).amount, (60 * pace per second))
+        thing(found).amount -= bite
+        hunger = max(0, hunger - bite * meal_size / 30)
+    }
+}
+
+function hunt() {
+    found = nearest_fact(meal(me, What))
+    if found = "" { wander() }
+    else {
+        go_to_one(found, 1.7)
+        if distance_to(found) < 0.35 {
+            thing(found).killed_by = name
+            hunger = max(0, hunger - meal_size)
+        }
+    }
+}
+
+function court() {
+    found = nearest_fact(may_pair(me, Who))
+    if found = "" { return true }
+    go_to_one(found, 0.8)
+    if distance_to(found) < 0.5 {
+        if sex = "female" { expect_from(found) }
+        return true
+    }
+}
+
+function expect_from(one) {
+    mate = thing(one).name
+    mate_speed = thing(one).speed
+    mate_sight = thing(one).sight
+    mate_courage = thing(one).courage
+    expecting = true
+    left = expecting_for
+}

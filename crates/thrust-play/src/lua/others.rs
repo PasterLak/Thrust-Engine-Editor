@@ -34,6 +34,9 @@ impl Desk<'_> {
                 .answer(lua, me, &format!("set_{key}"), &Given::new(values))
                 .map(|_| ());
         }
+        if key == "text" {
+            me.forget_names();
+        }
         let goal = self.cache.borrow_mut().field(self.registry, me, &key);
         let found = goal.and_then(|goal| Some((goal.pick(me.world, &[&key])?, goal)));
         let (old, goal) = found.ok_or_else(|| format!("{} has no value `{key}`", me.shown()))?;
@@ -56,8 +59,15 @@ impl Desk<'_> {
         let (own, gone, twins) = (me.own, me.gone, me.twins.len());
         (me.own, me.gone) = (entity, false);
         let answer = match name {
-            "=get" => given.text(0).and_then(|key| self.read(lua, me, &key)),
-            "=set" => self.write(lua, me, given).map(|()| Value::Nil),
+            "=own" if given.text(0).is_ok_and(|key| key.contains('.')) => {
+                given.text(0).and_then(|path| self.get(lua, me, &path))
+            }
+            "=put" if given.text(0).is_ok_and(|key| key.contains('.')) => {
+                let path = given.text(0)?;
+                self.set(me, &path, given.any(1)).map(|()| Value::Nil)
+            }
+            "=get" | "=own" => given.text(0).and_then(|key| self.read(lua, me, &key)),
+            "=set" | "=put" => self.write(lua, me, given).map(|()| Value::Nil),
             name => self.answer(lua, me, name, given),
         };
         let removed = me.gone;

@@ -180,6 +180,7 @@ const BLOCKS: &[(&str, &str)] = &[
     ("forget", "nicht mehr wahr ist: %"),
     ("change_fact", "ändere den letzten Wert: %"),
     ("find_fact", "wer passt: %"),
+    ("nearest_fact", "das Nächste, das passt: %"),
     ("count_facts", "wie viele passen: %"),
     ("why", "warum ist es wahr: %"),
     ("think", "denke wie %"),

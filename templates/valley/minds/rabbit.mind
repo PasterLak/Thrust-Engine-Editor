@@ -1,0 +1,9 @@
+// A rabbit asks three questions, in this order: am I in danger, am I hungry, am I alone?
+// What a danger or a meal is, rules/life.rules knows. How brave it is, it has from its parents.
+
+mind rabbit {
+    when danger(me, _) and closest < sight { flee }
+    when hunger > 45 until hunger < 12 { graze }
+    when may_pair(me, _) { court }
+    wander
+}

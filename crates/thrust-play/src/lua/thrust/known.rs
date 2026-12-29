@@ -186,6 +186,7 @@ forget fact:any = forget
 change_fact fact:any = change_fact
 find_fact fact:any > text = find_fact
 find_facts fact:any > list = find_facts
+nearest_fact fact:any > text = nearest_fact
 count_facts fact:any > number = count_facts
 why fact:any > text = why
 ";
@@ -239,7 +240,7 @@ pub const PROPERTIES: [(&str, Kind, bool); 11] = [
     ("flat", Kind::Flag, false),
 ];
 
-pub const LATER: [&str; 32] = [
+pub const LATER: [&str; 33] = [
     "is_on",
     "pull_ahead",
     "throw_ahead",
@@ -258,6 +259,7 @@ pub const LATER: [&str; 32] = [
     "is_true",
     "find_fact",
     "find_facts",
+    "nearest_fact",
     "count_facts",
     "why",
     "think",

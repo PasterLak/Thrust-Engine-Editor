@@ -203,8 +203,8 @@ fn mistakes_while_playing_name_the_line_and_the_reason() {
         ),
         ("while true { }", "hero.thrust:6: this never ends"),
         (
-            "me.wrong = 1\nsay(me.wrong2)",
-            "hero.thrust:7: there is no value `wrong2`",
+            "say(\"a\")\nsay(me.wrong2)",
+            "hero.thrust:7: this thing has no value `wrong2`",
         ),
         ("healt = 1\nfoo()", "hero.thrust:7: there is no command `foo`"),
     ] {
@@ -224,4 +224,13 @@ every step { seen = \"{speed} {coins}\" }"
         5,
     );
     assert!(seen[4].starts_with('6') || seen[4].starts_with('5'), "{seen:?}");
+}
+
+#[test]
+fn a_script_reaches_its_neighbours_on_the_same_thing() {
+    let mut world = world_with(1);
+    let text = "when start {\n Body.friction = 0.25\n Body.friction += 0.5\n speed = Body.friction\n me.speed += 1\n}";
+    run::<Hero>(&mut world, kit(text)).unwrap();
+    let own = world.entities().next().unwrap();
+    assert_eq!(world.get::<Hero>(own).unwrap().speed, 1.75);
 }

@@ -262,8 +262,6 @@ impl Reader {
                 let mine = own.what == What::Me;
                 if self.goes("(") && mine {
                     What::Call(name.text, self.given()?)
-                } else if mine {
-                    What::Name(name.text)
                 } else if self.goes("(") {
                     What::Method(Box::new(own), name.text, self.given()?)
                 } else {

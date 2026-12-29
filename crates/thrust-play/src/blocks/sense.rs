@@ -87,8 +87,7 @@ impl Me<'_> {
         let exact = name.strip_prefix(EXACT).and_then(|id| id.parse().ok());
         let exact = exact.and_then(Entity::from_bits);
         let own = self.own;
-        let same = move |entity: &Entity| *entity != own && is_meant(self.world, *entity, name);
-        let all = exact.is_none().then(|| self.world.entities().filter(same));
+        let all = exact.is_none().then(|| self.all_meant(name));
         let exact = exact.filter(|entity| *entity != own && self.world.contains(*entity));
         exact.into_iter().chain(all.into_iter().flatten())
     }
@@ -146,6 +145,14 @@ impl Me<'_> {
         };
         self.named(name)
             .min_by(|one, two| away(one).total_cmp(&away(two)))
+    }
+
+    pub(super) fn away(&self, name: &str) -> Option<f32> {
+        let own = self.position();
+        let spots = self.named(name).filter_map(|entity| self.spot_at(entity));
+        spots
+            .map(|spot| spot.distance_squared(own))
+            .min_by(f32::total_cmp)
     }
 
     pub(super) fn spot_of(&self, name: &str) -> Option<Vec3> {

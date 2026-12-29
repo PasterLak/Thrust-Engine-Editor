@@ -1,0 +1,26 @@
+% The laws of life in this valley. Nobody is named here: a creature is what its part Living says.
+% A new kind of animal needs one line in "1. WHO EATS WHOM", a mind and a thing in the scene.
+
+% 1. WHO EATS WHOM. The whole food web. Everything below follows from these lines.
+eats(rabbit, grass).
+eats(fox, rabbit).
+eats(person, rabbit).
+fears(fox, person).
+
+kind(X, Kind) :- living_species(X, Kind).
+kind(X, grass) :- meadow(X).
+
+% 2. DANGER AND FOOD. The same line of the food web is a meal for one and a danger for the other.
+hunts(A, B) :- eats(A, B), not spared(A, B).
+danger(X, Y) :- near(X, Y), kind(X, A), kind(Y, B), hunts(B, A), living_adult(Y).
+danger(X, Y) :- near(X, Y), kind(X, A), kind(Y, B), fears(A, B).
+meal(X, Y) :- near(X, Y), kind(X, A), kind(Y, B), hunts(A, B), not bare(Y).
+bare(X) :- meadow(X), not meadow_green(X).
+
+% 3. FAMILIES. Whoever is born tells parent(Mother, Child) and parent(Father, Child).
+ready(X) :- living_adult(X), living_fed(X), not living_expecting(X), not living_tired(X).
+suits(X, Y) :- near(X, Y), kind(X, Kind), kind(Y, Kind), living_sex(X, A), living_sex(Y, B), A != B.
+may_pair(X, Y) :- suits(X, Y), ready(X), ready(Y), not person(X).
+
+% 4. THE WILL OF THE KEEPER. Laws are given on the panel, and everything above obeys at once.
+spared(person, rabbit) :- law(spare_rabbits).

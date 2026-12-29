@@ -1,0 +1,82 @@
+// What a person can do and what a person longs for. Motives are numbers, minds/person.mind takes the strongest.
+home = "House 1"
+
+// Character, handed down from the parents.
+greed = 50
+warmth = 50
+curiosity = 50
+honesty = 70
+
+// Learned by doing.
+farming = 20
+fishing = 20
+hunting = 20
+
+// How strong each wish is right now.
+wants_grain = 0
+wants_fish = 0
+wants_meat = 0
+wants_love = 0
+wants_walk = 0
+
+spouse = ""
+children = 0
+work_left = 0
+carried = 0
+goal = ""
+shared pace
+shared year
+shared bridge_whole
+
+function stock(good) { return get("{home}.House.{good}") }
+
+function add_stock(good, much) { set("{home}.House.{good}", max(0, get("{home}.House.{good}") + much)) }
+
+every 0.5 {
+    if Living.adult {
+        poor = 0.6 + greed / 100
+        wants_grain = (20 + farming) * poor * max(0.1, 1.4 - stock("grain") / 14)
+        wants_fish = (20 + fishing) * poor * max(0.1, 1.4 - stock("meat") / 14)
+        wants_meat = (20 + hunting) * poor * max(0.1, 1.4 - stock("meat") / 14)
+        if known(law(spare_rabbits)) { wants_meat = 0 }
+        if not bridge_whole and x < 2 {
+            wants_grain = 0
+            wants_meat = 0
+        }
+        wants_love = 0
+        if known(may_love(me, _)) { wants_love = warmth * min(1.2, get("{home}.House.total") / 8) }
+        wants_walk = curiosity * 0.5
+    }
+}
+
+when copied {
+    children = 0
+    spouse = ""
+    farming = 10 + farming / 5
+    fishing = 10 + fishing / 5
+    hunting = 10 + hunting / 5
+    greed = min(100, max(0, greed + random(-15, 15)))
+    warmth = min(100, max(10, warmth + random(-15, 15)))
+    curiosity = min(100, max(0, curiosity + random(-15, 15)))
+    honesty = min(100, max(0, honesty + random(-20, 20)))
+}
+
+// Walks to a thing. The river has one bridge, and without it this deed fails.
+function travel(place) {
+    if step_to(get("{place}.Place.position.x"), get("{place}.Place.position.y"), 1) { return true }
+    return distance_to(place) < 0.7
+}
+
+function step_to(to_x, to_y, fast) {
+    set("Living.to_x", to_x)
+    set("Living.to_y", to_y)
+    set("Living.pace_now", fast)
+    return length(vec(to_x - x, to_y - y)) < 0.2
+}
+
+function go_home() { return travel(home) }
+
+function eat() {
+    if not travel(home) { return false }
+    if stock("grain") + stock("meat") < 1 { return true }
+}

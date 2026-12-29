@@ -1,0 +1,6 @@
+// A family eats from one pantry. What is spare and what is lacking, rules/village.rules decides.
+grain = 6
+meat = 6
+total = 12
+
+every step { total = grain + meat }

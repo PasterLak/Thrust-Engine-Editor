@@ -1,0 +1,9 @@
+// A fox fears people, but a hungry fox is brave: courage is born with it and grows with hunger.
+
+mind fox {
+    when danger(me, _) and closest < sight and hunger < courage { flee }
+    when hunger > 40 until hunger < 15 { hunt }
+    when may_pair(me, _) { court }
+    when hunger < 25 { rest }
+    wander
+}

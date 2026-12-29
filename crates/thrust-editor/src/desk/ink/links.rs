@@ -6,13 +6,14 @@ use thrust_play::minds::{DEEDS, QUESTIONS};
 
 pub type Names = BTreeSet<String>;
 
-const FACTS: [&str; 17] = [
+const FACTS: [&str; 18] = [
     "known",
     "know",
     "forget",
     "change_fact",
     "is_true",
     "find_fact",
+    "nearest_fact",
     "find_facts",
     "count_facts",
     "why",

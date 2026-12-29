@@ -294,6 +294,25 @@ function kit.nearest(name)
     return made(ask("nearest_id", kit.who(name)))
 end
 
+kit.beside = setmetatable({}, {
+    __index = function(_, key)
+        local bad, found = on(ask("own_id"), "=own", key)
+        if bad then
+            error(bad, 2)
+        end
+        return found
+    end,
+    __newindex = function(_, key, value)
+        if is_thing(value) then
+            value = tostring(value)
+        end
+        local bad = on(ask("own_id"), "=put", key, value)
+        if bad then
+            error(bad, 2)
+        end
+    end,
+})
+
 function kit.thing(name)
     local found = made(ask("nearest_id", kit.who(name)))
     if not found then

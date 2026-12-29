@@ -484,6 +484,8 @@ impl<'p> Speaker<'p> {
         from: usize,
     ) -> Read<String> {
         let line = target.line;
+        let beside = self.beside(target);
+        let target = beside.as_ref().unwrap_or(target);
         let changed = |old: &str, known: Kind| -> Read<String> {
             let Some(sign) = math else {
                 return self.fitting(&new, kind, known, target, from);
@@ -520,6 +522,10 @@ impl<'p> Speaker<'p> {
             What::Field(from, name) if known::property(name).is_some_and(|(_, changes)| !changes) => {
                 let _ = from;
                 trouble(line, format!("`{name}` cannot be changed"))
+            }
+            What::Field(from, name) if self.of_neighbour(from, name).is_some() => {
+                let old = self.of_neighbour(from, name).unwrap_or_default();
+                Ok(format!("{old} = {}", changed(&old, Kind::Any)?))
             }
             What::Field(from, name) => {
                 let (from, kind) = self.expr(from)?;

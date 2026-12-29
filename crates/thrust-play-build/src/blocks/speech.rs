@@ -149,6 +149,7 @@ sayings! {
     "forget" "self:forget({0})";
     "change_fact" "self:change_fact({0})";
     "find_fact" "self:find_fact({0})";
+    "nearest_fact" "self:nearest_fact({0})";
     "count_facts" "self:count_facts({0})";
     "why" "self:why({0})";
     "think" "self:think({0})";

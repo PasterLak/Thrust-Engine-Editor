@@ -25,6 +25,7 @@ impl Me<'_> {
     }
 
     pub fn put_value(&mut self, path: &str, words: &str) {
+        self.forget_names();
         let (registry, value) = (crate::seek::known_types(), value_of(words));
         let own = crate::seek::set_own(self.world, registry, (self.own, path), &value);
         if own

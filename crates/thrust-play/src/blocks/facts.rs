@@ -60,6 +60,18 @@ impl Me<'_> {
         self.asked(|book, me| book.find_as(me, question))
     }
 
+    pub fn nearest_fact(&mut self, question: &str) -> String {
+        let found = self.find_facts(question);
+        self.nearest_of(found)
+    }
+
+    pub(crate) fn nearest_of(&self, names: Vec<String>) -> String {
+        let away = |name: &String| self.away(name).filter(|away| away.is_finite());
+        let nearest = names.into_iter().filter_map(|name| Some((away(&name)?, name)));
+        let nearest = nearest.min_by(|one, two| one.0.total_cmp(&two.0));
+        nearest.map(|(_, name)| name).unwrap_or_default()
+    }
+
     pub fn why(&mut self, question: &str) -> String {
         self.asked(|book, me| book.why_as(me, question))
     }

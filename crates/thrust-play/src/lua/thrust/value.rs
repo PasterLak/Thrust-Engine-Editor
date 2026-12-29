@@ -42,6 +42,9 @@ impl Speaker<'_> {
             What::List(_) => Kind::List,
             What::Item(list, _) if self.kind(list) == Kind::Things => Kind::Thing,
             What::Item(..) => Kind::Any,
+            What::Field(..) if self.beside(own).is_some() => {
+                self.beside(own).map_or(Kind::Any, |own| self.kind(&own))
+            }
             What::Field(from, name) => match (self.kind(from), name.as_str()) {
                 (Kind::List | Kind::Things, "count") | (Kind::Vector, "x" | "y" | "z") => Kind::Number,
                 (Kind::Thing, name) => known::property(name).map_or(Kind::Any, |(kind, _)| kind),
@@ -231,7 +234,31 @@ impl Speaker<'_> {
         Ok(format!("({left} {sign} {right})"))
     }
 
+    pub(super) fn beside(&self, own: &Expr) -> Option<Expr> {
+        let What::Field(from, name) = &own.what else {
+            return None;
+        };
+        let known = self.is_value(name) || known::property(name).is_some();
+        (from.what == What::Me && known).then(|| Expr {
+            what: What::Name(name.clone()),
+            line: own.line,
+        })
+    }
+
+    pub(super) fn of_neighbour(&self, from: &Expr, name: &str) -> Option<String> {
+        match &from.what {
+            What::Me => Some(of("kit.beside", name)),
+            What::Name(part) if part.starts_with(char::is_uppercase) && !self.is_value(part) => {
+                Some(format!("kit.beside[\"{part}.{name}\"]"))
+            }
+            _ => None,
+        }
+    }
+
     fn field(&self, from: &Expr, name: &str) -> Read<String> {
+        if let Some(old) = self.of_neighbour(from, name) {
+            return Ok(old);
+        }
         let (text, kind) = self.expr(from)?;
         match kind {
             Kind::List | Kind::Things if name == "count" => Ok(format!("#{text}")),
@@ -247,6 +274,9 @@ impl Speaker<'_> {
     }
 
     pub(super) fn expr(&self, own: &Expr) -> Read<Found> {
+        if let Some(own) = self.beside(own) {
+            return self.name_of(&own);
+        }
         let kind = self.kind(own);
         let text = match &own.what {
             What::Nothing => "nil".into(),

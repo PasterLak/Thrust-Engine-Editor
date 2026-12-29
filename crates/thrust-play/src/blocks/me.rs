@@ -75,6 +75,7 @@ pub struct Me<'w> {
     pub delta: f32,
     pub time: f32,
     pub(crate) twins: Vec<Entity>,
+    pub(super) names: super::names::Names,
 }
 
 fn towards(from: Vec3, to: Vec3, step: f32) -> Vec3 {
@@ -111,6 +112,7 @@ impl<'w> Me<'w> {
             delta,
             time,
             twins: Vec::new(),
+            names: super::names::Names::default(),
         }
     }
 
@@ -610,6 +612,7 @@ impl<'w> Me<'w> {
             return;
         };
         let parent = self.world.get::<Thing>(from).map_or(0, |thing| thing.parent);
+        self.forget_names();
         let Ok(twin) = self.world.spawn((Thing { id: 0, parent },)) else {
             return;
         };

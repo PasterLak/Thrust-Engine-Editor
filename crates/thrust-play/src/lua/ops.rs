@@ -64,6 +64,9 @@ impl<'r> Desk<'r> {
     }
 
     pub fn set(&self, me: &mut Me, path: &str, value: &Value) -> Result<(), String> {
+        if path.ends_with("text") {
+            me.forget_names();
+        }
         let road = self.road(path);
         let (goal, rest) = self.goal(&road, me, path)?;
         let mut short = [""; SHORT];
@@ -183,6 +186,12 @@ impl<'r> Desk<'r> {
             }
             "know" | "forget" | "change_fact" | "is_true" | "count_facts" | "find_fact" | "find_facts"
             | "why" => Self::rule(lua, me, name, &given.fact()?),
+            "nearest_fact" => {
+                let fact = given.fact()?;
+                let found = me.book(|book, own| book.find_as(own, &fact));
+                let found = found.map_err(|error| error.message.to_string())?;
+                text(&me.nearest_of(found))
+            }
             _ => match self.known(lua, me, name, given) {
                 Some(answer) => answer,
                 None => self.show(lua, me, name, given),

@@ -1,0 +1,12 @@
+// A patch of grass. It grows by itself, fast in spring and hardly in winter.
+amount = 80
+green = true
+shared growth
+shared pace
+
+every step {
+    amount = min(100, amount + (growth * 1.2 * pace per second))
+    if amount > 30 { green = true }
+    if amount < 8 { green = false }
+    size = 40 + amount * 0.6
+}

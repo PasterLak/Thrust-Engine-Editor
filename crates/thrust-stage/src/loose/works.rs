@@ -474,6 +474,7 @@ pub fn work(id: &str) -> Option<Work> {
             Nothing
         },
         "find_fact" => |stand, given| Text(stand.me.find_fact(text(given, 0))),
+        "nearest_fact" => |stand, given| Text(stand.me.nearest_fact(text(given, 0))),
         "count_facts" => |stand, given| Number(stand.me.count_facts(text(given, 0))),
         "why" => |stand, given| Text(stand.me.why(text(given, 0))),
         "think" => |stand, given| {

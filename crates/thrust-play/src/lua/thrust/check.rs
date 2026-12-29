@@ -124,7 +124,7 @@ impl Speaker<'_> {
         Ok(parts.join(" .. ").replace("\" .. \"", ""))
     }
 
-    fn is_value(&self, name: &str) -> bool {
+    pub(super) fn is_value(&self, name: &str) -> bool {
         self.scope.locals.contains_key(name)
             || self.fields.contains_key(name)
             || self.shared.contains_key(name)

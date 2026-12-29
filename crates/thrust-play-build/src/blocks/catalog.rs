@@ -469,6 +469,7 @@ kinds! {
     "forget" Rules Action, "it is no longer true: %", [Text("has_key(me, red_key)")], "me.forget({0});";
     "change_fact" Rules Action, "change the last value: %", [Text("stage(quest, 2)")], "me.change_fact({0});";
     "find_fact" Rules WORDS, "who fits: %", [Text("can_open(Who, red_door)")], "me.find_fact({0})";
+    "nearest_fact" Rules WORDS, "the nearest that fits: %", [Text("wants(me, What)")], "me.nearest_fact({0})";
     "count_facts" Rules NUMBER, "how many fit: %", [Text("can_open(Who, red_door)")], "me.count_facts({0})";
     "why" Rules WORDS, "why is it true: %", [Text("can_open(me, red_door)")], "me.why({0})";
 

@@ -1,0 +1,4707 @@
+{
+ "version": 1,
+ "world": {
+  "Space": {
+   "flat": true,
+   "back": [
+    0.42,
+    0.62,
+    0.3
+   ],
+   "crisp": true,
+   "light": 1.0,
+   "shadows": false
+  },
+  "Gravity": {
+   "pull": [
+    0,
+    0,
+    0
+   ]
+  }
+ },
+ "things": [
+  {
+   "id": 1,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Camera"
+    },
+    "Place": {
+     "position": [
+      0,
+      0,
+      10
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Camera": {
+     "height": 18
+    }
+   }
+  },
+  {
+   "id": 2,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Valley"
+    },
+    "Place": {
+     "position": [
+      0,
+      40,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Valley": {}
+   }
+  },
+  {
+   "id": 3,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 1"
+    },
+    "Place": {
+     "position": [
+      -15.32,
+      -7.9,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "color": [
+      0.3,
+      0.7,
+      0.25
+     ],
+     "layer": 0
+    },
+    "Meadow": {
+     "amount": 75
+    }
+   }
+  },
+  {
+   "id": 4,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 2"
+    },
+    "Place": {
+     "position": [
+      -15.03,
+      -5.41,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "color": [
+      0.3,
+      0.7,
+      0.25
+     ],
+     "layer": 0
+    },
+    "Meadow": {
+     "amount": 51
+    }
+   }
+  },
+  {
+   "id": 5,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 3"
+    },
+    "Place": {
+     "position": [
+      -15.12,
+      -2.08,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "color": [
+      0.3,
+      0.7,
+      0.25
+     ],
+     "layer": 0
+    },
+    "Meadow": {
+     "amount": 53
+    }
+   }
+  },
+  {
+   "id": 6,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 4"
+    },
+    "Place": {
+     "position": [
+      -15.33,
+      0.04,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "color": [
+      0.3,
+      0.7,
+      0.25
+     ],
+     "layer": 0
+    },
+    "Meadow": {
+     "amount": 67
+    }
+   }
+  },
+  {
+   "id": 7,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 5"
+    },
+    "Place": {
+     "position": [
+      -14.66,
+      2.83,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "color": [
+      0.3,
+      0.7,
+      0.25
+     ],
+     "layer": 0
+    },
+    "Meadow": {
+     "amount": 66
+    }
+   }
+  },
+  {
+   "id": 8,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 6"
+    },
+    "Place": {
+     "position": [
+      -15.34,
+      5.43,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "color": [
+      0.3,
+      0.7,
+      0.25
+     ],
+     "layer": 0
+    },
+    "Meadow": {
+     "amount": 91
+    }
+   }
+  },
+  {
+   "id": 9,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 7"
+    },
+    "Place": {
+     "position": [
+      -14.63,
+      7.8,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "color": [
+      0.3,
+      0.7,
+      0.25
+     ],
+     "layer": 0
+    },
+    "Meadow": {
+     "amount": 62
+    }
+   }
+  },
+  {
+   "id": 10,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 8"
+    },
+    "Place": {
+     "position": [
+      -12.9,
+      -7.71,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "color": [
+      0.3,
+      0.7,
+      0.25
+     ],
+     "layer": 0
+    },
+    "Meadow": {
+     "amount": 73
+    }
+   }
+  },
+  {
+   "id": 11,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 9"
+    },
+    "Place": {
+     "position": [
+      -13.0,
+      -4.89,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "color": [
+      0.3,
+      0.7,
+      0.25
+     ],
+     "layer": 0
+    },
+    "Meadow": {
+     "amount": 92
+    }
+   }
+  },
+  {
+   "id": 12,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 10"
+    },
+    "Place": {
+     "position": [
+      -12.63,
+      -2.75,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "color": [
+      0.3,
+      0.7,
+      0.25
+     ],
+     "layer": 0
+    },
+    "Meadow": {
+     "amount": 65
+    }
+   }
+  },
+  {
+   "id": 13,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 11"
+    },
+    "Place": {
+     "position": [
+      -12.53,
+      -0.41,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "color": [
+      0.3,
+      0.7,
+      0.25
+     ],
+     "layer": 0
+    },
+    "Meadow": {
+     "amount": 85
+    }
+   }
+  },
+  {
+   "id": 14,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 12"
+    },
+    "Place": {
+     "position": [
+      -12.09,
+      2.01,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "color": [
+      0.3,
+      0.7,
+      0.25
+     ],
+     "layer": 0
+    },
+    "Meadow": {
+     "amount": 68
+    }
+   }
+  },
+  {
+   "id": 15,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 13"
+    },
+    "Place": {
+     "position": [
+      -12.41,
+      5.38,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "color": [
+      0.3,
+      0.7,
+      0.25
+     ],
+     "layer": 0
+    },
+    "Meadow": {
+     "amount": 82
+    }
+   }
+  },
+  {
+   "id": 16,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 14"
+    },
+    "Place": {
+     "position": [
+      -12.87,
+      7.42,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "color": [
+      0.3,
+      0.7,
+      0.25
+     ],
+     "layer": 0
+    },
+    "Meadow": {
+     "amount": 68
+    }
+   }
+  },
+  {
+   "id": 17,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 15"
+    },
+    "Place": {
+     "position": [
+      -10.08,
+      -7.84,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "color": [
+      0.3,
+      0.7,
+      0.25
+     ],
+     "layer": 0
+    },
+    "Meadow": {
+     "amount": 69
+    }
+   }
+  },
+  {
+   "id": 18,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 16"
+    },
+    "Place": {
+     "position": [
+      -10.29,
+      -4.7,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "color": [
+      0.3,
+      0.7,
+      0.25
+     ],
+     "layer": 0
+    },
+    "Meadow": {
+     "amount": 55
+    }
+   }
+  },
+  {
+   "id": 19,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 17"
+    },
+    "Place": {
+     "position": [
+      -10.54,
+      -2.37,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "color": [
+      0.3,
+      0.7,
+      0.25
+     ],
+     "layer": 0
+    },
+    "Meadow": {
+     "amount": 67
+    }
+   }
+  },
+  {
+   "id": 20,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 18"
+    },
+    "Place": {
+     "position": [
+      -9.98,
+      0.15,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "color": [
+      0.3,
+      0.7,
+      0.25
+     ],
+     "layer": 0
+    },
+    "Meadow": {
+     "amount": 94
+    }
+   }
+  },
+  {
+   "id": 21,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 19"
+    },
+    "Place": {
+     "position": [
+      -10.19,
+      3.0,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "color": [
+      0.3,
+      0.7,
+      0.25
+     ],
+     "layer": 0
+    },
+    "Meadow": {
+     "amount": 62
+    }
+   }
+  },
+  {
+   "id": 22,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 20"
+    },
+    "Place": {
+     "position": [
+      -10.52,
+      5.41,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "color": [
+      0.3,
+      0.7,
+      0.25
+     ],
+     "layer": 0
+    },
+    "Meadow": {
+     "amount": 90
+    }
+   }
+  },
+  {
+   "id": 23,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 21"
+    },
+    "Place": {
+     "position": [
+      -9.84,
+      7.28,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "color": [
+      0.3,
+      0.7,
+      0.25
+     ],
+     "layer": 0
+    },
+    "Meadow": {
+     "amount": 72
+    }
+   }
+  },
+  {
+   "id": 24,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 22"
+    },
+    "Place": {
+     "position": [
+      -7.58,
+      -7.41,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "color": [
+      0.3,
+      0.7,
+      0.25
+     ],
+     "layer": 0
+    },
+    "Meadow": {
+     "amount": 90
+    }
+   }
+  },
+  {
+   "id": 25,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 23"
+    },
+    "Place": {
+     "position": [
+      -7.43,
+      -4.6,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "color": [
+      0.3,
+      0.7,
+      0.25
+     ],
+     "layer": 0
+    },
+    "Meadow": {
+     "amount": 56
+    }
+   }
+  },
+  {
+   "id": 26,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 24"
+    },
+    "Place": {
+     "position": [
+      -7.09,
+      -2.29,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "color": [
+      0.3,
+      0.7,
+      0.25
+     ],
+     "layer": 0
+    },
+    "Meadow": {
+     "amount": 67
+    }
+   }
+  },
+  {
+   "id": 27,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 25"
+    },
+    "Place": {
+     "position": [
+      -7.18,
+      0.12,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "color": [
+      0.3,
+      0.7,
+      0.25
+     ],
+     "layer": 0
+    },
+    "Meadow": {
+     "amount": 65
+    }
+   }
+  },
+  {
+   "id": 28,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 26"
+    },
+    "Place": {
+     "position": [
+      -7.95,
+      2.93,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "color": [
+      0.3,
+      0.7,
+      0.25
+     ],
+     "layer": 0
+    },
+    "Meadow": {
+     "amount": 68
+    }
+   }
+  },
+  {
+   "id": 29,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 27"
+    },
+    "Place": {
+     "position": [
+      -7.55,
+      4.54,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "color": [
+      0.3,
+      0.7,
+      0.25
+     ],
+     "layer": 0
+    },
+    "Meadow": {
+     "amount": 94
+    }
+   }
+  },
+  {
+   "id": 30,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 28"
+    },
+    "Place": {
+     "position": [
+      -8.0,
+      7.96,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "color": [
+      0.3,
+      0.7,
+      0.25
+     ],
+     "layer": 0
+    },
+    "Meadow": {
+     "amount": 68
+    }
+   }
+  },
+  {
+   "id": 31,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 29"
+    },
+    "Place": {
+     "position": [
+      -4.72,
+      -7.04,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "color": [
+      0.3,
+      0.7,
+      0.25
+     ],
+     "layer": 0
+    },
+    "Meadow": {
+     "amount": 51
+    }
+   }
+  },
+  {
+   "id": 32,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 30"
+    },
+    "Place": {
+     "position": [
+      -5.21,
+      -5.18,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "color": [
+      0.3,
+      0.7,
+      0.25
+     ],
+     "layer": 0
+    },
+    "Meadow": {
+     "amount": 59
+    }
+   }
+  },
+  {
+   "id": 33,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 31"
+    },
+    "Place": {
+     "position": [
+      -4.67,
+      -2.59,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "color": [
+      0.3,
+      0.7,
+      0.25
+     ],
+     "layer": 0
+    },
+    "Meadow": {
+     "amount": 89
+    }
+   }
+  },
+  {
+   "id": 34,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 32"
+    },
+    "Place": {
+     "position": [
+      -4.78,
+      -0.42,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "color": [
+      0.3,
+      0.7,
+      0.25
+     ],
+     "layer": 0
+    },
+    "Meadow": {
+     "amount": 89
+    }
+   }
+  },
+  {
+   "id": 35,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 33"
+    },
+    "Place": {
+     "position": [
+      -5.37,
+      2.44,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "color": [
+      0.3,
+      0.7,
+      0.25
+     ],
+     "layer": 0
+    },
+    "Meadow": {
+     "amount": 58
+    }
+   }
+  },
+  {
+   "id": 36,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 34"
+    },
+    "Place": {
+     "position": [
+      -5.3,
+      5.1,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "color": [
+      0.3,
+      0.7,
+      0.25
+     ],
+     "layer": 0
+    },
+    "Meadow": {
+     "amount": 60
+    }
+   }
+  },
+  {
+   "id": 37,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 35"
+    },
+    "Place": {
+     "position": [
+      -5.2,
+      7.01,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "color": [
+      0.3,
+      0.7,
+      0.25
+     ],
+     "layer": 0
+    },
+    "Meadow": {
+     "amount": 52
+    }
+   }
+  },
+  {
+   "id": 38,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 36"
+    },
+    "Place": {
+     "position": [
+      -2.55,
+      -7.63,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "color": [
+      0.3,
+      0.7,
+      0.25
+     ],
+     "layer": 0
+    },
+    "Meadow": {
+     "amount": 73
+    }
+   }
+  },
+  {
+   "id": 39,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 37"
+    },
+    "Place": {
+     "position": [
+      -1.9,
+      -4.93,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "color": [
+      0.3,
+      0.7,
+      0.25
+     ],
+     "layer": 0
+    },
+    "Meadow": {
+     "amount": 78
+    }
+   }
+  },
+  {
+   "id": 40,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 38"
+    },
+    "Place": {
+     "position": [
+      -1.92,
+      -2.58,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "color": [
+      0.3,
+      0.7,
+      0.25
+     ],
+     "layer": 0
+    },
+    "Meadow": {
+     "amount": 63
+    }
+   }
+  },
+  {
+   "id": 41,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 39"
+    },
+    "Place": {
+     "position": [
+      -2.96,
+      -0.44,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "color": [
+      0.3,
+      0.7,
+      0.25
+     ],
+     "layer": 0
+    },
+    "Meadow": {
+     "amount": 60
+    }
+   }
+  },
+  {
+   "id": 42,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 40"
+    },
+    "Place": {
+     "position": [
+      -2.39,
+      2.97,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "color": [
+      0.3,
+      0.7,
+      0.25
+     ],
+     "layer": 0
+    },
+    "Meadow": {
+     "amount": 88
+    }
+   }
+  },
+  {
+   "id": 43,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 41"
+    },
+    "Place": {
+     "position": [
+      -3.05,
+      4.99,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "color": [
+      0.3,
+      0.7,
+      0.25
+     ],
+     "layer": 0
+    },
+    "Meadow": {
+     "amount": 65
+    }
+   }
+  },
+  {
+   "id": 44,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 42"
+    },
+    "Place": {
+     "position": [
+      -2.71,
+      7.04,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "color": [
+      0.3,
+      0.7,
+      0.25
+     ],
+     "layer": 0
+    },
+    "Meadow": {
+     "amount": 83
+    }
+   }
+  },
+  {
+   "id": 45,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 43"
+    },
+    "Place": {
+     "position": [
+      -0.25,
+      -7.0,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "color": [
+      0.3,
+      0.7,
+      0.25
+     ],
+     "layer": 0
+    },
+    "Meadow": {
+     "amount": 91
+    }
+   }
+  },
+  {
+   "id": 46,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 44"
+    },
+    "Place": {
+     "position": [
+      -0.31,
+      -2.59,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "color": [
+      0.3,
+      0.7,
+      0.25
+     ],
+     "layer": 0
+    },
+    "Meadow": {
+     "amount": 52
+    }
+   }
+  },
+  {
+   "id": 47,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 45"
+    },
+    "Place": {
+     "position": [
+      -0.34,
+      -0.06,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "color": [
+      0.3,
+      0.7,
+      0.25
+     ],
+     "layer": 0
+    },
+    "Meadow": {
+     "amount": 91
+    }
+   }
+  },
+  {
+   "id": 48,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 46"
+    },
+    "Place": {
+     "position": [
+      -0.0,
+      4.53,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "color": [
+      0.3,
+      0.7,
+      0.25
+     ],
+     "layer": 0
+    },
+    "Meadow": {
+     "amount": 66
+    }
+   }
+  },
+  {
+   "id": 49,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 47"
+    },
+    "Place": {
+     "position": [
+      -0.3,
+      7.53,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "color": [
+      0.3,
+      0.7,
+      0.25
+     ],
+     "layer": 0
+    },
+    "Meadow": {
+     "amount": 64
+    }
+   }
+  },
+  {
+   "id": 50,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 48"
+    },
+    "Place": {
+     "position": [
+      5.52,
+      -7.43,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "color": [
+      0.3,
+      0.7,
+      0.25
+     ],
+     "layer": 0
+    },
+    "Meadow": {
+     "amount": 60
+    }
+   }
+  },
+  {
+   "id": 51,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 49"
+    },
+    "Place": {
+     "position": [
+      4.8,
+      -4.84,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "color": [
+      0.3,
+      0.7,
+      0.25
+     ],
+     "layer": 0
+    },
+    "Meadow": {
+     "amount": 91
+    }
+   }
+  },
+  {
+   "id": 52,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 50"
+    },
+    "Place": {
+     "position": [
+      4.78,
+      -2.58,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "color": [
+      0.3,
+      0.7,
+      0.25
+     ],
+     "layer": 0
+    },
+    "Meadow": {
+     "amount": 63
+    }
+   }
+  },
+  {
+   "id": 53,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 51"
+    },
+    "Place": {
+     "position": [
+      5.19,
+      0.19,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "color": [
+      0.3,
+      0.7,
+      0.25
+     ],
+     "layer": 0
+    },
+    "Meadow": {
+     "amount": 67
+    }
+   }
+  },
+  {
+   "id": 54,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 52"
+    },
+    "Place": {
+     "position": [
+      4.81,
+      2.39,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "color": [
+      0.3,
+      0.7,
+      0.25
+     ],
+     "layer": 0
+    },
+    "Meadow": {
+     "amount": 81
+    }
+   }
+  },
+  {
+   "id": 55,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 53"
+    },
+    "Place": {
+     "position": [
+      4.49,
+      5.47,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "color": [
+      0.3,
+      0.7,
+      0.25
+     ],
+     "layer": 0
+    },
+    "Meadow": {
+     "amount": 90
+    }
+   }
+  },
+  {
+   "id": 56,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 54"
+    },
+    "Place": {
+     "position": [
+      5.2,
+      7.04,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "color": [
+      0.3,
+      0.7,
+      0.25
+     ],
+     "layer": 0
+    },
+    "Meadow": {
+     "amount": 89
+    }
+   }
+  },
+  {
+   "id": 57,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 55"
+    },
+    "Place": {
+     "position": [
+      7.05,
+      -7.03,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "color": [
+      0.3,
+      0.7,
+      0.25
+     ],
+     "layer": 0
+    },
+    "Meadow": {
+     "amount": 92
+    }
+   }
+  },
+  {
+   "id": 58,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 56"
+    },
+    "Place": {
+     "position": [
+      7.93,
+      -4.63,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "color": [
+      0.3,
+      0.7,
+      0.25
+     ],
+     "layer": 0
+    },
+    "Meadow": {
+     "amount": 94
+    }
+   }
+  },
+  {
+   "id": 59,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 57"
+    },
+    "Place": {
+     "position": [
+      7.66,
+      -2.43,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "color": [
+      0.3,
+      0.7,
+      0.25
+     ],
+     "layer": 0
+    },
+    "Meadow": {
+     "amount": 75
+    }
+   }
+  },
+  {
+   "id": 60,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 58"
+    },
+    "Place": {
+     "position": [
+      8.01,
+      -0.28,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "color": [
+      0.3,
+      0.7,
+      0.25
+     ],
+     "layer": 0
+    },
+    "Meadow": {
+     "amount": 50
+    }
+   }
+  },
+  {
+   "id": 61,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 59"
+    },
+    "Place": {
+     "position": [
+      7.15,
+      2.16,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "color": [
+      0.3,
+      0.7,
+      0.25
+     ],
+     "layer": 0
+    },
+    "Meadow": {
+     "amount": 89
+    }
+   }
+  },
+  {
+   "id": 62,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 60"
+    },
+    "Place": {
+     "position": [
+      7.95,
+      4.62,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "color": [
+      0.3,
+      0.7,
+      0.25
+     ],
+     "layer": 0
+    },
+    "Meadow": {
+     "amount": 74
+    }
+   }
+  },
+  {
+   "id": 63,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 61"
+    },
+    "Place": {
+     "position": [
+      7.95,
+      7.55,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "color": [
+      0.3,
+      0.7,
+      0.25
+     ],
+     "layer": 0
+    },
+    "Meadow": {
+     "amount": 62
+    }
+   }
+  },
+  {
+   "id": 64,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 62"
+    },
+    "Place": {
+     "position": [
+      9.59,
+      -7.39,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "color": [
+      0.3,
+      0.7,
+      0.25
+     ],
+     "layer": 0
+    },
+    "Meadow": {
+     "amount": 85
+    }
+   }
+  },
+  {
+   "id": 65,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 63"
+    },
+    "Place": {
+     "position": [
+      10.33,
+      -5.03,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "color": [
+      0.3,
+      0.7,
+      0.25
+     ],
+     "layer": 0
+    },
+    "Meadow": {
+     "amount": 83
+    }
+   }
+  },
+  {
+   "id": 66,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 64"
+    },
+    "Place": {
+     "position": [
+      9.93,
+      -2.92,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "color": [
+      0.3,
+      0.7,
+      0.25
+     ],
+     "layer": 0
+    },
+    "Meadow": {
+     "amount": 94
+    }
+   }
+  },
+  {
+   "id": 67,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 65"
+    },
+    "Place": {
+     "position": [
+      10.11,
+      -0.01,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "color": [
+      0.3,
+      0.7,
+      0.25
+     ],
+     "layer": 0
+    },
+    "Meadow": {
+     "amount": 66
+    }
+   }
+  },
+  {
+   "id": 68,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 66"
+    },
+    "Place": {
+     "position": [
+      10.13,
+      2.14,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "color": [
+      0.3,
+      0.7,
+      0.25
+     ],
+     "layer": 0
+    },
+    "Meadow": {
+     "amount": 73
+    }
+   }
+  },
+  {
+   "id": 69,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 67"
+    },
+    "Place": {
+     "position": [
+      9.5,
+      5.38,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "color": [
+      0.3,
+      0.7,
+      0.25
+     ],
+     "layer": 0
+    },
+    "Meadow": {
+     "amount": 50
+    }
+   }
+  },
+  {
+   "id": 70,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 68"
+    },
+    "Place": {
+     "position": [
+      9.76,
+      7.35,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "color": [
+      0.3,
+      0.7,
+      0.25
+     ],
+     "layer": 0
+    },
+    "Meadow": {
+     "amount": 54
+    }
+   }
+  },
+  {
+   "id": 71,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 69"
+    },
+    "Place": {
+     "position": [
+      12.0,
+      -7.46,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "color": [
+      0.3,
+      0.7,
+      0.25
+     ],
+     "layer": 0
+    },
+    "Meadow": {
+     "amount": 74
+    }
+   }
+  },
+  {
+   "id": 72,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 70"
+    },
+    "Place": {
+     "position": [
+      12.15,
+      -4.52,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "color": [
+      0.3,
+      0.7,
+      0.25
+     ],
+     "layer": 0
+    },
+    "Meadow": {
+     "amount": 74
+    }
+   }
+  },
+  {
+   "id": 73,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 71"
+    },
+    "Place": {
+     "position": [
+      12.18,
+      -2.51,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "color": [
+      0.3,
+      0.7,
+      0.25
+     ],
+     "layer": 0
+    },
+    "Meadow": {
+     "amount": 75
+    }
+   }
+  },
+  {
+   "id": 74,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 72"
+    },
+    "Place": {
+     "position": [
+      12.01,
+      -0.39,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "color": [
+      0.3,
+      0.7,
+      0.25
+     ],
+     "layer": 0
+    },
+    "Meadow": {
+     "amount": 89
+    }
+   }
+  },
+  {
+   "id": 75,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 73"
+    },
+    "Place": {
+     "position": [
+      12.86,
+      2.37,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "color": [
+      0.3,
+      0.7,
+      0.25
+     ],
+     "layer": 0
+    },
+    "Meadow": {
+     "amount": 77
+    }
+   }
+  },
+  {
+   "id": 76,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 74"
+    },
+    "Place": {
+     "position": [
+      12.4,
+      5.21,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "color": [
+      0.3,
+      0.7,
+      0.25
+     ],
+     "layer": 0
+    },
+    "Meadow": {
+     "amount": 78
+    }
+   }
+  },
+  {
+   "id": 77,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 75"
+    },
+    "Place": {
+     "position": [
+      11.98,
+      7.88,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "color": [
+      0.3,
+      0.7,
+      0.25
+     ],
+     "layer": 0
+    },
+    "Meadow": {
+     "amount": 62
+    }
+   }
+  },
+  {
+   "id": 78,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 76"
+    },
+    "Place": {
+     "position": [
+      15.16,
+      -7.07,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "color": [
+      0.3,
+      0.7,
+      0.25
+     ],
+     "layer": 0
+    },
+    "Meadow": {
+     "amount": 80
+    }
+   }
+  },
+  {
+   "id": 79,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 77"
+    },
+    "Place": {
+     "position": [
+      14.91,
+      -4.7,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "color": [
+      0.3,
+      0.7,
+      0.25
+     ],
+     "layer": 0
+    },
+    "Meadow": {
+     "amount": 60
+    }
+   }
+  },
+  {
+   "id": 80,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 78"
+    },
+    "Place": {
+     "position": [
+      14.85,
+      -2.84,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "color": [
+      0.3,
+      0.7,
+      0.25
+     ],
+     "layer": 0
+    },
+    "Meadow": {
+     "amount": 95
+    }
+   }
+  },
+  {
+   "id": 81,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 79"
+    },
+    "Place": {
+     "position": [
+      14.58,
+      -0.01,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "color": [
+      0.3,
+      0.7,
+      0.25
+     ],
+     "layer": 0
+    },
+    "Meadow": {
+     "amount": 71
+    }
+   }
+  },
+  {
+   "id": 82,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 80"
+    },
+    "Place": {
+     "position": [
+      14.71,
+      2.97,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "color": [
+      0.3,
+      0.7,
+      0.25
+     ],
+     "layer": 0
+    },
+    "Meadow": {
+     "amount": 50
+    }
+   }
+  },
+  {
+   "id": 83,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 81"
+    },
+    "Place": {
+     "position": [
+      15.25,
+      4.51,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "color": [
+      0.3,
+      0.7,
+      0.25
+     ],
+     "layer": 0
+    },
+    "Meadow": {
+     "amount": 69
+    }
+   }
+  },
+  {
+   "id": 84,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 82"
+    },
+    "Place": {
+     "position": [
+      14.55,
+      7.11,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "color": [
+      0.3,
+      0.7,
+      0.25
+     ],
+     "layer": 0
+    },
+    "Meadow": {
+     "amount": 95
+    }
+   }
+  },
+  {
+   "id": 85,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Rabbit 1"
+    },
+    "Place": {
+     "position": [
+      10.61,
+      -1.42,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "layer": 4
+    },
+    "Legs": {
+     "speed": 1.49
+    },
+    "Living": {
+     "species": "rabbit",
+     "called": "Rabbit",
+     "sex": "male",
+     "age": 0.74,
+     "sight": 1.82
+    },
+    "Mind": {
+     "plan": "rabbit"
+    }
+   }
+  },
+  {
+   "id": 86,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Rabbit 2"
+    },
+    "Place": {
+     "position": [
+      13.5,
+      1.75,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "layer": 4
+    },
+    "Legs": {
+     "speed": 1.77
+    },
+    "Living": {
+     "species": "rabbit",
+     "called": "Rabbit",
+     "sex": "female",
+     "age": 0.77,
+     "sight": 2.16
+    },
+    "Mind": {
+     "plan": "rabbit"
+    }
+   }
+  },
+  {
+   "id": 87,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Rabbit 3"
+    },
+    "Place": {
+     "position": [
+      -10.42,
+      1.81,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "layer": 4
+    },
+    "Legs": {
+     "speed": 1.46
+    },
+    "Living": {
+     "species": "rabbit",
+     "called": "Rabbit",
+     "sex": "male",
+     "age": 0.96,
+     "sight": 2.53
+    },
+    "Mind": {
+     "plan": "rabbit"
+    }
+   }
+  },
+  {
+   "id": 88,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Rabbit 4"
+    },
+    "Place": {
+     "position": [
+      7.98,
+      -1.07,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "layer": 4
+    },
+    "Legs": {
+     "speed": 1.67
+    },
+    "Living": {
+     "species": "rabbit",
+     "called": "Rabbit",
+     "sex": "female",
+     "age": 1.21,
+     "sight": 2.35
+    },
+    "Mind": {
+     "plan": "rabbit"
+    }
+   }
+  },
+  {
+   "id": 89,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Rabbit 5"
+    },
+    "Place": {
+     "position": [
+      7.14,
+      1.22,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "layer": 4
+    },
+    "Legs": {
+     "speed": 1.65
+    },
+    "Living": {
+     "species": "rabbit",
+     "called": "Rabbit",
+     "sex": "male",
+     "age": 0.83,
+     "sight": 1.71
+    },
+    "Mind": {
+     "plan": "rabbit"
+    }
+   }
+  },
+  {
+   "id": 90,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Rabbit 6"
+    },
+    "Place": {
+     "position": [
+      8.43,
+      -2.73,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "layer": 4
+    },
+    "Legs": {
+     "speed": 1.47
+    },
+    "Living": {
+     "species": "rabbit",
+     "called": "Rabbit",
+     "sex": "female",
+     "age": 0.86,
+     "sight": 2.66
+    },
+    "Mind": {
+     "plan": "rabbit"
+    }
+   }
+  },
+  {
+   "id": 91,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Rabbit 7"
+    },
+    "Place": {
+     "position": [
+      10.64,
+      4.82,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "layer": 4
+    },
+    "Legs": {
+     "speed": 1.78
+    },
+    "Living": {
+     "species": "rabbit",
+     "called": "Rabbit",
+     "sex": "male",
+     "age": 1.51,
+     "sight": 1.79
+    },
+    "Mind": {
+     "plan": "rabbit"
+    }
+   }
+  },
+  {
+   "id": 92,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Rabbit 8"
+    },
+    "Place": {
+     "position": [
+      10.43,
+      4.16,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "layer": 4
+    },
+    "Legs": {
+     "speed": 1.45
+    },
+    "Living": {
+     "species": "rabbit",
+     "called": "Rabbit",
+     "sex": "female",
+     "age": 1.75,
+     "sight": 2.38
+    },
+    "Mind": {
+     "plan": "rabbit"
+    }
+   }
+  },
+  {
+   "id": 93,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Rabbit 9"
+    },
+    "Place": {
+     "position": [
+      -3.82,
+      5.64,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "layer": 4
+    },
+    "Legs": {
+     "speed": 1.75
+    },
+    "Living": {
+     "species": "rabbit",
+     "called": "Rabbit",
+     "sex": "male",
+     "age": 1.33,
+     "sight": 1.88
+    },
+    "Mind": {
+     "plan": "rabbit"
+    }
+   }
+  },
+  {
+   "id": 94,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Rabbit 10"
+    },
+    "Place": {
+     "position": [
+      -11.68,
+      -4.31,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "layer": 4
+    },
+    "Legs": {
+     "speed": 1.65
+    },
+    "Living": {
+     "species": "rabbit",
+     "called": "Rabbit",
+     "sex": "female",
+     "age": 0.79,
+     "sight": 2.8
+    },
+    "Mind": {
+     "plan": "rabbit"
+    }
+   }
+  },
+  {
+   "id": 95,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Rabbit 11"
+    },
+    "Place": {
+     "position": [
+      -9.0,
+      7.51,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "layer": 4
+    },
+    "Legs": {
+     "speed": 1.58
+    },
+    "Living": {
+     "species": "rabbit",
+     "called": "Rabbit",
+     "sex": "male",
+     "age": 0.77,
+     "sight": 2.31
+    },
+    "Mind": {
+     "plan": "rabbit"
+    }
+   }
+  },
+  {
+   "id": 96,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Rabbit 12"
+    },
+    "Place": {
+     "position": [
+      -1.54,
+      3.09,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "layer": 4
+    },
+    "Legs": {
+     "speed": 1.55
+    },
+    "Living": {
+     "species": "rabbit",
+     "called": "Rabbit",
+     "sex": "female",
+     "age": 1.22,
+     "sight": 2.74
+    },
+    "Mind": {
+     "plan": "rabbit"
+    }
+   }
+  },
+  {
+   "id": 97,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Rabbit 13"
+    },
+    "Place": {
+     "position": [
+      10.86,
+      -0.67,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "layer": 4
+    },
+    "Legs": {
+     "speed": 1.65
+    },
+    "Living": {
+     "species": "rabbit",
+     "called": "Rabbit",
+     "sex": "male",
+     "age": 1.75,
+     "sight": 2.02
+    },
+    "Mind": {
+     "plan": "rabbit"
+    }
+   }
+  },
+  {
+   "id": 98,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Rabbit 14"
+    },
+    "Place": {
+     "position": [
+      -1.35,
+      -0.26,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "layer": 4
+    },
+    "Legs": {
+     "speed": 1.59
+    },
+    "Living": {
+     "species": "rabbit",
+     "called": "Rabbit",
+     "sex": "female",
+     "age": 1.26,
+     "sight": 2.32
+    },
+    "Mind": {
+     "plan": "rabbit"
+    }
+   }
+  },
+  {
+   "id": 99,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Rabbit 15"
+    },
+    "Place": {
+     "position": [
+      4.73,
+      -3.21,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "layer": 4
+    },
+    "Legs": {
+     "speed": 1.47
+    },
+    "Living": {
+     "species": "rabbit",
+     "called": "Rabbit",
+     "sex": "male",
+     "age": 1.72,
+     "sight": 2.55
+    },
+    "Mind": {
+     "plan": "rabbit"
+    }
+   }
+  },
+  {
+   "id": 100,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Rabbit 16"
+    },
+    "Place": {
+     "position": [
+      -6.79,
+      -7.7,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "layer": 4
+    },
+    "Legs": {
+     "speed": 1.7
+    },
+    "Living": {
+     "species": "rabbit",
+     "called": "Rabbit",
+     "sex": "female",
+     "age": 0.67,
+     "sight": 1.85
+    },
+    "Mind": {
+     "plan": "rabbit"
+    }
+   }
+  },
+  {
+   "id": 101,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Rabbit 17"
+    },
+    "Place": {
+     "position": [
+      -13.77,
+      -7.02,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "layer": 4
+    },
+    "Legs": {
+     "speed": 1.52
+    },
+    "Living": {
+     "species": "rabbit",
+     "called": "Rabbit",
+     "sex": "male",
+     "age": 1.79,
+     "sight": 2.67
+    },
+    "Mind": {
+     "plan": "rabbit"
+    }
+   }
+  },
+  {
+   "id": 102,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Rabbit 18"
+    },
+    "Place": {
+     "position": [
+      -4.03,
+      7.24,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "layer": 4
+    },
+    "Legs": {
+     "speed": 1.69
+    },
+    "Living": {
+     "species": "rabbit",
+     "called": "Rabbit",
+     "sex": "female",
+     "age": 1.62,
+     "sight": 2.27
+    },
+    "Mind": {
+     "plan": "rabbit"
+    }
+   }
+  },
+  {
+   "id": 103,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Rabbit 19"
+    },
+    "Place": {
+     "position": [
+      11.63,
+      0.04,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "layer": 4
+    },
+    "Legs": {
+     "speed": 1.74
+    },
+    "Living": {
+     "species": "rabbit",
+     "called": "Rabbit",
+     "sex": "male",
+     "age": 0.53,
+     "sight": 2.18
+    },
+    "Mind": {
+     "plan": "rabbit"
+    }
+   }
+  },
+  {
+   "id": 104,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Rabbit 20"
+    },
+    "Place": {
+     "position": [
+      -12.48,
+      0.24,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "layer": 4
+    },
+    "Legs": {
+     "speed": 1.52
+    },
+    "Living": {
+     "species": "rabbit",
+     "called": "Rabbit",
+     "sex": "female",
+     "age": 1.11,
+     "sight": 2.08
+    },
+    "Mind": {
+     "plan": "rabbit"
+    }
+   }
+  },
+  {
+   "id": 105,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Rabbit 21"
+    },
+    "Place": {
+     "position": [
+      5.87,
+      -3.54,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "layer": 4
+    },
+    "Legs": {
+     "speed": 1.52
+    },
+    "Living": {
+     "species": "rabbit",
+     "called": "Rabbit",
+     "sex": "male",
+     "age": 1.31,
+     "sight": 2.55
+    },
+    "Mind": {
+     "plan": "rabbit"
+    }
+   }
+  },
+  {
+   "id": 106,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Rabbit 22"
+    },
+    "Place": {
+     "position": [
+      4.94,
+      -4.29,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "layer": 4
+    },
+    "Legs": {
+     "speed": 1.59
+    },
+    "Living": {
+     "species": "rabbit",
+     "called": "Rabbit",
+     "sex": "female",
+     "age": 1.13,
+     "sight": 2.46
+    },
+    "Mind": {
+     "plan": "rabbit"
+    }
+   }
+  },
+  {
+   "id": 107,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Rabbit 23"
+    },
+    "Place": {
+     "position": [
+      -2.62,
+      -2.62,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "layer": 4
+    },
+    "Legs": {
+     "speed": 1.61
+    },
+    "Living": {
+     "species": "rabbit",
+     "called": "Rabbit",
+     "sex": "male",
+     "age": 0.56,
+     "sight": 1.83
+    },
+    "Mind": {
+     "plan": "rabbit"
+    }
+   }
+  },
+  {
+   "id": 108,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Rabbit 24"
+    },
+    "Place": {
+     "position": [
+      -1.45,
+      -3.12,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "layer": 4
+    },
+    "Legs": {
+     "speed": 1.76
+    },
+    "Living": {
+     "species": "rabbit",
+     "called": "Rabbit",
+     "sex": "female",
+     "age": 1.27,
+     "sight": 2.32
+    },
+    "Mind": {
+     "plan": "rabbit"
+    }
+   }
+  },
+  {
+   "id": 109,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Rabbit 25"
+    },
+    "Place": {
+     "position": [
+      -5.52,
+      1.26,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "layer": 4
+    },
+    "Legs": {
+     "speed": 1.64
+    },
+    "Living": {
+     "species": "rabbit",
+     "called": "Rabbit",
+     "sex": "male",
+     "age": 1.5,
+     "sight": 2.54
+    },
+    "Mind": {
+     "plan": "rabbit"
+    }
+   }
+  },
+  {
+   "id": 110,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Rabbit 26"
+    },
+    "Place": {
+     "position": [
+      9.25,
+      6.27,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "layer": 4
+    },
+    "Legs": {
+     "speed": 1.75
+    },
+    "Living": {
+     "species": "rabbit",
+     "called": "Rabbit",
+     "sex": "female",
+     "age": 1.64,
+     "sight": 2.39
+    },
+    "Mind": {
+     "plan": "rabbit"
+    }
+   }
+  },
+  {
+   "id": 111,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Rabbit 27"
+    },
+    "Place": {
+     "position": [
+      -5.93,
+      7.8,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "layer": 4
+    },
+    "Legs": {
+     "speed": 1.43
+    },
+    "Living": {
+     "species": "rabbit",
+     "called": "Rabbit",
+     "sex": "male",
+     "age": 0.83,
+     "sight": 2.46
+    },
+    "Mind": {
+     "plan": "rabbit"
+    }
+   }
+  },
+  {
+   "id": 112,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Rabbit 28"
+    },
+    "Place": {
+     "position": [
+      9.48,
+      -7.38,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "layer": 4
+    },
+    "Legs": {
+     "speed": 1.53
+    },
+    "Living": {
+     "species": "rabbit",
+     "called": "Rabbit",
+     "sex": "female",
+     "age": 1.31,
+     "sight": 2.32
+    },
+    "Mind": {
+     "plan": "rabbit"
+    }
+   }
+  },
+  {
+   "id": 113,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Fox 1"
+    },
+    "Place": {
+     "position": [
+      6.24,
+      -2.68,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "layer": 4
+    },
+    "Legs": {
+     "speed": 1.97
+    },
+    "Living": {
+     "species": "fox",
+     "called": "Fox",
+     "sex": "male",
+     "age": 2.02,
+     "span": 6,
+     "grown_at": 1,
+     "appetite": 110,
+     "meal_size": 40,
+     "litter": 2,
+     "expecting_for": 0.4,
+     "rest_after": 1,
+     "sight": 2.82,
+     "courage": 60
+    },
+    "Mind": {
+     "plan": "fox"
+    }
+   }
+  },
+  {
+   "id": 114,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Fox 2"
+    },
+    "Place": {
+     "position": [
+      12.55,
+      -6.0,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "layer": 4
+    },
+    "Legs": {
+     "speed": 1.78
+    },
+    "Living": {
+     "species": "fox",
+     "called": "Fox",
+     "sex": "female",
+     "age": 1.45,
+     "span": 6,
+     "grown_at": 1,
+     "appetite": 110,
+     "meal_size": 40,
+     "litter": 2,
+     "expecting_for": 0.4,
+     "rest_after": 1,
+     "sight": 2.95,
+     "courage": 60
+    },
+    "Mind": {
+     "plan": "fox"
+    }
+   }
+  },
+  {
+   "id": 115,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Fox 3"
+    },
+    "Place": {
+     "position": [
+      13.02,
+      6.63,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "layer": 4
+    },
+    "Legs": {
+     "speed": 1.91
+    },
+    "Living": {
+     "species": "fox",
+     "called": "Fox",
+     "sex": "male",
+     "age": 1.02,
+     "span": 6,
+     "grown_at": 1,
+     "appetite": 110,
+     "meal_size": 40,
+     "litter": 2,
+     "expecting_for": 0.4,
+     "rest_after": 1,
+     "sight": 2.21,
+     "courage": 60
+    },
+    "Mind": {
+     "plan": "fox"
+    }
+   }
+  },
+  {
+   "id": 116,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Fox 4"
+    },
+    "Place": {
+     "position": [
+      7.24,
+      3.34,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "layer": 4
+    },
+    "Legs": {
+     "speed": 1.99
+    },
+    "Living": {
+     "species": "fox",
+     "called": "Fox",
+     "sex": "female",
+     "age": 1.69,
+     "span": 6,
+     "grown_at": 1,
+     "appetite": 110,
+     "meal_size": 40,
+     "litter": 2,
+     "expecting_for": 0.4,
+     "rest_after": 1,
+     "sight": 2.86,
+     "courage": 60
+    },
+    "Mind": {
+     "plan": "fox"
+    }
+   }
+  },
+  {
+   "id": 117,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Fox 5"
+    },
+    "Place": {
+     "position": [
+      10.69,
+      -1.36,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "layer": 4
+    },
+    "Legs": {
+     "speed": 1.85
+    },
+    "Living": {
+     "species": "fox",
+     "called": "Fox",
+     "sex": "male",
+     "age": 1.35,
+     "span": 6,
+     "grown_at": 1,
+     "appetite": 110,
+     "meal_size": 40,
+     "litter": 2,
+     "expecting_for": 0.4,
+     "rest_after": 1,
+     "sight": 2.06,
+     "courage": 60
+    },
+    "Mind": {
+     "plan": "fox"
+    }
+   }
+  },
+  {
+   "id": 118,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Fox 6"
+    },
+    "Place": {
+     "position": [
+      9.6,
+      0.12,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "layer": 4
+    },
+    "Legs": {
+     "speed": 1.78
+    },
+    "Living": {
+     "species": "fox",
+     "called": "Fox",
+     "sex": "female",
+     "age": 2.12,
+     "span": 6,
+     "grown_at": 1,
+     "appetite": 110,
+     "meal_size": 40,
+     "litter": 2,
+     "expecting_for": 0.4,
+     "rest_after": 1,
+     "sight": 2.21,
+     "courage": 60
+    },
+    "Mind": {
+     "plan": "fox"
+    }
+   }
+  }
+ ]
+}

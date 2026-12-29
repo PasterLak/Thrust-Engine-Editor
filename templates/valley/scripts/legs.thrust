@@ -1,0 +1,37 @@
+// Legs carry a creature to the place that its other scripts name in to_x and to_y.
+// The river can be crossed only on the bridge, and only while the bridge stands.
+speed = 1.6
+to_x = 0
+to_y = 0
+rush = 0
+there = true
+blocked = false
+shared pace
+shared bridge_whole
+
+every step {
+    if rush > 0 {
+        next_x = to_x
+        next_y = to_y
+        blocked = false
+        over_there = (x > 2) != (to_x > 2)
+        on_bridge = abs(y) < 0.5 and abs(x - 2) < 1.5
+        if over_there and not on_bridge {
+            blocked = not bridge_whole
+            next_y = 0
+            if x > 2 { next_x = 3.3 } else { next_x = 0.7 }
+        }
+        if over_there and on_bridge { next_y = 0 }
+        way = vec(next_x - x, next_y - y)
+        far = way.length()
+        ahead = min(far, (speed * rush * pace per second))
+        if far > 0.01 {
+            way = way.unit()
+            x = min(16, max(-16, x + way.x * ahead))
+            y = min(8.4, max(-8.4, y + way.y * ahead))
+            if abs(way.x) > 0.2 { mirror(way.x < 0) }
+        }
+        there = length(vec(to_x - x, to_y - y)) < 0.25
+        rush = 0
+    }
+}

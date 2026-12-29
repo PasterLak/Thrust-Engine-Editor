@@ -1168,6 +1168,7 @@ Three rules carry the whole language: a command always has brackets, `when` and 
 | | |
 | --- | --- |
 | `other` | what was touched, inside of `when touch` |
+| `Legs.speed` | a value of another script or part of the same thing: `Legs.speed = 2`, `if Living.hunger > 50 { }`. A word without a point is always this script's own |
 | `thing("Red door")` | the thing with this name; a mistake if there is none |
 | `nearest("Robot")` | the nearest of them, or `nothing` |
 | `all("Robot")` | a list of all: `for robot in all("Robot") { robot.remove() }` |
@@ -1175,7 +1176,7 @@ Three rules carry the whole language: a command always has brackets, `when` and 
 
 `other.health -= 10` changes a value of its scripts, `other.x` its place, `other.remove()` gives it a command, and `if other = "Player"` compares its name.
 
-**Rules.** Facts are written as they are in [rules](#rules): `know(has_key(player, red_key))`, `if known(can_open(player, me)) { }`, `forget(...)`, `change_fact(...)`, `find_fact(...)`, `find_facts(...)`, `count_facts(...)`, `why(...)`. A word that is a value of the script is replaced by it, every other word stays as it is.
+**Rules.** Facts are written as they are in [rules](#rules): `know(has_key(player, red_key))`, `if known(can_open(player, me)) { }`, `forget(...)`, `change_fact(...)`, `find_fact(...)`, `find_facts(...)`, `nearest_fact(meal(me, What))` for the nearest thing that fits, `count_facts(...)`, `why(...)`. A word that is a value of the script is replaced by it, every other word stays as it is.
 
 ### Talks, lessons and scenes
 
