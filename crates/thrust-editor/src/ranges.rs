@@ -81,7 +81,7 @@ mod tests {
     #[test]
     fn limits_of_a_script_reach_the_properties() {
         let mut out = Ranges::new();
-        let text = "health = 10 in 0 to 100\nshared luck = 0.5 in 0 to 1\nname = \"a\"\n";
+        let text = "health = 10 in 0 to 100\nshared luck = 0.5 in 0 to 1\nword = \"a\"\n";
         gather(Path::new("scripts/hero.thrust"), text, &["Hero".into()], &mut out);
         assert_eq!(
             (out["Hero.health"], out["Everyone.luck"]),
