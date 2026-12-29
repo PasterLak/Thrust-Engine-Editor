@@ -503,7 +503,7 @@ impl Work {
         let placed = things.filter(|thing| thing.parts.contains_key("Place"));
         let mut span = [Vec3::INFINITY, Vec3::NEG_INFINITY];
         for thing in placed {
-            let center = Vec3::from(self.global(thing.id).translation);
+            let center = Vec3::from(self.shown(thing.id).translation);
             span = [span[0].min(center), span[1].max(center)];
         }
         let [low, high] = span;
@@ -520,13 +520,13 @@ impl Work {
         if self.focusing {
             return;
         }
-        let mut boxes = vec![(self.global(self.selection), self.bounds())];
+        let mut boxes = vec![(self.shown(self.selection), self.bounds())];
         let others = self.live.get("others").and_then(Value::as_array);
         boxes.extend(others.into_iter().flatten().filter_map(box_of));
         let family = self.document.state.family(self.selection).into_iter().skip(1);
         let seen = family.filter(|id| self.has_part(*id, "Look") || self.has_part(*id, "Sprite"));
         let unit = [Vec3::splat(-0.5), Vec3::splat(0.5)];
-        boxes.extend(seen.take(MOST_SEEN).map(|id| (self.global(id), unit)));
+        boxes.extend(seen.take(MOST_SEEN).map(|id| (self.shown(id), unit)));
         let mut span = [Vec3::INFINITY, Vec3::NEG_INFINITY];
         for (matrix, [low, high]) in boxes {
             for corner in 0..8 {

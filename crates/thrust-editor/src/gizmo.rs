@@ -169,10 +169,7 @@ fn others_of(work: &Work, handle: Handle) -> Vec<(u32, Affine3A, Affine3A)> {
     let others = tops.into_iter().filter(|id| *id != work.selection);
     others
         .filter(|id| work.has_part(*id, "Place"))
-        .map(|id| {
-            let parent = work.document.state.find(id).map_or(0, |thing| thing.parent);
-            (id, work.global(id), work.global(parent))
-        })
+        .map(|id| (id, work.shown(id), work.shown_above(id)))
         .collect()
 }
 
@@ -186,13 +183,8 @@ fn boxes(ui: &mut Ui, work: &Work, lens: &Lens) {
 impl Grab {
     fn new(work: &Work, handle: Handle, lens: &Lens, at: [f32; 2]) -> Option<Self> {
         let id = work.selection;
-        let global = work.global(id);
-        let parent = work.selected()?.parent;
-        let above = if parent == 0 {
-            Affine3A::IDENTITY
-        } else {
-            work.global(parent)
-        };
+        let global = work.shown(id);
+        let above = work.shown_above(id);
         let center = Vec3::from(global.translation);
         let ray = lens.ray(at);
         let (start, point) = match handle {
@@ -276,7 +268,7 @@ pub fn show(ui: &mut Ui, work: &mut Work, lens: &Lens, usable: bool) -> bool {
         return false;
     }
     boxes(ui, work, lens);
-    let matrix = work.global(id);
+    let matrix = work.shown(id);
     let bounds = work.bounds();
     if bounds[0] != bounds[1] {
         outline(ui, lens, &matrix, bounds);

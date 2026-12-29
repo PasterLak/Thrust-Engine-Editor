@@ -83,16 +83,15 @@ pub fn latin(letter: char) -> char {
 impl Grasp {
     pub fn new(work: &Work, kind: Kind, at: [f32; 2]) -> Option<Self> {
         let items = work.tops().into_iter().filter_map(|id| {
-            let parent = work.document.state.find(id)?.parent;
             Some(Item {
                 id,
                 local: local_of(&work.part(id, "Place")?),
-                center: work.global(id).translation.into(),
-                above: work.global(parent),
+                center: work.shown(id).translation.into(),
+                above: work.shown_above(id),
             })
         });
         let items: Vec<_> = items.collect();
-        let first = work.global(items.first()?.id);
+        let first = work.shown(items.first()?.id);
         let sum: Vec3 = items.iter().map(|item| item.center).sum();
         Some(Self {
             kind,

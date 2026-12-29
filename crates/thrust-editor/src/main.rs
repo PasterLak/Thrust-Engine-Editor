@@ -35,6 +35,7 @@ mod ground;
 mod gui;
 mod heroes;
 mod hints;
+mod hollow;
 mod home;
 mod hunt;
 mod inspector;

@@ -28,6 +28,7 @@ pub struct Row {
     pub id: u32,
     pub depth: usize,
     pub name: String,
+    pub said: String,
     pub icon: Icon,
     pub look: Option<bool>,
     pub folded: Option<bool>,
@@ -50,6 +51,11 @@ impl Row {
             id: thing.id,
             depth,
             name: thing.name().to_owned(),
+            said: if thing.name().is_empty() {
+                thing.said().to_owned()
+            } else {
+                String::new()
+            },
             icon: match signs::of_thing(thing) {
                 Icon::Dot if is_top(thing) => Icon::Stack,
                 icon => icon,
@@ -189,6 +195,7 @@ impl<'a> Forest<'a> {
         self.rows.push(Row {
             depth,
             name: key.1.clone(),
+            said: String::new(),
             folded: Some(!open),
             inside: things.len(),
             look: (!looks.is_empty()).then(|| looks.iter().all(|hidden| *hidden)),
@@ -202,7 +209,7 @@ impl<'a> Forest<'a> {
             let same = rows.windows(2).any(|pair| pair[0].name == pair[1].name);
             self.rows
                 .extend(rows.into_iter().enumerate().map(|(index, row)| Row {
-                    number: if same { index + 1 } else { 0 },
+                    number: if same && row.said.is_empty() { index + 1 } else { 0 },
                     ..row
                 }));
         }
@@ -222,9 +229,10 @@ fn path_of(names: &HashMap<u32, &Arc<Thing>>, thing: &Thing) -> String {
 
 fn found(things: &[Arc<Thing>], wanted: &str) -> Vec<Row> {
     let names: HashMap<_, _> = things.iter().map(|thing| (thing.id, thing)).collect();
-    let fits = things
-        .iter()
-        .filter(|thing| score(thing.name(), wanted).is_some());
+    let fits = things.iter().filter(|thing| {
+        let name = Some(thing.name()).filter(|name| !name.is_empty());
+        score(name.unwrap_or_else(|| thing.said()), wanted).is_some()
+    });
     let mut rows: Vec<_> = fits
         .map(|thing| Row {
             path: path_of(&names, thing),
@@ -242,7 +250,7 @@ fn found(things: &[Arc<Thing>], wanted: &str) -> Vec<Row> {
         }
     }
     for row in &mut rows {
-        if counts.get(&(row.path.clone(), row.name.clone())) == Some(&1) {
+        if !row.said.is_empty() || counts.get(&(row.path.clone(), row.name.clone())) == Some(&1) {
             row.number = 0;
         }
     }
@@ -478,5 +486,27 @@ mod tests {
     fn found_things_say_where_they_are() {
         let rows = found(&scene(), "north");
         assert_eq!((rows.len(), rows[0].path.as_str()), (1, "Walls"));
+    }
+
+    #[test]
+    fn a_text_without_a_name_is_known_by_its_words() {
+        let text = |id, name: &str, words: &str| {
+            Arc::new(Thing {
+                id,
+                parent: 0,
+                parts: serde_json::from_value(
+                    json!({ "Name": { "text": name }, "Text": { "words": words } }),
+                )
+                .unwrap(),
+                link: None,
+                order: Vec::new(),
+            })
+        };
+        let things = [text(1, "", "\n Library \nrest"), text(2, "Title", "Library")];
+        let list = rows(&things, &HashSet::new());
+        let said: Vec<_> = list.iter().map(|row| row.said.as_str()).collect();
+        assert_eq!(said, ["Library", ""]);
+        let ids: Vec<_> = found(&things, "libr").iter().map(|row| row.id).collect();
+        assert_eq!(ids, [1]);
     }
 }

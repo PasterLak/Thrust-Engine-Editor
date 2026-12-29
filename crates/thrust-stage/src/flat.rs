@@ -86,6 +86,7 @@ pub struct Frame {
     pub half: Vec2,
     pub game: bool,
     pub only_screen: bool,
+    pub glass: (Vec2, f32),
 }
 
 impl Frame {
@@ -97,6 +98,20 @@ impl Frame {
             half: Vec2::new(wide, high),
             game,
             only_screen: false,
+            glass: if game {
+                (eye.from.truncate(), high / (SCREEN * 0.5))
+            } else {
+                (Vec2::ZERO, 1.0)
+            },
+        }
+    }
+
+    #[cfg(feature = "live")]
+    pub fn behind(self, eye: Option<Eye>, size: [u32; 2]) -> Self {
+        let game = eye.map(|eye| Self::of(&eye, size, true));
+        Self {
+            glass: game.map_or(self.glass, |game| game.glass),
+            ..self
         }
     }
 
@@ -112,6 +127,7 @@ impl Frame {
             half: Vec2::new(half * size[0] as f32 / size[1].max(1) as f32, half),
             game: true,
             only_screen: true,
+            glass: (Vec2::ZERO, 1.0),
         }
     }
 }
@@ -355,15 +371,15 @@ impl Flat {
     }
 
     fn placed(&self, matrix: Affine3A, on_screen: bool, laid: bool, frame: &Frame) -> Affine3A {
-        if !on_screen || !frame.game {
+        if !on_screen {
             return matrix;
         }
-        let scale = frame.half.y / (SCREEN * 0.5);
+        let (middle, scale) = frame.glass;
         let mut own = matrix;
-        if !laid {
+        if !laid && frame.game {
             own.translation.x = anchored(own.translation.x, frame.half.x / scale);
         }
-        Affine3A::from_translation(frame.middle.extend(0.0)) * Affine3A::from_scale(Vec3::splat(scale)) * own
+        Affine3A::from_translation(middle.extend(0.0)) * Affine3A::from_scale(Vec3::splat(scale)) * own
     }
 
     pub fn sync(
@@ -489,7 +505,7 @@ impl Flat {
                     None => (sprite.color, sprite.figure),
                 };
                 let roundest = if world.get::<Rows>(entity).is_some() {
-                    LIST_CORNER * shrink * frame.half.y / (SCREEN * 0.5)
+                    LIST_CORNER * shrink * frame.glass.1
                 } else {
                     f32::MAX
                 };
@@ -525,13 +541,9 @@ impl Flat {
                 let mut matrix = self.placed(matrix, text.on_screen, is_laid, frame);
                 let room = matrix.matrix3.x_axis.length() * 0.5;
                 if sprite.is_some() {
-                    let size = Vec3::splat(press * shrink).to_array().map(|size| {
-                        size * if text.on_screen && frame.game {
-                            frame.half.y / (SCREEN * 0.5)
-                        } else {
-                            1.0
-                        }
-                    });
+                    let size = Vec3::splat(press * shrink)
+                        .to_array()
+                        .map(|size| size * if text.on_screen { frame.glass.1 } else { 1.0 });
                     for (axis, size) in [&mut matrix.matrix3.x_axis, &mut matrix.matrix3.y_axis]
                         .into_iter()
                         .zip(size)

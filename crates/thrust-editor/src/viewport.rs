@@ -94,7 +94,7 @@ fn marks(ui: &mut Ui, work: &mut Work, lens: &Lens, usable: bool) -> Option<u32>
         if *quiet && !chosen {
             continue;
         }
-        let center = Vec3::from(work.global(*id).translation);
+        let center = Vec3::from(work.shown(*id).translation);
         if !chosen && lens.away(center) > FARTHEST_MARK {
             continue;
         }

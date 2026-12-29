@@ -1,0 +1,19 @@
+[
+  {"new": {"folder": "@ROOT@", "name": "Glass", "template": "empty"}},
+  {"wait": {"at": "/pictures", "above": 0}, "seconds": 45},
+  {"write": {"file": "@ROOT@/Glass/scenes/main.scene.json", "text": "{\"version\": 1, \"world\": {\"Space\": {\"flat\": true, \"back\": [0.16, 0.18, 0.26]}}, \"things\": [{\"id\": 1, \"parent\": 0, \"parts\": {\"Name\": {\"text\": \"Camera\"}, \"Place\": {\"position\": [30, 12, 10], \"rotation\": [0, 0, 0], \"scale\": [1, 1, 1]}, \"Camera\": {\"height\": 20.0}}}, {\"id\": 2, \"parent\": 0, \"parts\": {\"Name\": {\"text\": \"Floor\"}, \"Place\": {\"position\": [30, 6, 0], \"rotation\": [0, 0, 0], \"scale\": [24, 1, 1]}, \"Sprite\": {\"color\": [0.55, 0.5, 0.42]}}}, {\"id\": 3, \"parent\": 0, \"parts\": {\"Name\": {\"text\": \"Panel\"}, \"Place\": {\"position\": [-2, 1, 0], \"rotation\": [0, 0, 0], \"scale\": [4, 2, 1]}, \"Sprite\": {\"color\": [0.3, 0.5, 0.8], \"on_screen\": true, \"layer\": 5}}}, {\"id\": 4, \"parent\": 0, \"parts\": {\"Name\": {\"text\": \"Score\"}, \"Place\": {\"position\": [4, 3, 0], \"rotation\": [0, 0, 0], \"scale\": [1, 1, 1]}, \"Text\": {\"words\": \"Score 12\", \"size\": 0.8, \"on_screen\": true, \"layer\": 6}}}]}"}},
+  {"frames": 90},
+  {"press": "Panel"},
+  {"frames": 30},
+  {"shot": "@ROOT@/glass.png"},
+  {"drag": [[687, 289], [780, 335]]},
+  {"frames": 30},
+  {"expect": {"at": "/selected/Place/position/0", "above": -0.2}},
+  {"expect": {"at": "/selected/Place/position/0", "below": 0.2}},
+  {"expect": {"at": "/selected/Place/position/1", "below": 0.2}},
+  {"shot": "@ROOT@/dragged.png"},
+  {"click": [966, 196]},
+  {"frames": 20},
+  {"expect": {"at": "/selected/Text/words", "is": "Score 12"}},
+  {"expect": {"at": "/problems", "is": []}}
+]

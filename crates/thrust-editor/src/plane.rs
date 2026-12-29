@@ -1,7 +1,8 @@
 use crate::view::{Lens, on_plane};
 use crate::work::Work;
 use serde_json::Value;
-use thrust_core::math::Vec3;
+use thrust_core::math::{Affine3A, Vec3};
+use thrust_play::SCREEN;
 use thrust_ui::{Icon, Rect, Theme, Ui, with_alpha};
 
 pub const KINDS: [&str; 7] = [
@@ -38,7 +39,7 @@ fn frame_of_game(work: &Work) -> Option<(Vec3, f32)> {
     })?;
     let high = thing.parts.get("Camera")?.get("height").and_then(Value::as_f64);
     let middle = Vec3::from(work.global(thing.id).translation);
-    Some((middle, high.unwrap_or(10.0) as f32))
+    Some((middle, high.map_or(SCREEN, |high| high.max(0.1) as f32)))
 }
 
 pub fn navigate(ui: &Ui, work: &mut Work, rect: Rect, over: bool) {
@@ -114,11 +115,29 @@ pub fn borders(ui: &mut Ui, work: &Work, lens: &Lens) {
         part.is_some_and(|part| part.get("on_screen").and_then(Value::as_bool) == Some(true))
     });
     if fixed {
-        border(ui, lens, Vec3::ZERO, 10.0, with_alpha(Theme::accent(), 170));
+        let (middle, high) = frame_of_game(work).unwrap_or((Vec3::ZERO, SCREEN));
+        border(ui, lens, middle, high, with_alpha(Theme::accent(), 170));
     }
 }
 
 impl Work {
+    fn glass(&self, id: u32) -> Affine3A {
+        let game = frame_of_game(self).filter(|_| self.flat && self.is_piece(id));
+        game.map_or(Affine3A::IDENTITY, |(middle, high)| {
+            let size = Vec3::new(high / SCREEN, high / SCREEN, 1.0);
+            Affine3A::from_translation(middle.with_z(0.0)) * Affine3A::from_scale(size)
+        })
+    }
+
+    pub fn shown(&self, id: u32) -> Affine3A {
+        self.glass(id) * self.global(id)
+    }
+
+    pub fn shown_above(&self, id: u32) -> Affine3A {
+        let parent = self.document.state.find(id).map_or(0, |thing| thing.parent);
+        self.glass(id) * self.global(parent)
+    }
+
     pub fn is_flat(&self) -> bool {
         let space = self.document.state.world.get("Space");
         space

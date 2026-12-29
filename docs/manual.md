@@ -649,6 +649,7 @@ Settings, copies in rows, graphs and the color picker move by their head too.
 - The menu `Create` holds everything that can be added, in groups: `Shapes`, `Interface`, `Effects`, `Light and camera`, `Joints and physics`, `Characters and cars`, `Sound and film`, `Files`. A group opens beside the menu when the pointer rests on it or it is clicked; with the keys Right or Enter opens it, Left goes back, Escape closes all.
 - Four or more neighbours of the same kind and name share one row: `Crate ×15`. A click selects them all, the arrow opens the row. The eye, a material, a color and dragging work on all of them.
 - `#14` is the place of a thing in its row, also shown when it is picked in the scene.
+- A text without a name shows its words, and the search finds it by them.
 - Groups are folders; a closed one shows how many things it holds. Hidden things are grey.
 - Lines show what belongs together. The branch of the selected thing is orange.
 - A key on the right marks an animation, a ribbon marks a copy of a prefab.
@@ -903,7 +904,7 @@ The filters of 3D textures are set for the whole game by the picture quality in 
 
 ## 2D
 
-A 2D scene opens where the camera of the game looks.
+A 2D scene opens where the camera of the game looks. Things that are `Fixed on screen` stand in the frame of that camera, as in the game, and can be moved there.
 
 World properties, `2D`: `2D scene` turns the scene flat, with a background color and sharp pixels for pixel art.
 

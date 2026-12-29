@@ -110,14 +110,7 @@ fn line(ui: &mut Ui, area: &mut Rect, color: Option<Color>, name: &str, values: 
 
 pub fn show(ui: &mut Ui, work: &mut Work, mut rect: Rect) {
     if work.speeds.steps.is_empty() {
-        ui.draw.label(
-            rect.take_top(28.0),
-            work.t("speed.none"),
-            Theme::SIZE,
-            Theme::soft(),
-            0.0,
-        );
-        return;
+        return crate::hollow::show(ui, rect, thrust_ui::Icon::Chart, work.t("speed.none"));
     }
     let mut last = if rect.w > SIDE * 3.0 {
         let last = rect.take_right(SIDE);

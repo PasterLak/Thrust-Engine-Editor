@@ -372,9 +372,7 @@ pub fn show(ui: &mut Ui, work: &mut Work, mut inner: Rect) {
         _ => None,
     };
     if let Some(key) = key {
-        let place = inner.take_top(ROW);
-        ui.draw
-            .label(place, work.t(key), Theme::SIZE, Theme::faint(), 0.0);
+        crate::hollow::show(ui, inner, Icon::Search, work.t(key));
         work.hunt.answer = answer;
         return;
     }

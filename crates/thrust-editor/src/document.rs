@@ -86,6 +86,12 @@ impl Thing {
         let name = self.parts.get("Name").and_then(|name| name.get("text"));
         name.and_then(Value::as_str).unwrap_or_default()
     }
+
+    pub fn said(&self) -> &str {
+        let words = self.parts.get("Text").and_then(|text| text.get("words"));
+        let mut lines = words.and_then(Value::as_str).unwrap_or_default().lines();
+        lines.find(|line| !line.trim().is_empty()).map_or("", str::trim)
+    }
 }
 
 fn set_message(thing: &Thing) -> Value {

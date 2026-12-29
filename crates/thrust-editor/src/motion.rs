@@ -147,10 +147,7 @@ pub fn show(ui: &mut Ui, work: &mut Work, mut inner: Rect) {
         inner.take_top(4.0);
     }
     if ids.is_empty() {
-        let line = inner.take_top(30.0);
-        ui.draw
-            .label(line, work.t("motion.empty"), Theme::SIZE, Theme::faint(), 0.0);
-        return;
+        return crate::hollow::show(ui, inner, Icon::Key, work.t("motion.empty"));
     }
     let bar = Rect::new(
         inner.x + NAMES,

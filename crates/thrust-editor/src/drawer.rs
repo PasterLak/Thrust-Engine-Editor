@@ -386,8 +386,12 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect, tab: Tab, filter: &mut Str
         } else {
             format!("{} {}", work.t("drawer.missing"), work.library.folder.display())
         };
-        ui.draw
-            .label(inner.take_top(30.0), &text, Theme::SIZE, Theme::faint(), 0.0);
+        let icon = if tab == Tab::Files {
+            Icon::Folder
+        } else {
+            Icon::Book
+        };
+        crate::hollow::show(ui, inner, icon, &text);
     }
     grid(ui, work, tab, &cards, inner);
     receive(ui, work, tab, rect);

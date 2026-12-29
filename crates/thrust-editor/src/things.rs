@@ -295,8 +295,17 @@ fn name(ui: &mut Ui, work: &Work, row: &Row, mut line: Rect, arrow: Rect, chosen
     {
         ui.icon(icon, line.take_right(18.0).center(), 11.0, Theme::faint());
     }
+    let said = format!("“{}”", row.said);
     let (text, ink) = if row.name.is_empty() {
-        (work.t("things.unnamed"), Theme::faint())
+        let ink = if hidden { Theme::faint() } else { Theme::soft() };
+        let usual = match (row.icon, &row.crowd) {
+            (Icon::Pen, Some(_)) => "part.Text",
+            _ => "things.unnamed",
+        };
+        match row.said.as_str() {
+            "" => (work.t(usual), Theme::faint()),
+            _ => (said.as_str(), ink),
+        }
     } else if hidden {
         (row.name.as_str(), Theme::faint())
     } else {

@@ -303,7 +303,7 @@ impl Work {
                 };
                 if thing.id == own || target.id == own {
                     let ends = [thing.id, target.id];
-                    found.push(ends.map(|id| self.global(id).translation.into()));
+                    found.push(ends.map(|id| self.shown(id).translation.into()));
                 }
             }
         }

@@ -256,6 +256,10 @@ impl Screen {
         let (size, known) = (self.size, places(world)?);
         self.is_flat = is_flat(world);
         self.frame = self.look(world, &eye, game);
+        #[cfg(feature = "live")]
+        if self.is_flat && !game {
+            self.frame = self.frame.behind(flat::eye(world)?, size);
+        }
         let shown = self.is_flat || game || playing;
         let any = self.flat.sync(world, &known, &self.frame, size)?;
         self.over = !self.is_flat && shown && any;
