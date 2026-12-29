@@ -36,6 +36,7 @@ impl Work {
     pub(super) fn meet_deeds(&mut self) {
         if let Some(deeds) = self.checks.deeds.take() {
             self.desk.thoughts.deeds = deeds;
+            self.desk.thoughts.round += 1;
             self.show_doubts();
         }
     }
@@ -53,8 +54,27 @@ impl Work {
             file: Some(self.project.root.join(&doubt.file)),
             line: doubt.line,
         });
-        let made: Vec<_> = made.collect();
-        self.problems.retain(|problem| !problem.text.contains(words));
+        let remarks = deeds.bridges.remarks.iter().map(|remark| {
+            let words = self.t(remark.text);
+            Problem {
+                severe: remark.severe,
+                text: match remark.about.split_once("? ") {
+                    Some((near, own)) => format!("{near}? {words}: {own}"),
+                    None => format!("{words}: {}", remark.about),
+                },
+                detail: String::new(),
+                file: Some(self.project.root.join(&remark.file)),
+                line: remark.line,
+            }
+        });
+        let made: Vec<_> = made.chain(remarks).collect();
+        let told = crate::checks::bridges::TOLD.map(|key| self.t(key));
+        let old = |problem: &Problem| {
+            told.iter()
+                .chain([&words])
+                .any(|words| problem.text.contains(words))
+        };
+        self.problems.retain(|problem| !old(problem));
         self.problems.extend(made);
     }
 }

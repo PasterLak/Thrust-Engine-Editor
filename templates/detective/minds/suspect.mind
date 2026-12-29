@@ -2,7 +2,7 @@
 // Nobody gives themselves away: they know only what the detective can prove.
 
 mind suspect {
-    when telling or near(player, 2) { face_detective }
+    when Suspect.telling or near(player, 2) { face_detective }
     when verdict(me, _) { shake }
     when guilty(me) and not over(case) { say("I want my lawyer!", 2) shake_a_little wait 5 }
     when lies(me) { say("I may have been wrong...", 2) shake_a_little wait 7 }

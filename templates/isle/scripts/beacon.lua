@@ -4,8 +4,6 @@ local Beacon = part {
     reached = false,
 }
 
-shared { sparks = 0, needed = 6 }
-
 function Beacon:update(delta)
     if not self.lit and shared.sparks >= shared.needed then
         self.lit = true

@@ -4,7 +4,7 @@ hunger = 60
 thought = ""
 needs = ""
 rest = 0
-shared loudness = 0
+shared loudness
 
 every step {
     if is_doing("sleep") or is_doing("sleep_a_little") { energy = min(100, energy + (12 per second)) }

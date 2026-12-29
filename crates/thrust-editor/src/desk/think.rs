@@ -29,8 +29,8 @@ pub struct Offer {
 
 pub struct Aim {
     pub range: [usize; 2],
-    since: f64,
-    asked: bool,
+    pub(super) since: f64,
+    pub(super) asked: bool,
     pub about: String,
 }
 
@@ -406,6 +406,9 @@ impl Desk {
         if self.deed_here().is_some() {
             return self.go_to_deed();
         }
+        if self.cross(false)? {
+            return Ok(());
+        }
         self.seek_origin(false)
     }
 
@@ -417,6 +420,9 @@ impl Desk {
                 self.show_roots(caret, vec![root]);
                 return Ok(());
             }
+        }
+        if self.cross(true)? {
+            return Ok(());
         }
         self.seek_origin(true)
     }

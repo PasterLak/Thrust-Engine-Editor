@@ -55,6 +55,7 @@ pub fn of_kind(kind: &str) -> Icon {
 
 pub const RULES: Color = [112, 164, 255, 255];
 pub const MINDS: Color = [240, 130, 206, 255];
+pub const SHARED: Color = [92, 226, 170, 255];
 
 pub fn ink_of_tongue(tongue: Tongue) -> Color {
     match tongue {

@@ -5,8 +5,8 @@ tired = 10
 fear = 0
 thought = ""
 needs = ""
-shared dark = false
-shared loudness = 0
+shared dark
+shared loudness
 
 every step {
     thirst = min(100, thirst + (3 per second))

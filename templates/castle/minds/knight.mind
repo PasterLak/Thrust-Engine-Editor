@@ -3,7 +3,7 @@
 
 mind knight {
     when attacks(me, _) { say("Halt!", 1) chase }
-    when strayed { go_home }
+    when Knight.strayed { go_home }
 
     wait random(2, 6)
     choose {
@@ -15,7 +15,7 @@ mind knight {
 // The old knight sleeps beside the pool, until your laws send power through his armour.
 mind sleeper {
     when attacks(me, _) { say("Halt!", 1) chase }
-    when strayed { go_home }
+    when Knight.strayed { go_home }
     when powered(me) { say("Oh! That tickles!", 2) look_around wait 3 }
 
     say("Zzz...", 2)

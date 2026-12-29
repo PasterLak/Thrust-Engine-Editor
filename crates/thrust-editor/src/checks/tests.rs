@@ -66,6 +66,33 @@ fn both_games_have_no_mistakes() {
 }
 
 #[test]
+fn the_bridges_of_every_template_are_whole() {
+    let tests = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/templates");
+    let folders = [crate::project::templates(), tests];
+    let folders = folders
+        .iter()
+        .flat_map(|folder| std::fs::read_dir(folder).unwrap());
+    for folder in folders.flatten() {
+        let own = deeds::Deeds::read(&folder.path(), &deeds::Deeds::default());
+        assert_eq!(own.bridges.remarks, [], "{}", folder.path().display());
+    }
+}
+
+#[test]
+fn a_shared_value_with_two_owners_is_told_but_stops_nothing() {
+    let game = Game::new("museum", "owners");
+    assert!(game.said().is_empty(), "{:#?}", game.said());
+    let board = game.0.join("scripts/board.thrust");
+    let text = std::fs::read_to_string(&board).unwrap();
+    std::fs::write(&board, text.replace("shared won", "shared won = true")).unwrap();
+    has(
+        &game.said(),
+        "thief.thrust:10: two scripts give this shared value different first values: won = false, scripts/board.thrust:4: won = true",
+    );
+    assert!(crate::builder::mistakes(&game.0).is_empty());
+}
+
+#[test]
 fn a_cloak_behind_its_own_gate_is_found_with_the_reason() {
     let game = Game::new("castle", "cloak");
     game.things(|name, parts| {

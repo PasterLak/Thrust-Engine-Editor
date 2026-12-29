@@ -1,6 +1,6 @@
 pub mod links;
 mod lua;
-mod rules;
+pub mod rules;
 mod told;
 
 use super::text::is_word;
@@ -18,6 +18,7 @@ pub enum Ink {
     Mark,
     Rule,
     Mind,
+    Shared,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Default)]
@@ -179,7 +180,7 @@ pub fn paint_all<'a>(lines: impl Iterator<Item = &'a str> + Clone, tongue: Tongu
     paint_known(lines, tongue, &links::Names::new())
 }
 
-fn paint_bare<'a>(lines: impl Iterator<Item = &'a str>, tongue: Tongue) -> Vec<Vec<Piece>> {
+pub fn paint_bare<'a>(lines: impl Iterator<Item = &'a str>, tongue: Tongue) -> Vec<Vec<Piece>> {
     let keys = tongue.keys();
     if tongue == Tongue::Lua {
         let mut open = None;

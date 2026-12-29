@@ -2,16 +2,16 @@
 // Nobody wrote a plan for her night, it follows from three numbers.
 
 mind cleaner {
-    when won { note("Not my business") stand }
+    when shared.won { note("Not my business") stand }
 
-    when near(player, 1.7) and fear < 1 and not Player.Thief.hidden {
+    when near(player, 1.7) and Cleaner.fear < 1 and not Player.Thief.hidden {
         note("A burglar!")
         say("Help! A thief!", 2)
         scream
         wait 2
     }
 
-    when dark {
+    when shared.dark {
         note("The fuse, again!")
         say("Not again...", 2)
         walk_to(fuse_box)
@@ -20,8 +20,8 @@ mind cleaner {
     }
 
     choose {
-        want thirst { note("Time for tea") walk_to(kettle) drink }
-        want dust   { note("So much dust") walk_to(statue) sweep }
-        want tired  { note("A short nap") walk_to(chair) nap }
+        want Cleaner.thirst { note("Time for tea") walk_to(kettle) drink }
+        want Cleaner.dust   { note("So much dust") walk_to(statue) sweep }
+        want Cleaner.tired  { note("A short nap") walk_to(chair) nap }
     }
 }

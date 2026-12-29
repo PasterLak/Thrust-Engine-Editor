@@ -23,6 +23,7 @@ pub(super) fn color(ink: Ink) -> Color {
         Ink::Mark => [240, 120, 160, 255],
         Ink::Rule => crate::signs::RULES,
         Ink::Mind => crate::signs::MINDS,
+        Ink::Shared => crate::signs::SHARED,
     })
 }
 
@@ -466,7 +467,7 @@ pub fn show(
     } else {
         ui.scroll(&name, rest, content)
     };
-    let buttons = deeds::buttons(ui, desk, &paper, language);
+    let buttons = deeds::buttons(ui, desk, &paper, problems, language);
     let aimed = deeds::press(ui, &buttons).filter(|_| spot.is_none() && !ui.blocked());
     let pressed = aimed.clone().filter(|_| ui.pressed());
     let mut leaves = false;
@@ -502,6 +503,7 @@ pub fn show(
         ui.cursor = if link { Cursor::Hand } else { Cursor::Text };
     }
     desk.aim_at(place, ui.now());
+    desk.aim_at_bridge(place, ui.now(), language);
     let Some(page) = desk.pages.get_mut(desk.shown) else {
         return Ok(None);
     };
