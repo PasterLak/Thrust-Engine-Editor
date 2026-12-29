@@ -27,7 +27,7 @@ impl Wish {
     }
 }
 
-fn files(folder: &Path, own: &str, found: &mut Vec<String>) -> Result<()> {
+pub fn files(folder: &Path, own: &str, found: &mut Vec<String>) -> Result<()> {
     if !folder.is_dir() {
         return Ok(());
     }

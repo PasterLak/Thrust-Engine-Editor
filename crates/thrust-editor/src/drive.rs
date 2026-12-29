@@ -478,6 +478,7 @@ impl Driver {
             "scene" => self.work()?.act(Act::OpenScene(word.to_owned())),
             "shader" => self.work()?.act(Act::MakeShader(word.to_owned(), "lava")),
             "rules" => self.work()?.act(Act::MakeText(Tongue::Rules, word.to_owned())),
+            "check" => self.work()?.act(Act::MakeCheck(word.to_owned())),
             "mind" => self.work()?.act(Act::MakeText(Tongue::Minds, word.to_owned())),
             "script" => self.work()?.act(Act::MakeScript(
                 word.to_owned(),

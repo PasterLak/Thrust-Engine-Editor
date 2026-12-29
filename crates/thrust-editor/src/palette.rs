@@ -35,6 +35,7 @@ pub enum Mode {
     Material,
     Shader,
     Rules,
+    Check,
     Mind,
     Parent,
     Thing(String, String),
@@ -216,6 +217,7 @@ fn commands(work: &Work, out: &mut Vec<Entry>) {
         (work.t("act.script"), "", Act::Ask(Mode::Script)),
         (work.t("make.shader"), "", Act::Ask(Mode::Shader)),
         (work.t("make.rules"), "", Act::Ask(Mode::Rules)),
+        (work.t("make.check"), "", Act::Ask(Mode::Check)),
         (work.t("make.mind"), "", Act::Ask(Mode::Mind)),
         (work.t("make.scene"), "", Act::Ask(Mode::Scene)),
         (work.t("make.copy"), "", Act::Ask(Mode::SceneCopy)),
@@ -354,6 +356,7 @@ fn named(work: &Work, mode: &Mode, name: &str) -> Vec<Entry> {
             work.t("make.rules").into(),
             Act::MakeText(Tongue::Rules, own),
         )],
+        Mode::Check => vec![entry(work.t("make.check").into(), Act::MakeCheck(own))],
         Mode::Mind => vec![entry(
             work.t("make.mind").into(),
             Act::MakeText(Tongue::Minds, own),
@@ -393,6 +396,7 @@ pub fn entries(work: &Work, mode: &Mode, wanted: &str) -> Vec<Entry> {
         Mode::Script
         | Mode::Shader
         | Mode::Rules
+        | Mode::Check
         | Mode::Mind
         | Mode::Scene
         | Mode::SceneCopy
@@ -500,6 +504,7 @@ pub fn show(ui: &mut Ui, work: &mut Work) {
         Mode::Script => work.t("palette.script"),
         Mode::Shader => work.t("palette.shader"),
         Mode::Rules => work.t("palette.rules"),
+        Mode::Check => work.t("palette.check"),
         Mode::Mind => work.t("palette.mind"),
         Mode::Scene | Mode::SceneCopy => work.t("palette.scene"),
         Mode::Material => work.t("palette.material"),
@@ -532,6 +537,7 @@ pub fn show(ui: &mut Ui, work: &mut Work) {
         Mode::Script
             | Mode::Shader
             | Mode::Rules
+            | Mode::Check
             | Mode::Mind
             | Mode::Scene
             | Mode::SceneCopy

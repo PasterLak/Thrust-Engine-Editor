@@ -169,6 +169,7 @@ pub fn files(work: &Work) -> Item {
         vec![
             own("make.script", Mode::Script),
             own("make.rules", Mode::Rules),
+            own("make.check", Mode::Check),
             own("make.mind", Mode::Mind),
         ],
     ];

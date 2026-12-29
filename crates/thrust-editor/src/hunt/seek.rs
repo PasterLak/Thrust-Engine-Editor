@@ -271,7 +271,9 @@ pub fn search(
     go_on: impl Fn() -> bool,
 ) -> Option<Answer> {
     let mut paths = Vec::new();
-    for folder in ["scripts", "rules", "minds", "shaders", "scenes", "prefabs"] {
+    for folder in [
+        "scripts", "rules", "checks", "minds", "shaders", "scenes", "prefabs",
+    ] {
         files(&root.join(folder), DEEP, &mut paths);
     }
     let mut answer = Answer::default();

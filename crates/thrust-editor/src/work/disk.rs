@@ -331,8 +331,12 @@ impl Work {
             self.assets.retain(|known| moved(known, own, "").is_none());
             self.folders.retain(|known| moved(known, path, "").is_none());
         }
+        let needed = self.needed_by(&path);
         self.binned.push((path, kept));
-        let text = format!("{}: {}", self.t("folder.binned"), self.label_of(&spot));
+        let mut text = format!("{}: {}", self.t("folder.binned"), self.label_of(&spot));
+        if let Some(who) = needed {
+            text = format!("{text}. {}: {who}", self.t("check.used"));
+        }
         self.tell(text, Mood::Good);
         Ok(())
     }

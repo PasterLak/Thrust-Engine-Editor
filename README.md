@@ -18,6 +18,7 @@ Blocks, ThrustScript, Lua, Rust and C# · live code · a timeline that goes back
 - **Live code.** Save a script and the running game takes it without a restart.
 - **Five ways to script.** Blocks as in Scratch, whose shapes show what fits where, with own blocks and named inputs, new blocks written in Lua and kept as files, Lua, Rust, and C#. ThrustScript is made for beginners. They work together in one project, and blocks, nodes and Lua turn into each other.
 - **Rules.** Say "whoever has the key that fits may open the door" once; blocks, nodes, Lua, Rust and C# ask for what follows, and *why* tells the reason. Two example games, **Castle of Facts** and the murder mystery **The Vane Case**, are decided by rules alone and [show what they are good at](docs/manual.md#games-made-of-rules).
+- **Checks.** The same rules watch over the project while you build: a key behind its own door, a name in a script that no thing has, a missing or unused file. A click shows the thing and the reason, nothing has to be started.
 - **Minds.** What a character does next, in a few readable lines: conditions that interrupt, wishes that compete, deeds done by the engine or by a script in any language. Links keep one value equal to a formula of others.
 - **Maps by sample.** Draw a small tile map and get new ones of any size that look like it.
 - **ThrustScript.** A small language of its own: `when touch("Player") { coins += 1 }`. No types, no semicolons, one `=`, and mistakes that say what to write instead.
@@ -120,6 +121,8 @@ Blocks, ThrustScript, Lua, Rust and C# · live code · a timeline that goes back
 | **Headset.** Start the game in it, or measure it for six models | **Both eyes.** A VR scene as a Quest 3 would show it |
 | ![A mistake in ThrustScript with a hint](docs/pictures/thrust_script.jpg) | ![Rules beside the scene](docs/pictures/rules.jpg) |
 | **ThrustScript.** Every mistake names its line and what is meant | **Rules.** What follows from what, asked by every language |
+| ![A cloak behind the gate it opens](docs/pictures/checks.jpg) | |
+| **Checks.** Rules find a level that cannot be won, before anybody plays it | |
 
 ## Start
 
@@ -162,6 +165,7 @@ The editor holds nothing for export, so it stays small and a new game plays at o
 | --- | --- |
 | `cargo run --release -p thrust-editor -- <dir>` | open a project |
 | `thrust-editor --export linux <dir>` | export a game without opening a window; also `windows` and `macos` |
+| `thrust-editor --check <dir>` | run the checks of a project, ends with an error if there are mistakes |
 | `tools/release.sh` | build the editor and its ready engine |
 | `tools/check.sh`, `tools/test.sh` | checks and tests |
 

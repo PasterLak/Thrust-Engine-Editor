@@ -44,8 +44,9 @@ pub const SHADERS: [&str; 5] = ["plain", "lava", "shield", "marble", "rust"];
 pub const DRAWN: [&str; 4] = ["nodes", "wall", "magma", "hologram"];
 pub const SCENE_END: &str = ".scene.json";
 
-pub const FOLDERS: [&str; 8] = [
+pub const FOLDERS: [&str; 9] = [
     "assets",
+    "checks",
     "materials",
     "minds",
     "prefabs",
@@ -402,6 +403,19 @@ impl Project {
         }
         std::fs::create_dir_all(&folder).map_err(Error::wrap("editor.write", name))?;
         write(&path, text.as_bytes())?;
+        Ok(path)
+    }
+
+    pub fn add_check(&self, folder: &str, name: &str) -> Result<PathBuf> {
+        let folder = self.root.join(folder);
+        let path = folder.join(format!("{name}.rules"));
+        if path.exists() {
+            return Err(Error::new("editor.exists", format!("{} exists", path.display())));
+        }
+        let text = std::fs::read(templates().join("checks/first.rules"))
+            .map_err(Error::wrap("editor.template", name))?;
+        std::fs::create_dir_all(&folder).map_err(Error::wrap("editor.write", name))?;
+        write(&path, &text)?;
         Ok(path)
     }
 

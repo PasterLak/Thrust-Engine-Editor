@@ -1,0 +1,62 @@
+% Can this castle be won at all? The editor asks these rules after each change, without starting the game.
+% Look at Output, Checks. Move the blue cloak behind the blue gate and see what it says.
+% The game never sees this folder, but every rule and part of the game is known here.
+
+% 1. THE WAY. The editor knows which walls make a room: can_reach(X) says that a way leads from
+% Player to X, through gates that can be opened. We only say which gates those are.
+lets_through(Gate) :- gate_power(Gate), beside_room(Gate, Room), source_in(Room), carrier_in(Room).
+lets_through(Gate) :- knight_guards(Knight, Gate), can_please(Knight).
+lets_through(Gate) :- gate_treaty(Gate), can_take(letter), signs(red), signs(blue).
+
+beside_room(X, Room) :- borders(X, Room), way_into(Room).
+in_room(X, Room) :- area(X, Room).
+in_room(X, Room) :- borders(X, Room).
+source_in(Room) :- source(X), in_room(X, Room).
+carrier_in(Room) :- conductor(X), in_room(X, Room).
+
+% 2. WHAT CAN BE TAKEN. A cloak behind a knight needs the cloak of that knight first. If two cloaks
+% wait for each other, no rule below ever becomes true, and the check says so.
+kept(X) :- knight_guards(_, X).
+can_take(X) :- item(X), can_reach(X), not kept(X).
+can_take(X) :- item(X), can_reach(X), knight_guards(Knight, X), can_please(Knight).
+can_please(Knight) :- knight_house(Knight, House), cloak_house(Cloak, House), can_take(Cloak).
+signs(House) :- knight_captain(X), knight_house(X, House), can_reach(X), can_please(X).
+
+% 3. MISTAKES. Behind a gate that never opens nothing can be reached. Only the first closed gate on
+% the way is worth a word, and what it waits for: a cloak, or a cloak that is needed for that cloak.
+shut(Gate) :- gate(Gate), beside_room(Gate, _), not lets_through(Gate).
+needs(Gate, Cloak) :- shut(Gate), knight_guards(Knight, Gate), of_house(Knight, Cloak).
+needs(Gate, Cloak) :- needs(Gate, Other), knight_guards(Knight, Other), of_house(Knight, Cloak).
+needs(Gate, letter) :- shut(Gate), gate_treaty(Gate).
+of_house(Knight, Cloak) :- knight_house(Knight, House), cloak_house(Cloak, House).
+
+wrong(Gate, 'nothing can open this gate') :- shut(Gate).
+wrong_about(X, 'the player can never take it, and it is needed for', Gate) :- needs(Gate, X), not can_take(X).
+
+% Every gate on the way opens, and still no way leads here: a wall is in the way.
+blocked(way) :- shut(_).
+wrong(X, 'the player can never get here') :- goes_to(X), not can_reach(X), not blocked(way).
+goes_to(treasure).
+goes_to(X) :- item(X).
+goes_to(X) :- stone(X).
+goes_to(X) :- altar(X).
+goes_to(X) :- source(X).
+
+wrong_about(X, 'guards a thing that is not in the scene', Y) :- knight_guards(X, Y), not thing(Y).
+wrong_about(X, 'belongs to a thing that is not in the scene', Y) :- ring_of(X, Y), not thing(Y).
+wrong_about(X, 'belongs to a thing that is not in the scene', Y) :- label_of(X, Y), not thing(Y).
+wrong_about(X, 'no cloak of this house', House) :- knight_house(X, House), not worn(House).
+wrong_about(X, 'no rule knows this law', Law) :- stone_law(X, Law), not known_law(Law).
+worn(House) :- cloak_house(_, House).
+known_law(water).
+known_law(armour).
+known_law(heroes).
+known_law(war).
+
+% The rules know things by name, so two things with one name are one thing for them.
+wrong(X, 'two things have this name') :- twice(X).
+wrong(X, 'one camera is enough') :- camera(X), camera(Y), X != Y.
+
+% 4. REMARKS. Nothing breaks, but was it meant?
+hint(X, 'powers nothing, no gate in its room') :- source(X), not useful(X).
+useful(X) :- source(X), in_room(X, Room), gate_power(Gate), borders(Gate, Room).

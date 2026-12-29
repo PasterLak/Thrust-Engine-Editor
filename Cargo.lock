@@ -2667,6 +2667,7 @@ dependencies = [
  "thrust-platform",
  "thrust-play",
  "thrust-play-build",
+ "thrust-rules",
  "thrust-wire",
 ]
 

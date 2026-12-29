@@ -10,6 +10,7 @@ impl Work {
             "catalogue" => {
                 self.catalogue = message;
                 self.learn_words();
+                self.checks.stale();
                 self.give_pending();
                 if std::mem::take(&mut self.renamed) && !self.running {
                     self.send_scene();
@@ -218,6 +219,7 @@ impl Work {
     pub(super) fn poll_files(&mut self) {
         while let Ok(changes) = self.changes.try_recv() {
             self.hunt.stale();
+            self.checks.stale();
             if let Some((scripts, remarks)) = changes.scripts {
                 self.desk.refresh();
                 if self.watching {
