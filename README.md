@@ -19,7 +19,7 @@ Blocks, ThrustScript, Lua, Rust and C# · live code · a timeline that goes back
 - **Five ways to script.** Blocks as in Scratch, whose shapes show what fits where, with own blocks and named inputs, new blocks written in Lua and kept as files, Lua, Rust, and C#. ThrustScript is made for beginners. They work together in one project, and blocks, nodes and Lua turn into each other.
 - **Rules.** Say "whoever has the key that fits may open the door" once; blocks, nodes, Lua, Rust and C# ask for what follows, and *why* tells the reason. Two example games, **Castle of Facts** and the murder mystery **The Vane Case**, are decided by rules alone and [show what they are good at](docs/manual.md#games-made-of-rules).
 - **Checks.** The same rules watch over the project while you build: a key behind its own door, a name in a script that no thing has, a missing or unused file. A click shows the thing and the reason, nothing has to be started.
-- **Tools for AI agents.** An agent asks the project instead of reading its files: who uses this picture, which gate cannot be reached and why, what is in the scene. From the command line or over MCP, read only.
+- **Tools for AI agents.** An agent asks the project instead of reading its files: who uses this picture, which gate cannot be reached and why, what is in the scene. From the command line or over MCP, read only. New projects tell agents to use them by themselves.
 - **Minds.** What a character does next, in a few readable lines: conditions that interrupt, wishes that compete, deeds done by the engine or by a script in any language. Links keep one value equal to a formula of others.
 - **Maps by sample.** Draw a small tile map and get new ones of any size that look like it.
 - **ThrustScript.** A small language of its own: `when touch("Player") { coins += 1 }`. No types, no semicolons, one `=`, and mistakes that say what to write instead.
@@ -169,6 +169,7 @@ The editor holds nothing for export, so it stays small and a new game plays at o
 | `thrust-editor --check <dir>` | run the checks of a project, ends with an error if there are mistakes |
 | `thrust-editor --ask <dir> "gate(X), not can_reach(X)"` | ask a project a question, with the reason; also `--facts` and `--show` |
 | `thrust-editor --mcp <dir>` | the same as tools for AI agents |
+| `thrust-editor --agents <dir>` | let AI agents in an older project use these tools by themselves |
 | `tools/release.sh` | build the editor and its ready engine |
 | `tools/check.sh`, `tools/test.sh` | checks and tests |
 

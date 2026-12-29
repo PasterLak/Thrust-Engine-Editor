@@ -147,6 +147,7 @@ pub fn top(work: &Work, index: usize, at: [f32; 2]) -> Menu {
             vec![
                 own("act.code", "F4", Act::OpenCode),
                 own("act.outside", "", Act::OpenOutside),
+                own("act.agents", "", Act::Agents),
                 own("act.assets", "", Act::OpenAssets),
             ],
             vec![own("act.close", "", Act::Close)],

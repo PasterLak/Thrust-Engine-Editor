@@ -105,6 +105,7 @@ NativeAOT would remove the runtime from exports. It needs the ILCompiler package
 ## Tools for agents as built
 
 - `agents.rs` answers `--check`, `--ask`, `--facts`, `--show` and `--mcp` before anything of the window is made. All of them only read. `--mcp` speaks JSON-RPC, one message a line, and keeps nothing between calls.
+- `agents/setup.rs` writes `AGENTS.md`, `CLAUDE.md` and `.mcp.json` into a project when it is made or when the user asks, never into an older project by itself. It changes only the part between its marks and the server `thrust`. Opening a project corrects the path of the program, as it does in `Cargo.toml`.
 - `checks/ask.rs` puts the question as one more rule behind those of the project and takes `explain_whole` or `explain_missing` for the reason. Words that no fact and no rule knows are named, because a misspelt question looks like a *no*.
 - `checks/facts.rs` normally collects only facts that rules ask for. `Book::all` collects every one, for `--facts`.
 

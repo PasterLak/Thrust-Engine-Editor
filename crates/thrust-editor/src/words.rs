@@ -77,6 +77,12 @@ const WORDS: &[(&str, &str, &str)] = &[
     ("make.material", "New material", "Новый материал"),
     ("make.script", "New script", "Новый скрипт"),
     ("make.shader", "New shader", "Новый шейдер"),
+    ("act.agents", "Set up for AI agents", "Подготовить для ИИ-агентов"),
+    (
+        "agents.made",
+        "Agents in this project now use its tools",
+        "Агенты в этом проекте теперь пользуются его инструментами",
+    ),
     ("make.check", "New check", "Новая проверка"),
     ("check.made", "Check is ready", "Проверка готова"),
     (

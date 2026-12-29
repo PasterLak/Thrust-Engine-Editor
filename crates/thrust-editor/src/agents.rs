@@ -1,3 +1,5 @@
+pub mod setup;
+
 use crate::checks::{self, ask::Project, show};
 use serde_json::{Value, json};
 use std::io::{BufRead, Write};
@@ -113,7 +115,7 @@ fn serve(root: &Path) -> Result<()> {
     Ok(())
 }
 
-pub const ORDERS: [&str; 5] = ["--check", "--ask", "--facts", "--show", "--mcp"];
+pub const ORDERS: [&str; 6] = ["--check", "--ask", "--facts", "--show", "--mcp", "--agents"];
 
 pub fn run() -> Option<Result<()>> {
     let words: Vec<_> = std::env::args().skip(1).collect();
@@ -130,6 +132,11 @@ fn obey(order: &str, words: &[String]) -> Result<()> {
     let scene = words.iter().skip_while(|word| *word != "--scene").nth(1);
     if order == "--mcp" {
         return serve(&root);
+    }
+    if order == "--agents" {
+        setup::prepare(&root)?;
+        println!("AGENTS.md, CLAUDE.md and {} are ready", setup::SERVER_FILE);
+        return Ok(());
     }
     if order == "--check" {
         let (said, clean) = checks::report(&root);

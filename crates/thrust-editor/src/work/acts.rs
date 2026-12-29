@@ -89,6 +89,10 @@ impl Work {
             Act::Settings(page) => self.settings = Some(page),
             Act::MakeText(tongue, name) => self.make_text(tongue, &name),
             Act::MakeCheck(name) => self.make_check(&name),
+            Act::Agents => match crate::agents::setup::prepare(&self.project.root) {
+                Ok(()) => self.tell(self.t("agents.made"), Mood::Good),
+                Err(error) => self.tell(error.message, Mood::Bad),
+            },
             Act::Show(place) => self.show_place(place),
             Act::MakeShader(name, recipe) => self.make_shader(&name, recipe),
             Act::Import(path) => {
