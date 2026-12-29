@@ -1,6 +1,8 @@
 mod areas;
+pub mod ask;
 mod facts;
 mod files;
+pub mod show;
 
 use crate::document::{State, Thing};
 use crate::project::{PREFABS, SCENE_END};
@@ -331,17 +333,20 @@ pub fn whole(root: &Path) -> Vec<Finding> {
     kept.all()
 }
 
-pub fn report(root: &Path) -> bool {
+pub fn report(root: &Path) -> (String, bool) {
     let found = whole(root);
+    let mut said = Vec::new();
     for finding in &found {
         let mark = if finding.severe { "wrong" } else { "hint " };
-        println!("{mark}  {}", finding.line(crate::words::Language::English));
-        for line in finding.why.lines() {
-            println!("         {line}");
-        }
+        said.push(format!(
+            "{mark}  {}",
+            finding.line(crate::words::Language::English)
+        ));
+        said.extend(finding.why.lines().map(|line| format!("         {line}")));
     }
-    println!("{} findings", found.len());
-    !found.iter().any(|finding| finding.severe)
+    said.push(format!("{} findings\n", found.len()));
+    let clean = !found.iter().any(|finding| finding.severe);
+    (said.join("\n"), clean)
 }
 
 impl Finding {

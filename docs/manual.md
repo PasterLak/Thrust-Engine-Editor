@@ -1294,6 +1294,32 @@ Without a window, for example on a build server: `thrust-editor --check <folder 
 
 Both example games below have checks. In **Castle of Facts** `checks/castle.rules` proves that the castle can be won: every gate on the way opens, and no cloak lies behind the gate it is needed for. In **The Vane Case** `checks/case.rules` compares the names that `scripts/case.thrust` deals with the people, clues and rooms of the scene.
 
+### Tools for AI agents and scripts
+
+An agent that writes scenes, scripts and rules as text cannot see the scene. These commands read a project from its files in a fraction of a second, start no game, open no window and change nothing:
+
+| Command | Answer |
+| --- | --- |
+| `thrust-editor --check <folder>` | all findings of the [checks](#checks-rules-about-your-own-project) with reasons, and an error at the end if there are mistakes |
+| `thrust-editor --ask <folder> "gate(X), not can_reach(X)"` | every X for which that is true, with the reason, or *no* with what is missing |
+| `thrust-editor --facts <folder>` | the words that questions can use: kinds of facts with examples, and what follows from which rule |
+| `thrust-editor --facts <folder> "Blue Gate"` | everything known about a thing, a file or a kind of fact. For `assets/pictures/gate.png` that is who would miss it |
+| `thrust-editor --show <folder>` | an outline of the scenes, one line for each thing with its parts. The castle takes a quarter of its scene file |
+| `thrust-editor --show <folder> "Blue Gate"` | all values of one thing |
+
+- A question is what stands behind `:-` in a [rule](#rules). Words that start with a capital letter are what you look for, names of things are written small: *Red Door* is `red_door`. Other names stand in quotes: `uses(X, 'assets/pictures/tiles.png')`.
+- A misspelt word gives a note beside the *no*: `no fact or rule is called can_reech, but there is can_reach`.
+- `--ask` and `--facts` look at all scenes, with `--scene <name>` at one. What scripts tell while the game runs is not known.
+- On Windows the released editor is a program with windows, so PowerShell does not wait for its answer. Add `| Out-Host`. Pipes and Git Bash need nothing.
+
+The same four tools are there for agents that speak MCP. For Claude Code, in the folder of the project:
+
+```
+claude mcp add thrust -- <path to thrust-editor> --mcp .
+```
+
+The agent then has `check`, `ask`, `facts` and `show`, and learns by itself what they are for. Every call reads the files again, so it sees what was just changed. Write rules about the project into `checks/`, and every agent keeps to them.
+
 ### Games made of rules
 
 Two example games for 2D in the start window are decided by rules alone. Short ThrustScript files only move, paint and tell what the player did.

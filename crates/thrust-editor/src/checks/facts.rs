@@ -90,7 +90,13 @@ pub fn seen(things: &[Arc<Thing>], defaults: &Defaults) -> Vec<Seen> {
     things.iter().map(one).collect()
 }
 
+pub struct Said {
+    pub name: String,
+    pub row: Vec<String>,
+}
+
 pub struct Book {
+    pub said: Option<Vec<Said>>,
     pub rules: Rules,
     wanted: HashMap<String, (Relation, usize)>,
     pub places: HashMap<String, Place>,
@@ -110,6 +116,7 @@ impl Book {
             }
         }
         Ok(Self {
+            said: None,
             rules,
             wanted,
             places: HashMap::new(),
@@ -118,11 +125,24 @@ impl Book {
         })
     }
 
+    pub fn all() -> Result<Self> {
+        let mut own = Self::new("")?;
+        own.said = Some(Vec::new());
+        Ok(own)
+    }
+
     fn wants(&self, name: &str) -> bool {
-        self.wanted.contains_key(name)
+        self.said.is_some() || self.wanted.contains_key(name)
     }
 
     fn put(&mut self, name: &str, words: &[&str]) -> Result<()> {
+        if let Some(said) = &mut self.said {
+            said.push(Said {
+                name: name.to_owned(),
+                row: words.iter().map(|word| (*word).to_owned()).collect(),
+            });
+            return Ok(());
+        }
         let Some((relation, wide)) = self.wanted.get(name).copied() else {
             return Ok(());
         };
@@ -134,6 +154,9 @@ impl Book {
     }
 
     fn put_number(&mut self, name: &str, word: &str, number: i64) -> Result<()> {
+        if self.said.is_some() {
+            return self.put(name, &[word, &number.to_string()]);
+        }
         if let Some((relation, 2)) = self.wanted.get(name).copied() {
             let row = [self.rules.name(word), Word::Number(number)];
             self.rules.put(relation, &row)?;
@@ -275,7 +298,8 @@ impl Book {
     }
 
     fn take_value(&mut self, word: &str, name: &str, value: &Value) -> Result<()> {
-        let Some((_, wide)) = self.wanted.get(name).copied() else {
+        let wide = self.wanted.get(name).map(|(_, wide)| *wide);
+        let Some(wide) = wide.or(self.said.as_ref().map(|_| 2)) else {
             return Ok(());
         };
         match value {

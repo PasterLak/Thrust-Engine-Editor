@@ -1,4 +1,5 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+mod agents;
 mod app;
 mod arrange;
 mod badge;
@@ -220,6 +221,9 @@ fn code_font() -> Option<Vec<u8>> {
 }
 
 fn start() -> Result<()> {
+    if let Some(done) = agents::run() {
+        return done;
+    }
     let font = thrust_platform::system_font().ok_or_else(|| Error::new("editor.font", "no system font"))?;
     let mono = code_font();
     let size = argument("--size").and_then(|size| {
@@ -237,14 +241,6 @@ fn start() -> Result<()> {
     }
     if let Some(system) = argument("--export") {
         return export(&system);
-    }
-    if let Some(root) = argument("--check") {
-        let clean = checks::report(&PathBuf::from(root));
-        return if clean {
-            Ok(())
-        } else {
-            Err(Error::new("editor.check", "the checks found mistakes"))
-        };
     }
     if let Some(script) = argument("--drive") {
         return drive::run(&PathBuf::from(script), size, (&font, mono.as_deref()));
@@ -282,8 +278,9 @@ fn main() -> ExitCode {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
             eprintln!("{error}");
-            let orders = ["--drive", "--check", "--export", "--prepare", "--seal"];
-            if !std::env::args().any(|word| orders.contains(&word.as_str())) {
+            let orders = ["--drive", "--export", "--prepare", "--seal"];
+            let quiet = |word: &str| orders.contains(&word) || agents::ORDERS.contains(&word);
+            if !std::env::args().any(|word| quiet(&word)) {
                 thrust_platform::show_error("Thrust Editor", &error.to_string());
             }
             ExitCode::FAILURE

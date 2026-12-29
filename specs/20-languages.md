@@ -102,6 +102,12 @@ NativeAOT would remove the runtime from exports. It needs the ILCompiler package
 - `Rules::explain_whole` of the engine gives the reason. What is missing is shown first and followed through all rules, what is true only two steps deep, at most 40 lines. Only checks ask for it: `why` in a game still uses `explain`, so a game does no more work than before.
 - `files.rs` finds uses with the search of the export (`only_used`), and words in quotes in scripts.
 
+## Tools for agents as built
+
+- `agents.rs` answers `--check`, `--ask`, `--facts`, `--show` and `--mcp` before anything of the window is made. All of them only read. `--mcp` speaks JSON-RPC, one message a line, and keeps nothing between calls.
+- `checks/ask.rs` puts the question as one more rule behind those of the project and takes `explain_whole` or `explain_missing` for the reason. Words that no fact and no rule knows are named, because a misspelt question looks like a *no*.
+- `checks/facts.rs` normally collects only facts that rules ask for. `Book::all` collects every one, for `--facts`.
+
 ## Minds as built
 
 - `minds/*.mind` go the same way as rules: `thrust-stage/src/rules.rs` reads them, `thrust-minds` of the engine walks through them. `thrust-play/src/minds/actor.rs` answers questions and does the deeds of the engine.
