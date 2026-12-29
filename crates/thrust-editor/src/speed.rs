@@ -6,7 +6,8 @@ use thrust_ui::{Color, Rect, Theme, Ui, with_alpha};
 const KEPT: usize = 600;
 const BUDGET: f32 = 1000.0 / 60.0;
 const SIDE: f32 = 310.0;
-const COLORS: [Color; 8] = [
+const ROW: f32 = 20.0;
+const COLORS: [Color; 10] = [
     [96, 100, 112, 255],
     [184, 146, 244, 255],
     [255, 138, 61, 255],
@@ -15,6 +16,8 @@ const COLORS: [Color; 8] = [
     [104, 156, 246, 255],
     [112, 206, 132, 255],
     [232, 110, 146, 255],
+    [186, 214, 92, 255],
+    [214, 176, 150, 255],
 ];
 
 #[derive(Default)]
@@ -95,7 +98,7 @@ fn average(values: impl Iterator<Item = f32>) -> [f32; 2] {
 }
 
 fn line(ui: &mut Ui, area: &mut Rect, color: Option<Color>, name: &str, values: [&str; 2]) {
-    let mut row = area.take_top(20.0);
+    let mut row = area.take_top(ROW);
     let mark = row.take_left(16.0);
     if let Some(color) = color {
         ui.draw
@@ -103,7 +106,7 @@ fn line(ui: &mut Ui, area: &mut Rect, color: Option<Color>, name: &str, values: 
     }
     for value in [values[1], values[0]] {
         ui.draw
-            .label(row.take_right(70.0), value, Theme::SIZE, Theme::text(), 1.0);
+            .label(row.take_right(58.0), value, Theme::SIZE, Theme::text(), 1.0);
     }
     ui.draw.label(row, name, Theme::SIZE, Theme::soft(), 0.0);
 }
@@ -170,18 +173,23 @@ pub fn show(ui: &mut Ui, work: &mut Work, mut rect: Rect) {
     };
     line(ui, &mut side, None, work.t("speed.game"), titles);
     let short = |value: f32| format!("{value:.2}");
+    let tall = work.speeds.names.len() as f32 * ROW;
+    let offset = ui.scroll("speed-laps", side, tall);
+    ui.draw.push_clip(side);
+    let mut rows = Rect::new(side.x, side.y - offset, side.w - 10.0, tall);
     for (lap, name) in work.speeds.names.clone().iter().enumerate() {
         let [middle, most] = work.speeds.row(lap);
         let shown = row.map_or(middle, |row| row.1.get(lap).copied().unwrap_or(0.0));
         let color = Some(COLORS[lap % COLORS.len()]);
         line(
             ui,
-            &mut side,
+            &mut rows,
             color,
             &work.word("speed", name),
             [&short(shown), &short(most)],
         );
     }
+    ui.draw.pop_clip();
     let frames = &work.speeds.frames;
     let picture: Vec<_> = (0..3)
         .map(|part| average(frames.iter().map(|frame| frame[part])))

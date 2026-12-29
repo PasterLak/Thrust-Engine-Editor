@@ -156,7 +156,12 @@ fn notice(ui: &mut Ui, work: &Work, rect: Rect) {
     };
     let fade = ((until - work.now) * 3.0).clamp(0.0, 1.0) as f32;
     let width = (ui.draw.width(text, Theme::SIZE) + 44.0).min(rect.w - 40.0);
-    let card = Rect::new(rect.center()[0] - width * 0.5, rect.bottom() - 48.0, width, 34.0);
+    let top = if work.running {
+        rect.y + 14.0
+    } else {
+        rect.bottom() - 48.0
+    };
+    let card = Rect::new(rect.center()[0] - width * 0.5, top, width, 34.0);
     ui.draw
         .fill(card, 17.0, with_alpha(Theme::panel(), (240.0 * fade) as u8));
     ui.draw.dot(

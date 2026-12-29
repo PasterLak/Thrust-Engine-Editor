@@ -558,7 +558,8 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect) {
     let mut rest = rect.inset(12.0, 10.0);
     let selection = work.selection;
     let moving = work.is_animating();
-    let head = rest.take_top(30.0);
+    let mut head = rest.take_top(30.0);
+    head.w -= GUTTER;
     if let Some(material) = work.material.clone() {
         let mut head = head;
         let tip = work.t("material.delete");
@@ -600,7 +601,7 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect) {
         let mut line = tip;
         line.take_left(16.0);
         ui.draw
-            .label(line, work.t("inspector.live"), 11.0, Theme::soft(), 0.0);
+            .label(line, work.t("inspector.live.short"), 11.0, Theme::soft(), 0.0);
         let held = ui.touch(id("live-tip"), tip);
         ui.tooltip(held, tip, work.t("inspector.live"));
     }

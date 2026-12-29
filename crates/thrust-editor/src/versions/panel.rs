@@ -1,4 +1,5 @@
 use super::{Change, Deed, Sight, State, Version};
+use crate::hollow;
 use crate::menu::{Item, Menu, item};
 use crate::work::{Act, Work};
 use thrust_ui::{Color, Icon, Rect, Theme, Tone, Ui, id, with_alpha};
@@ -19,7 +20,12 @@ fn ink(mark: char) -> Color {
 }
 
 fn wall(ui: &mut Ui, work: &mut Work, rect: Rect, key: &'static str, button: Option<(&'static str, Deed)>) {
-    let mut rest = rect.middle(rect.w.min(620.0), 84.0);
+    let marked = rect.h > 150.0;
+    let tall = if marked { 84.0 + hollow::MARK } else { 84.0 };
+    let mut rest = rect.middle(rect.w.min(620.0), tall);
+    if marked {
+        hollow::mark(ui, rest.take_top(hollow::MARK).center(), Icon::Link);
+    }
     let text = work.t(key);
     ui.draw
         .label(rest.take_top(34.0), text, Theme::SIZE, Theme::soft(), 0.5);
