@@ -25,7 +25,7 @@
   {"point": [1450, 700]},
   {"scroll": -30},
   {"frames": 8},
-  {"press": "Color", "aside": [116, 0]},
+  {"press": "Color", "aside": [132, 0]},
   {"frames": 6},
   {"expect": {"at": "/picker", "is": [1.0, 1.0, 1.0]}},
   {"see": "A"},

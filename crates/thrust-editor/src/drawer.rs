@@ -33,13 +33,11 @@ fn face(ui: &mut Ui, work: &mut Work, card: &Card, place: Rect) {
     if let Some(tongue) = card.tongue {
         return crate::badge::draw(ui, tongue, place);
     }
+    if let (Icon::Folder, Act::Enter(path)) = (card.icon, &card.act) {
+        return crate::badge::folder(ui, path, card.ink, place);
+    }
     match (cell, card.ink) {
         (Some(cell), _) => ui.draw.thumb(place, cell),
-        (None, Some(ink)) if matches!(card.icon, Icon::Folder) => {
-            let ground = place.inset(-2.0, 2.0);
-            ui.draw.fill(ground, 8.0, thrust_ui::with_alpha(ink, 38));
-            ui.icon(card.icon, place.center(), 30.0, ink);
-        }
         (None, Some(ink)) if matches!(card.act, Act::Enter(_)) => {
             ui.icon(card.icon, place.center(), 28.0, ink)
         }
@@ -207,12 +205,11 @@ fn grid(ui: &mut Ui, work: &mut Work, tab: Tab, cards: &[Card], rect: Rect) {
             wide - if list { 2.0 } else { 8.0 },
             size[1] - if list { 2.0 } else { 8.0 },
         );
-        let held = ui.touch(id(("card", tab as u8, index)), place);
-        let ground = if held.over || held.down {
-            Theme::hover()
-        } else {
-            Theme::raised()
-        };
+        let own = id(("card", tab as u8, index));
+        let held = ui.touch(own, place);
+        let glow = ui.glow(own, held.over || held.down);
+        let usual = if list { Theme::panel() } else { Theme::raised() };
+        let ground = thrust_ui::mix(usual, Theme::hover(), glow);
         ui.draw.fill(place, Theme::RADIUS, ground);
         let end = card.end(work);
         if list {
@@ -228,7 +225,7 @@ fn grid(ui: &mut Ui, work: &mut Work, tab: Tab, cards: &[Card], rect: Rect) {
                 card,
                 Rect::new(x - side * 0.5, y - side * 0.5, side, side),
             );
-            named(ui, name, [&card.name, &end], 11.0, Theme::soft(), 0.5);
+            named(ui, name, [&card.name, &end], 12.0, Theme::text(), 0.5);
         }
         if card.marked {
             ui.draw.frame(place, Theme::RADIUS, 1.5, Theme::accent());

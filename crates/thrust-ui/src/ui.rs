@@ -54,6 +54,7 @@ pub struct Ui {
     pub covers: Vec<Rect>,
     pub(crate) sheets: HashMap<u64, Rect>,
     pub(crate) scrolls: HashMap<u64, f32>,
+    pub(crate) glows: crate::glow::Glows,
     before: Pointer,
     active: u64,
     travelled: bool,
@@ -80,6 +81,7 @@ impl Ui {
             covers: Vec::new(),
             sheets: HashMap::new(),
             scrolls: HashMap::new(),
+            glows: crate::glow::Glows::default(),
             before: Pointer::default(),
             active: 0,
             travelled: false,
@@ -100,6 +102,7 @@ impl Ui {
         self.screen = Rect::new(0.0, 0.0, size[0] as f32 / scale, size[1] as f32 / scale);
         self.draw.begin(self.screen, scale);
         self.before = std::mem::replace(&mut self.pointer, pointer);
+        self.glows.begin(now - self.now);
         self.now = now;
         self.modal = self.next_modal.take();
         self.inside_modal = false;

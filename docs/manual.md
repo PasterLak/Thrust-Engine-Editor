@@ -733,7 +733,7 @@ The Files window shows the folders of the project as they are on the disk: `asse
 
 - Cards or a list with size and age. The slider changes the size of the cards.
 - Prefabs and models show a picture of what is inside. A script shows the sign of its language.
-- A right click on a folder gives it a color. The color belongs to the project and follows the folder when it is renamed.
+- The folders of a project carry a sign and a color of their own: pictures, materials, prefabs, scenes, code. A right click on a folder gives it another color. The color belongs to the project and follows the folder when it is renamed.
 
 | Right click on | Offers |
 | --- | --- |
@@ -902,6 +902,8 @@ Right click on a picture or a model in Files, `Import settings`. They are kept i
 The filters of 3D textures are set for the whole game by the picture quality in the project settings.
 
 ## 2D
+
+A 2D scene opens where the camera of the game looks.
 
 World properties, `2D`: `2D scene` turns the scene flat, with a background color and sharp pixels for pixel art.
 

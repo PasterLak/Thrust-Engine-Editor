@@ -9,6 +9,7 @@ pub const KINDS: [&str; 7] = [
 ];
 const NEAREST: f32 = 0.5;
 const FARTHEST: f32 = 2000.0;
+const MARGIN: f32 = 1.12;
 const WIDE: f32 = 16.0 / 9.0;
 
 pub fn settle(work: &mut Work) {
@@ -20,9 +21,24 @@ pub fn settle(work: &mut Work) {
     work.flight = crate::view::Flight::default();
     if flat {
         work.flight.lie_flat();
+        if let Some((middle, high)) = frame_of_game(work) {
+            let away = high * MARGIN * 0.5 / (work.flight.angle * 0.5).tan();
+            work.flight.from = Vec3::new(middle.x, middle.y, away.clamp(NEAREST, FARTHEST));
+        }
     } else {
         work.brush = None;
     }
+}
+
+fn frame_of_game(work: &Work) -> Option<(Vec3, f32)> {
+    let things = &work.document.state.things;
+    let thing = things.iter().find(|thing| {
+        let camera = thing.parts.get("Camera");
+        camera.is_some_and(|camera| camera.get("active").and_then(Value::as_bool) != Some(false))
+    })?;
+    let high = thing.parts.get("Camera")?.get("height").and_then(Value::as_f64);
+    let middle = Vec3::from(work.global(thing.id).translation);
+    Some((middle, high.unwrap_or(10.0) as f32))
 }
 
 pub fn navigate(ui: &Ui, work: &mut Work, rect: Rect, over: bool) {

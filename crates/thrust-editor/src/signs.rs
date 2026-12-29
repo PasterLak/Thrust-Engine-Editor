@@ -147,6 +147,22 @@ pub fn ink_of(icon: Icon) -> Color {
     }
 }
 
+pub fn of_folder(path: &str) -> (Option<Icon>, Color) {
+    let usual = ink_of(Icon::Folder);
+    let (icon, ink) = match path {
+        "assets" => (Icon::Picture, [92, 194, 200, 255]),
+        "materials" => (Icon::Ball, [236, 128, 150, 255]),
+        "prefabs" => (Icon::Keep, [112, 164, 245, 255]),
+        "scenes" => (Icon::Film, [240, 150, 84, 255]),
+        "scripts" => (Icon::Code, [122, 200, 130, 255]),
+        "shaders" => (Icon::Paint, [184, 146, 244, 255]),
+        "rules" | "checks" => (Icon::Check, [226, 190, 96, 255]),
+        "minds" => (Icon::Spark, [214, 140, 226, 255]),
+        _ => return (None, usual),
+    };
+    (Some(icon), Theme::tint(ink))
+}
+
 pub fn of_thing(thing: &Thing) -> Icon {
     let has = |name: &str| thing.parts.contains_key(name);
     if has("Camera") {

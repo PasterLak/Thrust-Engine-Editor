@@ -8,6 +8,8 @@ use thrust_ui::{ACCENTS, Icon, Rect, Theme, Tone, Typed, Ui};
 use thrust_wire::numbers;
 
 const ROW: f32 = 36.0;
+const HEAD: f32 = 40.0;
+const NARROW: f32 = 400.0;
 pub const LIGHTS: [&str; 2] = ["plain", "traced"];
 const UPSCALERS: [&str; 4] = ["none", "dlss", "fsr", "xess"];
 const MIRRORS: [&str; 3] = ["off", "flat", "all"];
@@ -101,17 +103,20 @@ impl Form<'_> {
         if let Some(tip) = tips::find(self.language, key).filter(|_| hints::rests(self.ui, row)) {
             hints::show(self.ui, row, title, tip);
         }
-        let label = row.take_left(row.w * 0.46);
+        let label = row.take_left(row.w * 0.42);
         self.ui.draw.label(label, title, Theme::SIZE, Theme::soft(), 0.0);
         row
     }
 
     pub fn head(&mut self, icon: Icon, title: &str) {
-        let mut row = self.rest.take_top(32.0);
+        let mut row = self.rest.take_top(HEAD);
+        let line = Rect::new(row.x, row.y + 5.0, row.w, 1.0);
+        self.ui.draw.fill(line, 0.0, Theme::edge());
+        row.take_top(8.0);
         let mark = row.take_left(14.0);
         self.ui.icon(icon, mark.center(), 13.0, Theme::accent());
         row.take_left(8.0);
-        self.ui.draw.label(row, title, Theme::SMALL, Theme::accent(), 0.0);
+        self.ui.draw.label(row, title, Theme::SIZE, Theme::text(), 0.0);
     }
 
     pub fn number(&mut self, key: &str, value: f32, step: f64, [low, high]: [f32; 2]) -> Option<f32> {
@@ -135,11 +140,26 @@ impl Form<'_> {
 
     pub fn choice(&mut self, key: &str, names: &[String], chosen: usize) -> Option<usize> {
         let row = self.row(key);
-        let wide = (row.w / names.len() as f32).min(110.0);
+        let widths = names.iter().map(|name| self.ui.draw.width(name, Theme::SIZE));
+        let widest = widths.fold(88.0, f32::max) + 22.0;
+        let wide = widest.min(row.w / names.len() as f32);
+        self.segments(key, row, wide, names, chosen)
+    }
+
+    fn segments(
+        &mut self,
+        key: &str,
+        row: Rect,
+        wide: f32,
+        names: &[String],
+        chosen: usize,
+    ) -> Option<usize> {
         let mut picked = None;
+        let track = Rect::new(row.x, row.y, wide * names.len() as f32, row.h);
+        self.ui.draw.fill(track, Theme::RADIUS, Theme::field());
         for (index, name) in names.iter().enumerate() {
-            let place = Rect::new(row.x + index as f32 * wide, row.y, wide - 4.0, row.h);
-            let tone = if index == chosen { Tone::Main } else { Tone::Plain };
+            let place = Rect::new(row.x + index as f32 * wide, row.y, wide, row.h).inset(2.0, 2.0);
+            let tone = if index == chosen { Tone::Main } else { Tone::Quiet };
             if self.ui.button(("setting", key, index), place, name, tone) {
                 picked = Some(index);
             }
@@ -148,11 +168,18 @@ impl Form<'_> {
     }
 
     pub fn pick(&mut self, key: &str, names: &[String], chosen: usize) -> Option<usize> {
+        if self.rest.w < NARROW {
+            let title = find(self.language, key).unwrap_or(key);
+            let label = self.rest.take_top(24.0);
+            self.ui.draw.label(label, title, Theme::SMALL, Theme::soft(), 0.0);
+            let row = self.rest.take_top(ROW).inset(0.0, 2.0);
+            return self.segments(key, row, row.w / names.len() as f32, names, chosen);
+        }
         let mut row = self.row(key);
         let (left, whole) = (row.x, row.w);
         let mut picked = None;
         for (index, name) in names.iter().enumerate() {
-            let wide = (self.ui.draw.width(name, Theme::SIZE) + 22.0).min(whole);
+            let wide = (self.ui.draw.width(name, Theme::SIZE) + 16.0).min(whole);
             if wide > row.w && row.w < whole {
                 let next = self.rest.take_top(ROW);
                 row = Rect::new(left, next.y + 2.0, whole, row.h);
@@ -169,7 +196,7 @@ impl Form<'_> {
 
     pub fn note(&mut self, text: &str) {
         let place = self.rest.take_top(ROW);
-        self.ui.draw.label(place, text, Theme::SMALL, Theme::faint(), 0.0);
+        self.ui.draw.label(place, text, Theme::SMALL, Theme::soft(), 0.0);
     }
 }
 

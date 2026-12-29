@@ -9,7 +9,7 @@
   {"frames": 3},
   {"key": "enter"},
   {"frames": 20},
-  {"see": "My notes.txt"},
+  {"see": "My notes"},
   {"expect": {"at": "/assets", "has": "My notes.txt"}},
   {"click": [700, 800], "right": true},
   {"frames": 5},

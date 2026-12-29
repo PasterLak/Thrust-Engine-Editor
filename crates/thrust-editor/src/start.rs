@@ -247,9 +247,17 @@ impl Start {
                 .label(page.take_top(60.0), t(key), Theme::SIZE, Theme::faint(), 0.5);
             return wish;
         }
-        let (count, wide) = columns(page.w - 12.0);
-        let high = wide * 9.0 / 16.0 + BELOW;
-        let whole = shown.len().div_ceil(count) as f32 * (high + GAP);
+        let measure = |width: f32| {
+            let (count, wide) = columns(width);
+            let high = wide * 9.0 / 16.0 + BELOW;
+            let whole = shown.len().div_ceil(count) as f32 * (high + GAP);
+            (count, wide, high, whole)
+        };
+        let mut sizes = measure(page.w);
+        if sizes.3 > page.h {
+            sizes = measure(page.w - 12.0);
+        }
+        let (count, wide, high, whole) = sizes;
         let offset = ui.scroll("projects", page, whole);
         let mut hide = None;
         ui.draw.push_clip(page);
@@ -264,7 +272,8 @@ impl Start {
             }
             let held = ui.touch(id(("project", &one.path)), card);
             let over = ui.over(card) && page.contains(ui.pointer.at);
-            let ground = if over { Theme::raised() } else { Theme::panel() };
+            let glow = ui.glow(id(("project-glow", &one.path)), over);
+            let ground = thrust_ui::mix(Theme::panel(), Theme::raised(), glow);
             ui.draw.fill(card, 9.0, ground);
             let mut inner = card.inset(6.0, 6.0);
             let top = inner.take_top(wide * 9.0 / 16.0 - 8.0);

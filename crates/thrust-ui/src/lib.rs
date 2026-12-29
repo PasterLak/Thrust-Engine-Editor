@@ -2,6 +2,7 @@ mod bake;
 mod clipboard;
 mod draw;
 pub mod drops;
+mod glow;
 mod glyphs;
 mod gpu;
 mod icons;

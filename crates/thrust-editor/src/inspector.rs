@@ -9,7 +9,8 @@ use serde_json::{Value, json};
 use thrust_ui::{Icon, Rect, Theme, Tone, Ui, id, with_alpha};
 use thrust_wire::text;
 
-const LABEL: f32 = 104.0;
+const LABEL: [f32; 2] = [104.0, 200.0];
+const GUTTER: f32 = 10.0;
 const GAP: f32 = 4.0;
 
 #[derive(Clone, Debug, PartialEq)]
@@ -639,7 +640,7 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect) {
     if work.selected().is_some() {
         let foot = rest.take_bottom(32.0);
         rest.take_bottom(8.0);
-        let place = Rect::new(foot.x, (rest.y + content).min(foot.y), foot.w - 6.0, foot.h);
+        let place = Rect::new(foot.x, (rest.y + content).min(foot.y), foot.w - GUTTER, foot.h);
         let text = work.t("inspector.add");
         if ui.sign_button("add-part", place, Icon::Plus, text, Tone::Plain) {
             act = Some(Act::Ask(Mode::Part));
@@ -647,7 +648,7 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect) {
     } else if work.material.is_none() && !work.flat {
         let foot = rest.take_bottom(32.0);
         rest.take_bottom(8.0);
-        let mut place = Rect::new(foot.x, (rest.y + content).min(foot.y), foot.w - 6.0, foot.h);
+        let mut place = Rect::new(foot.x, (rest.y + content).min(foot.y), foot.w - GUTTER, foot.h);
         if work.baked == "kept" {
             let tip = work.t("act.unbake");
             if ui.icon_button("unbake", place.take_right(32.0), Icon::Trash, Tone::Quiet, tip) {
@@ -692,7 +693,7 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect) {
     let mut tops = Vec::new();
     for (card, shut) in cards.iter().zip(&shut) {
         tops.push((card.name.clone(), y));
-        let mut head = Rect::new(rest.x, y, rest.w - 6.0, 30.0);
+        let mut head = Rect::new(rest.x, y, rest.w - GUTTER, 30.0);
         limbs::shade(ui, work, &card.name, head);
         y += 34.0;
         ui.draw
@@ -741,7 +742,7 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect) {
             head,
             &work.word("part", &card.name),
             Theme::SIZE,
-            Theme::soft(),
+            Theme::text(),
             0.0,
         );
         let held = ui.touch(id(("part-head", &card.name)), head);
@@ -764,7 +765,7 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect) {
             work.menu = Some(menu).filter(|menu| !menu.groups.is_empty());
         }
         for (field, kind, value) in &card.fields {
-            let mut line = Rect::new(rest.x, y, rest.w - 6.0, Theme::ROW);
+            let mut line = Rect::new(rest.x, y, rest.w - GUTTER, Theme::ROW);
             y += Theme::ROW + GAP;
             if line.bottom() < rest.y || line.y > rest.bottom() {
                 continue;
@@ -776,7 +777,7 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect) {
                 }
                 continue;
             }
-            let label = line.take_left(LABEL.min(line.w * 0.4));
+            let label = line.take_left((line.w * 0.42).clamp(LABEL[0].min(line.w * 0.42), LABEL[1]));
             let wired = card.name == signals::PART;
             if wired {
                 wire_marks(ui, work, &mut line, field, &mut act);
@@ -790,8 +791,12 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect) {
             } else {
                 field.replace('_', " ")
             };
-            ui.draw.label(label, &title, 13.0, Theme::faint(), 0.0);
-            let whole = Rect::new(rest.x, line.y, rest.w - 6.0, line.h);
+            let label = Rect {
+                w: label.w - 6.0,
+                ..label
+            };
+            ui.draw.label(label, &title, 13.0, Theme::soft(), 0.0);
+            let whole = Rect::new(rest.x, line.y, rest.w - GUTTER, line.h);
             if hints::rests(ui, whole) {
                 let about = hints::about(work, &card.name, field, kind.word());
                 hints::show(ui, whole, &title, &about);

@@ -32,8 +32,8 @@ impl Ui {
     }
 
     pub fn waits(&self) -> bool {
-        self.resting
-            .is_some_and(|(_, since)| self.now() - since < TIP_WAIT + 0.1)
+        let resting = self.resting;
+        self.glows.is_moving() || resting.is_some_and(|(_, since)| self.now() - since < TIP_WAIT + 0.1)
     }
 
     fn wrapped(&mut self, text: &str) -> Vec<String> {
@@ -104,7 +104,7 @@ impl Ui {
         self.draw.lift(was);
     }
 
-    fn face(&mut self, held: Held, rect: Rect, tone: Tone) -> Color {
+    fn face(&mut self, own: u64, held: Held, rect: Rect, tone: Tone) -> Color {
         let (ground, ink) = match tone {
             Tone::Quiet => (with_alpha(Theme::hover(), 0), Theme::soft()),
             Tone::Plain => (Theme::raised(), Theme::text()),
@@ -116,31 +116,31 @@ impl Ui {
             Tone::Quiet | Tone::Plain => Theme::hover(),
             _ => mix(ground, [255; 4], 0.18),
         };
-        let ground = if held.down {
-            mix(lit, ground, 0.5)
-        } else if held.over {
-            lit
-        } else {
-            ground
-        };
+        let glow = self.glow(own, held.over || held.down);
+        let share = if held.down { glow * 0.5 } else { glow };
+        let [red, green, blue, _] = mix(ground, lit, share);
+        let alpha = f32::from(ground[3]) + (255.0 - f32::from(ground[3])) * share;
+        let ground = [red, green, blue, alpha as u8];
         self.draw.fill(rect, Theme::RADIUS, ground);
-        if held.over && tone == Tone::Quiet {
-            Theme::text()
+        if tone == Tone::Quiet {
+            mix(ink, Theme::text(), glow)
         } else {
             ink
         }
     }
 
     pub fn button(&mut self, name: impl Hash, rect: Rect, text: &str, tone: Tone) -> bool {
-        let held = self.touch(id(name), rect);
-        let ink = self.face(held, rect, tone);
+        let own = id(name);
+        let held = self.touch(own, rect);
+        let ink = self.face(own, held, rect, tone);
         self.draw.label(rect.inset(8.0, 0.0), text, Theme::SIZE, ink, 0.5);
         held.clicked
     }
 
     pub fn icon_button(&mut self, name: impl Hash, rect: Rect, icon: Icon, tone: Tone, tip: &str) -> bool {
-        let held = self.touch(id(name), rect);
-        let ink = self.face(held, rect, tone);
+        let own = id(name);
+        let held = self.touch(own, rect);
+        let ink = self.face(own, held, rect, tone);
         self.icon(icon, rect.center(), 13.0, ink);
         self.tooltip(held, rect, tip);
         held.clicked
@@ -151,8 +151,9 @@ impl Ui {
     }
 
     pub fn sign_button(&mut self, name: impl Hash, rect: Rect, icon: Icon, text: &str, tone: Tone) -> bool {
-        let held = self.touch(id(name), rect);
-        let ink = self.face(held, rect, tone);
+        let own = id(name);
+        let held = self.touch(own, rect);
+        let ink = self.face(own, held, rect, tone);
         let wide = (self.draw.width(text, Theme::SIZE) + 22.0).min(rect.w - 12.0);
         let mut line = rect.middle(wide, rect.h);
         let mark = line.take_left(14.0);
@@ -163,16 +164,17 @@ impl Ui {
     }
 
     pub fn toggle(&mut self, name: impl Hash, rect: Rect, on: bool) -> bool {
-        let held = self.touch(id(name), rect);
+        let own = id(name);
+        let held = self.touch(own, rect);
+        let share = self.slide(own, on);
         let track = Rect::new(rect.x, rect.y + rect.h * 0.5 - 9.0, 32.0, 18.0);
-        self.draw
-            .fill(track, 9.0, if on { Theme::accent() } else { Theme::hover() });
-        let x = if on { track.right() - 9.0 } else { track.x + 9.0 };
-        let knob = if on {
-            Theme::on(Theme::accent())
-        } else {
-            Theme::soft()
-        };
+        let ground = mix(Theme::hover(), Theme::accent(), share);
+        self.draw.fill(track, 9.0, ground);
+        if held.over {
+            self.draw.frame(track, 9.0, 1.0, with_alpha(Theme::text(), 90));
+        }
+        let x = track.x + 9.0 + (track.w - 18.0) * share;
+        let knob = mix(Theme::soft(), Theme::on(Theme::accent()), share);
         self.draw.dot([x, track.y + 9.0], 6.5, knob);
         held.clicked
     }
@@ -355,9 +357,9 @@ impl Ui {
         }
         let held = self.touch(own, rect);
         self.draw.fill(rect, Theme::RADIUS, Theme::field());
-        if held.over {
-            self.draw.frame(rect, Theme::RADIUS, 1.0, Theme::hover());
-        }
+        let glow = self.glow(own, held.over);
+        let ink = mix(Theme::edge(), Theme::faint(), glow);
+        self.draw.frame(rect, Theme::RADIUS, 1.0, ink);
         let (shown, ink) = if text.is_empty() {
             (hint, Theme::faint())
         } else {
@@ -392,15 +394,9 @@ impl Ui {
             }
         }
         let held = self.touch(own, rect);
-        self.draw.fill(
-            rect,
-            Theme::RADIUS,
-            if held.over || held.down {
-                Theme::raised()
-            } else {
-                Theme::field()
-            },
-        );
+        let glow = self.glow(own, held.over || held.down);
+        self.draw
+            .fill(rect, Theme::RADIUS, mix(Theme::field(), Theme::raised(), glow));
         let mut inner = rect.inset(if rect.w < 48.0 { 3.0 } else { 7.0 }, 0.0);
         if let Some(color) = mark {
             let bar = Rect::new(rect.x, rect.y + 6.0, 3.0, rect.h - 12.0);
