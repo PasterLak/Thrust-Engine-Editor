@@ -18,7 +18,7 @@ See the reports of `tools/drive.sh`. The list in `docs/manual.md` holds only wha
 | Export without Rust for another system or with an own icon | `ready/` has only a player for Windows. A player for Linux must be linked against an old glibc, an icon must be written into the resources of the finished program |
 | Start templates without a build | Only `lua`, `blocks` and `empty` have no Rust or C# |
 | Shader compiler for traced light | It is not downloaded. Without `tools/setup-sdk.sh` the view stays with OpenGL |
-| Traced light in exported games: Linux, several flags | `light.pack` is made by starting the game itself with `--pack-light`, so a game for Linux built on Windows has none. The pack is compiled for all material flags; an engine that lists the flags of a project would make faster shaders |
+| Traced light in exported games: Linux, several flags | `light.pack` is made by starting the game itself with `--pack-light`, so a game for Linux built on Windows has none. |
 | Animation: several animations per thing, `Track` in C# | `Track` moves places, any numbers and the world, `thrust-play/src/track.rs` |
 | Characters: sounds at steps, feet on slopes, things held in a hand | `Actor` plays one move and one on top of it, `thrust-stage/src/picture/cast.rs`. `thrust-animation` has masks, cues and limbs |
 | Pictures inside GLB files, plain colors of glTF materials | `MaterialSource` in `thrust-asset` has neither; an import could write the pictures out |
@@ -69,22 +69,5 @@ See the reports of `tools/drive.sh`. The list in `docs/manual.md` holds only wha
 | Glare around lamps in traced light, spots and panels, choosing lamp shadows | The engine draws glare only for `SceneDesc::lights`; the editor uses `lamps`, which can move without loading the scene again |
 | Code editor: renaming a name everywhere, checked hints for C# | `desk/mind.rs` speaks to rust-analyzer; C# needs a server of its own |
 | Sounds in the library; moves given to a dropped model by themselves | `library.rs` lists models and textures; `Actor` is added by hand |
-| Only the shaders a game needs, shorter first start with traced light | `Renderer` takes a smaller set of `MaterialFlags` only when `SceneDesc::room.materials` is 0, and the stage adds materials while it runs. See [the task for the engine](#task-for-the-engine-fewer-traced-shaders) |
 | Triangles and light by lamps in `Sheet` | The stage builds them from masks and cells |
 | File dialogs, waking the window from a thread | Missing in `thrust-platform` |
-
-## Task for the engine: fewer traced shaders
-
-The first traced start of a game compiles for about a minute, because the stage has to build the renderer for `MaterialFlags::ALL`.
-
-What stands in the way: `MaterialFlags::needs` in `thrust-scene/src/scene.rs` returns `ALL` as soon as `room.materials` is above 0, and `load_scene` in `thrust-render/src/renderer/population.rs` refuses a scene that needs more than `pipelines.features()`. Materials added later are checked already: `drawable` in `renderer/inhabitants.rs` returns `render.features` for flags the renderer was not built with.
-
-The change:
-
-1. `SceneRoom` gets `flags: Option<MaterialFlags>`, the flags that later materials may use. `None` means all of them, as today, so no caller changes.
-2. `MaterialFlags::needs` returns `ALL` only for `room.materials > 0` with `flags: None`. With `Some(flags)` it adds them to what the materials, meshes, ground and pages of the scene need.
-3. `Scene::windowed` in `loading.rs` keeps asking `needs`, so a room that allows `WINDOW` stays prepared for windows.
-
-Tests: a renderer built for a few flags loads a scene with room for materials; it takes a new material within these flags; it refuses one outside them with `render.features` and goes on drawing; `None` behaves as before.
-
-Then in this repository: `--pack-light` and `Rays::on_window` get the flags of all materials, models and prefabs of the project instead of `ALL`, `ROOM` passes the same flags, and a material outside them, which only a script can make, is drawn without its special flags and named in the log. Measure the first start with an empty driver cache before and after.

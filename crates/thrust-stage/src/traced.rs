@@ -1,4 +1,5 @@
 use crate::curtain::{Curtain, Stage};
+use crate::needs;
 use crate::picture::rays::Rays;
 use crate::picture::shader_sources;
 use crate::settings;
@@ -15,6 +16,14 @@ use thrust_platform::Window;
 
 pub const PACK: &str = "light.pack";
 
+const FLAGS: &str = "stage/flags";
+
+fn kept(store: &AssetStore) -> MaterialFlags {
+    let bytes = store.embedded(FLAGS).ok();
+    let number = bytes.and_then(|bytes| Some(u64::from_le_bytes(bytes.try_into().ok()?)));
+    number.map_or(MaterialFlags::ALL, MaterialFlags)
+}
+
 pub struct Coming {
     rays: Receiver<Result<Rays>>,
     progress: Arc<PipelineProgress>,
@@ -28,12 +37,14 @@ pub fn is_wanted(folder: &Path, settings: &Value) -> bool {
 pub fn pack(folder: &Path) -> Result<()> {
     let cache = std::env::temp_dir().join(format!("thrust-light-{}", std::process::id()));
     let store = Arc::new(AssetStore::folder(folder, &cache));
+    let flags = needs::of(folder);
+    store.embed(FLAGS, flags.0.to_le_bytes().to_vec());
     let made = Rays::new(
         [64; 2],
         Fineness::default(),
         &store,
         shader_sources(folder),
-        MaterialFlags::ALL,
+        flags,
     )
     .and_then(|_| store.export(&folder.join(PACK)));
     let _ = std::fs::remove_dir_all(&cache);
@@ -50,9 +61,10 @@ impl Coming {
         let scale = settings::traced(folder).unwrap_or_default();
         let (looks, window) = (shader_sources(folder), window.clone());
         let upscaler = settings::upscaler(folder);
+        let flags = kept(&store);
         let (deliver, rays) = channel();
         std::thread::spawn(move || {
-            let made = Rays::on_window(gpu, window, scale, &store, looks, MaterialFlags::ALL);
+            let made = Rays::on_window(gpu, window, scale, &store, looks, flags);
             let made = made.map(|mut rays| {
                 if let Some(Err(error)) = upscaler.map(|upscaler| rays.upscale(upscaler)) {
                     eprintln!("upscaler: {error}");

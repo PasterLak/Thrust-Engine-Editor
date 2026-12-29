@@ -2,7 +2,9 @@
 use super::draft::Draft;
 use super::pen::Pen;
 use super::tuning::Tuned;
+use crate::needs::fitting;
 use crate::settings::Fineness;
+use std::borrow::Cow;
 use std::sync::Arc;
 use thrust_asset::{AssetStore, Backdrop, Vertex};
 use thrust_core::math::Affine3A;
@@ -30,6 +32,7 @@ pub struct Rays {
     pub(super) gpu: Gpu,
     pub(super) pen: Pen,
     looks: Vec<SurfaceShader>,
+    flags: MaterialFlags,
     back: Option<BufferId>,
     window: Option<Window>,
     shot: Option<(View, Environment)>,
@@ -150,11 +153,21 @@ impl Rays {
             gpu,
             pen: Pen::default(),
             looks,
+            flags,
             size,
             left: SETTLED,
             gathers: false,
             pace: pace(scale),
         })
+    }
+
+    pub fn fit(&self, desc: &mut SceneDesc) {
+        desc.later_flags = Some(self.flags);
+        for material in &mut desc.materials {
+            if let Cow::Owned(plain) = fitting(material, self.flags) {
+                *material = plain;
+            }
+        }
     }
 
     pub fn load_scene(&mut self, desc: &SceneDesc, store: &Arc<AssetStore>) -> Result<()> {
@@ -171,7 +184,7 @@ impl Rays {
     }
 
     pub fn add_material(&mut self, material: &Material) -> Result<usize> {
-        self.renderer.add_material(material)
+        self.renderer.add_material(&fitting(material, self.flags))
     }
 
     pub fn remove_material(&mut self, material: usize) -> Result<()> {

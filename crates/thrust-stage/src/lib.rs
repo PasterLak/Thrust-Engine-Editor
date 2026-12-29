@@ -22,6 +22,8 @@ mod loader;
 #[cfg(feature = "loose")]
 mod loose;
 mod menu_keys;
+#[cfg(feature = "rays")]
+mod needs;
 mod paths;
 mod paused;
 mod physics;

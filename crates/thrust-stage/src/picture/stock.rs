@@ -132,6 +132,10 @@ impl Show {
             filled?;
             (desc, dresses) = (batch.desc, batch.dresses);
         }
+        #[cfg(feature = "rays")]
+        if let super::painter::Painter::Rays(rays) = &self.renderer {
+            rays.fit(&mut desc);
+        }
         let special = desc.materials.iter().map(|material| material.flags.0 & FIXED.0);
         self.rest.prepared = special.fold(0, |all, flags| all | flags);
         self.renderer.load_scene(&desc, &self.loader.store)?;
