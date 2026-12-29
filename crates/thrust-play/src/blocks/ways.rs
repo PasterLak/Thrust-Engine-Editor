@@ -3,24 +3,20 @@ use crate::graph::Ways;
 use crate::{Graphs, Name, Rulebook};
 use std::borrow::Cow;
 use thrust_core::{Error, EventLog, Result};
+use thrust_ecs::Entity;
 
 impl Me<'_> {
     fn meant<'t>(&self, name: &'t str) -> Cow<'t, str> {
         if !name.starts_with('\u{1}') {
             return name.into();
         }
-        let entity = self.itself(name).or_else(|| self.find(name));
+        let entity = name[1..].parse().ok().and_then(Entity::from_bits);
         let found = entity.and_then(|entity| self.world.get::<Name>(entity));
         found.map_or(Cow::Borrowed(""), |name| name.text.clone().into())
     }
 
-    fn own_name(&self) -> String {
-        let name = self.world.get::<Name>(self.own);
-        name.map(|name| name.text.clone()).unwrap_or_default()
-    }
-
     fn ways<R: Default>(&mut self, graph: &str, work: impl FnOnce(&mut dyn Ways, &str) -> R) -> Result<R> {
-        let me = self.own_name();
+        let me = self.name();
         if let Some(mut graphs) = self.world.resource_mut::<Graphs>()
             && let Some(graph) = graphs.get(graph)
         {
@@ -66,7 +62,7 @@ impl Me<'_> {
     }
 
     pub fn try_link(&mut self, graph: &str, from: &str, to: &str, cost: f32) -> Result<()> {
-        let (from, to, me) = (self.meant(from), self.meant(to), self.own_name());
+        let (from, to, me) = (self.meant(from), self.meant(to), self.name());
         let missing = || Error::new("graph.missing", "this game has no graphs");
         if graph.trim().is_empty() {
             return Err(Error::new("graph.name", "a graph needs a name"));
@@ -108,7 +104,7 @@ impl Me<'_> {
     }
 
     pub fn unlink(&mut self, graph: &str, from: &str, to: &str) {
-        let (from, to, me) = (self.meant(from), self.meant(to), self.own_name());
+        let (from, to, me) = (self.meant(from), self.meant(to), self.name());
         if let Some(mut graphs) = self.world.resource_mut::<Graphs>()
             && let Some(graph) = graphs.get(graph)
         {

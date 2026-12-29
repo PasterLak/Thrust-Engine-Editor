@@ -252,7 +252,9 @@ fn lua_common() -> &'static [&'static str] {
     static WORDS: OnceLock<Vec<&'static str>> = OnceLock::new();
     WORDS.get_or_init(|| {
         let own = [
+            "all",
             "click",
+            "common",
             "copied",
             "delta",
             "direction",
@@ -262,17 +264,36 @@ fn lua_common() -> &'static [&'static str] {
             "local",
             "math",
             "message",
+            "nearest",
             "require",
             "return",
             "shared",
             "start",
             "string",
             "table",
+            "thing",
             "tostring",
             "touch",
             "update",
         ];
         own.into_iter().chain(thrust_play_build::lua::actions()).collect()
+    })
+}
+
+fn sharp_common() -> &'static [&'static str] {
+    static WORDS: OnceLock<Vec<&'static str>> = OnceLock::new();
+    WORDS.get_or_init(|| {
+        let commands = thrust_play_build::commands::of_sharp().iter();
+        let own = SHARP_COMMON.iter().copied();
+        own.chain(commands.map(|(name, _)| *name)).collect()
+    })
+}
+
+fn rust_common() -> &'static [&'static str] {
+    static WORDS: OnceLock<Vec<&'static str>> = OnceLock::new();
+    WORDS.get_or_init(|| {
+        let commands = thrust_play_build::commands::of_rust();
+        RUST_COMMON.iter().copied().chain(commands).collect()
     })
 }
 
@@ -357,8 +378,8 @@ impl Tongue {
 
     pub fn common(self) -> &'static [&'static str] {
         match self {
-            Self::Rust => RUST_COMMON,
-            Self::Sharp => SHARP_COMMON,
+            Self::Rust => rust_common(),
+            Self::Sharp => sharp_common(),
             Self::Lua => lua_common(),
             Self::Shader => SHADER_COMMON,
             Self::Rules => RULES_COMMON,

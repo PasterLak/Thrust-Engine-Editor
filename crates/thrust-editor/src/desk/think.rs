@@ -344,6 +344,7 @@ impl Desk {
         let Some(page) = self.pages.get(self.shown) else {
             return;
         };
+        self.thought.call = super::told::call(&page.text, Tongue::of(&page.path));
         let text = &page.text;
         let [from, to] = text.word_at(text.caret);
         let start = &text.text[from..text.caret];
@@ -361,7 +362,7 @@ impl Desk {
         for word in near.chain(known).chain(common) {
             let fits = word.len() > start.len() && word.to_lowercase().starts_with(&low);
             if fits && !words.iter().any(|known| known.text == word) {
-                words.push(Word::plain(word));
+                words.push(super::told::hinted(word, Tongue::of(&page.path)));
             }
         }
         words.sort_by_key(|word| (!word.text.starts_with(start), word.text.len()));

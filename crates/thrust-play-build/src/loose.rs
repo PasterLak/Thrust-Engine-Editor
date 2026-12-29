@@ -226,6 +226,46 @@ mod tests {
     }
 
     #[test]
+    fn lua_and_thrust_script_share_functions_and_checks() {
+        let tools = "function common.mix(self, one, two)\n    return (one + two) / 2\nend\n";
+        let half = "shared function half(value) { return value / 2 }";
+        let told = |thrust: &str, lua: &str| {
+            let lua = format!("local Dog = part {{ speed = 1 }}\nfunction Dog:update()\n    {lua}\nend");
+            let thrust = format!("speed = 1\nwhen start {{\n    {thrust}\n}}");
+            let files = [
+                (Path::new("tools.lua"), tools),
+                (Path::new("half.thrust"), half),
+                (Path::new("hero.thrust"), &thrust),
+                (Path::new("dog.lua"), &lua),
+            ];
+            read(&files).map(|found| found.pages.len())
+        };
+        let good = (
+            "speed = Tools.mix(1, 2)",
+            "self.speed = common(\"Half\").half(self, 3)",
+        );
+        assert_eq!(told(good.0, good.1), Ok(4));
+        let wrong = |thrust: &str, lua: &str| told(thrust, lua).unwrap_err();
+        assert_eq!(
+            wrong("speed = Tools.mix(1)", good.1),
+            (2, 3, "`Tools.mix` needs 2 values, not 1".into())
+        );
+        assert_eq!(
+            wrong(good.0, "common(\"Half\").half(self)"),
+            (3, 3, "`Half.half` needs 1 values, not 0".into())
+        );
+        assert_eq!(
+            wrong(good.0, "common(\"Hald\").half(self, 1)"),
+            (3, 3, "there is no script `Hald`".into())
+        );
+        assert!(
+            wrong(good.0, "common(\"Tools\").mic(self, 1, 2)")
+                .2
+                .contains("`mix`")
+        );
+    }
+
+    #[test]
     fn the_scripts_of_every_template_are_right() {
         let folders = ["../../templates", "../../tests/templates"];
         let folders = folders.map(|folder| Path::new(env!("CARGO_MANIFEST_DIR")).join(folder));

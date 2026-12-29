@@ -1,0 +1,46 @@
+speed = 0
+robot = 0
+robots = 0
+mixed = 0
+news = ""
+digs = 0
+word = ""
+told = false
+chosen = ""
+
+when start {
+    turn_slowly(90, "y", 0.5)
+}
+
+when start {
+    speed = Legs.speed
+    Legs.speed = 8
+    robot = nearest("Robot").x
+    robots = all("Robot").count
+    mixed = Tools.mix(1, 2) + Helper.twice(4)
+}
+
+when start {
+    glide(0.5, 3, 4)
+}
+
+when start {
+    tell("Hello", seconds: 0.1)
+    told = true
+    send("done")
+    chosen = ask(["Ada", "Bruno"])
+}
+
+when hear {
+    news = "{news}{message} "
+}
+
+function dig(how, often) {
+    word = "{how}{often}"
+    digs += 1
+    if digs = 3 { return true }
+}
+
+function rest() {
+    return false
+}

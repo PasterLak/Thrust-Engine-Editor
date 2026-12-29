@@ -336,3 +336,5 @@ function kit.all(name)
     end
     return list
 end
+
+base.thing, base.nearest, base.all = kit.thing, kit.nearest, kit.all

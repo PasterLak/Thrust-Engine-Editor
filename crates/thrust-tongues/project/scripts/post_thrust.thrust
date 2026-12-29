@@ -1,0 +1,7 @@
+power = 0
+note = ""
+
+when hear("hit") {
+    power += message.power
+    note = message.words
+}

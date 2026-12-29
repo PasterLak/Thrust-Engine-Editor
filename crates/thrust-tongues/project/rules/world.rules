@@ -1,0 +1,7 @@
+fits(red_key, red_door).
+can_open(Who, Door) :- has_key(Who, Key), fits(Key, Door).
+likes(own, door).
+likes(own, ball).
+road(door, mill, 2).
+road(mill, ball, 3).
+road(door, ball, 9).

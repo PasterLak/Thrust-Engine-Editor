@@ -1,5 +1,6 @@
 use crate::{part, resource};
 use thrust_core::math::{Vec2, Vec3};
+use thrust_ecs::Entity;
 use thrust_reflect::reflect;
 
 pub const EMPTY_CELL: char = '.';
@@ -490,13 +491,17 @@ pub struct Radio {
     pub letters: Vec<String>,
     pub posted: Vec<String>,
     pub luck: u32,
+    pub made: Vec<Entity>,
+    pub copied: Vec<Entity>,
 }
 resource!(Radio {
     heard: Vec::new(),
     said: Vec::new(),
     letters: Vec::new(),
     posted: Vec::new(),
-    luck: 0x02F6_E2B1
+    luck: 0x02F6_E2B1,
+    made: Vec::new(),
+    copied: Vec::new()
 });
 
 impl Radio {
@@ -542,6 +547,15 @@ impl Radio {
     pub fn turn(&mut self) {
         self.heard = std::mem::take(&mut self.said);
         self.letters = std::mem::take(&mut self.posted);
+        self.copied = std::mem::take(&mut self.made);
+    }
+
+    pub fn copy(&mut self, twin: Entity) {
+        self.made.push(twin);
+    }
+
+    pub fn is_copied(&self, entity: Entity) -> bool {
+        self.copied.contains(&entity)
     }
 
     pub fn luck(&mut self) -> f32 {

@@ -218,6 +218,9 @@ namespace Thrust
         public bool Sees(Entity thing, string name, float reach = 1e9f, float angle = 360) =>
             Bridge.Ask(12, FormattableString.Invariant($"{thing.Bits}\n{reach}\n{angle}\n{name}")) == "1";
 
+        /// <summary>All commands of ThrustScript for this thing: <c>game.Me(self).WalkTo("Door")</c>.</summary>
+        public Me Me(Entity thing) => new(this, thing);
+
         static string Voice(Entity thing, string what, params string[] given) =>
             Bridge.Ask(13, thing.Bits + "\n" + string.Join('\u001f', given.Select(one => (one ?? "").Replace('\u001f', ' ')).Prepend(what)));
 
@@ -395,7 +398,7 @@ namespace Thrust
 
     static unsafe partial class Bridge
     {
-        public const uint SpawnOne = 0, WithPart = 1, GivePart = 2, TakePart = 3, RemoveOne = 4, Say = 5, Tell = 6;
+        public const uint SpawnOne = 0, WithPart = 1, GivePart = 2, TakePart = 3, RemoveOne = 4, Say = 5, Tell = 6, Order = 7;
         public const uint Radio = uint.MaxValue, Rules = uint.MaxValue - 1;
 
         static readonly Game game = new();

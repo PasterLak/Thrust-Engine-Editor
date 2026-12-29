@@ -1,10 +1,12 @@
 pub mod blocks;
+pub mod commands;
 pub mod dotnet;
 pub mod folder;
 mod glue;
 mod join;
 pub mod loose;
 pub mod lua;
+mod offers;
 #[path = "../../thrust-play/src/places.rs"]
 pub mod places;
 #[path = "../../thrust-play/src/lua"]
@@ -16,6 +18,8 @@ pub mod script {
     pub mod thrust;
     pub mod tree;
 }
+#[cfg(test)]
+mod parity;
 mod shapes;
 mod sharp;
 pub mod told;
@@ -300,7 +304,8 @@ fn sharp(
     })?;
     let (glue, library) = (target.join("Glue.cs"), target.join("Thrust.cs"));
     fs::write(&glue, world.sharp())?;
-    fs::write(&library, include_str!("csharp/Thrust.cs"))?;
+    let text = concat!(include_str!("csharp/Thrust.cs"), include_str!("csharp/Me.cs"));
+    fs::write(&library, text)?;
     let files = sources
         .iter()
         .map(|source| source.path.clone())

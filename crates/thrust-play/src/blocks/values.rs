@@ -24,16 +24,27 @@ impl Me<'_> {
         found.as_ref().is_some_and(is_yes)
     }
 
+    pub fn data_at(&self, path: &str) -> Option<Value> {
+        self.found(crate::seek::known_types(), path)
+    }
+
     pub fn put_value(&mut self, path: &str, words: &str) {
+        self.put_data(path, &value_of(words));
+    }
+
+    pub(super) fn put_data(&mut self, path: &str, value: &Value) {
         self.forget_names();
-        let (registry, value) = (crate::seek::known_types(), value_of(words));
-        let own = crate::seek::set_own(self.world, registry, (self.own, path), &value);
+        let registry = crate::seek::known_types();
+        let own = crate::seek::set_own(self.world, registry, (self.own, path), value);
         if own
-            .or_else(|| write_back(self.world, registry, path, &value))
+            .or_else(|| write_back(self.world, registry, path, value))
             .is_none()
             && let Some(mut log) = self.world.resource_mut::<EventLog>()
         {
-            log.push("value.unknown", format!("{path} cannot be set to {words}"));
+            log.push(
+                "value.unknown",
+                format!("{path} cannot be set to {}", plain(value)),
+            );
         }
     }
 

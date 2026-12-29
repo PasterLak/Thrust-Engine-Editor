@@ -147,6 +147,9 @@ fn copy(world: &mut World, registry: &Registry, from: Entity, own: Entity) {
     if let Some(mut signals) = world.get_mut::<Signals>(twin) {
         signals.due.clear();
     }
+    if let Some(mut radio) = world.resource_mut::<crate::Radio>() {
+        radio.copy(twin);
+    }
     if let (Some(mut place), Some(at)) = (world.get_mut::<Place>(twin), at) {
         place.position = at;
     }

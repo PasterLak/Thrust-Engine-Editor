@@ -349,7 +349,9 @@ fn work<T: Script>(engine: &Engine, world: &mut World, mine: &[Entity]) -> Done<
     let result = lua.scope(|scope| {
         let ask = scope.create_function(|lua, (name, given): (mlua::LuaString, MultiValue)| {
             let name = name.to_str()?;
-            let answer = desk.answer(lua, &mut me.borrow_mut(), &name, &Given::new(given));
+            let mut me = me.borrow_mut();
+            let given = others::settled(lua, &me, &name, given)?;
+            let answer = desk.answer(lua, &mut me, &name, &Given::new(given));
             told(lua, &name, answer)
         })?;
         let get = scope.create_function(|lua, path: mlua::LuaString| {
@@ -360,8 +362,8 @@ fn work<T: Script>(engine: &Engine, world: &mut World, mine: &[Entity]) -> Done<
             told(lua, "set", done.map(|()| Value::Nil))
         })?;
         let other = scope.create_function(|lua, (id, name, given): (i64, mlua::LuaString, MultiValue)| {
-            let (name, given) = (name.to_str()?, Given::new(given));
-            let mut me = me.borrow_mut();
+            let (name, mut me) = (name.to_str()?, me.borrow_mut());
+            let given = Given::new(others::settled(lua, &me, &name, given)?);
             if others::of_id(id) == Some(me.own) && !matches!(&*name, "=own" | "=put") {
                 return Ok((Value::Nil, Value::Nil, true));
             }
@@ -372,9 +374,7 @@ fn work<T: Script>(engine: &Engine, world: &mut World, mine: &[Entity]) -> Done<
             };
             Ok((bad, found, false))
         })?;
-        if is_thrust(file) {
-            tools.get::<Function>("hands")?.call::<()>((other, &row))?;
-        }
+        tools.get::<Function>("hands")?.call::<()>((other, &row))?;
         tools.get::<Function>("bind")?.call::<()>((
             ask,
             get,

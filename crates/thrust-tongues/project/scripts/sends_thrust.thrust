@@ -1,0 +1,4 @@
+when start {
+    send("hit", { power: 5, words: "a \"б\"" })
+    send("hit", { power: 2.5, words: "a \"б\"" }, to: "One")
+}

@@ -384,13 +384,13 @@ mod tests {
         assert_eq!(
             names,
             [
-                "Thing", "Name", "Place", "Look", "Camera", "Lamp", "Baked", "Scan", "Screen", "Body",
-                "Sound", "Clock", "Weather", "Picture", "Gravity", "Level"
+                "Thing", "Lasting", "Name", "Place", "Look", "Camera", "Lamp", "Baked", "Scan", "Screen",
+                "Body", "Sound", "Clock", "Weather", "Picture", "Gravity", "Level"
             ]
         );
-        let place = &parts[2];
+        let place = &parts[3];
         assert_eq!(place.fields[2].sharp_value(), "new(1f, 1f, 1f)");
-        assert_eq!(parts[11].fields[0].value, Value::Number("0.016666668".into()));
+        assert_eq!(parts[12].fields[0].value, Value::Number("0.016666668".into()));
     }
 
     #[test]

@@ -1,8 +1,10 @@
 use super::ops::Desk;
+use super::thrust::known::{self, Wants};
 use super::value::{Given, from_data, to_data};
+use crate::Name;
 use crate::blocks::Me;
 use crate::rules::{plain, word};
-use mlua::{IntoLua, Lua, Value};
+use mlua::{IntoLua, Lua, MultiValue, Value};
 use thrust_ecs::Entity;
 
 const READ: [&str; 8] = ["x", "y", "z", "direction", "size", "words", "value", "name"];
@@ -13,6 +15,26 @@ pub fn id_of(entity: Entity) -> Value {
 
 pub fn of_id(id: i64) -> Option<Entity> {
     Entity::from_bits(id as u64)
+}
+
+fn held(value: &Value) -> Option<i64> {
+    let table = value.as_table()?;
+    table.metatable()?;
+    table.raw_get::<Option<i64>>("id").ok()?
+}
+
+pub fn settled(lua: &Lua, me: &Me, name: &str, mut given: MultiValue) -> mlua::Result<MultiValue> {
+    for (place, value) in given.iter_mut().enumerate() {
+        let Some(id) = held(value) else { continue };
+        let input = known::find(name).and_then(|command| command.inputs.get(place));
+        *value = if input.is_some_and(|input| input.wants == Wants::Who) {
+            format!("\u{1}{id}").into_lua(lua)?
+        } else {
+            let name = of_id(id).and_then(|entity| me.world.get::<Name>(entity));
+            name.map_or("nothing", |name| &name.text).into_lua(lua)?
+        };
+    }
+    Ok(given)
 }
 
 impl Desk<'_> {

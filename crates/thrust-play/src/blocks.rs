@@ -4,6 +4,8 @@ mod films;
 mod hands;
 mod me;
 mod names;
+mod orders;
+mod own;
 mod sense;
 mod sight;
 mod talk;
@@ -13,6 +15,7 @@ mod values;
 mod ways;
 
 pub use me::Me;
+pub use orders::order;
 pub use sense::is_called;
 pub use sight::{Eyes, Sight, sees};
 pub use talk::{TalkState, talk_of};

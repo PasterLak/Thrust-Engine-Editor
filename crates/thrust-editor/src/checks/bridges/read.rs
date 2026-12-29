@@ -219,7 +219,6 @@ pub fn formula(text: &str) -> Vec<Met> {
 }
 
 const FACTS: [&str; 10] = [
-    "nearest_fact",
     "known",
     "know",
     "forget",
@@ -227,6 +226,7 @@ const FACTS: [&str; 10] = [
     "is_true",
     "find_fact",
     "find_facts",
+    "nearest_fact",
     "count_facts",
     "why",
 ];
