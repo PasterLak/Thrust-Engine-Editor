@@ -219,8 +219,8 @@ const SHADER_COMMON: &[&str] = &[
 const RULES: &[&str] = &["not"];
 
 const MINDS: &[&str] = &[
-    "and", "choose", "else", "false", "if", "mind", "not", "or", "repeat", "true", "until", "wait", "want",
-    "when",
+    "and", "choose", "else", "false", "if", "mind", "not", "or", "repeat", "true", "until", "use", "wait",
+    "want", "when",
 ];
 
 const MINDS_COMMON: &[&str] = &[

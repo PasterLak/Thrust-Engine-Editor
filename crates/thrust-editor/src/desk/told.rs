@@ -1,10 +1,12 @@
 use super::text::{Text, is_word};
 use super::think::{Call, FUNCTIONS, Offer, Word};
 use super::{Desk, OFFERS};
+use crate::checks::deeds::Common;
 use crate::tongue::Tongue;
 use thrust_play_build::script::thrust::known::{self, Command};
 
-const OPENED: [(&str, &str); 9] = [
+const OPENED: [(&str, &str); 10] = [
+    ("changes", "when changes(health) { }"),
     ("start", "when start { }"),
     ("copied", "when copied { }"),
     ("touch", "when touch(\"Player\") { }"),
@@ -51,7 +53,7 @@ pub fn is_double(text: &Text) -> bool {
     text.caret == text.mark && single && !in_text(line)
 }
 
-pub fn words(text: &Text) -> Vec<Word> {
+pub fn words(text: &Text, commons: &[Common]) -> Vec<Word> {
     let line = plain_line(text);
     let from = line
         .rfind(|letter| !is_word(letter))
@@ -68,7 +70,14 @@ pub fn words(text: &Text) -> Vec<Word> {
             .filter(|(_, shown)| shown.starts_with(before.trim()));
         all.extend(own.map(|(name, shown)| Word::made(name, shown, 0)));
     }
-    if before.ends_with('.') {
+    let owner = before.strip_suffix('.').unwrap_or_default();
+    let owner = owner.rsplit(|letter| !is_word(letter)).next().unwrap_or_default();
+    let mut shared = commons.iter().filter(|own| own.owner == owner).peekable();
+    if shared.peek().is_some() {
+        all.extend(shared.map(|own| Word::made(&own.name, &own.label, FUNCTIONS[0])));
+    } else if owner == "message" {
+        return all;
+    } else if before.ends_with('.') {
         let lists = OF_LISTS.iter().filter_map(|name| known::OF_VALUES.get(name));
         all.extend(lists.map(of_command));
         all.push(Word::made("count", "", 0));
@@ -154,7 +163,7 @@ impl Desk {
         let Some(page) = self.pages.get(self.shown) else {
             return;
         };
-        let words = words(&page.text);
+        let words = words(&page.text, &self.thoughts.deeds.commons);
         self.thought.call = call(&page.text);
         self.offer = (!words.is_empty()).then(|| Offer {
             words,
@@ -174,7 +183,21 @@ mod tests {
     }
 
     fn names(line: &str) -> Vec<String> {
-        words(&at_end(line)).into_iter().map(|word| word.text).collect()
+        words(&at_end(line), &[])
+            .into_iter()
+            .map(|word| word.text)
+            .collect()
+    }
+
+    #[test]
+    fn shared_functions_are_offered_behind_their_file() {
+        let commons = crate::checks::deeds::commons(
+            "scripts/life/land.thrust",
+            "shared function near(a, b) { return a }\nfunction own() { }\n",
+        );
+        let found = words(&at_end("x = Land.ne"), &commons);
+        assert_eq!((found.len(), &found[0].detail[..]), (1, "near(a, b)"));
+        assert!(names("when ch").contains(&"changes".to_owned()));
     }
 
     #[test]
@@ -188,7 +211,7 @@ mod tests {
         assert_eq!(names("say(\"gli"), Vec::<String>::new());
         assert_eq!(names("// gli"), Vec::<String>::new());
         assert!(names("say(\"{gli").contains(&"glide".to_owned()));
-        let glide = words(&at_end("glid")).remove(0);
+        let glide = words(&at_end("glid"), &[]).remove(0);
         assert_eq!(glide.detail, "glide(seconds, x, y)");
     }
 

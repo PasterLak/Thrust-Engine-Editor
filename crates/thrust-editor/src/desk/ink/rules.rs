@@ -39,9 +39,9 @@ pub fn paint(line: &str) -> Vec<Piece> {
     pieces
 }
 
-const MIND: [&str; 14] = [
-    "mind", "when", "until", "choose", "want", "repeat", "wait", "if", "else", "and", "or", "not", "true",
-    "false",
+const MIND: [&str; 15] = [
+    "mind", "use", "when", "until", "choose", "want", "repeat", "wait", "if", "else", "and", "or", "not",
+    "true", "false",
 ];
 
 pub fn paint_mind(line: &str) -> Vec<Piece> {

@@ -4,6 +4,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::Path;
 use thrust_play::minds::{DEEDS, Wanted, own_deeds};
 use thrust_play::places::Places;
+use thrust_play_build::blocks::part_name;
 use thrust_play_build::script::thrust::near;
 
 const TOLD: [&str; 2] = [".thrust", ".lua"];
@@ -33,6 +34,33 @@ pub struct Deeds {
     callers: HashMap<String, BTreeMap<String, Vec<(String, u32)>>>,
     broken: BTreeSet<String>,
     pub bridges: Bridges,
+    pub commons: Vec<Common>,
+}
+
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct Common {
+    pub owner: String,
+    pub name: String,
+    pub label: String,
+}
+
+pub fn commons(file: &str, text: &str) -> Vec<Common> {
+    let name = file.rsplit('/').next().unwrap_or_default();
+    let Some(name) = name.strip_suffix(".thrust") else {
+        return Vec::new();
+    };
+    let owner = part_name(name);
+    let heads = text.lines().filter_map(|line| {
+        let own = line.trim_start().strip_prefix("shared function ")?;
+        let label = own.split_inclusive(')').next()?.trim();
+        let name = label.split('(').next()?.trim();
+        Some(Common {
+            owner: owner.clone(),
+            name: name.to_owned(),
+            label: label.to_owned(),
+        })
+    });
+    heads.collect()
 }
 
 fn texts(root: &Path, kind: &str, ends: &[&str]) -> Vec<(String, String)> {
@@ -111,6 +139,10 @@ impl Deeds {
         let mut rules = texts(root, "rules", &[]);
         rules.extend(texts(root, "checks", &[]));
         let scenes = scenes(root);
+        own.commons = scripts
+            .iter()
+            .flat_map(|(file, text)| commons(file, text))
+            .collect();
         own.bridges = Bridges::read(&Sources {
             scripts: &scripts,
             blocks: &blocks,

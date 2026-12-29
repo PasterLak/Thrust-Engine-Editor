@@ -6,7 +6,8 @@ use thrust_play::places::Places;
 const LONGEST: usize = 80;
 const MOST: usize = 12;
 const LARGEST: u64 = 2 << 20;
-const FACTS: [&str; 14] = [
+const FACTS: [&str; 15] = [
+    "nearestfact",
     "know",
     "known",
     "forget",
@@ -297,6 +298,13 @@ fn functions(asked: &Asked, places: &Places) -> Vec<Root> {
         let files = files.iter().filter(|path| Tongue::of(path) == tongue);
         let others = files.flat_map(|path| named(&read(asked, path), &asked.word, tongue, path));
         found = others.filter(|(rank, _)| *rank == 0).collect();
+        let owner = asked.before.strip_suffix('.').unwrap_or_default();
+        let owner = plain(owner.rsplit(|letter| !is_word(letter)).next().unwrap_or_default());
+        let mine = |path: &Path| {
+            path.file_stem()
+                .is_some_and(|own| plain(&own.to_string_lossy()) == owner)
+        };
+        found.sort_by_key(|(_, root)| !mine(&root.path));
     }
     found.into_iter().map(|(_, root)| root).collect()
 }
