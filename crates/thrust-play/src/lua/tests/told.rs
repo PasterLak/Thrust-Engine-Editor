@@ -3,7 +3,7 @@ use crate::{Name, Radio};
 
 const TOP: &str = "speed = 2\nseen = \"\"\naim = vec(0, 0, 0)\nshared coins = 0\n";
 
-fn kit(body: &str) -> &'static Kit {
+pub(super) fn kit(body: &str) -> &'static Kit {
     let text = Box::leak(format!("{TOP}{body}").into_boxed_str());
     let file = File {
         name: "hero",
@@ -20,7 +20,7 @@ fn kit(body: &str) -> &'static Kit {
     }))
 }
 
-fn play(world: &mut World, kit: &'static Kit, steps: usize) -> Vec<(f32, String)> {
+pub(super) fn play(world: &mut World, kit: &'static Kit, steps: usize) -> Vec<(f32, String)> {
     let mut seen = Vec::new();
     for _ in 0..steps {
         if let Err(error) = run::<Hero>(world, kit) {

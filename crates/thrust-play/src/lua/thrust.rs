@@ -7,6 +7,7 @@ mod near;
 mod parse;
 mod speak;
 pub mod syntax;
+mod talks;
 mod terms;
 mod value;
 pub mod words;

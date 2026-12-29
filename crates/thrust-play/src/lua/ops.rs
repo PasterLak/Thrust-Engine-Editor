@@ -1,4 +1,4 @@
-use super::value::{Given, from_data, number, spot, to_data};
+use super::value::{Given, from_data, number, spot, to_data, words};
 use crate::blocks::Me;
 use crate::goal::{Goal, Road};
 use crate::{Body, Controls, Name, Radio, Sound};
@@ -235,6 +235,21 @@ impl<'r> Desk<'r> {
                 let seconds = given.number_or(1, 0.0)?;
                 me.say(&given.text(0)?, (seconds > 0.0).then_some(seconds));
             }
+            "tell" => {
+                let who = (!given.any(1).is_nil()).then(|| given.text(1)).transpose()?;
+                let until = (!given.any(3).is_nil()).then(|| given.flag_or(3, false));
+                let seconds = given.number_or(2, 0.0)?;
+                return flag(me.tell(&given.text(0)?, who.as_deref(), seconds, until));
+            }
+            "ask" => {
+                let Value::Table(list) = given.any(0) else {
+                    return Err("write ask({ \"yes\", \"no\" })".into());
+                };
+                let list = list.sequence_values::<Value>().filter_map(Result::ok);
+                let place = me.ask(list.map(|own| words(&own)).collect());
+                return Ok(place.map_or(Value::Nil, |place| number(place as f32)));
+            }
+            "talking" => return flag(me.talking()),
             "log" => me.log(&given.all_words()),
             "play_sound" if given.any(0).is_nil() => {
                 me.change::<Sound>(Sound::start);

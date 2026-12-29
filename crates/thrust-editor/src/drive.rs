@@ -412,10 +412,7 @@ impl Driver {
                 rights(Path::new(word), name == "block").map_err(Error::wrap("drive", word))?;
             }
             "freeze" => {
-                let pid = self.work()?.stage.as_ref().map_or(0, crate::stage::Stage::pid);
-                let mut order = std::process::Command::new("kill");
-                order.args(["-STOP", &pid.to_string()]);
-                order.status().map_err(Error::wrap("drive", "kill"))?;
+                self.work()?.say(json!({ "do": "hang" }));
             }
             "open" => {
                 let start = Instant::now();

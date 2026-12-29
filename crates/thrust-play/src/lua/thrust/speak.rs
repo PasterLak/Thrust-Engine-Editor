@@ -30,6 +30,8 @@ pub(super) struct Scope {
     loops: usize,
     pub(super) turns: usize,
     lists: usize,
+    pub(super) picks: usize,
+    gives: bool,
 }
 
 pub(super) struct Speaker<'p> {
@@ -87,6 +89,7 @@ pub(super) fn each<'s>(body: &'s Body, see: &mut dyn FnMut(&'s Stat)) {
             | Do::Each(_, _, body)
             | Do::While(_, body)
             | Do::Forever(body) => each(body, see),
+            Do::Ask(_, all) => all.iter().for_each(|own| each(&own.body, see)),
             _ => {}
         }
     }
@@ -96,11 +99,19 @@ fn rests(body: &Body, waiting: &BTreeSet<&str>) -> bool {
     let mut found = false;
     each(body, &mut |own| {
         found |= match &own.what {
-            Do::Forever(_) => true,
+            Do::Forever(_) | Do::Ask(..) => true,
             Do::Call(Expr {
                 what: What::Call(name, _),
                 ..
-            }) => PAUSES.contains(&name.as_str()) || waiting.contains(name.as_str()),
+            })
+            | Do::Set(
+                _,
+                _,
+                Expr {
+                    what: What::Call(name, _),
+                    ..
+                },
+            ) => PAUSES.contains(&name.as_str()) || waiting.contains(name.as_str()),
             _ => false,
         };
     });
@@ -179,6 +190,8 @@ impl Scope {
             loops: 0,
             turns: 0,
             lists: 0,
+            picks: 0,
+            gives: false,
         }
     }
 }
@@ -198,10 +211,14 @@ impl<'p> Speaker<'p> {
     fn whole(&mut self, line: usize, head: &str, body: &Body, start: &str, end: &str) -> Read<()> {
         let mut names = self.gather(body)?;
         if self.scope.waits {
-            let mut lists = 0;
+            let (mut lists, mut picks) = (0, 0);
             each(body, &mut |own| {
-                lists += usize::from(matches!(own.what, Do::Each(..)))
+                lists += usize::from(matches!(own.what, Do::Each(..)));
+                picks += usize::from(matches!(own.what, Do::Ask(..) | Do::Set(..)) && self.asks(own));
             });
+            for place in 1..=picks {
+                names.extend([format!("pick{place}"), format!("once{place}")]);
+            }
             for place in 1..=lists {
                 names.extend([format!("list{place}"), format!("place{place}")]);
             }
@@ -213,6 +230,9 @@ impl<'p> Speaker<'p> {
         }
         self.put(line, start);
         self.body(body)?;
+        if self.scope.gives {
+            self.close("kit.give()");
+        }
         self.put(line, end);
         for (name, (_, line)) in &self.scope.locals {
             if !self.scope.read.borrow().contains(name) {
@@ -228,6 +248,7 @@ impl<'p> Speaker<'p> {
     fn own(&mut self, own: &'p Own) -> Read<()> {
         let waits = self.waiting.contains(own.name.as_str());
         self.scope = Scope::new(Place::Function, waits);
+        self.scope.gives = waits;
         for name in &own.inputs {
             if self.scope.locals.contains_key(name) {
                 return trouble(own.line, format!("`{name}` stands twice in the brackets"));
@@ -314,7 +335,7 @@ impl<'p> Speaker<'p> {
         Ok((text, None))
     }
 
-    fn body(&mut self, body: &Body) -> Read<()> {
+    pub(super) fn body(&mut self, body: &Body) -> Read<()> {
         body.iter().try_for_each(|own| self.stat(own))
     }
 
@@ -328,15 +349,26 @@ impl<'p> Speaker<'p> {
         Ok(())
     }
 
-    fn close(&mut self, text: &str) {
+    pub(super) fn enter(&mut self, by: isize) {
+        self.scope.loops = self.scope.loops.saturating_add_signed(by);
+        self.scope.turns = self.scope.turns.saturating_add_signed(by);
+    }
+
+    pub(super) fn close(&mut self, text: &str) {
         self.put(self.line, text);
     }
 
     fn stat(&mut self, own: &Stat) -> Read<()> {
         let line = own.line;
         match &own.what {
+            Do::Set(target, math, value) if self.asks(own) => {
+                let new = self.answer(value)?;
+                let text = self.set(target, *math, (new, Kind::Any), value.line)?;
+                self.put(line, &text);
+            }
+            Do::Ask(loops, all) => self.choices(line, *loops, all)?,
             Do::Set(target, math, value) => {
-                let text = self.set(target, *math, value)?;
+                let text = self.set(target, *math, self.expr(value)?, value.line)?;
                 self.put(line, &text);
             }
             Do::Call(call) => {
@@ -405,9 +437,11 @@ impl<'p> Speaker<'p> {
             Do::Return(_) if self.scope.place != Place::Function => {
                 return trouble(line, "an event ends with stop, return is for functions");
             }
+            Do::Return(None) if self.scope.waits => self.put(line, "kit.give() do return end"),
             Do::Return(None) => self.put(line, "do return end"),
-            Do::Return(Some(_)) if self.scope.waits => {
-                return trouble(line, "a function that waits cannot give a value back");
+            Do::Return(Some(value)) if self.scope.waits => {
+                let text = format!("kit.give({}) do return end", self.expr(value)?.0);
+                self.put(line, &text);
             }
             Do::Return(Some(value)) => {
                 let text = format!("do return {} end", self.expr(value)?.0);
@@ -442,12 +476,17 @@ impl<'p> Speaker<'p> {
         Ok(())
     }
 
-    fn set(&self, target: &Expr, math: Option<&'static str>, value: &Expr) -> Read<String> {
+    fn set(
+        &self,
+        target: &Expr,
+        math: Option<&'static str>,
+        (new, kind): (String, Kind),
+        from: usize,
+    ) -> Read<String> {
         let line = target.line;
-        let (new, kind) = self.expr(value)?;
         let changed = |old: &str, known: Kind| -> Read<String> {
             let Some(sign) = math else {
-                return self.fitting(&new, kind, known, target, value.line);
+                return self.fitting(&new, kind, known, target, from);
             };
             if matches!(known, Kind::Text) {
                 let text = "a text grows like this: words = \"{words} more\"";

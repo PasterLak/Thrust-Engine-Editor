@@ -16,6 +16,7 @@ function closest(names, most) {
 
 every step {
     way = steer()
+    if talking() { way = vec(0, 0, 0) }
     set_velocity(way.x * speed, -way.z * speed)
     if way.x != 0 { mirror(way.x < 0) }
     offer = closest(find_facts(offers(Thing, _)), 1.9)
@@ -23,13 +24,19 @@ every step {
 }
 
 when key("E") {
-    if offer != "" {
-        if known(suspect(offer)) { know(talked(offer)) } else { know(found(offer)) }
+    if offer != "" and not talking() {
+        if known(clue(offer)) {
+            know(found(offer))
+        } else if known(talked(offer)) {
+            know(questioned(offer))
+        } else {
+            know(talked(offer))
+        }
     }
 }
 
 when key("Q") {
-    if about != "" and known(open(case)) and not known(over(case)) {
+    if about != "" and not talking() and known(open(case)) and not known(over(case)) {
         change_fact(accused(about))
     }
 }

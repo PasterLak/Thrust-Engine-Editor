@@ -42,8 +42,11 @@ mark(X, 'at the scene') :- at_scene(X).
 mark(X, motive) :- motive(X).
 mark(X, means) :- means(X).
 mark(X, elsewhere) :- cleared(X).
+mark(X, 'was afraid') :- confessed(X).
 
 offers(X, 'talk to') :- open(case), suspect(X), near(player, X), not talked(X).
+offers(X, 'question') :- open(case), suspect(X), near(player, X), talked(X), not over(case), not finds(player).
+finds(player) :- clue(X), near(player, X), not found(X).
 offers(X, 'look at') :- open(case), clue(X), near(player, X), not found(X).
 
 shows(X, guilty) :- guilty(X).

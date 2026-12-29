@@ -173,7 +173,7 @@ impl Reader {
         Ok(all)
     }
 
-    fn single(&mut self) -> Read<Expr> {
+    pub(super) fn single(&mut self) -> Read<Expr> {
         let now = self.now().clone();
         let line = now.line;
         let what = match &now.sort {

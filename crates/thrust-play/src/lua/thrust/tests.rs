@@ -156,15 +156,11 @@ fn mistakes_outside_of_events_are_found_too() {
     wrong("function turn(a) { }", 1, "there is a command `turn` already");
     wrong("function f() {\n stop }", 2, "a function ends with return");
     wrong("every step {\n forever { } }", 2, "forever is not needed");
-    wrong(
-        "function f() {\n wait(1)\n return 5 }",
-        3,
-        "cannot give a value back",
-    );
+    has("function f() {\n wait(1)\n return 5 }", "kit.give(5)");
     wrong(
         "function f() { wait(1) }\nwhen start {\n a = f() }",
         3,
-        "`f` waits",
+        "`f` gives no value back",
     );
     wrong("move = 1", 1, "is taken");
     wrong("a = 1 / \"b\"", 1, "/ works with numbers, not a text");
@@ -268,4 +264,34 @@ fn broken_texts_never_crash() {
             let _ = speak(&text[..*from]);
         }
     }
+}
+
+#[test]
+fn a_talk_offers_answers_and_a_waiting_function_gives_a_value_back() {
+    let body = "talk {\n \"Hello\" { tell(\"Hi\") }\n \"Liar\" once if known(lies(me)) {\n  choose {\n   \"Yes\" { n = asked() }\n   \"No\" { break }\n  }\n }\n}";
+    let more =
+        "function asked() {\n answer = ask([\"a\", \"b\"])\n if answer = \"a\" { return 1 }\n return 2\n}";
+    let text = format!("n = 0\nwhen start {{\n{body}\n}}\n{more}");
+    has(&text, "while not self:tell(\"Hi\") do wait() end");
+    has(&text, "self:asked() self.n = kit.gave()");
+    has(&text, "not kit.has(once1, 2)");
+    has(&text, "kit.give(1) do return end");
+    has(
+        "when start { tell(\"Go\", until: grounded()) }",
+        "self:tell(\"Go\", nil, nil, self:grounded())",
+    );
+    has("talk = 3\nwhen start { talk = 4 }", "self.talk = 4");
+    wrong(
+        "when start {\n choose {\n  \"a\" once { }\n }\n}",
+        3,
+        "belongs into talk",
+    );
+    wrong(
+        "when start {\n talk {\n  hello { }\n }\n}",
+        3,
+        "an answer is expected",
+    );
+    wrong("when start {\n talk { }\n}", 2, "at least one answer");
+    wrong("when start {\n say(ask([\"a\"]))\n}", 2, "answer = ask(");
+    wrong("when start {\n ask([\"a\"])\n}", 2, "nobody uses the answer");
 }

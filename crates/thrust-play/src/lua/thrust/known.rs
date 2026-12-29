@@ -104,6 +104,9 @@ set_sparks rate
 burst count
 write text:text
 say text:text seconds?
+tell words:text who:text? seconds? until:flag?
+ask choices:any > text
+talking > flag
 play_sound file:text?
 stop_sounds
 set_volume percent
@@ -233,7 +236,7 @@ pub const PROPERTIES: [(&str, Kind, bool); 11] = [
     ("flat", Kind::Flag, false),
 ];
 
-pub const PAUSES: [&str; 4] = ["wait", "wait_until", "glide", "turn_slowly"];
+pub const PAUSES: [&str; 6] = ["wait", "wait_until", "glide", "turn_slowly", "tell", "ask"];
 
 pub const MOUSE: [&str; 6] = [
     "clicked",

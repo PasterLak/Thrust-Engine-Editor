@@ -81,6 +81,10 @@ NativeAOT would remove the runtime from exports. It needs the ILCompiler package
 - `wait` counts from the moment the last wait was over, not from the step in which it was noticed, so `every 1 { }` runs 60 times in a minute.
 - `shared coins` without a value is checked against all scripts of the project by `thrust-play-build/src/told.rs`.
 
+- `talk`, `choose`, `tell` and `ask` are written as loops that ask once in each step (`thrust/talks.rs`), so the states of `flows.rs` stayed as they were. The value of a waiting function goes through `kit.give` and `kit.gave`: nothing rests between the two, so nothing has to be saved.
+- `TalkState` in `thrust-play/src/blocks/talk.rs` is one resource for the whole game: who asks, words, answers. It counts only while its thing asked in the last quarter of a second, so a removed thing or changed code leaves no window behind. `thrust-stage/src/flat/talk.rs` draws it.
+- A language of its own for talks was tried with a translator: 639 letters against 720 with `talk` inside of ThrustScript, too little for a ninth language.
+
 ## Rules as built
 
 - `rules/*.rules` are read as one text by `thrust-rules` of the engine. They are no scripts: `thrust-stage/src/rules.rs` reads the folder, looks four times a second in the editor, and hands the text to the game. So they work the same in projects with and without a build, and exports copy the folder.

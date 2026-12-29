@@ -1,6 +1,6 @@
 use super::super::tree::Read;
 use super::near::maybe;
-use super::syntax::{Body, Do, Expr, Own, Page, Stat, Value, What};
+use super::syntax::{Body, Choice, Do, Expr, Own, Page, Stat, Value, What};
 use super::words::{Sort, Token, tokens, trouble};
 
 pub(super) const DEEPEST: usize = 60;
@@ -16,7 +16,9 @@ pub(super) const COMPARES: [(&str, &str); 8] = [
 ];
 const CHANGES: [(&str, &str); 4] = [("+=", "+"), ("-=", "-"), ("*=", "*"), ("/=", "/")];
 const TOPS: [&str; 4] = ["when", "every", "function", "shared"];
-const STARTS: [&str; 7] = ["if", "repeat", "for", "while", "forever", "return", "stop"];
+const STARTS: [&str; 9] = [
+    "talk", "choose", "if", "repeat", "for", "while", "forever", "return", "stop",
+];
 
 pub(super) struct Reader {
     pub(super) list: Vec<Token>,
@@ -290,7 +292,48 @@ impl Reader {
             let bare = self.ends() || self.is("}");
             return Ok(Do::Return(if bare { None } else { Some(self.value()?) }));
         }
+        let asks = self.says("talk") || self.says("choose");
+        if asks && self.after(1).text == "{" && self.after(1).sort == Sort::Sign {
+            let loops = self.says("talk");
+            self.at += 2;
+            return self.choices(loops);
+        }
         self.plain()
+    }
+
+    fn choices(&mut self, loops: bool) -> Read<Do> {
+        let mut all = Vec::new();
+        while !self.eat("}") {
+            let line = self.line();
+            if !matches!(self.now().sort, Sort::Text(_)) {
+                return trouble(line, "an answer is expected here: \"Yes.\" { }");
+            }
+            let words = self.single()?;
+            let once = self.says("once") && !self.ends();
+            self.at += usize::from(once);
+            if once && !loops {
+                return trouble(line, "choose asks only one time, `once` belongs into talk { }");
+            }
+            let when = if self.eat("if") {
+                Some(self.condition()?)
+            } else {
+                None
+            };
+            let body = self.body()?;
+            all.push(Choice {
+                words,
+                once,
+                when,
+                body,
+            });
+        }
+        if all.is_empty() {
+            return trouble(
+                self.list[self.at - 1].line,
+                "write at least one answer: \"Yes.\" { }",
+            );
+        }
+        Ok(Do::Ask(loops, all))
     }
 
     fn plain(&mut self) -> Read<Do> {

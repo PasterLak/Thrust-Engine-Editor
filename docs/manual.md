@@ -1109,7 +1109,8 @@ Three rules carry the whole language: a command always has brackets, `when` and 
 | Choose | `if coins > 3 { } else if coins = 0 { } else { }`, `=  !=  <  >  <=  >=`, also `6 < hour < 20`, joined by `and`, `or`, `not` and `in`: `if other in ["Spikes", "Fire"] { }` |
 | Repeat | `repeat 3 { }`, `for n in 1 to 3 { }`, `for n in 3 down to 1 { }`, `for item in bag { }`, `while y < 5 { }`, `forever { }`. `break` leaves the loop, `stop` ends the event |
 | Time | `wait(2)`, `wait_until(grounded())`, `90 per second` is the same speed on every PC |
-| Own commands | `function heal(amount) { health += amount }`, `return` gives a value back |
+| Own commands | `function heal(amount) { health += amount }`, `return` gives a value back, also after waiting: `answer = ask_name()` on a line of its own |
+| Talk | `tell("Hello!")`, `talk { "Yes." { } "No." { } }`, see [below](#talks-lessons-and-scenes) |
 | Notes | `// everything after two slashes` |
 
 - An event that still waits is not started a second time. A door that is opening ignores further clicks.
@@ -1130,6 +1131,45 @@ Three rules carry the whole language: a command always has brackets, `when` and 
 `other.health -= 10` changes a value of its scripts, `other.x` its place, `other.remove()` gives it a command, and `if other = "Player"` compares its name.
 
 **Rules.** Facts are written as they are in [rules](#rules): `know(has_key(player, red_key))`, `if known(can_open(player, me)) { }`, `forget(...)`, `change_fact(...)`, `find_fact(...)`, `find_facts(...)`, `count_facts(...)`, `why(...)`. A word that is a value of the script is replaced by it, every other word stays as it is.
+
+### Talks, lessons and scenes
+
+![A suspect is questioned: the rules decide which questions there are](pictures/talk.jpg)
+
+`tell` and `talk` show a window at the lower edge of the game, in 2D and in 3D. It needs no interface of its own.
+
+```
+when known(questioned(me)) {
+    tell("What do you want, detective?")
+    talk {
+        "Where were you?" { tell("In the library.") }
+        "You lied to me." once if known(lies(me)) {
+            tell("I was afraid.")
+            know(confessed(me))
+        }
+        "That is all." { break }
+    }
+}
+```
+
+| | |
+| --- | --- |
+| `tell("Hello!")` | says it under the name of the thing and waits until the player goes on |
+| `tell("Stop!", "Guard")` | somebody else says it, `""` is nobody |
+| `tell("The gate opens.", seconds: 3)` | goes on by itself, for scenes |
+| `tell("Walk to the door.", until: distance_to("Door") < 2)` | stays until it is done, for lessons. The player moves freely meanwhile |
+| `talk { "Yes." { } "No." { } }` | the player chooses, then it asks again until `break` |
+| `choose { "Yes." { } "No." { } }` | asks one time |
+| `once` | an answer inside of `talk` that goes away after it was taken |
+| `if ...` | the answer is there only while this is true |
+| `answer = ask(["Ada", "Bruno"])` | gives the chosen text of a list |
+| `talking()` | true while the player has to read or choose |
+
+- E, Enter, Space, a click or the button of a gamepad goes on; the first press shows the whole text at once. Arrows, W and S, the mouse or the numbers 1 to 9 choose.
+- The game goes on meanwhile. Let the player stand still with `if talking() { way = vec(0, 0, 0) }`, and ask `not talking()` before E does something else.
+- One thing talks at a time, the next one waits for its turn. A talk is saved with the game and goes back with the timeline.
+- `talk` is over when no answer is left. *The Vane Case* questions its suspects this way: stand beside somebody who has talked already and press E.
+- In Lua `self:tell(words, who, seconds, done)` and `self:ask(list)` are asked in each step: `while not self:tell("Hello!") do wait() end`. `ask` gives the number of the answer, or `nil` as long as there is none.
 
 **Mistakes** name the line, what is wrong and what to write instead:
 

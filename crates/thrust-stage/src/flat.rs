@@ -11,6 +11,7 @@ mod sparks;
 mod strands;
 #[cfg(feature = "rays")]
 mod strokes;
+mod talk;
 mod umbra;
 
 use crate::eye::{Eye, camera_height, matrix_of};
@@ -582,6 +583,7 @@ impl Flat {
             }
         }
         self.sort(by_height);
+        self.talk(world, time, frame, pixel);
         Ok(!self.pieces.is_empty())
     }
 

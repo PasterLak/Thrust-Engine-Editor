@@ -141,11 +141,22 @@ impl Speaker<'_> {
         trouble(line, format!("there is no command `{name}`{more}"))
     }
 
+    pub(super) fn question(&self, line: usize, given: &[Given]) -> Read<String> {
+        let command = &known::OF_THINGS["ask"];
+        let list = self.inputs(command, given, line)?;
+        match given.first().map_or(Kind::Any, |own| self.kind(&own.value)) {
+            Kind::List | Kind::Things | Kind::Any => Ok(format!("kit.ask(self, {list})")),
+            _ => trouble(
+                line,
+                "ask needs a list of answers: answer = ask([\"yes\", \"no\"])",
+            ),
+        }
+    }
+
     pub(super) fn call(&self, line: usize, name: &str, given: &[Given], alone: bool) -> Read<String> {
         if let Some(own) = self.functions.get(name) {
             if self.is_waiting(name) && !alone {
-                let text =
-                    format!("`{name}` waits, so it stands on a line of its own and gives nothing back");
+                let text = format!("`{name}` waits, write it on a line of its own: answer = {name}()");
                 return trouble(line, text);
             }
             return self.own_call(line, name, &own.inputs, given);
@@ -154,7 +165,15 @@ impl Speaker<'_> {
             return self.unknown(line, name);
         };
         if PAUSES.contains(&name) && !alone {
-            return trouble(line, format!("`{name}` waits, so it stands on a line of its own"));
+            let more = if name == "ask" {
+                ": answer = ask([\"yes\", \"no\"])"
+            } else {
+                ""
+            };
+            return trouble(
+                line,
+                format!("`{name}` waits, so it stands on a line of its own{more}"),
+            );
         }
         if name == "wait_until" {
             let all = arranged(command, given, line)?;
@@ -162,6 +181,10 @@ impl Speaker<'_> {
                 return trouble(line, "write wait_until(grounded())");
             };
             return Ok(format!("while not {} do wait() end", self.condition(own)?));
+        }
+        if name == "tell" {
+            let inputs = self.inputs(command, given, line)?;
+            return Ok(format!("while not self:tell({inputs}) do wait() end"));
         }
         if known::OF_FACTS.contains_key(name) {
             return Ok(format!(

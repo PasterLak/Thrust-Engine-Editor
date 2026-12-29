@@ -23,6 +23,7 @@ Blocks, ThrustScript, Lua, Rust and C# · live code · a timeline that goes back
 - **Minds.** What a character does next, in a few readable lines: conditions that interrupt, wishes that compete, deeds done by the engine or by a script in any language. The line a character is at lights up while the game runs, a misspelt deed is marked at once, and functions that a mind calls stand out in every script. Links keep one value equal to a formula of others. The example game **The Quiet Thief** is [made of minds alone](docs/manual.md#a-game-made-of-minds).
 - **Maps by sample.** Draw a small tile map and get new ones of any size that look like it.
 - **ThrustScript.** A small language of its own: `when touch("Player") { coins += 1 }`. No types, no semicolons, one `=`, and mistakes that say what to write instead.
+- **Talks, lessons and scenes.** `tell("Walk to the door", until: ...)` and `talk { "You lied." if known(lies(me)) { } }` bring their own window, and rules decide which answers there are.
 - **Lua and ThrustScript without a build.** Save the file, and a quarter of a second later the running game does something else.
 - **Keys you know from Blender.** `G X 2`, `R Z 45`, `Shift+D`, middle button to look around. F1 shows them all.
 - **Rendered pictures.** One button makes a picture of the scene by tracing its light, as in Blender, up to 8K.

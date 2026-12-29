@@ -22,6 +22,36 @@ when known(talked(me)) {
     telling = false
 }
 
+// The second talk: the player chooses. What is proven by the rules opens new questions.
+when known(questioned(me)) {
+    telling = true
+    tell("What do you want, detective?")
+    talk {
+        "Where were you that night?" {
+            tell("In the {find_fact(says(me, Room))}. I told you.")
+        }
+        "You lied to me." once if known(lies(me)) {
+            tell("Who says that?")
+            choose {
+                "The proof does." {
+                    tell("I was afraid. Do not tell the others.")
+                    know(confessed(me))
+                }
+                "Nobody. Forget it." { tell("Then leave me alone.") }
+            }
+        }
+        "You owed Lord Vane money." once if known(motive(me)) {
+            tell("Half the town did. That is no murder.")
+        }
+        "You had a key to the poisons." once if known(means(me)) {
+            tell("So had two others. Ask them.")
+        }
+        "That is all." { break }
+    }
+    telling = false
+    forget(questioned(me))
+}
+
 when known(verdict(me, _)) { say("The court finds me guilty!", 3) }
 
 function face_detective() { mirror(thing("Player").x < x) }

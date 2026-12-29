@@ -5,12 +5,14 @@ mod hands;
 mod me;
 mod sense;
 mod sight;
+mod talk;
 mod turns;
 mod ui;
 
 pub use me::Me;
 pub use sense::is_called;
 pub use sight::{Eyes, Sight, sees};
+pub use talk::TalkState;
 use thrust_core::Result;
 use thrust_ecs::{Component, Entity, Resource, World};
 use thrust_reflect::{Reflect, reflect};

@@ -239,6 +239,36 @@ function kit.print(value)
     base.print(kit.text(value))
 end
 
+local gave
+
+function kit.give(value)
+    gave = value
+end
+
+function kit.gave()
+    local value = gave
+    gave = nil
+    return value
+end
+
+function kit.ask(own, list)
+    local place = own:ask(listed(list))
+    if place then
+        return place > 0 and opened(list[place]) or ""
+    end
+end
+
+function kit.pick(own, list, fits)
+    local shown, places = {}, {}
+    for place, item in ipairs(list) do
+        if fits[place] then
+            shown[#shown + 1], places[#places + 1] = item, place
+        end
+    end
+    local place = own:ask(shown)
+    return place and (places[place] or 0)
+end
+
 function kit.who(value)
     if is_thing(value) then
         return ("\1%d"):format(rawget(value, "id"))

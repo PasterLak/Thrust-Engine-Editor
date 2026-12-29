@@ -45,6 +45,14 @@ pub struct Stat {
     pub line: usize,
 }
 
+#[derive(Clone, Debug, PartialEq)]
+pub struct Choice {
+    pub words: Expr,
+    pub once: bool,
+    pub when: Option<Expr>,
+    pub body: Body,
+}
+
 pub type Body = Vec<Stat>;
 
 #[derive(Clone, Debug, PartialEq)]
@@ -57,6 +65,7 @@ pub enum Do {
     Each(String, Expr, Body),
     While(Expr, Body),
     Forever(Body),
+    Ask(bool, Vec<Choice>),
     Break,
     Stop,
     Return(Option<Expr>),

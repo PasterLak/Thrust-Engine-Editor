@@ -14,6 +14,8 @@ function shuffled(list) {
 function clear() {
     forget(open(case))
     forget(talked(_))
+    forget(questioned(_))
+    forget(confessed(_))
     forget(says(_, _))
     forget(says_of(_, _, _))
     forget(found(_))

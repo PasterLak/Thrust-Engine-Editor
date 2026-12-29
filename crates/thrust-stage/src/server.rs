@@ -218,6 +218,9 @@ impl Server {
                     .world
                     .insert_resource(thrust_play::Binds::new(&binds));
             }
+            "hang" => loop {
+                std::thread::park();
+            },
             "graphs" => self.probes.learn(message),
             "drop" => self.link.say(drops(&self.show, &self.session.world, message)),
             "pick" => self.pick(message),

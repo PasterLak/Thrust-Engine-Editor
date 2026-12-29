@@ -10,7 +10,7 @@ use thrust_reflect::Registry;
 
 const EVENTS: usize = 1024;
 
-pub const INNER: [&str; 17] = [
+pub const INNER: [&str; 18] = [
     "Thing",
     "Speech",
     "Clock",
@@ -18,6 +18,7 @@ pub const INNER: [&str; 17] = [
     "Touches",
     "Level",
     "Radio",
+    "TalkState",
     "Mix",
     "Answers",
     "Saves",
@@ -98,6 +99,7 @@ pub fn engine_types(registry: &mut Registry) {
         .resource::<crate::Reel>()
         .resource::<Space>()
         .resource::<Radio>()
+        .resource::<crate::blocks::TalkState>()
         .resource::<Mix>()
         .resource::<Answers>()
         .resource::<Saves>()
