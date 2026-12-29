@@ -247,9 +247,15 @@ impl Session {
         } else {
             scene::shared(world, registry, &scene)
         };
+        let packed = if stays {
+            Vec::new()
+        } else {
+            crate::travel::pack(world, registry)
+        };
         let problems = self.enter(&scene, &next)?;
         let (world, registry) = self.parts();
         scene::share(world, registry, &kept)?;
+        crate::travel::unpack(world, registry, &packed)?;
         Ok(Some((next, problems)))
     }
 

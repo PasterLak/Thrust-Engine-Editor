@@ -347,7 +347,10 @@ impl<'p> Speaker<'p> {
                 return Ok((text, Some(("message", Kind::Record))));
             }
             When::Changes(own) => {
-                format!("\"changes\", function(self) return kit.held({}) end", self.expr(own)?.0)
+                format!(
+                    "\"changes\", function(self) return kit.held({}) end",
+                    self.expr(own)?.0
+                )
             }
             When::Apart(name) => format!("\"apart\", {}", given(name)?),
             When::Mouse(state) => {
@@ -572,7 +575,9 @@ impl<'p> Speaker<'p> {
                     && self.scope.guests.contains(own)
                     && self.kind(from) == Kind::Any
                 {
-                    let text = format!("`{own}` is a copy in a loop that waits, write for place in 1 to list.count {{ list[place].{name} = ... }}");
+                    let text = format!(
+                        "`{own}` is a copy in a loop that waits, write for place in 1 to list.count {{ list[place].{name} = ... }}"
+                    );
                     return trouble(line, text);
                 }
                 let (from, kind) = self.expr(from)?;

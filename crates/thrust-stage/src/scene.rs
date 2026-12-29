@@ -181,6 +181,14 @@ pub fn load(world: &mut World, registry: &Registry, scene: &Value) -> Result<Vec
     Ok(problems)
 }
 
+pub fn add(world: &mut World, registry: &Registry, things: &[Value]) -> Result<()> {
+    let mut problems = Vec::new();
+    for thing in things {
+        spawn(world, registry, thing, &mut problems)?;
+    }
+    Ok(())
+}
+
 pub fn shared(world: &World, registry: &Registry, next: &Value) -> Vec<(&'static str, Value)> {
     let given = next.get("world");
     let own = registry.resources().iter().filter(|kind| {

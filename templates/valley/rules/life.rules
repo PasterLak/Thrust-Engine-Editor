@@ -31,6 +31,8 @@ suits(X, Y) :- near(X, Y), kind(X, Kind), kind(Y, Kind), living_sex(X, A), livin
 may_pair(X, Y) :- suits(X, Y), ready(X), ready(Y), not person(X), not lean(X).
 lean(X) :- kind(X, fox), not hunting_ground(X).
 hunting_ground(X) :- meal(X, A), meal(X, B), A != B.
+% Where two other foxes live already, the ground is taken. This alone keeps the valley in balance.
+lean(X) :- kind(X, fox), kind(Y, fox), near(X, Y), kind(Z, fox), near(X, Z), Y != Z.
 may_pair(X, Y) :- near(X, Y), couple(X, Y), may_have_child(X).
 
 % 4. THE HAND OF THE KEEPER.

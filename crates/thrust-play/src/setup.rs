@@ -36,6 +36,7 @@ pub const INNER: [&str; 20] = [
 pub fn engine_types(registry: &mut Registry) {
     registry
         .component::<Thing>()
+        .component::<crate::Lasting>()
         .component::<Name>()
         .component::<Place>()
         .component::<Look>()

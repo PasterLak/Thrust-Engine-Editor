@@ -2718,6 +2718,7 @@ pub const WORDS: &[(&str, &str)] = &[
     ("part.Choice", "Auswahl"),
     ("part.Feel", "Aussehen der Zustände"),
     ("part.Tip", "Hinweis"),
+    ("part.Lasting", "Bleibt in jeder Szene"),
     ("part.Drag", "Lässt sich ziehen"),
     ("part.Holder", "Nimmt Dinge auf"),
     ("part.Appear", "Erscheinen"),
@@ -2740,6 +2741,10 @@ pub const WORDS: &[(&str, &str)] = &[
     ),
     ("about.part.Drag", "Der Spieler kann es mit der Maus tragen."),
     ("about.part.Holder", "Ein Platz für gezogene Dinge."),
+    (
+        "about.part.Lasting",
+        "Geht mit allem darin in die nächste Szene mit, statt mit dieser zu enden.",
+    ),
     ("about.part.Appear", "Kommt sanft herein, wenn es gezeigt wird."),
     (
         "about.part.Each",
@@ -2772,6 +2777,7 @@ pub const WORDS: &[(&str, &str)] = &[
     ("field.line", "Zeilenbreite, 0 = kein Umbruch"),
     ("field.off", "Gesperrt"),
     ("field.Toggle.on", "An"),
+    ("field.Lasting.on", "An"),
     ("field.Toggle.color", "Farbe, wenn an"),
     ("field.Toggle.group", "Nur eins der Gruppe"),
     ("field.Toggle.value", "Wert dieser Option"),

@@ -112,7 +112,9 @@ impl Me<'_> {
 
     pub fn letters(&self, message: &str) -> Vec<String> {
         let radio = self.world.resource::<Radio>();
-        radio.map(|radio| radio.letters(self.own, message)).unwrap_or_default()
+        radio
+            .map(|radio| radio.letters(self.own, message))
+            .unwrap_or_default()
     }
 
     pub(crate) fn met(&self, name: &str, near: &mut Vec<Entity>) -> Vec<Entity> {

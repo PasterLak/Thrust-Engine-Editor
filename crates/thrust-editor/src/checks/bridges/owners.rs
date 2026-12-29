@@ -1,9 +1,7 @@
 use super::{Bridges, Kind, Remark, Spot, is_word, plain, snake};
 use std::collections::BTreeMap;
 
-const OWNED: [&str; 6] = [
-    "heard", "near", "part_of", "scene", "thing", "touches",
-];
+const OWNED: [&str; 6] = ["heard", "near", "part_of", "scene", "thing", "touches"];
 
 fn changes(line: &str, name: &str) -> bool {
     let mut from = 0;
@@ -35,7 +33,9 @@ impl Bridges {
             let told = |spot: &Spot| spot.file.ends_with(".thrust") || spot.file.ends_with(".lua");
             for spot in word.used.iter().filter(|spot| told(spot) && !mine(spot)) {
                 let about = format!("{name}, {}", home(owner));
-                let known = found.iter().any(|own| own.file == spot.file && own.about == about);
+                let known = found
+                    .iter()
+                    .any(|own| own.file == spot.file && own.about == about);
                 if !known && changes(&spot.text, name) {
                     found.push(remark(spot, "check.shared.stranger", about));
                 }
@@ -54,7 +54,9 @@ impl Bridges {
             let spot = word.born.first().cloned();
             match kind {
                 Kind::Value => {
-                    let Some((part, field)) = name.split_once('.') else { continue };
+                    let Some((part, field)) = name.split_once('.') else {
+                        continue;
+                    };
                     let fact = format!("{}_{}", snake(part), plain(field));
                     facts.entry(fact).or_default().push((name.clone(), spot.clone()));
                     if let Some(spot) = spot.filter(|_| self.scripts.contains(field)) {
@@ -83,7 +85,10 @@ impl Bridges {
             }
         }
         for ((_, name), word) in self.words.iter().filter(|(key, _)| key.0 == Kind::Fact) {
-            let owner = facts.get(name).and_then(|own| own.first()).map(|own| own.0.clone());
+            let owner = facts
+                .get(name)
+                .and_then(|own| own.first())
+                .map(|own| own.0.clone());
             let owner = owner.or_else(|| OWNED.contains(&name.as_str()).then(|| name.clone()));
             let Some(owner) = owner else {
                 continue;
@@ -116,7 +121,13 @@ mod tests {
         for line in ["won = true", "won += 1", "if x { won = 2 }", "shared.won = 3"] {
             assert!(changes(line, "won"), "{line}");
         }
-        for line in ["if won = true {", "won == 2", "x = won", "wont = 1", "say(\"won = 1\")"] {
+        for line in [
+            "if won = true {",
+            "won == 2",
+            "x = won",
+            "wont = 1",
+            "say(\"won = 1\")",
+        ] {
             assert!(!changes(line, "won"), "{line}");
         }
     }

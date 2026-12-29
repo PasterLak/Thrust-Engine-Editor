@@ -51,6 +51,7 @@ mod sound;
 mod strands;
 #[cfg(feature = "rays")]
 mod traced;
+mod travel;
 #[cfg(feature = "trial")]
 pub mod trial;
 #[cfg(feature = "live")]

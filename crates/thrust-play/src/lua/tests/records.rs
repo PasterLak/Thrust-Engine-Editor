@@ -56,7 +56,11 @@ fn a_record_waits_and_a_copy_in_a_waiting_loop_is_told() {
     assert_eq!(seen, "2");
     let text = "when start {\n    bag = [{ a: 1 }]\n    for item in bag {\n        wait(1)\n        item.a = 2\n    }\n}";
     let wrong = crate::lua::thrust::speak(text).unwrap_err();
-    assert!(wrong.line == 5 && wrong.text.contains("is a copy"), "{}", wrong.text);
+    assert!(
+        wrong.line == 5 && wrong.text.contains("is a copy"),
+        "{}",
+        wrong.text
+    );
 }
 
 #[test]

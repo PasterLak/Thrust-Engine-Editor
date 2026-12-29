@@ -223,9 +223,18 @@ fn facts_in_the_quotes_of_lua_lead_to_their_rules() {
 #[test]
 fn strangers_and_clashing_names_are_told() {
     let files = [
-        ("scripts/red.thrust", "door_open = 1\nshared won = false\nBlue = 2\n"),
-        ("scripts/red_door.thrust", "open = 1\nshared won\nwhen start {\n    won = true\n    won = false\n}\n"),
-        ("scripts/blue.thrust", "shared won\nwhen start { if won = true { x = 1 } }\n"),
+        (
+            "scripts/red.thrust",
+            "door_open = 1\nshared won = false\nBlue = 2\n",
+        ),
+        (
+            "scripts/red_door.thrust",
+            "open = 1\nshared won\nwhen start {\n    won = true\n    won = false\n}\n",
+        ),
+        (
+            "scripts/blue.thrust",
+            "shared won\nwhen start { if won = true { x = 1 } }\n",
+        ),
     ];
     let rules = "a(X) :- red_door_open(X, 1).\nred_door(X) :- thing(X).\nnear(X, Y) :- touches(X, Y).\n";
     let own = game(&files, &[], &[("rules/a.rules", rules)], &serde_json::Value::Null);

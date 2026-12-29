@@ -579,7 +579,11 @@ impl<'w> Me<'w> {
 
     pub fn send_to(&mut self, name: &str, message: &str, data: &str) {
         let own = format!("{}{}", super::sense::EXACT, self.own.to_bits());
-        let own = if name == own { Some(self.own) } else { self.itself(name) };
+        let own = if name == own {
+            Some(self.own)
+        } else {
+            self.itself(name)
+        };
         let to: Vec<_> = own.into_iter().chain(self.named(name)).collect();
         if let Some(mut radio) = self.world.resource_mut::<Radio>() {
             to.into_iter().for_each(|to| radio.post(message, data, Some(to)));

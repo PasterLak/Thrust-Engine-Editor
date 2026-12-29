@@ -38,6 +38,12 @@ pub const TIPS: &[Tip] = &[
         "1 zeigt alle Buchstaben, 0.5 die erste Hälfte.",
     ),
     (
+        "Lasting.on",
+        "Does it go along to the next scene? A thing with the same name that stays is replaced there.",
+        "Переходит ли в следующую сцену. Остающийся там объект с тем же именем заменяется.",
+        "Geht es in die nächste Szene mit? Ein bleibendes Ding mit gleichem Namen wird dort ersetzt.",
+    ),
+    (
         "Toggle.on",
         "Is it on at the start?",
         "Включено ли в начале.",

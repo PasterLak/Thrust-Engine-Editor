@@ -159,7 +159,10 @@ impl Reader {
                 return trouble(line, "this { has no closing }");
             }
             if !matches!(now.sort, Sort::Name | Sort::Word) || self.after(1).text != ":" {
-                return trouble(now.line, "a record is written like this: { name: \"Sword\", price: 10 }");
+                return trouble(
+                    now.line,
+                    "a record is written like this: { name: \"Sword\", price: 10 }",
+                );
             }
             if fields.iter().any(|(name, _)| *name == now.text) {
                 return trouble(now.line, format!("`{}` stands twice in this record", now.text));

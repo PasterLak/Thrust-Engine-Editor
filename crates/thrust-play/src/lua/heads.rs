@@ -96,7 +96,11 @@ impl Heads {
                     Some(Value::Function(work)) => kept(&work.call::<Value>(row)?)?,
                     _ => return Ok(false),
                 };
-                let now = if now.1.is_empty() { format!("{NUMBER}{}", now.0) } else { now.1 };
+                let now = if now.1.is_empty() {
+                    format!("{NUMBER}{}", now.0)
+                } else {
+                    now.1
+                };
                 let old = std::mem::replace(&mut flow.seen, now);
                 !old.is_empty() && old != flow.seen
             }

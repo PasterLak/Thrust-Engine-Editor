@@ -97,7 +97,7 @@ pub const GROUPS: [Group; 8] = [
         icon: Icon::Spark,
         rows: &[],
         flat: &[],
-        parts: &["Signals", "Track", "Mind", "Formulas"],
+        parts: &["Signals", "Track", "Mind", "Formulas", "Lasting"],
     },
 ];
 

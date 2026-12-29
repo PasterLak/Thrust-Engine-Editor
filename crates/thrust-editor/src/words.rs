@@ -4235,6 +4235,7 @@ const WORDS: &[(&str, &str, &str)] = &[
     ("part.Choice", "Choice", "Выбор"),
     ("part.Feel", "Look of states", "Вид состояний"),
     ("part.Tip", "Hint", "Подсказка"),
+    ("part.Lasting", "Stays in every scene", "Остаётся во всех сценах"),
     ("part.Drag", "Can be dragged", "Можно перетащить"),
     ("part.Holder", "Holds things", "Принимает вещи"),
     ("part.Appear", "Appearing", "Появление"),
@@ -4268,6 +4269,11 @@ const WORDS: &[(&str, &str, &str)] = &[
         "about.part.Holder",
         "A place where dragged things can be put.",
         "Место, куда кладут перетаскиваемые вещи.",
+    ),
+    (
+        "about.part.Lasting",
+        "Goes along to the next scene with everything inside it, instead of ending with this one.",
+        "Переходит в следующую сцену вместе со всем, что внутри, а не исчезает с этой.",
     ),
     (
         "about.part.Appear",
@@ -4326,6 +4332,7 @@ const WORDS: &[(&str, &str, &str)] = &[
     ),
     ("field.off", "Not available", "Недоступно"),
     ("field.Toggle.on", "On", "Включено"),
+    ("field.Lasting.on", "On", "Включено"),
     ("field.Toggle.color", "Colour when on", "Цвет включённого"),
     ("field.Toggle.group", "Only one of the group", "Один на группу"),
     ("field.Toggle.value", "Value of this option", "Значение варианта"),

@@ -307,7 +307,10 @@ impl Speaker<'_> {
                 for (name, own) in fields {
                     let (text, kind) = self.expr(own)?;
                     if matches!(kind, Kind::List | Kind::Things | Kind::Vector) {
-                        let text = format!("a record holds no {}, `{name}` stays outside", &kind.called()[2..]);
+                        let text = format!(
+                            "a record holds no {}, `{name}` stays outside",
+                            &kind.called()[2..]
+                        );
                         return trouble(own.line, text);
                     }
                     all.push(format!("[{}] = {text}", quoted(name)));

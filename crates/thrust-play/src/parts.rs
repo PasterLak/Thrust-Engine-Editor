@@ -9,6 +9,11 @@ pub struct Thing {
 }
 part!(Thing { id: 0, parent: 0 });
 
+pub struct Lasting {
+    pub on: bool,
+}
+part!(Lasting { on: true });
+
 pub struct Name {
     pub text: String,
 }

@@ -87,7 +87,9 @@ impl<'p> Speaker<'p> {
         if let What::List(items) = &start.what {
             let texts = items.iter().map(|item| match &item.what {
                 What::Text(_) => self.expr(item).map(|(text, _)| text),
-                _ if matches!(self.kind(item), Kind::Number | Kind::Record) => Ok(format!("kit.held({})", self.expr(item)?.0)),
+                _ if matches!(self.kind(item), Kind::Number | Kind::Record) => {
+                    Ok(format!("kit.held({})", self.expr(item)?.0))
+                }
                 _ => trouble(item.line, "a list at the top holds texts, numbers and records"),
             });
             let texts: Vec<_> = texts.collect::<Read<_>>()?;

@@ -71,8 +71,8 @@ pub use marks::{Marks, Print, Splash, Stir};
 pub use minds::{Formulas, Mind};
 pub use older::renew;
 pub use parts::{
-    Baked, Body, Camera, Clock, Gravity, Lamp, Level, Look, Motion, Name, Picture, Place, Scan, Screen,
-    Shape, Sound, Thing, Touch, Touches, Weather,
+    Baked, Body, Camera, Clock, Gravity, Lamp, Lasting, Level, Look, Motion, Name, Picture, Place, Scan,
+    Screen, Shape, Sound, Thing, Touch, Touches, Weather,
 };
 pub use photo::Photo;
 pub use plume::Plume;
@@ -100,11 +100,11 @@ pub mod prelude {
         Actor, Align, Appear, Backdrop, Baked, Bar, Body, Bond, Bone, Bones, Button, Camera, CameraArm, Car,
         CharacterController, Chase, Choice, Clock, Cloth, Collider, Controls, Decals, Drag, Each, Effect,
         Entry, Feel, Field, Figure, Filter, Follows, Frame, FrameRate, Gauge, Grade, Grain, Graph, Graphics,
-        GraphicsState, Graphs, Gravity, Holder, Joint, Lamp, Land, Landing, Lens, Level, Look, Marks, Menu,
-        Mix, Motion, Name, Photo, Picture, Place, Plume, Press, Print, Profile, Radio, Reel, Repeat, Rooms,
-        Rulebook, Saves, Scan, Scatter, Screen, Shape, Sight, Signals, Sound, Space, Sparks, Speech, Splash,
-        Sprite, Stir, Stream, Text, Thing, Tick, Tiles, Tip, Toggle, Touch, Touches, Track, Tracked, Tunes,
-        Upscaling, Values, Walker, Ways, Weather, Wheel, part, resource,
+        GraphicsState, Graphs, Gravity, Holder, Joint, Lamp, Land, Landing, Lasting, Lens, Level, Look,
+        Marks, Menu, Mix, Motion, Name, Photo, Picture, Place, Plume, Press, Print, Profile, Radio, Reel,
+        Repeat, Rooms, Rulebook, Saves, Scan, Scatter, Screen, Shape, Sight, Signals, Sound, Space, Sparks,
+        Speech, Splash, Sprite, Stir, Stream, Text, Thing, Tick, Tiles, Tip, Toggle, Touch, Touches, Track,
+        Tracked, Tunes, Upscaling, Values, Walker, Ways, Weather, Wheel, part, resource,
     };
     pub use thrust_core::math::{EulerRot, Quat, Vec2, Vec3, Vec4};
     pub use thrust_core::{EventLog, Result};
