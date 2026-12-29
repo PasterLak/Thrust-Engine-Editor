@@ -10,7 +10,7 @@ use thrust_reflect::Registry;
 
 const EVENTS: usize = 1024;
 
-pub const INNER: [&str; 22] = [
+pub const INNER: [&str; 23] = [
     "Thing",
     "Speech",
     "Clock",
@@ -25,6 +25,7 @@ pub const INNER: [&str; 22] = [
     "Answers",
     "Values",
     "Saves",
+    "NameIndex",
     "Rulebook",
     "Graphs",
     "GraphicsState",
@@ -96,6 +97,7 @@ pub fn engine_types(registry: &mut Registry) {
         .component::<Signals>()
         .component::<crate::Mind>()
         .component::<crate::Formulas>()
+        .resource::<crate::blocks::NameIndex>()
         .resource::<Clock>()
         .resource::<Controls>()
         .resource::<Weather>()
@@ -179,9 +181,17 @@ mod tests {
     fn a_reload_knows_everything_but_what_the_stage_brings() {
         let mut world = World::default();
         crate::begin(&mut world).unwrap();
+        world
+            .spawn((crate::Name::default(), Place::default(), Spin::default()))
+            .unwrap();
+        crate::blocks::Me::each::<Spin>(&mut world, |_, me| me.say("on", None)).unwrap();
         let mut registry = thrust_reflect::Registry::default();
         crate::engine_types(&mut registry);
-        let known = |name: &str| registry.resources().iter().any(|kind| kind.path == name);
+        registry.component::<Spin>();
+        let known = |name: &str| {
+            registry.resources().iter().any(|kind| kind.path == name)
+                || registry.components().iter().any(|kind| kind.path == name)
+        };
         let types = world.known_types();
         let names = types
             .iter()

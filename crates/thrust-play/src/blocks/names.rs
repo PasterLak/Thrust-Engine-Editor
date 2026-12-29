@@ -1,19 +1,45 @@
 use super::Me;
 use crate::{Name, is_meant, split_reference};
+use serde_json::Value;
 use std::sync::OnceLock;
 use std::sync::atomic::{AtomicU8, Ordering};
-use thrust_core::QuickMap;
+use thrust_core::{QuickMap, Result};
 use thrust_ecs::{Changed, Entity, QueryState, Resource, World};
+use thrust_reflect::Reflect;
 
 const SEARCHES: u8 = 3;
 
 #[derive(Default)]
-struct Names {
+pub(crate) struct NameIndex {
     asked: AtomicU8,
     known: OnceLock<QuickMap<String, Vec<Entity>>>,
     news: Option<QueryState<Entity, Changed<Name>>>,
 }
-impl Resource for Names {}
+impl Resource for NameIndex {}
+
+impl Reflect for NameIndex {
+    fn kind() -> String {
+        "{}".into()
+    }
+
+    fn show(&self) -> Value {
+        Value::Object(serde_json::Map::new())
+    }
+
+    fn parse(_: &Value) -> Result<Self> {
+        Ok(Self::default())
+    }
+
+    fn encode(&self, _: &mut Vec<u8>) {}
+
+    fn decode(_: &mut &[u8]) -> Result<Self> {
+        Ok(Self::default())
+    }
+
+    fn adapt(_: Option<&Value>) -> Result<Self> {
+        Ok(Self::default())
+    }
+}
 
 fn without_number(name: &str) -> Option<&str> {
     let (stem, number) = name.rsplit_once(' ')?;
@@ -40,7 +66,7 @@ fn read(world: &World) -> QuickMap<String, Vec<Entity>> {
     known
 }
 
-impl Names {
+impl NameIndex {
     fn find(&self, world: &World, name: &str) -> Option<&[Entity]> {
         if self.known.get().is_none() && self.asked.load(Ordering::Relaxed) < SEARCHES {
             self.asked.fetch_add(1, Ordering::Relaxed);
@@ -52,7 +78,7 @@ impl Names {
 }
 
 pub(super) fn look(world: &mut World) {
-    let mut own = world.remove_resource::<Names>().unwrap_or_default();
+    let mut own = world.remove_resource::<NameIndex>().unwrap_or_default();
     if own.news.is_none() {
         own.news = QueryState::new(world).ok();
     }
@@ -69,7 +95,7 @@ pub(super) fn look(world: &mut World) {
     world.insert_resource(own);
 }
 
-fn forget(own: &mut Names) {
+fn forget(own: &mut NameIndex) {
     own.known = OnceLock::new();
     own.asked = AtomicU8::new(0);
 }
@@ -77,7 +103,7 @@ fn forget(own: &mut Names) {
 impl Me<'_> {
     pub(super) fn all_meant<'a>(&'a self, name: &'a str) -> impl Iterator<Item = Entity> + 'a {
         let by_id = split_reference(name).1.is_some();
-        let known = self.world.resource::<Names>().filter(|_| !by_id);
+        let known = self.world.resource::<NameIndex>().filter(|_| !by_id);
         let known = known.and_then(|known| known.find(self.world, name));
         let all = known.is_none().then(|| self.world.entities());
         let known = known.unwrap_or_default().iter().copied();
@@ -88,7 +114,7 @@ impl Me<'_> {
     }
 
     pub(crate) fn forget_names(&mut self) {
-        if let Some(mut own) = self.world.resource_mut::<Names>() {
+        if let Some(mut own) = self.world.resource_mut::<NameIndex>() {
             forget(&mut own);
         }
     }
@@ -119,7 +145,7 @@ mod tests {
             for _ in 0..4 {
                 ask(&me, name);
             }
-            assert!(me.world.resource::<Names>().unwrap().known.get().is_some());
+            assert!(me.world.resource::<NameIndex>().unwrap().known.get().is_some());
             assert_eq!(ask(&me, name), searched, "{name}");
         }
         assert_eq!(ask(&me, "Fox").len(), 3);
@@ -138,7 +164,7 @@ mod tests {
         };
         assert_eq!(count(&mut world, "Fox"), 1);
         assert_eq!(count(&mut world, "Fox"), 1);
-        assert!(world.resource::<Names>().unwrap().known.get().is_some());
+        assert!(world.resource::<NameIndex>().unwrap().known.get().is_some());
         world.spawn((Name { text: "Fox".into() },)).unwrap();
         assert_eq!(count(&mut world, "Fox"), 2);
         world.get_mut::<Name>(fox).unwrap().text = "Wolf".into();

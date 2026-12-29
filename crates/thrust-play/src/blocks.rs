@@ -17,6 +17,7 @@ mod ways;
 
 pub use me::Me;
 pub use moment::{Making, Moment};
+pub(crate) use names::NameIndex;
 pub use orders::order;
 pub use sense::is_called;
 pub use sight::{Eyes, Sight, sees};
