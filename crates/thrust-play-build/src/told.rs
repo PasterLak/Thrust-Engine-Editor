@@ -1,3 +1,4 @@
+use crate::offers::{self, Offers};
 use crate::script::thrust;
 use crate::sharp::Trouble;
 use std::borrow::Cow;
@@ -17,11 +18,17 @@ pub fn is_table(path: &Path) -> bool {
 
 pub fn tell<'t>(path: &Path, text: &'t str) -> Result<Told<'t>, Trouble> {
     if !thrust::is_thrust(path) {
+        let is_lua = path.extension().is_some_and(|end| end == "lua");
+        let Offers { asked, gives } = if is_lua {
+            offers::read(text)?
+        } else {
+            Offers::default()
+        };
         return Ok(Told {
             text: Cow::Borrowed(text),
             wanted: Vec::new(),
-            asked: Vec::new(),
-            gives: Vec::new(),
+            asked,
+            gives,
         });
     }
     let spoken = thrust::speak(text).map_err(|wrong| Trouble {

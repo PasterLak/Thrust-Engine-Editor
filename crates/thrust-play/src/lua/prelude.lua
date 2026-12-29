@@ -436,15 +436,36 @@ function tools.bind(work, get, set, time, delta, flat)
     call, now.time, now.delta, now.flat = work, time, delta, flat
 end
 
-local commons = {}
+local commons, asked = {}, {}
 
-function tools.common(part, name)
-    local own = commons[part]
-    return own and own[name] or error(("no script has this shared function `%s`"):format(name), 3)
+function tools.common(part, name, level)
+    local own = commons[part] or {}
+    return own[name] or own["own_" .. name] or own[name:match("^own_(.*)") or name] or error(("no script has this shared function `%s`"):format(name), level or 3)
 end
 
+local offers = { __call = function(_, part)
+    if type(part) ~= "string" then
+        error("write common(\"Tools\").mix(self, 1, 2)", 2)
+    end
+    local own = asked[part]
+    if not own then
+        local key = part:gsub("[%s%p]", ""):lower()
+        own = setmetatable({}, {
+            __index = function(_, name)
+                local found = tools.common(key, name, 3)
+                return found
+            end,
+            __newindex = function()
+                error("a shared function is written in its own file: function common.mix(self, one, two)", 2)
+            end,
+        })
+        asked[part] = own
+    end
+    return own
+end }
+
 function tools.place(name, key)
-    local held, file = { common = {} }, { name = name, shared = {}, whens = {}, works = {} }
+    local held, file = { common = setmetatable({}, offers) }, { name = name, shared = {}, whens = {}, works = {} }
     files[name] = file
     commons[key or name] = held.common
     return setmetatable({}, {

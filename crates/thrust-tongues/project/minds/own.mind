@@ -1,0 +1,2 @@
+mind guard { guard_it("north") sit }
+mind worker { dig("deep", 2) rest }

@@ -1,0 +1,7 @@
+shared coins = 0
+shared names = ["first"]
+
+shared function mix(one, two) {
+    coins += 1
+    return (one + two) / 2
+}

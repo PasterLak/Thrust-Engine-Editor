@@ -2930,6 +2930,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "thrust-tongues"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+ "thrust-play",
+ "thrust-play-build",
+ "thrust-stage",
+]
+
+[[package]]
 name = "thrust-ui"
 version = "0.1.0"
 dependencies = [

@@ -2,7 +2,7 @@ use super::{CopyPart, copy_part};
 use crate::{
     Actor, Bar, Body, Button, Camera, CameraArm, Car, CharacterController, Chase, Clock, Controls, Effect,
     Field, Figure, Joint, Lamp, Land, Level, Look, Menu, Motion, Name, Place, Press, Radio, Signals, Sound,
-    Space, Sparks, Speech, Sprite, Text, Thing, Tiles, Track, Tracked, Walker, Wheel,
+    Space, Sparks, Speech, Sprite, Text, Tiles, Track, Tracked, Walker, Wheel,
 };
 use thrust_core::EventLog;
 use thrust_core::math::{Vec2, Vec3};
@@ -68,6 +68,7 @@ pub struct Me<'w> {
     pub(crate) world: &'w mut World,
     pub(crate) own: Entity,
     copies: &'static [CopyPart],
+    pub(super) alone: bool,
     pub made: bool,
     pub copied: bool,
     pub gone: bool,
@@ -88,7 +89,11 @@ fn towards(from: Vec3, to: Vec3, step: f32) -> Vec3 {
 
 impl<'w> Me<'w> {
     pub fn outside(world: &'w mut World, own: Entity) -> Self {
-        Self::new(world, own, &[], [false; 2])
+        let copied = Self::is_copy(world, own);
+        Self {
+            alone: true,
+            ..Self::new(world, own, &[], [false, copied])
+        }
     }
 
     pub(crate) fn new(
@@ -105,6 +110,7 @@ impl<'w> Me<'w> {
             world,
             own,
             copies,
+            alone: false,
             made,
             copied,
             gone: false,
@@ -602,22 +608,16 @@ impl<'w> Me<'w> {
     }
 
     pub fn copy(&mut self, name: &str) {
-        let from = if name.is_empty() {
-            Some(self.own)
-        } else {
-            self.find(name)
-        };
-        let Some(from) = from else {
-            return;
-        };
-        let parent = self.world.get::<Thing>(from).map_or(0, |thing| thing.parent);
-        self.forget_names();
-        let Ok(twin) = self.world.spawn((Thing { id: 0, parent },)) else {
+        let Some((from, twin)) = self.shadow(name) else {
             return;
         };
         for part in ENGINE.iter().chain(self.copies) {
             let _ = part(self.world, from, twin);
         }
+        if self.alone {
+            super::own::copy_rest(self.world, from, twin);
+        }
+        self.tell_of(twin);
         if let Some(mut signals) = self.world.get_mut::<Signals>(twin) {
             signals.due.clear();
         }

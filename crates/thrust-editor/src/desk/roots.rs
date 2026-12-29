@@ -6,7 +6,7 @@ use thrust_play::places::Places;
 const LONGEST: usize = 80;
 const MOST: usize = 12;
 const LARGEST: u64 = 2 << 20;
-const FACTS: [&str; 14] = [
+const FACTS: [&str; 15] = [
     "know",
     "known",
     "forget",
@@ -17,6 +17,7 @@ const FACTS: [&str; 14] = [
     "countfacts",
     "findfact",
     "findfacts",
+    "nearestfact",
     "count",
     "find",
     "first",

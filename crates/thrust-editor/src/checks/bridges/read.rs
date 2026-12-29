@@ -218,7 +218,7 @@ pub fn formula(text: &str) -> Vec<Met> {
     found.into_iter().map(|(_, met)| met).collect()
 }
 
-const FACTS: [&str; 9] = [
+const FACTS: [&str; 10] = [
     "known",
     "know",
     "forget",
@@ -226,6 +226,7 @@ const FACTS: [&str; 9] = [
     "is_true",
     "find_fact",
     "find_facts",
+    "nearest_fact",
     "count_facts",
     "why",
 ];

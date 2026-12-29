@@ -2,7 +2,7 @@
 
 ## Works, checked by driving the program
 
-See the reports of `tools/drive.sh`. The list in `docs/manual.md` holds only what was run. `tools/ui-test.sh` runs the stored scenarios in `tests/drive`, several at once. `crates/thrust-same` runs every block both compiled and interpreted and compares the world after each step.
+See the reports of `tools/drive.sh`. The list in `docs/manual.md` holds only what was run. `tools/ui-test.sh` runs the stored scenarios in `tests/drive`, several at once. `crates/thrust-same` runs every block both compiled and interpreted and compares the world after each step. `crates/thrust-tongues` runs every command in ThrustScript, Lua, C# and Rust and compares the worlds; a new command needs a line in its `given.rs`.
 
 ## Not there yet
 

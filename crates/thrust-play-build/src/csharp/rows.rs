@@ -76,6 +76,10 @@ fn sharp_deed(
         let given: Vec<_> = rest.split('\u{1f}').collect();
         return Ok(::thrust_play::blocks::talk_of(world, entity, given[0], &given[1..]));
     }
+    if what == 14 {
+        let given: Vec<_> = rest.split('\u{1f}').collect();
+        return ::thrust_play::blocks::order(world, entity, given[0], &given[1..]);
+    }
     if what == 6 && world.get::<::thrust_play::Mind>(entity).is_none() {
         world.insert(entity, (::thrust_play::Mind::default(),))?;
     }
@@ -143,6 +147,11 @@ fn sharp_orders(world: &mut ::thrust_play::ecs::World, mut orders: &[u8]) -> ::t
         match order.order {
             1 | 2 => sharp::give(world, entity, order.part, order.data)?,
             3 => sharp::take(world, entity, order.part)?,
+            7 => {
+                let text = String::from_utf8_lossy(order.data);
+                let given: Vec<_> = text.split('\u{1f}').collect();
+                ::thrust_play::blocks::order(world, entity, given[0], &given[1..])?;
+            }
             _ => {
                 world.despawn(entity);
             }

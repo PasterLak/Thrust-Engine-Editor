@@ -2,6 +2,7 @@ use super::text::{Text, is_word};
 use super::think::{Call, FUNCTIONS, Offer, Word};
 use super::{Desk, OFFERS};
 use crate::tongue::Tongue;
+use thrust_play_build::commands;
 use thrust_play_build::script::thrust::known::{self, Command};
 
 const OPENED: [(&str, &str); 9] = [
@@ -19,6 +20,36 @@ const OF_LISTS: [&str; 4] = ["add", "remove", "remove_at", "clear"];
 
 fn of_command(command: &Command) -> Word {
     Word::made(command.name, &command.shown(), FUNCTIONS[0])
+}
+
+fn found(name: &str, tongue: Tongue) -> Option<&'static Command> {
+    match tongue {
+        Tongue::Thrust => known::find(name).or_else(|| known::OF_VALUES.get(name)),
+        Tongue::Lua => known::commands().find(|command| command.lua == name),
+        Tongue::Sharp => {
+            let own = commands::of_sharp().iter().any(|(known, _)| *known == name);
+            known::commands().find(|command| own && commands::pascal(command.name) == name)
+        }
+        _ => None,
+    }
+}
+
+pub(super) fn hinted(word: &str, tongue: Tongue) -> Word {
+    let own = commands::of_sharp().iter().find(|(name, _)| *name == word);
+    let shown = match tongue {
+        Tongue::Sharp => own.map(|(_, shown)| (*shown).to_owned()),
+        Tongue::Lua => found(word, tongue).map(|command| as_called(word, command)),
+        _ => None,
+    };
+    match shown {
+        Some(shown) => Word::made(word, &shown, FUNCTIONS[0]),
+        None => Word::made(word, "", 0),
+    }
+}
+
+fn as_called(name: &str, command: &Command) -> String {
+    let shown = command.shown();
+    format!("{name}{}", &shown[command.name.len()..])
 }
 
 fn plain_line(text: &Text) -> &str {
@@ -102,7 +133,7 @@ pub fn words(text: &Text) -> Vec<Word> {
     found
 }
 
-pub fn call(text: &Text) -> Option<Call> {
+pub fn call(text: &Text, tongue: Tongue) -> Option<Call> {
     let line = plain_line(text);
     let (mut open, mut inside, mut skip) = (Vec::new(), false, false);
     for (at, letter) in line.char_indices() {
@@ -124,15 +155,15 @@ pub fn call(text: &Text) -> Option<Call> {
     }
     let (_, at, count) = open.pop().filter(|(sign, ..)| *sign == '(')?;
     let name = line[..at].rsplit(|letter| !is_word(letter)).next()?;
-    let command = known::find(name).or_else(|| known::OF_VALUES.get(name))?;
+    let command = found(name, tongue)?;
     if command.inputs.is_empty() {
         return None;
     }
-    let label = command.shown();
+    let label = as_called(name, command);
     let given = line[at + 1..].rsplit(',').next().unwrap_or_default();
     let named = given.split_once(':').map(|(name, _)| name.trim());
     let named = named.and_then(|name| command.inputs.iter().position(|input| input.name == name));
-    let mut from = command.name.len() + 1;
+    let mut from = name.len() + 1;
     let mut part = None;
     for (index, input) in command.inputs.iter().enumerate() {
         let to = from + input.name.len() + usize::from(!input.needed);
@@ -155,7 +186,7 @@ impl Desk {
             return;
         };
         let words = words(&page.text);
-        self.thought.call = call(&page.text);
+        self.thought.call = call(&page.text, Tongue::Thrust);
         self.offer = (!words.is_empty()).then(|| Offer {
             words,
             ..Offer::default()
@@ -195,7 +226,7 @@ mod tests {
     #[test]
     fn the_value_that_is_written_now_is_shown() {
         let part = |line: &str| {
-            let call = call(&at_end(line))?;
+            let call = call(&at_end(line), Tongue::Thrust)?;
             let [from, to] = call.part?;
             Some(call.label[from..to].to_owned())
         };
@@ -205,6 +236,28 @@ mod tests {
         assert_eq!(part("say(\"a, b (\", ").as_deref(), Some("seconds?"));
         assert_eq!(part("say(\"a\")"), None);
         assert_eq!(part("bag[1, "), None);
+    }
+
+    #[test]
+    fn lua_and_sharp_see_the_same_hints() {
+        let label = |line: &str, tongue| call(&at_end(line), tongue).map(|call| call.label);
+        let next = "me.NextOnWay(\"road\", ";
+        let shown = label(next, Tongue::Sharp);
+        assert_eq!(shown.as_deref(), Some("NextOnWay(graph, from, to)"));
+        let shown = label("self:is_true(", Tongue::Lua);
+        assert_eq!(shown.as_deref(), Some("is_true(fact)"));
+        assert!(label("self:nothing(", Tongue::Lua).is_none() && label("me.Vec(", Tongue::Sharp).is_none());
+        let detail = |word: &str, tongue| hinted(word, tongue).detail;
+        assert!(detail("NearestFact", Tongue::Sharp).starts_with("NearestFact(string fact)"));
+        assert_eq!(detail("way_cost", Tongue::Lua), "way_cost(graph, from, to)");
+        for (tongue, word) in [
+            (Tongue::Sharp, "WayCost"),
+            (Tongue::Lua, "common"),
+            (Tongue::Lua, "nearest"),
+            (Tongue::Rust, "nearest_fact"),
+        ] {
+            assert!(tongue.common().contains(&word), "{word}");
+        }
     }
 
     #[test]

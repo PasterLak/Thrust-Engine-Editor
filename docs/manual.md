@@ -1129,9 +1129,85 @@ public static class HoverScript
 - `game.Send("lit")` tells all scripts a message, `game.Heard("lit")` is true in the step in which one arrives.
 - Parts and enums of your own cannot take a name of the engine, such as `Car` or `Side`.
 - C# sees the simple parts of Rust scripts and Rust scripts see the C# ones: `crate::hover::Hover`.
+- `game.Me(self)` has every command of ThrustScript, see [Commands in C# and Rust](#commands-in-c-and-rust).
+- Code that several scripts use is an ordinary `static` method of a class: `Tools.Mix(1, 2)`.
 - `game.Say`, `game.Tell`, `game.Ask` and `game.Talk` let things speak, see [Talks in C#](#talks-in-c).
 - Keep the state in parts. A `static` field is not rewound, saved or carried into new code.
 - In the editor C# runs without optimization, so an exception names its exact line; an exported game is optimized.
+
+### Commands in C# and Rust
+
+Every command of ThrustScript and Lua exists in C# and Rust too, also those for rules, minds and graphs. In C# ask the game for the thing, the names are the same with big letters:
+
+```csharp
+[Run]
+public static void Guard(ref Guard guard, Entity self, Game game)
+{
+    var me = game.Me(self);
+    if (me.IsDoing("flee")) me.WalkTo(me.NearestFact("safe(me, Place)"));
+    if (me.WayCost("road", "me", "castle") > 5) me.Link("road_of_mine", "me", "castle", 2);
+    if (me.Sees("Player", 6)) me.Say("Stop!", 1);
+}
+```
+
+- A thing is named by its name or by its `Entity`: `me.Follow(robot, 2)`. `game.Me(robot).Hide()` gives a command to another thing, `me.Nearest("Robot")` and `me.All("Robot")` find them.
+- Questions are answered at once. What moves or changes the thing happens after the method, once its `ref` values were written. Facts, graphs and minds change at once.
+- `me` stands for the thing in facts and graphs: `me.Know("has_key(me, red_key)")`. `game.Know` and the other methods of `game` do not know `me`.
+- `me.Get("Legs.speed")` reads a value of another script of this thing as text, `me.GetNumber("Legs.speed")` as a number, `me.Set("Legs.speed", 2)` changes it. `Door.Place.position.x` is a value of another thing, `coins` a shared one. `me.GetList` and `me.SetList` are for lists.
+- Events are questions here: `me.Messages` has all messages of this step, `me.Copied` is true in the first step of a copy, `me.Touches("Player")`, `me.Pressed("space")`, `me.Clicked()`. For `start` keep a yes or no in the part.
+- A deed of a mind is an `if`: `if (me.IsDoing("flee")) { ... me.DeedDone(); }`, `me.DeedWord(1)` is its first word.
+- Waiting does not exist, a method runs to its end in each step. `me.Glide(left, x, y)` and `me.TurnSlowly(degrees, "y", left)` do one step of the way; call them in each step with what is left.
+
+In Rust `Me::each` goes through all things with a part:
+
+```rust
+use thrust_play::blocks::Me;
+use thrust_play::prelude::*;
+
+pub fn update(world: &mut World) -> Result<()> {
+    Me::each::<Guard>(world, |guard, me| {
+        if me.is_doing("flee") {
+            let place = me.nearest_fact("safe(me, Place)");
+            me.walk_to(&place);
+            guard.fled += 1.0;
+        }
+    })
+}
+```
+
+`guard` holds the values of the part, everything else goes through `me`, at once. `Me::outside(world, entity)` and `me.other(entity)` give the commands for any thing, `Me::exactly(entity)` is a name for exactly this one. `me.copied`, `me.time`, `me.delta` and `me.flat` are values. Code that several scripts use is an ordinary `pub fn`: `crate::tools::mix(1.0, 2.0)`. Most commands are called as in ThrustScript; these are not:
+
+| ThrustScript and Lua | Rust, after `me.` |
+| --- | --- |
+| `move` | `shift(x, y, z)` |
+| `velocity` | `speed()` |
+| `jump_up` | `jump(speed)` |
+| `paint` | `color(red, green, blue)` |
+| `show` | `hide(false)` |
+| `set_picture` | `picture(file)` |
+| `set_figure` | `figure(name)` |
+| `set_frame` | `frame(number)` |
+| `set_layer` | `layer(number)` |
+| `set_sparks` | `sparks(rate)` |
+| `play_sound` | `sound(file)` |
+| `stop_sounds` | `quiet()` |
+| `set_volume` | `volume(percent)` |
+| `go_to_scene` | `scene(name)` |
+| `distance_to` | `distance(name)` |
+| `count_of` | `count(name)` |
+| `mouse_at` | `mouse()` |
+| `set_turn` | `set_rotation(degrees, me.axis("y"))` |
+| `turn_all` | `rotate_to(x, y, z)` |
+| `rotation_of` | `rotation(me.axis("y"))` |
+| `turn_slowly` | `swing(seconds_left, me.axis("y"), speed)`, called in each step |
+| `close_menu` | `open_menu(name, false)` |
+| `deed_done` | `end_deed(true)` |
+| `deed_failed` | `end_deed(false)` |
+| `get` | `value_at(path)` as text, or `data_at(path)`; lists with `list_at(path)` and `put_list(path, &names)` |
+| `set` | `put_value(path, words)` |
+| `known` | `is_true(fact)` |
+| `print` | `log(words)` |
+| `hear` | `messages()`, the list of all of this step |
 
 ## ThrustScript
 
@@ -1188,6 +1264,14 @@ Three rules carry the whole language: a command always has brackets, `when` and 
 | `me` | this thing itself |
 
 `other.health -= 10` changes a value of its scripts, `other.x` its place, `other.remove()` gives it a command, and `if other = "Player"` compares its name.
+
+**Shared functions.** `shared function mix(one, two) { return (one + two) / 2 }` in `scripts/tools.thrust` is there for all scripts: `Tools.mix(1, 2)`. It works for the thing that calls it, so `x` and `say(...)` are those of the caller. Values of one thing it gets in its brackets, and it cannot wait. A wrong name or a wrong number of values is told before the game runs.
+
+| | Offer | Call |
+| --- | --- | --- |
+| ThrustScript | `shared function mix(one, two) { }` | `Tools.mix(1, 2)` |
+| Lua | `function common.mix(self, one, two) ... end` | `common("Tools").mix(self, 1, 2)` |
+| C# and Rust | an ordinary function of the language | the same; they do not reach the functions of ThrustScript and Lua, nor these theirs |
 
 **Rules.** Facts are written as they are in [rules](#rules): `know(has_key(player, red_key))`, `if known(can_open(player, me)) { }`, `forget(...)`, `change_fact(...)`, `find_fact(...)`, `find_facts(...)`, `nearest_fact(meal(me, What))` for the nearest thing that fits, `count_facts(...)`, `why(...)`. Ways through [graphs](#graphs) have commands of their own. A word that is a value of the script is replaced by it, every other word stays as it is.
 
@@ -1324,6 +1408,7 @@ end
 - Saving the file changes the running game at once, without a build. Only new values, other first values and new files need one; the editor does it by itself.
 - Values belong into `part` or `shared`, so that saved games and the timeline know them. The script refuses to change a global name while the game runs. A `local` of the file is not kept.
 - One small Lua script costs three to four microseconds in each step, about thirty times as much as in Rust. A few hundred of them are fine. For thousands of things take Rust, blocks or nodes, or one script that looks after all of them.
+- `common("Tools").mix(self, 1, 2)` calls a [shared function](#thrustscript) of another file, written in ThrustScript or Lua. `function common.mix(self, one, two)` offers one.
 - `require "tools"` gives what `scripts/tools.lua` returns. A file without `part` is only such a helper.
 - A mistake stops the game in the editor and names its line. An endless loop is stopped as well. An exported game writes the mistake down and goes on.
 - Files, processes and the network cannot be reached from a script.
@@ -1343,7 +1428,8 @@ What `self` has besides its own values: `x`, `y`, `z`, `direction`, `size`, `wor
 | Films | `start_film()`, `start_film(seconds)`, `stop_film()`, `film_time()` |
 | Others | `touches(name)`, `distance_to(name)`, `sees(name, reach, angle)`, `count_of(name)`, `send(message)`, `heard(message)`, `copy()`, `copy(name)`, `remove()` |
 | Game | `go_to_scene(name)`, `restart()`, `open_menu(name)`, `close_menu(name)`, `save_game(name)`, `load_game(name)`, `has_save(name)`, `remember(name, number)`, `recall(name)`, `quit()` |
-| Everything else | `get("Body.friction")`, `set("Look.glow", 2)`, `get("Player.Place.position")`, `set("Weather.rain", 1)`: any value of a part of this thing, of a named thing, or of the world |
+| Things | `nearest("Robot")`, `all("Robot")` and `thing("Door")`, without `self:`, give things as in ThrustScript: `robot.speed = 2`, `robot:hide()`, `self:follow(robot, 2)`. `tostring(robot)` is the name |
+| Everything else | `get("Body.friction")`, `get("Legs.speed")` of another script, `set("Look.glow", 2)`, `get("Player.Place.position")`, `set("Weather.rain", 1)`: any value of a part of this thing, of a named thing, or of the world |
 
 **Waiting.** `when` starts a function that may take its time, one line for each event:
 
@@ -1397,10 +1483,11 @@ Every language tells facts and asks questions in the same words. `me` is the thi
 | New last value | change the last value | `self:change_fact("stage(quest, 2)")` | `rules.change(...)?` | `game.ChangeFact(...)` |
 | Ask | is it true | `self:is_true("can_open(me, red_door)")` | `rules.is_true(...)?` | `game.IsTrue(...)` |
 | Find | who fits | `self:find_fact("can_open(Who, red_door)")`, all of them with `find_facts` | `rules.find(...)?` | `game.FindFact(...)`, `game.FindFacts(...)` |
+| Nearest | | `self:nearest_fact("meal(me, What)")` | `me.nearest_fact(...)` | `me.NearestFact(...)` |
 | Count | how many fit | `self:count_facts(...)` | `rules.count(...)?` | `game.CountFacts(...)` |
 | Why | why is it true | `self:why(...)` | `rules.why(...)?` | `game.Why(...)` |
 
-Lua also takes the pieces one by one, which suits names that are not known before: `self:know("has_key", other, "Red Key")`. Rust and C# have no `me`; `rules::plain(&name.text)` of `thrust_play` writes a name as rules do. The block *when … becomes true* together with *is it true* starts a stack as soon as something follows.
+Lua also takes the pieces one by one, which suits names that are not known before: `self:know("has_key", other, "Red Key")`. `rules` in Rust and `game` in C# have no `me`. [`Me`](#commands-in-c-and-rust) of both languages has: `me.is_true("can_open(me, red_door)")`, `me.Known("can_open(me, red_door)")`. `rules::plain(&name.text)` of `thrust_play` writes a name as rules do. The block *when … becomes true* together with *is it true* starts a stack as soon as something follows.
 
 The scene tells facts by itself, once a step, as soon as a rule asks for them:
 
@@ -1563,8 +1650,8 @@ Every other word is a deed of your own. The scripts of the thing do it and say w
 | Lua | `function Guard:flee(delta, from)` is called in each step while the mind wants it | `return true` when it is done, `return false` when it failed |
 | ThrustScript | `function flee(from) { }` is called in each step while the mind wants it | `return true` when it is done, `return false` when it failed |
 | Blocks, nodes, group *Rules* | *am I doing flee*, *word 1 of what I do* | *what I do is done*, *what I do has failed* |
-| Rust | `mind.is_doing("flee")` of the part `Mind` | `mind.end(true)` |
-| C# | `game.IsDoing(self, "flee")`, `game.DeedWords(self)` | `game.DeedDone(self)`, `game.DeedFailed(self)` |
+| Rust | `me.is_doing("flee")`, `me.deed_word(1.0)`, or `mind.is_doing("flee")` of the part `Mind` | `me.end_deed(true)`, `mind.end(true)` |
+| C# | `me.IsDoing("flee")`, `me.DeedWord(1)`, or `game.IsDoing(self, "flee")`, `game.DeedWords(self)` | `me.DeedDone()`, `me.DeedFailed()` |
 
 ### Help with minds
 
@@ -1579,7 +1666,7 @@ Every other word is a deed of your own. The scripts of the thing do it and say w
 
 ![The functions of a guard that his mind calls](pictures/mind_calls.jpg)
 
-`self:think("name")`, the block *think like* and `game.Think` give a thing another mind while the game runs. Saving the file changes the running game at once; the property *Is doing* shows what a character is at. Minds are saved and go back with the timeline. 1000 characters with four or five questions each take 0.34 ms a step, 1000 characters that look for someone through 1000 walls 0.3 ms more.
+`self:think("name")`, the block *think like*, `me.Think` in C# and `me.think` in Rust give a thing another mind while the game runs. Saving the file changes the running game at once; the property *Is doing* shows what a character is at. Minds are saved and go back with the timeline. 1000 characters with four or five questions each take 0.34 ms a step, 1000 characters that look for someone through 1000 walls 0.3 ms more.
 
 ### A game made of minds
 
@@ -1621,19 +1708,19 @@ road(ford, castle, 4).
 
 **From scripts.** `link("path", "me", "Old Mill", 2)` makes the graph `path` and the link in it, `unlink("path", "me", "Old Mill")` takes it away. A relation of the rules is changed with `know` and `forget`, not with `link`.
 
-| ThrustScript; Lua with `self:` in front | Blocks and nodes, group *Rules* | Gives |
-| --- | --- | --- |
-| `way(graph, from, to)` | fill … with the way in … from … to … | a list of all names on the cheapest way, with both ends. Empty if there is none |
-| `way_cost(graph, from, to)` | cost of the way in … | a number, -1 if there is no way. Also a question in minds: `when way_cost(road, me, castle) > 5 { }` |
-| `next_on_way(graph, from, to)` | next place in … | the name after `from`, an empty text if there is none or if it is there already |
-| `reach(graph, from, cost)` | fill … with all that … reaches | a list of all names that cost at most this much, the cheapest first, without `from` |
-| `link(graph, from, to, cost)` | link in … | makes a link or changes its cost. Without a cost it is 1; it may be broken, but not below 0 |
-| `unlink(graph, from, to)` | unlink in … | takes the link away |
+| ThrustScript; Lua with `self:` in front, Rust with `me.` | C#, with `me.` | Blocks and nodes, group *Rules* | Gives |
+| --- | --- | --- | --- |
+| `way(graph, from, to)` | `Way(graph, from, to)` | fill … with the way in … from … to … | a list of all names on the cheapest way, with both ends. Empty if there is none |
+| `way_cost(graph, from, to)` | `WayCost(graph, from, to)` | cost of the way in … | a number, -1 if there is no way. Also a question in minds: `when way_cost(road, me, castle) > 5 { }` |
+| `next_on_way(graph, from, to)` | `NextOnWay(graph, from, to)` | next place in … | the name after `from`, an empty text if there is none or if it is there already |
+| `reach(graph, from, cost)` | `Reach(graph, from, cost)` | fill … with all that … reaches | a list of all names that cost at most this much, the cheapest first, without `from` |
+| `link(graph, from, to, cost)` | `Link(graph, from, to, cost)` | link in … | makes a link or changes its cost. Without a cost it is 1; it may be broken, but not below 0 |
+| `unlink(graph, from, to)` | `Unlink(graph, from, to)` | unlink in … | takes the link away |
 
 - Names are read as in rules: `Red Door` is `red_door`, and `me` is the thing of the script. Names of things come back as they are written in the scene, so `walk_to(next_on_way("road", "me", "castle"))` works when the places are things.
 - Of two ways with the same cost the same one is always taken.
 - Links of scripts are saved with the game, go back with the timeline and stay when the scene changes.
-- In Rust `rules.graph("road")?` gives the graph of a relation and `graphs.make("path")`, with `mut graphs: ResMut<Graphs>`, one of your own. Both know `way`, `cost`, `step`, `reach`, `neighbours`, `nearest` and `is_connected`. A graph of your own whose names all have a place, `graph.put("mill", Vec3::ZERO)`, looks towards the goal first. C# has no commands for graphs yet.
+- In Rust `rules.graph("road")?` gives the graph of a relation and `graphs.make("path")`, with `mut graphs: ResMut<Graphs>`, one of your own. Both know `way`, `cost`, `step`, `reach`, `neighbours`, `nearest` and `is_connected`. A graph of your own whose names all have a place, `graph.put("mill", Vec3::ZERO)`, looks towards the goal first. The commands of the table belong to [`Me`](#commands-in-c-and-rust); in Rust `link` always wants the cost.
 
 With 10,000 names and 40,000 links on the test PC one way takes 0.45 ms on average and 1 ms at most, 0.36 ms on average when all names have a place. `reach` takes 0.01 ms for the 20 cost around a name and 1.5 ms for the whole graph. After a change the graph is built anew at the next question, in 1.4 ms; facts of other relations do not cause that.
 
