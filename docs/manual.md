@@ -1360,6 +1360,8 @@ Keys: arrows or WASD, `E` does what is offered, `Q` changes the cloak, `F` puts 
 
 Keys: `E` talks and looks, `Q` accuses who stands beside you, `R` deals a new case.
 
+Between the decisions of the rules the knights and suspects have a [mind](#minds): a knight looks around, chases and goes home, the old knight sleeps until your laws send power through his armour, a suspect turns to the detective and gets nervous once the rules have proven a lie. `minds/knight.mind` and `minds/suspect.mind` ask the rules, such as `when attacks(me, _)`, and the scripts only move.
+
 In both games the goal, the words beside `E` and the panel on the right follow from rules too. At the end of each file stand a few rules behind a `%`. Take one of them in while the game runs and save: the game obeys at once.
 
 In a flat scene `steer()` gives up and down as `z`: `set_velocity(way.x * speed, -way.z * speed)` walks in all four directions.
@@ -1405,6 +1407,24 @@ Every other word is a deed of your own. The scripts of the thing do it and say w
 | C# | `game.IsDoing(self, "flee")`, `game.DeedWords(self)` | `game.DeedDone(self)`, `game.DeedFailed(self)` |
 
 `self:think("name")`, the block *think like* and `game.Think` give a thing another mind while the game runs. Saving the file changes the running game at once; the property *Is doing* shows what a character is at. Minds are saved and go back with the timeline. 1000 characters with four or five questions each take 0.34 ms a step.
+
+### A game made of minds
+
+![Everybody in the museum thinks for themselves](pictures/museum.jpg)
+
+**The Quiet Thief** in the start window is a 2D game of minds and ThrustScript alone, without rules. You steal three treasures at night, and nobody follows a fixed plan. The panel on the right shows what each of them thinks.
+
+| In the game | What minds are good at |
+| --- | --- |
+| A guard walks his round, hears a noise, sees you, calls the other one, loses you and searches | The order of the `when` lines is the character. What stands higher interrupts, and afterwards he goes on by himself |
+| Out of breath he stops, although you stand before him, until he is fit again | `when breath < 5 until breath > 70` |
+| Berta needs tea, sweeps or naps, whatever she wants most, and repairs the fuse you switched off | `choose` compares numbers which her script lets grow |
+| The dog barks at steps, but a sausage comes first | One line higher or lower, and it is another dog |
+| Both guards think with the same file | A mind belongs to nobody, routes are values of the thing |
+
+Deeds such as `chase`, `patrol` or `sleep` are small functions in `scripts/guard.thrust`, `dog.thrust` and `cleaner.thrust`. They say how, the mind says when. A lantern shows how far its guard sees, walls and pillars stop it. Move the line with the sausage below the one with the steps while the game runs and save: the dog does its duty.
+
+Keys: arrows or WASD run, `Shift` sneaks without a sound, `E` takes a treasure or switches off the light, `Q` whistles, `F` drops a sausage, `R` starts again. The green doorway and the green curtains hide you, and what you brought there stays yours. With all three treasures go back to the doorway.
 
 ### Values that follow others
 

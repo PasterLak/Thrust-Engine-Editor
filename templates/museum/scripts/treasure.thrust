@@ -1,0 +1,14 @@
+taken = false
+noticed = false
+home = false
+
+every step {
+    if taken { hide() } else { show() }
+}
+
+when hear("caught") {
+    if not home {
+        taken = false
+        noticed = false
+    }
+}

@@ -1,0 +1,94 @@
+// The player. Nothing here tells the others what to do: the thief only makes noise and is seen or not.
+steps = 0
+hidden = true
+at_door = true
+sausages = 3
+caught = 0
+offer = ""
+shared loot = 0
+shared dark = false
+shared won = false
+shared loudness = 0
+
+when start {
+    loot = 0
+    dark = false
+    won = false
+}
+
+function make_noise(how_loud) {
+    loudness = how_loud
+    thing("Noise").put(x, y)
+    send("noise")
+}
+
+// What was brought to a green place stays yours, also when you are caught later.
+function bring_home() {
+    for one in ["Crown", "Mask", "Vase"] {
+        if thing(one).taken { thing(one).home = true }
+    }
+}
+
+every step {
+    way = steer()
+    pace = 3.9
+    if holds("shift") { pace = 1.9 }
+    if won { pace = 0 }
+    set_velocity(way.x * pace, -way.z * pace)
+    if way.x != 0 { mirror(way.x < 0) }
+    steps = 0
+    if way.length() > 0.1 and pace > 3 { steps = 1 }
+
+    // Nobody looks into the doorway, nor behind a curtain. Put more curtains into the scene.
+    at_door = x < 2.1 and abs(y + 0.5) < 1.1
+    hidden = at_door
+    for curtain in all("Curtain") {
+        if distance_to(curtain) < 0.7 { hidden = true }
+    }
+    if hidden { bring_home() }
+
+    loot = 0
+    offer = ""
+    if distance_to("Fuse Box") < 1.5 and not dark { offer = "Fuse Box" }
+    for one in ["Crown", "Mask", "Vase"] {
+        if thing(one).taken { loot += 1 }
+        else if distance_to(one) < 1.4 { offer = one }
+    }
+}
+
+every 0.6 {
+    if steps > 0 { make_noise(2.4) }
+}
+
+when key("E") {
+    if offer = "Fuse Box" { dark = true }
+    else if offer != "" {
+        thing(offer).taken = true
+        say("The {offer}!", 1)
+    }
+}
+
+when key("Q") {
+    say("Fiuuu!", 1)
+    make_noise(9)
+}
+
+when key("F") {
+    if sausages > 0 and thing("Sausage").y < -50 {
+        sausages -= 1
+        thing("Sausage").put(x, y)
+    }
+}
+
+when key("R") { restart() }
+
+when loot = 3 and at_door { won = true }
+
+when hear("caught") {
+    if not won and not hidden {
+        caught += 1
+        hidden = true
+        put(1.4, -0.5)
+        say("Out you go!", 2)
+    }
+}

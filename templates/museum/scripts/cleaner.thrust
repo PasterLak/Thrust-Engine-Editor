@@ -1,0 +1,55 @@
+// What Berta can do, and how her needs grow. What she does next, stands in minds/cleaner.mind.
+thirst = 30
+dust = 50
+tired = 10
+fear = 0
+thought = ""
+needs = ""
+shared dark = false
+shared loudness = 0
+
+every step {
+    thirst = min(100, thirst + (3 per second))
+    dust = min(100, dust + (2 per second))
+    tired = min(100, tired + (1.5 per second))
+    fear = max(0, fear - (1 per second))
+    needs = "tea {round(thirst)}   dust {round(dust)}   nap {round(tired)}"
+}
+
+function note(words) {
+    thought = words
+    return true
+}
+
+function stand() { stop_walking() }
+
+function drink() {
+    thirst -= 25 per second
+    return thirst < 5
+}
+
+function sweep() {
+    dust -= 18 per second
+    mirror(sin(time * 500) > 0)
+    return dust < 5
+}
+
+function nap() {
+    tired -= 14 per second
+    say("Zzz", 0.5)
+    return tired < 5
+}
+
+function scream() {
+    stop_walking()
+    fear = 12
+    loudness = 12
+    thing("Noise").put(x, y)
+    send("noise")
+    return true
+}
+
+function repair() {
+    dark = false
+    return true
+}

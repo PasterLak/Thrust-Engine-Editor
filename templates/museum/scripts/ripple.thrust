@@ -1,0 +1,13 @@
+// The ring of a noise: who stands inside, may hear it.
+age = 1
+shared loudness = 0
+
+every step {
+    if age < 1 {
+        age = min(1, age + (1.8 per second))
+        size = max(0.1, loudness * 2 * age)
+        see_through(80 + 20 * age)
+    }
+}
+
+when hear("noise") { age = 0 }

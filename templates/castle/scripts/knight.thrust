@@ -1,13 +1,20 @@
+// What a knight can do. Whom he attacks, the rules decide, and what he does next, minds/knight.mind.
 house = "red"
 guards = ""
 captain = false
 speed = 3.5
 home_x = 0
 home_y = 0
+strayed = false
+looks = 0
 
 when start {
     home_x = x
     home_y = y
+}
+
+every step {
+    strayed = length(vec(x - home_x, y - home_y)) > 0.1
 }
 
 function run_to(to_x, to_y) {
@@ -20,15 +27,23 @@ function run_to(to_x, to_y) {
     }
 }
 
-every step {
+function chase() {
     foe = find_fact(attacks(me, Who))
-    if foe = "" {
-        run_to(home_x, home_y)
-    } else {
-        run_to(thing(foe).x, thing(foe).y)
-    }
+    if foe != "" { run_to(thing(foe).x, thing(foe).y) }
 }
 
-when known(attacks(me, _)) { say("Halt!", 1) }
+function go_home() {
+    run_to(home_x, home_y)
+    return not strayed
+}
+
+function look_around() {
+    looks += 1 per second
+    mirror(looks < 0.8)
+    if looks > 1.6 {
+        looks = 0
+        return true
+    }
+}
 
 when known(caught(me)) { put(home_x, home_y) }

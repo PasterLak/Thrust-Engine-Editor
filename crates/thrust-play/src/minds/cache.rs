@@ -59,7 +59,8 @@ impl Cache {
                 .map(|(at, kind)| (ours(kind.path), Owner::Part(at)))
                 .collect();
             let all = registry.resources().iter().enumerate();
-            let all = all.filter(|(_, kind)| !ours(kind.path) && has_field(&(kind.kind)(), name));
+            let all = all.filter(|(_, kind)| kind.name == "Everyone" || !ours(kind.path));
+            let all = all.filter(|(_, kind)| has_field(&(kind.kind)(), name));
             found.extend(all.map(|(at, _)| (false, Owner::World(at))));
             found.sort_by_key(|(ours, owner)| (*ours, matches!(owner, Owner::World(_))));
             let found = found.into_iter().map(|(_, owner)| owner).collect();

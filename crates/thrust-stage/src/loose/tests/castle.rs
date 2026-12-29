@@ -12,7 +12,7 @@ pub fn put(session: &mut Session, name: &str, x: f32, y: f32) {
     (place.position.x, place.position.y) = (x, y);
 }
 
-fn at(session: &mut Session, name: &str) -> Vec3 {
+pub fn at(session: &mut Session, name: &str) -> Vec3 {
     let (world, _) = session.parts();
     let entity = world
         .entities()
@@ -83,9 +83,13 @@ fn castle(name: &str) -> (PathBuf, Session) {
 pub fn open(game: &str, name: &str) -> (PathBuf, Session) {
     let from = template(game);
     let root = project(name, &[]);
-    for folder in ["scripts", "rules"] {
+    for folder in ["scripts", "rules", "minds"] {
         std::fs::create_dir_all(root.join(folder)).unwrap();
-        for file in std::fs::read_dir(from.join(folder)).unwrap().flatten() {
+        for file in std::fs::read_dir(from.join(folder))
+            .into_iter()
+            .flatten()
+            .flatten()
+        {
             std::fs::copy(file.path(), root.join(folder).join(file.file_name())).unwrap();
         }
     }

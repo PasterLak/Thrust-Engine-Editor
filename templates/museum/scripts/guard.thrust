@@ -1,0 +1,131 @@
+// What a guard can do and what he notices. When he does what, stands in minds/guard.mind.
+route = "A"
+stops = 4
+next_stop = 1
+breath = 100
+alarm = 0
+curious = 0
+sees = false
+finds_gap = false
+thought = ""
+needs = ""
+looks = 0
+shared dark = false
+shared won = false
+shared loudness = 0
+
+// The same walls as in the tile map: rows and columns of the museum.
+function wall(at_x, at_y) {
+    column = round(at_x)
+    row = round(6 - at_y)
+    if row = 5 { return not (column in [3, 4, 9, 10, 15, 16]) }
+    if row = 8 { return not (column in [4, 5, 13, 14]) }
+    if row < 5 and column in [6, 12] { return not (row in [2, 3]) }
+    if row > 8 and column = 9 { return row = 9 }
+    return false
+}
+
+function in_my_light(reach) {
+    if thing("Player").hidden or distance_to("Player") > reach { return false }
+    way_x = thing("Player").x - x
+    way_y = thing("Player").y - y
+    for n in 1 to 11 {
+        at_x = x + way_x * n / 12
+        at_y = y + way_y * n / 12
+        if wall(at_x, at_y) { return false }
+        for pillar in all("Pillar") {
+            if abs(pillar.x - at_x) < 0.45 and abs(pillar.y - at_y) < 0.45 { return false }
+        }
+    }
+    return true
+}
+
+every step {
+    reach = 3.6
+    if dark { reach = 2.2 }
+    set("Lamp.reach", reach + 0.6)
+    sees = not won and in_my_light(reach)
+    if sees {
+        thing("Last Seen").put(thing("Player").x, thing("Player").y)
+        if alarm < 7 { send("alarm") }
+    }
+    alarm = max(0, alarm - (1 per second))
+    curious = max(0, curious - (1 per second))
+
+    pace = 1.4
+    if curious > 0 { pace = 2 }
+    if alarm > 0 { pace = 2.5 }
+    if sees { pace = 3.3 }
+    set("Walker.speed", pace)
+    if is_doing("chase") { breath = max(0, breath - (20 per second)) }
+    else { breath = min(100, breath + (12 per second)) }
+
+    finds_gap = false
+    for one in ["Crown", "Mask", "Vase"] {
+        if thing(one).taken and not thing(one).noticed and distance_to(one) < 3 { finds_gap = true }
+    }
+    needs = "breath {round(breath)}"
+}
+
+when hear("alarm") {
+    alarm = 8
+    curious = 0
+}
+when hear("noise") {
+    if distance_to("Noise") < loudness and alarm = 0 { curious = 7 }
+}
+when hear("caught") {
+    alarm = 0
+    curious = 0
+    next_stop = 1
+    breath = 100
+}
+
+// The deeds. A deed is called in every step while the mind wants it, return true says it is done.
+function note(words) {
+    thought = words
+    return true
+}
+
+function stand() { stop_walking() }
+
+function stop_here() {
+    stop_walking()
+    return true
+}
+
+function patrol() {
+    walk_to("{route} {next_stop}")
+    if has_arrived() {
+        next_stop += 1
+        if next_stop > stops { next_stop = 1 }
+        return true
+    }
+}
+
+function look_around() {
+    stop_walking()
+    looks += 1 per second
+    mirror(looks < 0.6)
+    if looks > 1.2 {
+        looks = 0
+        return true
+    }
+}
+
+function chase() {
+    walk_to("Player")
+    if touches("Player") or distance_to("Player") < 1 {
+        send("caught")
+        return true
+    }
+}
+
+function raise_alarm() {
+    for one in ["Crown", "Mask", "Vase"] {
+        if thing(one).taken { thing(one).noticed = true }
+    }
+    thing("Last Seen").put(x, y)
+    send("alarm")
+    return true
+}

@@ -1,0 +1,24 @@
+shows = "goal"
+of = ""
+shared loot = 0
+shared won = false
+
+every step {
+    thief = thing("Player")
+    if shows = "goal" {
+        if won { write("The perfect night") }
+        else if loot = 3 { write("Back to the doorway!") }
+        else { write("Steal three treasures") }
+    }
+    if shows = "hint" {
+        if won { write("Caught {thief.caught} times. R plays again") }
+        else { write("Loot {loot} of 3    sausages {thief.sausages}    caught {thief.caught}") }
+    }
+    if shows = "offer" {
+        write("")
+        if thief.offer = "Fuse Box" { write("E: switch off the light") }
+        else if thief.offer != "" { write("E: take the {thief.offer}") }
+    }
+    if shows = "thought" { write(thing(of).thought) }
+    if shows = "needs" { write(thing(of).needs) }
+}

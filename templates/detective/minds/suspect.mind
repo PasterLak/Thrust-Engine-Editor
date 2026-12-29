@@ -1,0 +1,17 @@
+// How a suspect behaves while the detective thinks. The rules say what is proven, this file reacts to it.
+// Nobody gives themselves away: they know only what the detective can prove.
+
+mind suspect {
+    when telling or near(player, 2) { face_detective }
+    when verdict(me, _) { shake }
+    when guilty(me) and not over(case) { say("I want my lawyer!", 2) shake_a_little wait 5 }
+    when lies(me) { say("I may have been wrong...", 2) shake_a_little wait 7 }
+    when honest(me) { look_about say("I told you the truth.", 2) wait 9 }
+
+    wait random(3, 9)
+    choose {
+        want random(1, 10) { look_about }
+        want random(1, 6) { say("Poor Lord Vane...", 2) wait 4 }
+        want random(1, 4) { say("Is it over soon?", 2) wait 4 }
+    }
+}

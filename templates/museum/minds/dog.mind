@@ -1,0 +1,32 @@
+// A dog has a good nose, a good heart and an empty stomach. The order of the lines is its character:
+// food comes before sleep, and sleep before duty.
+
+mind dog {
+    when won { note("Sausage friend gone") stand }
+
+    when near(sausage, 7) and hunger > 30 {
+        note("SAUSAGE!")
+        walk_to(sausage)
+        eat
+    }
+
+    when energy < 10 until energy > 90 {
+        note("Zzz...")
+        walk_to(basket)
+        sleep
+    }
+
+    // It hears steps, also behind a wall. Whoever sneaks is not heard.
+    when near(player, 2.6) and Player.Thief.steps > 0 and not Player.Thief.hidden {
+        note("A stranger!")
+        say("Woof!", 1)
+        bark
+        wait 1.5
+    }
+
+    choose {
+        want random(20, 100) { note("Where is my bone?") walk_to(bone) wait 2 }
+        want random(20, 100) { note("To my friend Otto") walk_to(otto) wait 2 }
+        want 100 - energy    { note("A little nap") walk_to(basket) sleep_a_little }
+    }
+}

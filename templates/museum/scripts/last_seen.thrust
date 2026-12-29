@@ -1,0 +1,9 @@
+left = 0
+
+every step {
+    left = max(0, left - (1 per second))
+    if left > 0 { show() } else { hide() }
+}
+
+when hear("alarm") { left = 8 }
+when hear("caught") { left = 0 }

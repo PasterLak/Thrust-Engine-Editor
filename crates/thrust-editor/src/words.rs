@@ -395,6 +395,12 @@ const WORDS: &[(&str, &str, &str)] = &[
         "A new murder each time; rules (Datalog) find who lies and prove who did it",
         "Каждый раз новое убийство; правила (Datalog) находят, кто лжёт, и доказывают вину",
     ),
+    ("template.museum", "The Quiet Thief", "Тихий вор"),
+    (
+        "template.museum.hint",
+        "Guards, a dog and a cleaner with minds of their own: behaviours and ThrustScript",
+        "Стража, пёс и уборщица думают сами: поведения и ThrustScript",
+    ),
     ("template.empty", "Empty 3D", "Пустой 3D"),
     ("template.flat", "Empty 2D", "Пустой 2D"),
     (

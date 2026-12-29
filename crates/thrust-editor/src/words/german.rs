@@ -240,6 +240,11 @@ pub const WORDS: &[(&str, &str)] = &[
         "template.detective.hint",
         "Jedes Mal ein neuer Mord; Regeln (Datalog) finden, wer lügt, und beweisen die Tat",
     ),
+    ("template.museum", "Der leise Dieb"),
+    (
+        "template.museum.hint",
+        "Wachen, ein Hund und eine Putzfrau denken selbst: Verhalten und ThrustScript",
+    ),
     ("template.empty", "Leeres 3D"),
     ("template.flat", "Leeres 2D"),
     (

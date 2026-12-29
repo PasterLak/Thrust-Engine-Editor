@@ -1,0 +1,48 @@
+// How a guard thinks. Both guards share this mind, only their routes differ.
+// Asked from top to bottom in every step. The first true line runs, and what stands higher interrupts.
+// Change this file while the game runs and save it: they think differently at once.
+
+mind guard {
+    when won { note("But how...?") stand }
+
+    // until: once out of breath, he rests until he is fit again, even with the thief in sight.
+    when breath < 5 until breath > 70 {
+        note("Out of breath")
+        say("Puff... puff...", 2)
+        stand
+    }
+
+    when sees {
+        note("A thief!")
+        say("Stop, thief!", 1)
+        chase
+    }
+
+    // Somebody called for help, or the thief slipped away. The red ? is the place all guards know.
+    when alarm > 0 {
+        note("Where did they go?")
+        walk_to(last_seen)
+        look_around
+    }
+
+    when finds_gap {
+        note("Something is missing!")
+        say("The treasure is gone!", 2)
+        stop_here
+        wait 1
+        raise_alarm
+    }
+
+    when curious > 0 {
+        note("What was that?")
+        say("Hm?", 1)
+        walk_to(noise)
+        look_around
+        set(curious, 0)
+    }
+
+    // Nothing special: these lines run one after the other, then the mind begins again.
+    note("On my round")
+    patrol
+    look_around
+}

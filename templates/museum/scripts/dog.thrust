@@ -1,0 +1,53 @@
+// What the dog can do. When it does what, stands in minds/dog.mind.
+energy = 70
+hunger = 60
+thought = ""
+needs = ""
+rest = 0
+shared loudness = 0
+
+every step {
+    if is_doing("sleep") or is_doing("sleep_a_little") { energy = min(100, energy + (12 per second)) }
+    else { energy = max(0, energy - (2 per second)) }
+    hunger = min(100, hunger + (2 per second))
+    pace = 2.2
+    if thought = "SAUSAGE!" { pace = 4 }
+    set("Walker.speed", pace)
+    needs = "energy {round(energy)}   hunger {round(hunger)}"
+}
+
+function note(words) {
+    thought = words
+    return true
+}
+
+function stand() { stop_walking() }
+
+function eat() {
+    rest += 1 per second
+    say("Mmm!", 0.5)
+    if rest > 4 {
+        rest = 0
+        hunger = 0
+        thing("Sausage").put(0, -60)
+        return true
+    }
+}
+
+function sleep() {
+    stop_walking()
+    say("Zzz", 0.5)
+}
+
+function sleep_a_little() {
+    say("Zzz", 0.5)
+    if energy > 80 { return true }
+}
+
+function bark() {
+    stop_walking()
+    loudness = 8
+    thing("Noise").put(x, y)
+    send("noise")
+    return true
+}

@@ -1,3 +1,7 @@
+// The words of a suspect. How they behave in between, stands in minds/suspect.mind.
+telling = false
+looks = 0
+
 when known(talked(me)) {
     know(says(me, find_fact(was(me, Room))))
     for one in find_facts(saw(me, Who, _)) {
@@ -6,6 +10,7 @@ when known(talked(me)) {
 }
 
 when known(talked(me)) {
+    telling = true
     room = find_fact(was(me, Room))
     say("I was in the {room}.", 2.5)
     wait(2.6)
@@ -14,6 +19,29 @@ when known(talked(me)) {
         say("I saw {one} in the {room}.", 2.5)
         wait(2.6)
     }
+    telling = false
 }
 
 when known(verdict(me, _)) { say("The court finds me guilty!", 3) }
+
+function face_detective() { mirror(thing("Player").x < x) }
+
+function look_about() {
+    looks += 1 per second
+    mirror(looks < 0.8)
+    if looks > 1.6 {
+        looks = 0
+        return true
+    }
+}
+
+function shake() { mirror(sin(time * 900) > 0) }
+
+function shake_a_little() {
+    shake()
+    looks += 1 per second
+    if looks > 1 {
+        looks = 0
+        return true
+    }
+}

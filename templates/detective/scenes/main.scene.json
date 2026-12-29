@@ -660,7 +660,10 @@
     "Body": {
      "motion": "Fixed"
     },
-    "Suspect": {}
+    "Suspect": {},
+    "Mind": {
+     "plan": "suspect"
+    }
    }
   },
   {
@@ -770,7 +773,10 @@
     "Body": {
      "motion": "Fixed"
     },
-    "Suspect": {}
+    "Suspect": {},
+    "Mind": {
+     "plan": "suspect"
+    }
    }
   },
   {
@@ -880,7 +886,10 @@
     "Body": {
      "motion": "Fixed"
     },
-    "Suspect": {}
+    "Suspect": {},
+    "Mind": {
+     "plan": "suspect"
+    }
    }
   },
   {
@@ -990,7 +999,10 @@
     "Body": {
      "motion": "Fixed"
     },
-    "Suspect": {}
+    "Suspect": {},
+    "Mind": {
+     "plan": "suspect"
+    }
    }
   },
   {
@@ -1100,7 +1112,10 @@
     "Body": {
      "motion": "Fixed"
     },
-    "Suspect": {}
+    "Suspect": {},
+    "Mind": {
+     "plan": "suspect"
+    }
    }
   },
   {

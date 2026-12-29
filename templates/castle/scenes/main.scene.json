@@ -746,6 +746,9 @@
      "house": "red",
      "guards": "Blue Cloak",
      "captain": false
+    },
+    "Mind": {
+     "plan": "knight"
     }
    }
   },
@@ -793,6 +796,9 @@
      "house": "blue",
      "guards": "Blue Gate",
      "captain": false
+    },
+    "Mind": {
+     "plan": "knight"
     }
    }
   },
@@ -840,6 +846,9 @@
      "house": "red",
      "guards": "",
      "captain": true
+    },
+    "Mind": {
+     "plan": "knight"
     }
    }
   },
@@ -887,6 +896,9 @@
      "house": "blue",
      "guards": "",
      "captain": true
+    },
+    "Mind": {
+     "plan": "knight"
     }
    }
   },
@@ -934,6 +946,9 @@
      "house": "red",
      "guards": "",
      "captain": false
+    },
+    "Mind": {
+     "plan": "sleeper"
     }
    }
   },

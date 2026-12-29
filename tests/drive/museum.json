@@ -1,0 +1,14 @@
+[
+  {"new": {"folder": "@ROOT@", "name": "Museum", "template": "museum"}},
+  {"wait": {"at": "/pictures", "above": 0}, "seconds": 50},
+  {"file": {"path": "minds/dog.mind", "line": 1}},
+  {"expect": {"at": "/desk/file", "is": "dog.mind"}},
+  {"act": "game"},
+  {"act": "play"},
+  {"frames": 300},
+  {"write": {"file": "@ROOT@/Museum/minds/dog.mind", "swap": "want 100 - energy", "text": "want 500"}},
+  {"frames": 60},
+  {"wait": {"at": "/problems", "is": []}, "seconds": 10},
+  {"shot": "@ROOT@/museum.png"},
+  {"act": "stop"}
+]
