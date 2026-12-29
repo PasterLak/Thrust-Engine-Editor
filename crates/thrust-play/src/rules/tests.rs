@@ -125,7 +125,6 @@ const LAWED: &str = "% never open(X).\nfits(red_key, red_door).\nnever open(D),\
 fn broken_after(world: &mut World, registry: &Registry, facts: &[&str], steps: usize) -> Vec<String> {
     let mut book = world.resource_mut::<Rulebook>().unwrap();
     facts.iter().for_each(|fact| book.know(fact).unwrap());
-    drop(book);
     let mut all = Vec::new();
     for _ in 0..steps {
         refresh(world, registry, LAWED, 1).unwrap();
@@ -153,7 +152,6 @@ fn a_broken_law_is_told_once_with_the_reason() {
     );
     let mut book = world.resource_mut::<Rulebook>().unwrap();
     book.forget("path(player, exit)").unwrap();
-    drop(book);
     let told = broken_after(&mut world, &registry, &["key_of(red_door)", "lit('The .end')"], 5);
     assert_eq!(told, ["7 this law is broken: always path(player, exit)"]);
 }
