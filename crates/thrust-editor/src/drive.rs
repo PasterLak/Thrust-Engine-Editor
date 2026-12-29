@@ -198,7 +198,7 @@ impl Driver {
                 .is_none_or(|word| found.to_string().contains(word))
     }
 
-    fn place(&self, value: Option<&Value>) -> Option<[f32; 2]> {
+    fn place(&mut self, value: Option<&Value>) -> Option<[f32; 2]> {
         if let Some(point) = numbers::<2>(value) {
             return Some(point);
         }
@@ -216,6 +216,9 @@ impl Driver {
             let [x, y] = numbers::<2>(node.get("at"))?;
             let by = numbers::<2>(value?.get("by")).unwrap_or_default();
             return Some([x + by[0], y + by[1]]);
+        }
+        if let Some(wanted) = value?.get("see").and_then(Value::as_str) {
+            return self.find(wanted, value?).ok().map(|place| place.center());
         }
         let wanted = value?.get("node")?.as_str()?;
         let nodes = state.pointer("/graph/nodes")?.as_array()?;
@@ -501,6 +504,7 @@ impl Driver {
                 return Err(failed(format!("`{word}` is still on the screen")));
             }
             "miss" => {}
+            "full" => self.app.full = value.as_bool() == Some(true),
             "words" => println!("{}", self.written()),
             "click" => self.click(step)?,
             "drag" => self.drag(step)?,

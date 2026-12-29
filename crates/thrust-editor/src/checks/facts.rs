@@ -168,7 +168,7 @@ impl Book {
         for file in &files.all {
             self.put("file", &[file])?;
         }
-        for file in files.all.iter().filter(|file| file.starts_with("scripts/")) {
+        for file in &files.scripts {
             self.put("script_file", &[file])?;
         }
         for file in &files.unused {

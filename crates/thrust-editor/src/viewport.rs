@@ -52,6 +52,7 @@ fn waiting(ui: &mut Ui, work: &Work, rect: Rect) {
     }
 }
 
+const BAR: f32 = 44.0;
 const QUIET: [&str; 6] = ["Scatter", "Decals", "Rooms", "Profile", "Lens", "Land"];
 const FARTHEST_MARK: f32 = 60.0;
 
@@ -432,8 +433,14 @@ fn tools(ui: &mut Ui, work: &mut Work, rect: Rect) -> bool {
     ui.over(place)
 }
 
+pub fn alone(ui: &mut Ui, work: &mut Work, flying: &Flying, delta: f32) {
+    let mut whole = ui.screen;
+    whole.h += BAR;
+    show(ui, work, whole, flying, delta);
+}
+
 pub fn show(ui: &mut Ui, work: &mut Work, mut rect: Rect, flying: &Flying, delta: f32) {
-    let bar = rect.take_bottom(44.0);
+    let bar = rect.take_bottom(BAR);
     let whole = rect;
     plane::settle(work);
     let part = |at: f32, from: f32, size: f32| ((at - from) / size.max(1.0)).clamp(0.0, 1.0);
@@ -546,7 +553,7 @@ pub fn show(ui: &mut Ui, work: &mut Work, mut rect: Rect, flying: &Flying, delta
     if let Some(cargo) = carry::accept(ui, work, rect, |_| true) {
         work.drop_at(cargo, lens.ray(ui.pointer.at));
     }
-    if work.running {
+    if work.running && rect.h < ui.screen.h {
         let ink = if work.playing {
             Theme::live()
         } else {

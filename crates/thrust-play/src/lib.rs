@@ -23,6 +23,9 @@ mod older;
 mod part;
 mod parts;
 mod photo;
+pub mod places;
+#[cfg(test)]
+mod places_tests;
 mod plume;
 mod polygon;
 mod reel;

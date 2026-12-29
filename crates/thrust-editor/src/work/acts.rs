@@ -106,7 +106,7 @@ impl Work {
             Act::Snap => self.prefs.snap = !self.prefs.snap,
             Act::Grid => self.prefs.grid = !self.prefs.grid,
             Act::LookFrom(yaw, pitch) => self.look_from(yaw, pitch),
-            Act::OpenAssets => launch::folder(&self.project.root.join("assets")),
+            Act::OpenAssets => launch::folder(&self.project.places.home("assets")),
             Act::NewFolder(folder, name) => self.new_folder(&folder, &name),
             Act::NewFile(folder, name) => self.new_file(&folder, name.trim()),
             Act::Enter(folder) => self.enter(&folder),
@@ -219,6 +219,9 @@ impl Work {
             Act::PointAt(part, field, id) => self.point_at(&part, &field, id),
             Act::Shell(deed) => self.shell_deed = Some(deed),
             Act::Search => self.open_hunt(),
+            Act::Desk(stroke) => self.desk.strike(stroke),
+            Act::Hunt(word) => self.hunt_for(&word),
+            Act::Full => self.flips = true,
             Act::OpenShell => {
                 self.act(Act::Open(Tab::Shell));
                 self.shells.focused = true;

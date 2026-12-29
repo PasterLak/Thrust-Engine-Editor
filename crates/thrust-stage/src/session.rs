@@ -20,6 +20,7 @@ use thrust_core::math::Vec2;
 use thrust_core::{Error, EventLog, Result};
 use thrust_ecs::{Schedule, World, WorldLimits};
 use thrust_jobs::{Jobs, JobsConfig};
+use thrust_play::places::Places;
 use thrust_play::{Clock, Controls, Level, Mix, Radio, Widgets};
 use thrust_reflect::Registry;
 use thrust_reload::Project;
@@ -95,7 +96,7 @@ impl Session {
             films: Films::default(),
             filming: crate::reel::Filming::default(),
             repeats: crate::menu_keys::Repeats::default(),
-            sounds: Sounds::new(&root.join("assets")),
+            sounds: Sounds::new(&Places::of(root).home("assets")),
             widgets: Widgets::default(),
             ways: crate::paths::Ways::default(),
             actors: crate::actors::Actors::default(),

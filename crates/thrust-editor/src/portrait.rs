@@ -7,6 +7,7 @@ use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use thrust_core::math::{Affine3A, EulerRot, Mat3, Quat, Vec2, Vec3};
+use thrust_play::places::Places;
 use thrust_wire::numbers;
 
 const FINE: u32 = 2;
@@ -113,7 +114,7 @@ impl Cast {
         paint.tiles = number(source, "tiles", 1.0);
         let texture = word(source, "texture");
         if !texture.is_empty() {
-            paint.picture = self.picture(&root.join("assets").join(texture), false);
+            paint.picture = self.picture(&Places::of(root).path("assets", texture), false);
         }
         paint
     }
@@ -295,7 +296,7 @@ fn is_hidden(own: &Value) -> bool {
 }
 
 fn look(cast: &mut Cast, root: &Path, own: &Value, place: &Affine3A) {
-    let assets = root.join("assets");
+    let assets = Places::of(root).home("assets");
     let shape = word(own, "shape");
     if shape == "Model" || (shape.is_empty() && !word(own, "model").is_empty()) {
         model::add(cast, &assets.join(word(own, "model")), place);
@@ -317,7 +318,7 @@ fn sprite(cast: &mut Cast, root: &Path, own: &Value, place: &Affine3A) {
     paint.flat = Some(number(own, "layer", 0.0) as i32);
     let picture = word(own, "picture");
     if !picture.is_empty() {
-        paint.picture = cast.picture(&root.join("assets").join(picture), true);
+        paint.picture = cast.picture(&Places::of(root).path("assets", picture), true);
         let [columns, rows] = ["columns", "rows"].map(|name| number(own, name, 1.0).max(1.0));
         let frame = number(own, "frame", 0.0);
         let [wide, high] = [1.0 / columns, 1.0 / rows];

@@ -236,6 +236,9 @@ impl Work {
             if let Some(rules) = changes.rules {
                 self.meet_texts(Tongue::Rules, rules);
             }
+            if let Some(tests) = changes.checks {
+                self.tests = tests;
+            }
             if let Some(minds) = changes.minds {
                 self.meet_texts(Tongue::Minds, minds);
             }
@@ -264,7 +267,9 @@ impl Work {
             }
             if let Some(prefabs) = changes.prefabs {
                 self.prefabs = prefabs;
-                self.thumbs.renew(&self.project.root.join("prefabs"));
+                for path in &self.prefabs {
+                    self.thumbs.renew(path);
+                }
                 self.forget_sources();
                 self.counted.1 = None;
             }
@@ -281,9 +286,8 @@ impl Work {
                 }
                 self.assets = assets;
                 self.thumbs.forget(&self.project.root);
-                let assets = self.project.root.join("assets");
                 for file in &changes.touched {
-                    self.thumbs.renew(&assets.join(file));
+                    self.thumbs.renew(&self.project.places.path("assets", file));
                 }
                 self.say(json!({ "do": "assets", "touched": changes.touched }));
             }

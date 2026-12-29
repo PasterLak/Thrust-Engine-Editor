@@ -6,6 +6,7 @@ pub use save::{renamed, replaced, saved};
 
 use super::to_lua::{STAND_IN, exchanged, plain, pretty};
 use super::{Fill, Kind, Program};
+use crate::places::Places;
 use crate::script::lexer::{Sort, tokens};
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -39,7 +40,7 @@ thread_local! {
 }
 
 pub fn folder(root: &Path) -> PathBuf {
-    root.join("assets").join("blocks")
+    Places::of(root).home("assets").join("blocks")
 }
 
 pub fn is_pack(path: &Path) -> bool {
@@ -50,22 +51,9 @@ pub fn id_of(path: &Path) -> String {
     plain(&path.file_stem().unwrap_or_default().to_string_lossy())
 }
 
-fn look(folder: &Path, depth: usize, found: &mut Vec<PathBuf>) {
-    for entry in std::fs::read_dir(folder).into_iter().flatten().flatten() {
-        let path = entry.path();
-        if path.is_dir() && depth < 8 {
-            look(&path, depth + 1, found);
-        } else if is_pack(&path) {
-            found.push(path);
-        }
-    }
-}
-
 pub fn files(root: &Path) -> Vec<PathBuf> {
-    let mut found = Vec::new();
-    look(&folder(root), 0, &mut found);
-    found.sort();
-    found
+    let assets = Places::of(root).files("assets").into_iter();
+    assets.filter(|path| is_pack(path)).collect()
 }
 
 fn pack(id: &str, text: &str) -> Result<&'static Pack, (usize, String)> {

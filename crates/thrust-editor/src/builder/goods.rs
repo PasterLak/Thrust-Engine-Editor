@@ -4,10 +4,12 @@ use serde_json::Value;
 use std::collections::HashSet;
 use std::io::{Error, Result};
 use std::path::{Path, PathBuf};
+use thrust_play::places::{Found, Places};
 use thrust_play_build::blocks::packs;
 use thrust_wire::{number, text};
 
 const PACK: &str = "assets.pack";
+const KINDS: [&str; 5] = ["scenes", "materials", "prefabs", "scripts", "shaders"];
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Care {
@@ -50,42 +52,33 @@ impl Wish {
     }
 }
 
-pub fn files(folder: &Path, own: &str, found: &mut Vec<String>) -> Result<()> {
-    if !folder.is_dir() {
-        return Ok(());
-    }
-    for entry in std::fs::read_dir(folder)? {
-        let entry = entry?;
-        let name = entry.file_name().to_string_lossy().into_owned();
-        let path = if own.is_empty() {
-            name
-        } else {
-            format!("{own}/{name}")
-        };
-        if entry.file_type()?.is_dir() {
-            files(&entry.path(), &path, found)?;
-        } else {
-            found.push(path);
-        }
-    }
-    Ok(())
-}
-
-fn words(root: &Path, folders: &[&str]) -> Result<String> {
+fn words(root: &Path, kinds: &[&str]) -> Result<String> {
     let mut all = String::new();
-    for folder in folders {
-        let mut own = Vec::new();
-        files(&root.join(folder), "", &mut own)?;
-        for name in own.into_iter().filter(|name| !name.ends_with(".light")) {
-            let bytes = std::fs::read(root.join(folder).join(name))?;
-            all.push_str(&String::from_utf8_lossy(&bytes));
-            all.push('\n');
-        }
-    }
-    for path in packs::files(root) {
-        all.push_str(&std::fs::read_to_string(path)?);
+    let census = Places::of(root).census();
+    let own = |file: &&Found| kinds.contains(&file.kind) || packs::is_pack(&file.path);
+    for file in census.files.iter().filter(own) {
+        all.push_str(&String::from_utf8_lossy(&std::fs::read(&file.path)?));
         all.push('\n');
     }
+    Ok(all)
+}
+
+pub fn assets(root: &Path) -> Vec<String> {
+    let places = Places::of(root);
+    let files = places.files("assets");
+    files.iter().map(|path| places.id("assets", path)).collect()
+}
+
+fn is_near(words: &str, id: &str) -> bool {
+    let folder = id.rsplit_once('/').map_or("", |(folder, _)| folder);
+    !folder.ends_with("..") && words.contains(&format!("{folder}/"))
+}
+
+fn wanted(root: &Path) -> Result<Vec<String>> {
+    let named: HashSet<_> = used(root)?.into_iter().collect();
+    let words = words(root, &KINDS)?;
+    let mut all = assets(root);
+    all.retain(|id| !id.starts_with("../") || named.contains(id) || is_near(&words, id));
     Ok(all)
 }
 
@@ -106,12 +99,8 @@ fn mask_of(path: &str) -> Option<String> {
 }
 
 pub fn used(root: &Path) -> Result<Vec<String>> {
-    let (mut all, words) = (
-        Vec::new(),
-        words(root, &["scenes", "materials", "prefabs", "scripts", "shaders"])?,
-    );
-    let assets = root.join("assets");
-    files(&assets, "", &mut all)?;
+    let (mut all, words) = (assets(root), words(root, &KINDS)?);
+    let assets = Places::of(root).home("assets");
     let named = |path: &&String| {
         let mut places = words.match_indices(path.as_str());
         places.any(|(at, _)| words[..at].ends_with(['"', '\'', '`']))
@@ -178,21 +167,16 @@ fn put(from: &Path, to: &Path, side: u32) -> Result<()> {
 
 pub fn deliver(root: &Path, data: &Path, settings: &Value) -> Result<()> {
     let wish = Wish::read(settings);
-    let fresh = data.join("assets");
-    if fresh.is_dir() {
-        std::fs::remove_dir_all(&fresh)?;
-    }
-    let assets = root.join("assets");
+    let (from, to) = (Places::with(root, settings), Places::with(data, settings));
+    std::fs::create_dir_all(to.home("assets"))?;
     let goods = if wish.only_used {
         used(root)?
     } else {
-        let mut all = Vec::new();
-        files(&assets, "", &mut all)?;
-        all
+        wanted(root)?
     };
     let work = |path: &String| -> thrust_core::Result<()> {
         let side = side_of(settings, path, wish.side);
-        put(&assets.join(path), &fresh.join(path), side)
+        put(&from.path("assets", path), &to.path("assets", path), side)
             .map_err(thrust_core::Error::wrap("editor.export", path))
     };
     thrust_core::parallel::map(&goods, work)
@@ -205,7 +189,7 @@ fn drop_packed(root: &Path, data: &Path) -> Result<()> {
     let text = std::fs::read_to_string(&list)?;
     std::fs::remove_file(&list)?;
     let words = words(root, &["scenes", "prefabs", "scripts"])?;
-    let assets = data.join("assets");
+    let assets = Places::of(data).home("assets");
     let mut gone = HashSet::new();
     for name in text.lines() {
         if is_model(name) {
@@ -301,7 +285,7 @@ pub fn icon(root: &Path, wish: &Wish, to: &Path) -> Result<Option<PathBuf>> {
     if wish.icon.is_empty() {
         return Ok(None);
     }
-    let picture = image::open(root.join("assets").join(&wish.icon)).map_err(Error::other)?;
+    let picture = image::open(Places::of(root).path("assets", &wish.icon)).map_err(Error::other)?;
     let mut pictures = Vec::new();
     for side in super::badge::SIDES {
         let own = picture.resize(side, side, image::imageops::FilterType::Lanczos3);
@@ -324,6 +308,27 @@ pub fn icon(root: &Path, wish: &Wish, to: &Path) -> Result<Option<PathBuf>> {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    fn files(folder: &Path, own: &str, found: &mut Vec<String>) -> Result<()> {
+        if !folder.is_dir() {
+            return Ok(());
+        }
+        for entry in std::fs::read_dir(folder)? {
+            let entry = entry?;
+            let name = entry.file_name().to_string_lossy().into_owned();
+            let path = if own.is_empty() {
+                name
+            } else {
+                format!("{own}/{name}")
+            };
+            if entry.file_type()?.is_dir() {
+                files(&entry.path(), &path, found)?;
+            } else {
+                found.push(path);
+            }
+        }
+        Ok(())
+    }
 
     #[test]
     fn only_what_is_named_is_delivered_and_large_pictures_shrink() {

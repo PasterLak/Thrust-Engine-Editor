@@ -71,6 +71,9 @@ const YOUNG: f32 = 3.0;
 pub enum Act {
     Play,
     PlayHere,
+    Full,
+    Desk(thrust_ui::Stroke),
+    Hunt(String),
     Stop,
     Step,
     Rewind(u32),
@@ -270,6 +273,7 @@ pub struct Work {
     pub shaders: std::collections::BTreeMap<String, shades::Shader>,
     pub rules: Vec<PathBuf>,
     pub minds: Vec<PathBuf>,
+    pub tests: Vec<PathBuf>,
     pub imported: String,
     pub prefs: Prefs,
     pub desk: Desk,
@@ -353,6 +357,7 @@ pub struct Work {
     pub copying: bool,
     pub shells: crate::shell::Shells,
     pub shell_deed: Option<crate::shell::Deed>,
+    pub flips: bool,
     pub pointing: Option<(String, String)>,
     pub only: Option<crate::shelves::Kind>,
     pub facts: std::collections::HashMap<PathBuf, Option<crate::shelves::Fact>>,
@@ -481,6 +486,7 @@ impl Work {
             settings: None,
             shaders: std::collections::BTreeMap::new(),
             rules: Vec::new(),
+            tests: Vec::new(),
             minds: Vec::new(),
             imported: String::new(),
             desk,
@@ -559,6 +565,7 @@ impl Work {
             copying: false,
             shells: crate::shell::Shells::default(),
             shell_deed: None,
+            flips: false,
             pointing: None,
             only: None,
             facts: std::collections::HashMap::new(),
@@ -810,6 +817,10 @@ impl Work {
         }
         (self.desk.live, self.desk.size) = (self.prefs.autosave, self.prefs.letters);
         self.desk.hints = self.prefs.hints && !self.is_foreign_now();
+        let seeks = self.desk.poll_roots().unwrap_or_else(|error| {
+            self.tell(error.message, Mood::Bad);
+            true
+        });
         let thinks = match self.desk.think(now) {
             Ok(thinks) => thinks,
             Err(error) => {
@@ -820,7 +831,7 @@ impl Work {
         if let Err(error) = self.desk.poll(now) {
             self.tell(error.message, Mood::Bad);
         }
-        busy || thinks || self.reel.going || self.building.job.is_some() || self.desk.is_waiting()
+        busy || seeks || thinks || self.reel.going || self.building.job.is_some() || self.desk.is_waiting()
     }
 
     pub fn finish(&mut self) {

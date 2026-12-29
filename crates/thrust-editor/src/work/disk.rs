@@ -1,6 +1,6 @@
 mod moves;
+mod relocate;
 
-use super::bonds::own_name;
 use super::swap::{Swap, moved};
 use super::*;
 use crate::edits::merged;
@@ -8,6 +8,7 @@ use crate::library::needs;
 use crate::project::{SCENE_END, file_name, scene_name, slug_of, valid_name};
 use std::path::Path;
 use thrust_core::Error;
+use thrust_play::places::is_closed;
 
 #[derive(Clone, PartialEq, Debug)]
 pub enum Spot {
@@ -51,9 +52,9 @@ pub fn inside(folder: &str, name: &str) -> String {
     }
 }
 
-fn from_root(path: String) -> String {
+fn from_root(path: String, folders: &[String]) -> String {
     let top = path.split('/').next().unwrap_or_default();
-    if crate::project::FOLDERS.contains(&top) {
+    if thrust_play::places::HOMES.contains(&top) || folders.iter().any(|own| own == top) {
         path
     } else {
         inside("assets", &path)
@@ -83,7 +84,7 @@ pub(super) fn rename(from: &Path, to: &Path) -> Result<()> {
 fn mend_file(path: &Path, swap: &Swap) -> Result<Option<(PathBuf, String)>> {
     let failed = || Error::wrap("editor.rename", path.display());
     let text = std::fs::read_to_string(path).map_err(failed())?;
-    if !text.contains(swap.old()) {
+    if !swap.concerns(&text) {
         return Ok(None);
     }
     let mut value: Value =
@@ -120,7 +121,7 @@ impl Work {
         let own = self.project.settings.get("folders");
         let all = own.and_then(Value::as_object).cloned().unwrap_or_default();
         all.into_iter()
-            .map(|(path, color)| (from_root(path), color))
+            .map(|(path, color)| (from_root(path, &self.folders), color))
             .collect()
     }
 
@@ -139,15 +140,22 @@ impl Work {
         self.folders.iter().any(|folder| folder == path)
     }
 
+    pub fn is_goods(&self, folder: &str) -> bool {
+        let places = &self.project.places;
+        places.room(folder) == Some("assets") && places.kind_of_home(folder).is_none()
+    }
+
     pub fn material_place(&self, name: &str) -> &str {
-        self.material_places.get(name).map_or("materials", String::as_str)
+        self.material_places
+            .get(name)
+            .map_or(self.project.places.short("materials"), String::as_str)
     }
 
     pub fn path_of(&self, spot: &Spot) -> PathBuf {
         let root = &self.project.root;
         match spot {
             Spot::Folder(path) => root.join(path),
-            Spot::Asset(path) => root.join("assets").join(path),
+            Spot::Asset(path) => self.project.places.path("assets", path),
             Spot::Scene(name) => self.project.scene_path(name),
             Spot::Material(name) => root.join(self.material_place(name)).join(format!("{name}.json")),
             Spot::Script(path) | Spot::Prefab(path) => path.clone(),
@@ -229,10 +237,11 @@ impl Work {
     }
 
     pub(super) fn new_folder(&mut self, folder: &str, name: &str) {
-        let folder = if folder.is_empty() { "assets" } else { folder };
         let path = inside(folder, name.trim());
         let place = self.project.root.join(&path);
-        let outcome = if !valid_name(name.trim()) {
+        let outcome = if folder.is_empty() && is_closed(name.trim()) {
+            Err(Error::new("editor.name", self.t("folder.closed")))
+        } else if !valid_name(name.trim()) {
             Err(Error::new(
                 "editor.name",
                 format!("{name:?} cannot be a folder name"),
@@ -275,7 +284,7 @@ impl Work {
                 self.project.add_scene(&new, Some(&from))?;
             }
             Spot::Script(_) => {}
-            Spot::Folder(ref path) if !path.starts_with("assets/") => {}
+            Spot::Folder(ref path) if !self.is_goods(path) => {}
             Spot::Folder(_) | Spot::Asset(_) | Spot::Prefab(_) => {
                 let from = self.path_of(&spot);
                 let end = from.extension().filter(|_| from.is_file());
@@ -303,15 +312,21 @@ impl Work {
             Spot::Scene(name) if *name == self.scene || *name == self.project.scene_name() => {
                 return Err(Error::new("editor.delete", self.t("scene.needed")));
             }
-            Spot::Folder(path) if above(path).is_empty() => {
-                return Err(Error::new("editor.delete", self.t("folder.fixed")));
-            }
             Spot::Folder(path) if self.is_needed(path) => {
                 return Err(Error::new("editor.delete", self.t("scene.needed")));
             }
             Spot::Script(path) => {
                 self.calm()?;
                 self.close_page(path)?;
+            }
+            Spot::Folder(path) => {
+                self.calm()?;
+                let folder = self.project.root.join(path);
+                let pages = self.desk.pages.iter().map(|page| page.path.clone());
+                let pages: Vec<_> = pages.filter(|page| page.starts_with(&folder)).collect();
+                for page in pages {
+                    self.close_page(&page)?;
+                }
             }
             _ => {}
         }
@@ -327,9 +342,14 @@ impl Work {
             self.assets.retain(|known| moved(known, path, "").is_none());
         }
         if let Spot::Folder(path) = &spot {
-            let own = path.strip_prefix("assets/").unwrap_or("/");
-            self.assets.retain(|known| moved(known, own, "").is_none());
+            let own = self.project.places.id_at("assets", path);
+            if !own.is_empty() && !own.ends_with("..") {
+                self.assets.retain(|known| moved(known, &own, "").is_none());
+            }
             self.folders.retain(|known| moved(known, path, "").is_none());
+            if moved(&self.folder, path, "").is_some() {
+                self.folder = above(path).to_owned();
+            }
         }
         let needed = self.needed_by(&path);
         self.binned.push((path, kept));
@@ -376,7 +396,10 @@ impl Work {
 
     pub fn enter(&mut self, folder: &str) {
         let mut folder = folder;
-        while !folder.is_empty() && !self.is_folder(folder) && !crate::project::FOLDERS.contains(&folder) {
+        while !folder.is_empty()
+            && !self.is_folder(folder)
+            && self.project.places.kind_of_home(folder).is_none()
+        {
             folder = above(folder);
         }
         folder.to_owned().clone_into(&mut self.folder);
@@ -389,9 +412,11 @@ mod tests {
 
     #[test]
     fn colors_of_older_projects_belong_to_assets() {
-        assert_eq!(from_root("pictures/ice".into()), "assets/pictures/ice");
-        assert_eq!(from_root("assets/pictures".into()), "assets/pictures");
-        assert_eq!(from_root("scripts/sea".into()), "scripts/sea");
+        assert_eq!(from_root("pictures/ice".into(), &[]), "assets/pictures/ice");
+        assert_eq!(from_root("assets/pictures".into(), &[]), "assets/pictures");
+        let own = ["Enemies".to_owned()];
+        assert_eq!(from_root("Enemies/deep".into(), &own), "Enemies/deep");
+        assert_eq!(from_root("scripts/sea".into(), &[]), "scripts/sea");
     }
 
     #[test]

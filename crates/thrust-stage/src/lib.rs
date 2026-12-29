@@ -51,6 +51,8 @@ mod strands;
 mod traced;
 #[cfg(feature = "trial")]
 pub mod trial;
+#[cfg(feature = "live")]
+mod walk;
 mod wide;
 mod widgets;
 

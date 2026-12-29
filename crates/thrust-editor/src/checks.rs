@@ -7,7 +7,7 @@ mod files;
 pub mod show;
 
 use crate::document::{State, Thing};
-use crate::project::{PREFABS, SCENE_END};
+use crate::project::PREFABS;
 use deeds::Deeds;
 use facts::{Book, Defaults, Scene, Uses};
 use files::Files;
@@ -18,6 +18,7 @@ use std::sync::Arc;
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::thread;
 use thrust_core::Error;
+use thrust_play::places::Places;
 use thrust_play::rules::placed;
 use thrust_play_build::{folder, loose, lua::Start};
 use thrust_rules::Reason;
@@ -60,24 +61,25 @@ pub struct Order {
 
 struct Texts {
     files: Vec<(String, String)>,
+    game: HashSet<String>,
 }
 
 impl Texts {
     fn read(root: &Path, game: bool) -> Self {
         let mut files = vec![(String::new(), COMMON.to_owned())];
-        let folders: &[&str] = if game { &["rules", FOLDER] } else { &[FOLDER] };
-        for folder in folders {
-            let mut names = Vec::new();
-            let _ = crate::builder::goods::files(&root.join(folder), "", &mut names);
-            names.retain(|name| name.ends_with(".rules"));
-            names.sort();
-            for name in names {
-                let name = format!("{folder}/{name}");
-                let text = std::fs::read_to_string(root.join(&name)).unwrap_or_default();
-                files.push((name, text.trim_start_matches('\u{feff}').to_owned()));
+        let places = Places::of(root);
+        let census = places.census();
+        let kinds: &[&str] = if game { &["rules", FOLDER] } else { &[FOLDER] };
+        let mut game = HashSet::new();
+        for file in kinds.iter().flat_map(|kind| census.of(kind)) {
+            let name = places.within(&file.path).unwrap_or_default();
+            let text = std::fs::read_to_string(&file.path).unwrap_or_default();
+            if file.kind != FOLDER {
+                game.insert(name.clone());
             }
+            files.push((name, text.trim_start_matches('\u{feff}').to_owned()));
         }
-        Self { files }
+        Self { files, game }
     }
 
     fn whole(&self) -> String {
@@ -171,7 +173,7 @@ fn findings(book: &mut Book, texts: &Texts) -> Vec<Finding> {
                 continue;
             };
             let (file, line) = reason.line.map_or(("", 0), |line| texts.place(line));
-            if file.starts_with("rules/") {
+            if texts.game.contains(file) {
                 continue;
             }
             let mut story = Story::default();
@@ -231,7 +233,7 @@ fn start(value: &Start) -> Value {
 
 fn defaults_of(root: &Path, catalogue: Option<&Value>) -> Defaults {
     let mut found = Defaults::new();
-    let paths = folder::scripts(&root.join("scripts")).into_iter();
+    let paths = folder::all(root).into_iter();
     let paths: Vec<_> = paths.filter(|path| loose::runs(path)).collect();
     let read = |path: &PathBuf| std::fs::read_to_string(path).unwrap_or_default();
     let texts: Vec<_> = paths.iter().map(read).collect();
@@ -255,7 +257,7 @@ fn defaults_of(root: &Path, catalogue: Option<&Value>) -> Defaults {
 }
 
 fn state_of(root: &Path, name: &str) -> Option<State> {
-    let path = root.join("scenes").join(format!("{name}{SCENE_END}"));
+    let path = Places::of(root).scene(name);
     State::read(&crate::home::read(&path).ok()?).ok()
 }
 

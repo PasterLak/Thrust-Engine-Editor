@@ -7,7 +7,7 @@ pub const SHOWN: usize = 10;
 const LINES: usize = 14;
 const LETTERS: usize = 92;
 
-fn sheet(ui: &mut Ui, place: Rect) {
+pub(super) fn sheet(ui: &mut Ui, place: Rect) {
     ui.draw.push_clip(ui.screen);
     ui.draw.shadow(place, 6.0, 12.0);
     ui.draw.fill(place, 6.0, Theme::raised());

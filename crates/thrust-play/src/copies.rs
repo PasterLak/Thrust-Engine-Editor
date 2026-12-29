@@ -131,11 +131,18 @@ pub fn home_of(path: &Path) -> Option<&Path> {
         let name = folder.file_name().and_then(|name| name.to_str());
         matches!(name, Some("scenes" | "prefabs"))
     };
-    path.ancestors().skip(1).find(own)?.parent()
+    let usual = || path.ancestors().skip(1).find(own)?.parent();
+    crate::places::root_of(path).or_else(usual)
 }
 
 pub fn is_prefab(path: &Path) -> bool {
-    home_of(path).is_some_and(|home| path.starts_with(home.join("prefabs")))
+    let name = path.to_string_lossy();
+    let scene = name.ends_with(".scene.json");
+    let own = |home: &Path| match crate::places::root_of(path) {
+        Some(_) => name.ends_with(".json"),
+        None => path.starts_with(home.join("prefabs")),
+    };
+    !scene && home_of(path).is_some_and(own)
 }
 
 pub fn rename(scene: &mut Value, old: &str, new: &str) -> bool {
@@ -182,7 +189,7 @@ fn renew_all(things: &mut [Value]) {
 impl Prefabs {
     pub fn new(root: &Path) -> Self {
         Self {
-            folder: root.join("prefabs"),
+            folder: crate::places::Places::of(root).home("prefabs"),
             known: HashMap::new(),
             renewed: HashMap::new(),
             opening: Vec::new(),
@@ -190,7 +197,7 @@ impl Prefabs {
     }
 
     pub fn path(&self, name: &str) -> PathBuf {
-        self.folder.join(format!("{name}.json"))
+        crate::places::neat(&self.folder.join(format!("{name}.json")))
     }
 
     pub fn forget(&mut self) {

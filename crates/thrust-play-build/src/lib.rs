@@ -5,6 +5,8 @@ mod glue;
 mod join;
 pub mod loose;
 pub mod lua;
+#[path = "../../thrust-play/src/places.rs"]
+pub mod places;
 #[path = "../../thrust-play/src/lua"]
 pub mod script {
     pub mod flows;
@@ -356,9 +358,14 @@ fn taken(part: &str, text: &str) -> Option<Trouble> {
 
 pub fn scan(folder: &str) -> io::Result<()> {
     let root = env::var("CARGO_MANIFEST_DIR").unwrap_or_default();
-    let folder = fs::canonicalize(Path::new(&root).join(folder))?;
-    let folder = PathBuf::from(folder.to_string_lossy().trim_start_matches(r"\\?\"));
-    println!("cargo::rerun-if-changed={}", folder.display());
+    let above = Path::new(folder).parent().unwrap_or(Path::new(""));
+    let above = fs::canonicalize(Path::new(&root).join(above))?;
+    let above = PathBuf::from(above.to_string_lossy().trim_start_matches(r"\\?\"));
+    let folder = above.join(Path::new(folder).file_name().unwrap_or_default());
+    println!("cargo::rerun-if-changed={}", above.join("thrust.json").display());
+    for place in folder::watched(&above) {
+        println!("cargo::rerun-if-changed={}", place.display());
+    }
     if let Some(root) = folder.parent() {
         let packs = blocks::packs::folder(root);
         if packs.is_dir() {
@@ -374,7 +381,7 @@ pub fn scan(folder: &str) -> io::Result<()> {
             return Err(fail(&source, &Trouble { line, text }));
         }
     }
-    let files = folder::scripts(&folder);
+    let files = folder.parent().map(folder::all).unwrap_or_default();
     if let Some((index, text)) = folder::repeated(files.iter().map(PathBuf::as_path)) {
         let source = Source {
             module: String::new(),

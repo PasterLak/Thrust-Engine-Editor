@@ -200,6 +200,7 @@ pub fn top(work: &Work, index: usize, at: [f32; 2]) -> Menu {
                 ),
                 own("act.camera", "", Act::Camera),
                 own("act.here", "Shift+F6", Act::PlayHere),
+                own("act.full", "F11", Act::Full),
             ],
             vec![
                 marked("set.grid", "", Act::Grid, work.prefs.grid),

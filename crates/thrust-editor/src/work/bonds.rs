@@ -40,19 +40,9 @@ fn read_prefab(root: &Path, name: &str) -> Result<Vec<Thing>> {
     list_of(&things?)
 }
 
-pub(super) fn own_name(folder: &Path, path: &Path) -> String {
-    let inner = path.strip_prefix(folder).unwrap_or(path);
-    let inner = if inner.is_absolute() {
-        Path::new(inner.file_name().unwrap_or_default())
-    } else {
-        inner
-    };
-    inner.with_extension("").to_string_lossy().replace('\\', "/")
-}
-
 impl Work {
     pub fn put_prefab(&mut self, path: &Path, at: Option<Vec3>) {
-        let name = own_name(&self.project.root.join("prefabs"), path);
+        let name = self.prefab_name(path);
         if self.would_loop(&name) {
             let text = self.t("prefab.loop");
             return self.tell(text, Mood::Bad);
@@ -117,8 +107,13 @@ impl Work {
             .is_some_and(|(root, _)| self.bared.contains(&root))
     }
 
+    fn prefab_name(&self, path: &Path) -> String {
+        let id = self.project.places.id("prefabs", path);
+        id.strip_suffix(".json").unwrap_or(&id).to_owned()
+    }
+
     pub fn prefab_scene(&self, path: &Path) -> String {
-        let name = own_name(&self.project.root.join("prefabs"), path);
+        let name = self.prefab_name(path);
         format!("{PREFABS}{name}")
     }
 
@@ -162,7 +157,7 @@ impl Work {
                     .iter()
                     .find(|thing| thing.parent == 0)
                     .map_or(0, |thing| thing.id);
-                let own = own_name(&self.project.root.join("prefabs"), &path);
+                let own = self.prefab_name(&path);
                 self.link_all(&ids, root, &own);
                 let text = format!("{}: {name}", self.t("prefab.saved"));
                 self.tell(text, Mood::Good);
@@ -172,15 +167,11 @@ impl Work {
     }
 
     fn prefab_folder(&self) -> PathBuf {
-        let root = self.project.root.join("prefabs");
-        match self.folder.strip_prefix(PREFABS) {
-            Some(inner) => root.join(inner),
-            None => root,
-        }
+        self.project.root.join(self.folder_for("prefabs"))
     }
 
     fn prefab_path(&self, name: &str) -> PathBuf {
-        self.project.root.join("prefabs").join(format!("{name}.json"))
+        self.project.places.path("prefabs", &format!("{name}.json"))
     }
 
     fn source(&mut self, name: &str) -> Option<Arc<Vec<Thing>>> {
@@ -432,17 +423,4 @@ fn renew_file(path: &Path, source: &Source) -> Result<usize> {
     }
     write(path, text_of(path, &state).as_bytes())?;
     Ok(found.len())
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_prefab_in_a_folder_keeps_the_folder_in_its_name() {
-        let folder = Path::new("game").join("prefabs");
-        let name = |path: &str| own_name(&folder, &folder.join(path));
-        assert_eq!(name("lamp.json"), "lamp");
-        assert_eq!(name("world/street_lamp.json"), "world/street_lamp");
-    }
 }

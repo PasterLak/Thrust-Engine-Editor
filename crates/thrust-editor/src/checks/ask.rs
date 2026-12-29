@@ -142,8 +142,8 @@ impl Known {
 
 impl Project {
     pub fn read(root: &Path, scene: Option<&str>) -> Result<Self> {
-        if !root.join("scenes").is_dir() {
-            let text = format!("{} has no folder scenes", root.display());
+        if !root.join("thrust.json").is_file() && !root.join("scenes").is_dir() {
+            let text = format!("{} is no project", root.display());
             return Err(Error::new("editor.project", text));
         }
         let files = Files::read(root);

@@ -1,9 +1,16 @@
-use std::path::{Path, PathBuf};
+#[cfg(feature = "live")]
+use crate::walk::Walk;
+use std::path::Path;
+#[cfg(feature = "live")]
+use std::path::PathBuf;
+#[cfg(feature = "live")]
+use std::sync::Arc;
 #[cfg(feature = "live")]
 use std::time::{Duration, Instant};
 use thrust_core::{EventLog, Result};
 use thrust_ecs::World;
 use thrust_play::minds::Minds;
+use thrust_play::places::{Found, Places};
 use thrust_play::rules::{Wrong, refresh};
 use thrust_play::{minds, rules};
 use thrust_reflect::Registry;
@@ -11,37 +18,42 @@ use thrust_reflect::Registry;
 #[cfg(feature = "live")]
 const LOOK: Duration = Duration::from_millis(250);
 
+fn read<'f>(root: &Path, found: impl Iterator<Item = &'f Found>) -> Vec<(String, String)> {
+    let known = found.filter_map(|file| {
+        let name = file.path.strip_prefix(root).ok()?;
+        let name = name.to_string_lossy().replace('\\', "/");
+        let text = std::fs::read_to_string(&file.path).ok()?;
+        Some((name, text.trim_start_matches('\u{feff}').to_owned()))
+    });
+    let mut all: Vec<_> = known.collect();
+    all.sort();
+    all
+}
+
 struct Texts {
-    folder: PathBuf,
-    ending: &'static str,
+    #[cfg(feature = "live")]
+    root: PathBuf,
+    #[cfg(feature = "live")]
+    kind: &'static str,
     check: fn(&[&str]) -> Option<Wrong>,
     files: Vec<(String, String)>,
+    #[cfg(feature = "live")]
+    seen: Vec<Found>,
 }
 
 impl Texts {
-    fn open(root: &Path, name: &str, ending: &'static str, check: fn(&[&str]) -> Option<Wrong>) -> Self {
-        let mut own = Self {
-            folder: root.join(name),
-            ending,
+    fn open(root: &Path, kind: &'static str, check: fn(&[&str]) -> Option<Wrong>) -> Self {
+        let found = Places::of(root).census();
+        Self {
+            #[cfg(feature = "live")]
+            root: root.to_owned(),
+            #[cfg(feature = "live")]
+            kind,
             check,
-            files: Vec::new(),
-        };
-        own.files = own.read();
-        own
-    }
-
-    fn read(&self) -> Vec<(String, String)> {
-        let files = std::fs::read_dir(&self.folder).into_iter().flatten().flatten();
-        let known = files.filter_map(|file| {
-            let name = file.file_name().to_str()?.to_owned();
-            let text = name
-                .ends_with(self.ending)
-                .then(|| std::fs::read_to_string(file.path()));
-            Some((name, text?.ok()?.trim_start_matches('\u{feff}').to_owned()))
-        });
-        let mut all: Vec<_> = known.collect();
-        all.sort();
-        all
+            files: read(root, found.of(kind)),
+            #[cfg(feature = "live")]
+            seen: found.of(kind).cloned().collect(),
+        }
     }
 
     fn texts(files: &[(String, String)]) -> Vec<&str> {
@@ -49,8 +61,12 @@ impl Texts {
     }
 
     #[cfg(feature = "live")]
-    fn poll(&mut self) -> bool {
-        let files = self.read();
+    fn poll(&mut self, walk: &Walk) -> bool {
+        let Some(found) = walk.files(self.kind).filter(|found| *found != self.seen) else {
+            return false;
+        };
+        let files = read(&self.root, found.iter());
+        self.seen = found;
         let news = files != self.files && (self.check)(&Self::texts(&files)).is_none();
         if news {
             self.files = files;
@@ -60,9 +76,8 @@ impl Texts {
 
     fn mistake(&self) -> Option<String> {
         let wrong = (self.check)(&Self::texts(&self.files))?;
-        let folder = self.folder.file_name().unwrap_or_default().to_string_lossy();
         let name = &self.files.get(wrong.file)?.0;
-        Some(format!("{folder}/{name}:{}: {}", wrong.line, wrong.text))
+        Some(format!("{name}:{}: {}", wrong.line, wrong.text))
     }
 }
 
@@ -75,19 +90,23 @@ pub struct Library {
     told: String,
     #[cfg(feature = "live")]
     looked: Instant,
+    #[cfg(feature = "live")]
+    walk: Arc<Walk>,
 }
 
 impl Library {
     pub fn open(root: &Path) -> Self {
         let mut library = Self {
-            rules: Texts::open(root, "rules", ".rules", rules::check),
+            rules: Texts::open(root, "rules", rules::check),
             whole: String::new(),
             edition: 1,
-            minds: Texts::open(root, "minds", ".mind", minds::check),
+            minds: Texts::open(root, "minds", minds::check),
             thoughts: Minds::default(),
             told: String::new(),
             #[cfg(feature = "live")]
             looked: Instant::now(),
+            #[cfg(feature = "live")]
+            walk: Walk::of(root),
         };
         library.take_rules();
         library.thoughts.take(&Texts::texts(&library.minds.files));
@@ -106,10 +125,10 @@ impl Library {
             return;
         }
         self.looked = Instant::now();
-        if self.rules.poll() {
+        if self.rules.poll(&self.walk) {
             self.take_rules();
         }
-        if self.minds.poll() {
+        if self.minds.poll(&self.walk) {
             self.thoughts.take(&Texts::texts(&self.minds.files));
         }
     }

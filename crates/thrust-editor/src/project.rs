@@ -5,7 +5,8 @@ use serde_json::{Value, json};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use thrust_core::{Error, Fnv, Result};
-use thrust_play_build::folder::{repeated, scripts};
+use thrust_play::places::Places;
+use thrust_play_build::folder::{all, repeated};
 
 const FILES: &[(&str, &str)] = &[
     (
@@ -44,17 +45,6 @@ pub const SHADERS: [&str; 5] = ["plain", "lava", "shield", "marble", "rust"];
 pub const DRAWN: [&str; 4] = ["nodes", "wall", "magma", "hologram"];
 pub const SCENE_END: &str = ".scene.json";
 
-pub const FOLDERS: [&str; 9] = [
-    "assets",
-    "checks",
-    "materials",
-    "minds",
-    "prefabs",
-    "rules",
-    "scenes",
-    "scripts",
-    "shaders",
-];
 pub const PREFABS: &str = "prefabs/";
 
 const FORMAT: u64 = 1;
@@ -65,6 +55,7 @@ pub struct Project {
     pub slug: String,
     pub scene: PathBuf,
     pub settings: Value,
+    pub places: Places,
 }
 
 pub fn slug_of(name: &str) -> String {
@@ -99,36 +90,28 @@ fn crates_text() -> String {
 }
 
 pub fn scene_name(path: &Path) -> String {
-    let home = thrust_play::copies::home_of(path).map(|home| home.join("scenes"));
-    let file = home.and_then(|home| Some(path.strip_prefix(home).ok()?.to_owned()));
-    let file = file.or_else(|| path.file_name().map(PathBuf::from));
-    let file = file.unwrap_or_default().to_string_lossy().replace('\\', "/");
-    file.strip_suffix(SCENE_END).unwrap_or(&file).to_owned()
-}
-
-fn list_materials(folder: &Path, found: &mut BTreeMap<String, PathBuf>) {
-    for file in std::fs::read_dir(folder).into_iter().flatten().flatten() {
-        let path = file.path();
-        if path.is_dir() {
-            list_materials(&path, found);
-        } else if let Some(name) = file
-            .file_name()
-            .to_str()
-            .and_then(|name| name.strip_suffix(".json"))
-        {
-            found.entry(name.to_owned()).or_insert(path);
-        }
-    }
+    let home = thrust_play::copies::home_of(path).unwrap_or(Path::new(""));
+    Places::of(home).scene_name(path)
 }
 
 pub fn material_files(root: &Path) -> BTreeMap<String, PathBuf> {
+    let places = Places::of(root);
+    let (home, files) = (places.home("materials"), places.files("materials"));
+    let (first, rest): (Vec<_>, Vec<_>) = files.into_iter().partition(|path| path.starts_with(&home));
     let mut found = BTreeMap::new();
-    list_materials(&root.join("materials"), &mut found);
+    for path in first.into_iter().chain(rest) {
+        let name = path
+            .file_stem()
+            .unwrap_or_default()
+            .to_string_lossy()
+            .into_owned();
+        found.entry(name).or_insert(path);
+    }
     found
 }
 
 pub fn material_path(root: &Path, name: &str) -> PathBuf {
-    let plain = root.join("materials").join(format!("{name}.json"));
+    let plain = Places::of(root).home("materials").join(format!("{name}.json"));
     if plain.is_file() {
         return plain;
     }
@@ -300,6 +283,7 @@ impl Project {
             lock(root)?;
         }
         Ok(Self {
+            places: Places::with(root, &settings),
             root: root.to_owned(),
             name,
             slug,
@@ -309,14 +293,19 @@ impl Project {
     }
 
     pub fn scene_path(&self, name: &str) -> PathBuf {
-        if name.starts_with(PREFABS) {
-            return self.root.join(format!("{name}.json"));
+        match name.strip_prefix(PREFABS) {
+            Some(prefab) => self.places.path("prefabs", &format!("{prefab}.json")),
+            None => self.places.scene(name),
         }
-        self.root.join("scenes").join(format!("{name}{SCENE_END}"))
     }
 
     pub fn scene_name(&self) -> String {
-        scene_name(&self.scene)
+        self.places.scene_name(&self.scene)
+    }
+
+    pub fn learn(&mut self, settings: Value) {
+        self.settings = settings;
+        self.places = Places::with(&self.root, &self.settings);
     }
 
     pub fn save_settings(&self) -> Result<()> {
@@ -339,7 +328,7 @@ impl Project {
         };
         write(&path, &text)?;
         let light = self.light_path(&name);
-        match from.map(|from| self.light_path(&scene_name(from))) {
+        match from.map(|from| self.light_path(&self.places.scene_name(from))) {
             Some(old) if old.is_file() => drop(std::fs::copy(old, light)),
             _ => drop(std::fs::remove_file(light)),
         }
@@ -347,7 +336,7 @@ impl Project {
     }
 
     pub fn light_path(&self, scene: &str) -> PathBuf {
-        self.root.join("scenes").join(format!("{scene}.light"))
+        self.places.light(scene)
     }
 
     pub fn is_here(root: &Path) -> bool {
@@ -377,7 +366,7 @@ impl Project {
         if path.exists() {
             return Err(Error::new("editor.exists", format!("{} exists", path.display())));
         }
-        let mut known = scripts(&self.root.join("scripts"));
+        let mut known = all(&self.root);
         known.push(path.clone());
         if let Some((_, text)) = repeated(known.iter().map(PathBuf::as_path)) {
             return Err(Error::new("editor.exists", text));

@@ -73,7 +73,7 @@ fn code(files: &Files, whole: bool) -> Result<String, Problem> {
 impl Known {
     pub fn read(root: &Path, whole: bool) -> Option<Self> {
         let (mut lua, mut others) = (Vec::new(), Vec::new());
-        for path in thrust_play_build::folder::scripts(&root.join("scripts")) {
+        for path in thrust_play_build::folder::all(root) {
             let text = std::fs::read_to_string(&path).ok()?;
             let list = if whole || matches!(Tongue::of(&path), Tongue::Lua | Tongue::Thrust) {
                 &mut lua

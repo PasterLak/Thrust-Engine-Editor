@@ -1,8 +1,8 @@
 use super::{Finding, Place};
-use crate::builder::goods;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::Path;
 use thrust_play::minds::{DEEDS, Wanted, own_deeds};
+use thrust_play::places::Places;
 use thrust_play_build::script::thrust::near;
 
 const TOLD: [&str; 2] = [".thrust", ".lua"];
@@ -33,17 +33,16 @@ pub struct Deeds {
     broken: BTreeSet<String>,
 }
 
-fn texts(root: &Path, folder: &str, ends: &[&str]) -> Vec<(String, String)> {
-    let mut names = Vec::new();
-    let _ = goods::files(&root.join(folder), "", &mut names);
-    names.sort();
-    names.retain(|name| ends.is_empty() || ends.iter().any(|end| name.ends_with(end)));
-    let read = |name: String| {
-        let name = format!("{folder}/{name}");
-        let text = std::fs::read_to_string(root.join(&name)).ok()?;
+fn texts(root: &Path, kind: &str, ends: &[&str]) -> Vec<(String, String)> {
+    let places = Places::of(root);
+    let files = places.files(kind).into_iter();
+    let read = |path: std::path::PathBuf| {
+        let name = places.within(&path)?;
+        let fits = ends.is_empty() || ends.iter().any(|end| name.ends_with(end));
+        let text = fits.then(|| std::fs::read_to_string(&path).ok())??;
         Some((name, text))
     };
-    names.into_iter().filter_map(read).collect()
+    files.filter_map(read).collect()
 }
 
 fn is_word(letter: char) -> bool {

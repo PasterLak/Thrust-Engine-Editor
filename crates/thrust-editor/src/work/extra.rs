@@ -46,16 +46,11 @@ impl Work {
                 return self.act(Act::MakeScript(script.to_owned(), RECIPES[0], tongue));
             }
         }
-        let folder = if super::above(folder).is_empty() && folder != "assets" {
-            "assets"
-        } else {
-            folder
-        };
         let path = super::disk::inside(folder, name);
         match self.put_file(&path, name) {
             Ok(()) => {
-                let own = path.strip_prefix("assets/").map(str::to_owned);
-                if let Some(own) = own.filter(|own| !self.assets.contains(own)) {
+                let own = self.project.places.id_at("assets", &path);
+                if !self.assets.contains(&own) {
                     self.assets.push(own);
                     self.assets.sort();
                 }

@@ -3,6 +3,7 @@ use serde_json::Value;
 use std::path::Path;
 use std::sync::Arc;
 use thrust_core::math::{Affine3A, Mat4, Quat, Vec2, Vec3};
+use thrust_play::places::Places;
 use thrust_wire::numbers;
 
 const PLACE: usize = 48;
@@ -110,8 +111,13 @@ impl Model {
         let mut paint = Paint::plain(Vec3::splat(0.75));
         let material = index.and_then(|index| list(&self.text, "materials").get(index));
         let name = material.and_then(|own| own.get("name")?.as_str());
-        let root = path.ancestors().find(|folder| folder.ends_with("assets"));
-        if let (Some(name), Some(root)) = (name, root.and_then(Path::parent))
+        let usual = || {
+            path.ancestors()
+                .find(|folder| folder.ends_with("assets"))?
+                .parent()
+        };
+        let root = thrust_play::places::root_of(path).or_else(usual);
+        if let (Some(name), Some(root)) = (name, root)
             && let Some(own) = cast.material(root, name)
         {
             return cast.dressed(root, &own);
@@ -188,7 +194,7 @@ impl Model {
 }
 
 pub(super) fn strewn(cast: &mut Cast, root: &Path, file: &str, place: &Affine3A) -> Option<()> {
-    let assets = root.join("assets");
+    let assets = Places::of(root).home("assets");
     let bytes = small(&assets.join(file))?;
     let end = bytes.iter().position(|byte| *byte == b'\n')?;
     let head: Value = serde_json::from_slice(&bytes[..end]).ok()?;

@@ -12,22 +12,12 @@ use thrust_asset::AssetStore;
 use thrust_core::math::Vec3;
 use thrust_core::{Error, Result};
 use thrust_platform::{GlConfig, GlContext, GlFlavor};
+use thrust_play::places::Places;
 
 const SIZE: [u32; 2] = [64, 64];
 const PAUSE: Duration = Duration::from_millis(5);
 const PATIENCE: Duration = Duration::from_secs(180);
 const TIMES: &str = "times.txt";
-
-fn below(folder: &Path, found: &mut Vec<PathBuf>) {
-    for entry in std::fs::read_dir(folder).into_iter().flatten().flatten() {
-        let path = entry.path();
-        if path.is_dir() {
-            below(&path, found);
-        } else {
-            found.push(path);
-        }
-    }
-}
 
 fn models(value: &Value, found: &mut Vec<String>) {
     match value {
@@ -79,10 +69,8 @@ fn load(folder: &Path, mut session: Session) -> Result<Arc<AssetStore>> {
     let cache = folder.join("cache");
     let mut show = Screen::new(context, None, SIZE, folder, &cache)?;
     show.load_first(true);
-    let [mut scenes, mut prefabs] = [Vec::new(), Vec::new()];
-    below(&folder.join("scenes"), &mut scenes);
-    below(&folder.join("prefabs"), &mut prefabs);
-    scenes.retain(|path| path.to_string_lossy().ends_with(".scene.json"));
+    let places = Places::of(folder);
+    let [scenes, prefabs] = ["scenes", "prefabs"].map(|kind| places.files(kind));
     for path in &scenes {
         let loaded = scene(path).and_then(|value| session.load(&value));
         if let Err(error) = loaded {
@@ -101,16 +89,14 @@ fn load(folder: &Path, mut session: Session) -> Result<Arc<AssetStore>> {
 }
 
 fn note_times(folder: &Path) -> Result<()> {
-    let assets = folder.join("assets");
-    let mut files = Vec::new();
-    below(&assets, &mut files);
-    files.sort();
+    let places = Places::of(folder);
+    let files = places.files("assets");
     let mut text = String::new();
     for file in &files {
         let time = file.metadata().and_then(|about| about.modified()).ok();
         let time = time.and_then(|time| time.duration_since(UNIX_EPOCH).ok());
-        if let (Some(time), Ok(name)) = (time, file.strip_prefix(&assets)) {
-            let name = name.to_string_lossy().replace('\\', "/");
+        if let Some(time) = time {
+            let name = places.id("assets", file);
             text += &format!("{} {name}\n", time.as_nanos());
         }
     }
@@ -133,12 +119,12 @@ pub fn keep_times(folder: &Path) {
     let Ok(text) = std::fs::read_to_string(folder.join("cache").join(TIMES)) else {
         return;
     };
-    let assets = folder.join("assets");
+    let places = Places::of(folder);
     let lines: Vec<_> = text
         .lines()
         .filter_map(|line| {
             let (time, name) = line.split_once(' ')?;
-            Some((assets.join(name), time.parse::<u64>().ok()?))
+            Some((places.path("assets", name), time.parse::<u64>().ok()?))
         })
         .collect();
     let ends = [lines.first(), lines.get(lines.len() / 2), lines.last()];

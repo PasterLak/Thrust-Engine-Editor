@@ -45,6 +45,8 @@ Blocks, ThrustScript, Lua, Rust and C# · live code · a timeline that goes back
 - **Shapes of their own to bump into.** What is seen and what stops others are separate parts; drag the sides of the shape in the scene.
 - **Keeps the speed.** When the graphics card is too slow the scene is drawn with fewer pixels, and the interface stays sharp.
 - **See what the picture is made of.** Depth, normals, roughness, light only, shadows, reflections: one button in the scene.
+- **Your own order.** Rename, move and nest every folder of a project, also `scripts` and `assets`. Scenes, scripts and exported games follow.
+- **The code behind a name.** Right click a function or a Datalog fact in a script: its code or its rules open right there.
 - **A terminal inside.** A real shell in the folder of the project, with colors, several tabs and full-screen programs. Ctrl and a click on a file name opens the file.
 - **Search everything.** Ctrl+Shift+F finds a word in scripts, blocks, shaders and scenes, and replaces it in code. After a new name for a thing it says which scripts still use the old one.
 - **Point at things.** A field of a part, a script or a block can mean one certain thing of the scene: pick it in the list or in the picture. Renaming and copying keep it right.

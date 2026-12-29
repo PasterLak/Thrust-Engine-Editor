@@ -1,4 +1,3 @@
-use crate::project::{FOLDERS, SCENE_END, scene_name};
 use crate::remarks::{self, Remarks};
 use crate::tongue::Tongue;
 use crate::work::{Materials, Work};
@@ -6,14 +5,14 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Receiver, channel};
 use std::thread;
-use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, SystemTime};
 use thrust_core::{Error, Result};
+use thrust_play::places::{Census, Found, HOMES, Places};
 
 const PAUSE: Duration = Duration::from_millis(200);
 const LONGEST: Duration = Duration::from_secs(2);
 const CALM: u32 = 20;
 const DEEPEST: usize = 12;
-const FOLDER: (SystemTime, u64) = (UNIX_EPOCH, u64::MAX);
 
 type Stamps = BTreeMap<PathBuf, (SystemTime, u64)>;
 
@@ -24,6 +23,7 @@ pub struct Changes {
     pub scripts: Option<(Scripts, Remarks)>,
     pub shaders: Option<Vec<PathBuf>>,
     pub rules: Option<Vec<PathBuf>>,
+    pub checks: Option<Vec<PathBuf>>,
     pub minds: Option<Vec<PathBuf>>,
     pub assets: Option<Vec<String>>,
     pub folders: Option<Vec<String>>,
@@ -37,7 +37,7 @@ pub struct Changes {
 
 impl Changes {
     fn is_news(&self) -> bool {
-        let texts = [&self.shaders, &self.rules, &self.minds];
+        let texts = [&self.shaders, &self.rules, &self.checks, &self.minds];
         let files = [&self.prefabs, &self.materials];
         let names = [&self.assets, &self.scenes, &self.folders];
         self.settings
@@ -47,7 +47,7 @@ impl Changes {
     }
 }
 
-fn look(folder: &Path, depth: usize, folders: bool, found: &mut Stamps) {
+fn look(folder: &Path, depth: usize, found: &mut Stamps) {
     let Ok(entries) = std::fs::read_dir(folder) else {
         if let Ok(data) = folder.metadata()
             && let Ok(time) = data.modified()
@@ -59,11 +59,8 @@ fn look(folder: &Path, depth: usize, folders: bool, found: &mut Stamps) {
     for entry in entries.flatten() {
         let Ok(data) = entry.metadata() else { continue };
         if data.is_dir() {
-            if folders {
-                found.insert(entry.path(), FOLDER);
-            }
             if depth < DEEPEST {
-                look(&entry.path(), depth + 1, folders, found);
+                look(&entry.path(), depth + 1, found);
             }
         } else if let Ok(time) = data.modified() {
             found.insert(entry.path(), (time, data.len()));
@@ -71,9 +68,9 @@ fn look(folder: &Path, depth: usize, folders: bool, found: &mut Stamps) {
     }
 }
 
-fn stamps(folder: &Path, folders: bool) -> Stamps {
+fn stamps(folder: &Path) -> Stamps {
     let mut found = Stamps::new();
-    look(folder, 0, folders, &mut found);
+    look(folder, 0, &mut found);
     found
 }
 
@@ -95,8 +92,6 @@ struct Folder {
     told: Stamps,
     seen: Stamps,
     first: bool,
-    folders: bool,
-    touched: Vec<PathBuf>,
 }
 
 impl Folder {
@@ -106,27 +101,17 @@ impl Folder {
             told: Stamps::new(),
             seen: Stamps::new(),
             first: true,
-            folders: false,
-            touched: Vec::new(),
         }
     }
 
     fn poll(&mut self) -> Option<&Stamps> {
-        let now = stamps(&self.path, self.folders);
+        let now = stamps(&self.path);
         let settled = now == self.seen;
         self.seen = now;
         if !self.first && (!settled || self.seen == self.told) {
             return None;
         }
         self.first = false;
-        let differs = |(path, stamp): &(&PathBuf, &(SystemTime, u64))| self.told.get(*path) != Some(*stamp);
-        let gone = self
-            .told
-            .iter()
-            .filter(|(path, _)| !self.seen.contains_key(*path));
-        let fresh = self.seen.iter().filter(differs);
-        let files = fresh.chain(gone).filter(|(_, stamp)| **stamp != FOLDER);
-        self.touched = files.map(|(path, _)| path.clone()).collect();
         self.told = self.seen.clone();
         Some(&self.told)
     }
@@ -160,103 +145,104 @@ pub fn watch_code(root: &Path) -> Result<Receiver<()>> {
 
 struct Shelf {
     root: PathBuf,
-    kinds: Vec<(&'static str, Folder)>,
+    places: Places,
+    known: Places,
+    seen: Census,
+    told: Census,
+    first: bool,
+}
+
+type Kinds<'c> = BTreeMap<&'c Path, &'c Found>;
+
+fn by_path<'c>(census: &'c Census, kind: &str) -> Kinds<'c> {
+    census.of(kind).map(|file| (file.path.as_path(), file)).collect()
 }
 
 impl Shelf {
     fn new(root: &Path) -> Self {
-        let kind = |name: &'static str| {
-            let mut folder = Folder::new(root.join(name));
-            folder.folders = true;
-            (name, folder)
-        };
         Self {
             root: root.to_owned(),
-            kinds: FOLDERS.into_iter().map(kind).collect(),
+            places: Places::of(root),
+            known: Places::of(root),
+            seen: Census::default(),
+            told: Census::default(),
+            first: true,
         }
     }
 
-    fn poll(&mut self) -> Vec<(&'static str, Vec<PathBuf>, Vec<PathBuf>)> {
-        let mut news = Vec::new();
-        for (name, folder) in &mut self.kinds {
-            let files = folder.poll().map(|files| {
-                let files = files.iter().filter(|(_, stamp)| **stamp != FOLDER);
-                files.map(|(path, _)| path.clone()).collect::<Vec<_>>()
-            });
-            if let Some(mut files) = files {
-                files.retain(|path| *path != folder.path);
-                news.push((*name, files, folder.touched.clone()));
+    fn paths(&self, kind: &str) -> Vec<PathBuf> {
+        self.told.of(kind).map(|file| file.path.clone()).collect()
+    }
+
+    fn poll(&mut self) -> Changes {
+        let mut changes = Changes::default();
+        let places = Places::of(&self.root);
+        let now = places.census();
+        let settled = now == self.seen && places == self.places;
+        (self.seen, self.places) = (now, places);
+        let same = self.seen == self.told && self.places == self.known;
+        if !self.first && (!settled || same) {
+            return changes;
+        }
+        self.first |= self.places != self.known;
+        self.known = self.places.clone();
+        let old = std::mem::replace(&mut self.told, self.seen.clone());
+        if self.first || old.folders != self.told.folders {
+            changes.folders = Some(self.told.folders.clone());
+        }
+        let news: Vec<_> = HOMES
+            .into_iter()
+            .filter_map(|kind| {
+                let (old, new) = (by_path(&old, kind), by_path(&self.told, kind));
+                let fresh = new.iter().filter(|(path, file)| old.get(*path) != Some(*file));
+                let gone = old.iter().filter(|(path, _)| !new.contains_key(*path));
+                let touched: Vec<_> = fresh.chain(gone).map(|(path, _)| (*path).to_owned()).collect();
+                (self.first || !touched.is_empty()).then_some((kind, touched))
+            })
+            .collect();
+        self.first = false;
+        let ids = |files: &[PathBuf]| -> Vec<String> {
+            let ids = files.iter().map(|path| self.places.id("assets", path));
+            ids.collect()
+        };
+        for (kind, touched) in news {
+            let files = self.paths(kind);
+            match kind {
+                "scripts" => changes.scripts = Some(marked(&files)),
+                "shaders" => changes.shaders = Some(files),
+                "rules" => changes.rules = Some(files),
+                "checks" => changes.checks = Some(files),
+                "minds" => changes.minds = Some(files),
+                "materials" => changes.materials = Some(files),
+                "assets" => {
+                    changes.assets = Some(ids(&files));
+                    changes.touched = ids(&touched);
+                }
+                "prefabs" => changes.prefabs = Some(files),
+                _ => {
+                    let names = files.iter().map(|path| self.places.scene_name(path));
+                    changes.scenes = Some(names.collect());
+                }
             }
         }
-        news
+        changes
     }
-
-    fn folders(&self) -> Vec<String> {
-        let mut found = Vec::new();
-        for (name, folder) in &self.kinds {
-            if folder.path.is_dir() {
-                found.push((*name).to_owned());
-            }
-            let inner = folder.told.iter().filter(|(_, stamp)| **stamp == FOLDER);
-            let inner = inner.filter_map(|(path, _)| short(&self.root, path));
-            found.extend(inner);
-        }
-        found
-    }
-}
-
-fn short(root: &Path, path: &Path) -> Option<String> {
-    let name = path.strip_prefix(root).ok()?;
-    Some(name.to_string_lossy().replace('\\', "/"))
 }
 
 pub fn watch(root: &Path) -> Result<Receiver<Changes>> {
     let (tell, changes) = channel();
-    let (home, assets_root) = (root.to_owned(), root.join("assets"));
+    let home = root.to_owned();
     let mut shelf = Shelf::new(root);
     let mut settings = Folder::new(root.join("thrust.json"));
     settings.poll();
     let work = move || {
-        let mut known = Vec::new();
         loop {
             let began = Instant::now();
-            let mut changes = Changes::default();
-            for (name, files, touched) in shelf.poll() {
-                let list = |files: &[PathBuf]| -> Vec<String> {
-                    let names = files.iter().filter_map(|path| short(&assets_root, path));
-                    names.collect()
-                };
-                match name {
-                    "scripts" => changes.scripts = Some(marked(&files)),
-                    "shaders" => changes.shaders = Some(files),
-                    "rules" => changes.rules = Some(files),
-                    "minds" => changes.minds = Some(files),
-                    "materials" => changes.materials = Some(files),
-                    "assets" => {
-                        changes.assets = Some(list(&files));
-                        changes.touched = list(&touched);
-                    }
-                    "prefabs" => {
-                        let own = |path: &PathBuf| path.extension().is_some_and(|end| end == "json");
-                        changes.prefabs = Some(files.into_iter().filter(own).collect());
-                    }
-                    _ => {
-                        let own = files
-                            .iter()
-                            .filter(|path| path.to_string_lossy().ends_with(SCENE_END));
-                        changes.scenes = Some(own.map(|path| scene_name(path)).collect());
-                    }
-                }
-            }
+            let mut changes = shelf.poll();
             if changes.materials.is_some() || changes.scenes.is_some() {
                 changes.known = Some(Work::materials_of(&home));
             }
             changes.settings = settings.poll().is_some();
-            let folders = shelf.folders();
-            if folders != known {
-                known.clone_from(&folders);
-                changes.folders = Some(folders);
-            }
             if changes.is_news() && tell.send(changes).is_err() {
                 break;
             }

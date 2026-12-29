@@ -1,12 +1,11 @@
 use super::facts::Defaults;
 use super::{defaults_of, state_of};
-use crate::builder::goods;
 use crate::document::{State, Thing};
-use crate::project::{SCENE_END, scene_name};
 use serde_json::Value;
 use std::fmt::Write;
 use std::path::Path;
 use thrust_core::{Error, Result};
+use thrust_play::places::Places;
 
 const LONGEST: usize = 48;
 const DEEPEST: usize = 32;
@@ -63,14 +62,9 @@ fn below(state: &State, parent: u32, depth: usize, defaults: &Defaults, out: &mu
 }
 
 pub fn show(root: &Path, wanted: Option<&str>) -> Result<String> {
-    let mut names = Vec::new();
-    goods::files(&root.join("scenes"), "", &mut names).map_err(Error::wrap("editor.project", "scenes"))?;
-    names.retain(|name| name.ends_with(SCENE_END));
-    names.sort();
-    let names: Vec<_> = names
-        .iter()
-        .map(|name| scene_name(&root.join("scenes").join(name)))
-        .collect();
+    let places = Places::of(root);
+    let files = places.files("scenes");
+    let names: Vec<_> = files.iter().map(|path| places.scene_name(path)).collect();
     if names.is_empty() {
         let text = format!("{} has no scenes", root.display());
         return Err(Error::new("editor.project", text));

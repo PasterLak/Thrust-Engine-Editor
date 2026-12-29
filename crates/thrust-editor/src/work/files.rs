@@ -146,13 +146,13 @@ impl Work {
         self.saver.settle();
         let from = copied.then(|| self.project.scene_path(&self.scene));
         let folder = self.folder_for("scenes");
-        let name = inside(folder.strip_prefix("scenes/").unwrap_or_default(), name);
+        let name = inside(&self.project.places.id_at("scenes", &folder), name);
         match self.project.add_scene(&name, from.as_deref()) {
             Ok(name) => {
                 self.scenes.push(name.clone());
                 self.scenes.sort();
                 self.open_scene(&name);
-                self.enter(&crate::work::inside("scenes", above(&name)));
+                self.enter(&folder);
                 self.reveals.push((Pane::Drawer(Tab::Files), false));
             }
             Err(error) => self.tell(error.message, Mood::Bad),
@@ -160,8 +160,18 @@ impl Work {
     }
 
     pub fn folder_for(&self, top: &str) -> String {
-        let own = crate::drawer::top_of(&self.folder) == top;
-        if own { self.folder.clone() } else { top.to_owned() }
+        let places = &self.project.places;
+        let own = match places.room(&self.folder) {
+            Some(room) if room == top => true,
+            Some("assets") => places.kind_of_home(&self.folder).is_none(),
+            Some(_) => false,
+            None => !self.folder.is_empty() && top != "checks",
+        };
+        if own && top != "checks" || places.room(&self.folder) == Some(top) {
+            self.folder.clone()
+        } else {
+            places.short(top).to_owned()
+        }
     }
 
     pub(super) fn shelve_materials(&mut self, files: &[PathBuf]) {
@@ -176,10 +186,8 @@ impl Work {
 
     pub(super) fn start_with(&mut self, name: &str) {
         self.project.scene = self.project.scene_path(name);
-        self.set_project(
-            "scene",
-            format!("scenes/{name}{}", crate::project::SCENE_END).into(),
-        );
+        let first = self.project.places.within(&self.project.scene);
+        self.set_project("scene", first.into());
         let text = format!("{}: {name}", self.t("scene.first"));
         self.tell(text, Mood::Good);
     }
@@ -223,7 +231,7 @@ impl Work {
             }
         }
         let folder = self.folder_for("materials");
-        if folder != "materials" {
+        if folder != self.project.places.short("materials") {
             let path = self.project.root.join(&folder).join(format!("{name}.json"));
             if let Err(error) = crate::home::write(&path, format!("{value:#}\n").as_bytes()) {
                 return self.tell(error.message, Mood::Bad);

@@ -1,0 +1,14 @@
+[
+  {"new": {"folder": "@ROOT@", "name": "Full", "template": "jumper"}},
+  {"wait": {"at": "/pictures", "above": 0}, "seconds": 40},
+  {"full": true},
+  {"frames": 5},
+  {"see": "Things"},
+  {"act": "play"},
+  {"wait": {"at": "/running", "is": true}, "seconds": 40},
+  {"frames": 60},
+  {"miss": "Things", "seconds": 0.3},
+  {"full": false},
+  {"frames": 10},
+  {"see": "Things"}
+]

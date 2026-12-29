@@ -166,6 +166,10 @@ impl Host for Editor {
             moment.pointer.at = dropped.at.map(|side| side / moment.scale);
             self.app.drop_files(dropped.files);
         }
+        self.app.full = window.is_fullscreen();
+        if self.app.takes_flip() {
+            window.set_fullscreen(!self.app.full);
+        }
         if self.app.frame(moment) {
             self.app.paint(gpu, size)?;
             gpu.present(size)?;

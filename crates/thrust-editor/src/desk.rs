@@ -2,6 +2,8 @@ mod deeds;
 mod float;
 pub mod ink;
 mod mind;
+mod peek;
+mod roots;
 pub mod text;
 mod think;
 mod told;
@@ -73,6 +75,11 @@ pub struct Desk {
     seeking: bool,
     asking: bool,
     wanted: String,
+    peek: Option<peek::Peek>,
+    search: Option<peek::Search>,
+    told: Option<peek::Told>,
+    due: Vec<Stroke>,
+    asks_menu: bool,
 }
 
 fn load(path: &Path) -> Result<(String, bool)> {
@@ -253,6 +260,18 @@ pub fn panel(ui: &mut Ui, work: &mut Work, rect: Rect) {
         Ok(Some(rest)) => return crate::blocks::show(ui, work, rest),
         Err(error) => work.tell(error.message, Mood::Bad),
     }
+    if std::mem::take(&mut work.desk.asks_menu) {
+        work.menu = peek::menu(work, ui.pointer.at);
+    }
+    match work.desk.told.take() {
+        Some(peek::Told::Nothing(word)) => {
+            work.tell(format!("{}: {word}", work.t("desk.no.root")), Mood::Good);
+        }
+        Some(peek::Told::Command(shown)) => {
+            work.tell(format!("{}: {shown}", work.t("desk.command")), Mood::Good);
+        }
+        None => {}
+    }
     if let Some(drawing) = work.desk.drawn.take() {
         work.draw_shader(drawing, ui.now());
     }
@@ -378,6 +397,7 @@ impl Desk {
             "about": self.thought.aim.as_ref().map(|aim| aim.about.as_str()),
             "call": self.thought.call.as_ref().map(|call| call.label.as_str()),
             "file": page.map(Page::name),
+            "peek": self.peek.as_ref().map(peek::Peek::describe),
             "marks": page.map(|page| page.names.len()),
             "running": self.thoughts.running.as_ref().map(|(_, line)| line),
         })
@@ -400,6 +420,8 @@ impl Desk {
             return Ok(true);
         }
         match typed {
+            Typed::Escape if self.peek.is_some() => self.peek = None,
+            Typed::Function(12) if modifiers.alt => self.look_at_origin()?,
             Typed::Escape if self.thought.call.is_some() => self.thought.call = None,
             Typed::Function(12) if shift => self.go_back()?,
             Typed::Function(12) => self.go_to_origin()?,

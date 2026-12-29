@@ -4,12 +4,15 @@ use crate::shades::Graph;
 use crate::tongue::Tongue;
 use serde_json::Value;
 use std::path::{Path, PathBuf};
+use thrust_play::places::Places;
 use thrust_play::split_reference;
 use thrust_play_build::blocks::Program;
 
 const MOST: usize = 2000;
 const LARGEST: u64 = 2 << 20;
-const DEEP: u32 = 4;
+const KINDS: [&str; 7] = [
+    "scripts", "rules", "checks", "minds", "shaders", "scenes", "prefabs",
+];
 const SILENT: [&str; 3] = ["is", "kind", "version"];
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
@@ -250,32 +253,16 @@ pub fn kind_of(path: &Path, text: &str) -> Option<Kind> {
     })
 }
 
-fn files(folder: &Path, deep: u32, out: &mut Vec<PathBuf>) {
-    let list = std::fs::read_dir(folder).into_iter().flatten().flatten();
-    let mut list: Vec<_> = list.collect();
-    list.sort_by_key(std::fs::DirEntry::file_name);
-    for file in list {
-        let Ok(facts) = file.metadata() else { continue };
-        if facts.is_file() && facts.len() <= LARGEST {
-            out.push(file.path());
-        } else if facts.is_dir() && deep > 0 {
-            files(&file.path(), deep - 1, out);
-        }
-    }
-}
-
 pub fn search(
     root: &Path,
     open: &[(PathBuf, String)],
     needle: &Needle,
     go_on: impl Fn() -> bool,
 ) -> Option<Answer> {
-    let mut paths = Vec::new();
-    for folder in [
-        "scripts", "rules", "checks", "minds", "shaders", "scenes", "prefabs",
-    ] {
-        files(&root.join(folder), DEEP, &mut paths);
-    }
+    let census = Places::of(root).census();
+    let paths = KINDS.iter().flat_map(|kind| census.of(kind));
+    let paths = paths.filter(|file| file.stamp.1 <= LARGEST);
+    let paths: Vec<_> = paths.map(|file| file.path.clone()).collect();
     let mut answer = Answer::default();
     let mut count = 0;
     for path in paths {

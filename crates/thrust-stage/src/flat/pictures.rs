@@ -6,6 +6,7 @@ use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Mutex, PoisonError};
 use thrust_core::{Error, Result};
+use thrust_play::places::Places;
 
 const THREADS: usize = 3;
 const LARGEST: u32 = 8192;
@@ -113,7 +114,7 @@ fn load(folder: &Path, name: &str, side: u32) -> Result<Pixels> {
 
 impl Pictures {
     pub fn new(root: &Path) -> Result<Self> {
-        let folder: PathBuf = root.join("assets");
+        let folder: PathBuf = Places::of(root).home("assets");
         let (orders, waiting) = channel::<(String, u32)>();
         let waiting = Arc::new(Mutex::new(waiting));
         let (deliver, done) = channel();

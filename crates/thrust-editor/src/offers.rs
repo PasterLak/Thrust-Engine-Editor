@@ -27,8 +27,7 @@ const PAINTS: [(&str, [f32; 3]); 8] = [
 fn care(work: &Work, spot: &Spot) -> Groups {
     let own = |key: &'static str, deed: Deed| item(work.t(key), "", Act::Disk(deed, spot.clone()));
     let mut first = vec![item(work.t("act.rename"), "", Act::Ask(Mode::Name(spot.clone())))];
-    if !matches!(spot, Spot::Script(_)) && !matches!(spot, Spot::Folder(path) if !path.starts_with("assets/"))
-    {
+    if !matches!(spot, Spot::Script(_)) && !matches!(spot, Spot::Folder(path) if !work.is_goods(path)) {
         first.push(own("act.duplicate", Deed::Twin));
     }
     first.push(own("act.delete", Deed::Delete));
@@ -137,7 +136,7 @@ fn of_tab(work: &Work, tab: Tab) -> Groups {
     match tab {
         Tab::Files => {
             let folder = own("folder.new", Act::Ask(Mode::Folder(work.folder.clone())));
-            let mut own = match Room::of(&work.folder) {
+            let mut own = match Room::of(work, &work.folder) {
                 Room::Scenes => vec![vec![scene(), own("make.copy", Act::Ask(Mode::SceneCopy))]],
                 Room::Materials => vec![vec![material()]],
                 Room::Scripts => vec![

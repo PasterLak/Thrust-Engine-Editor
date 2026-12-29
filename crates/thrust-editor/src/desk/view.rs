@@ -414,6 +414,14 @@ pub fn show(
     if (ui.pressed() || ui.right_pressed()) && !ui.over(rect) {
         (desk.focused, desk.offer) = (false, None);
     }
+    for stroke in std::mem::take(&mut desk.due) {
+        let now = ui.now();
+        desk.type_in(stroke, seen - 1, &mut ui.clipboard, now)?;
+    }
+    let peeking = desk.is_peeking_at(ui.pointer.at);
+    if ui.pressed() && !ui.blocked() && !peeking {
+        desk.peek = None;
+    }
     if desk.focused && !ui.blocked() && !ui.is_typing() {
         let now = ui.now();
         for stroke in std::mem::take(&mut ui.pointer.typed) {
@@ -453,7 +461,11 @@ pub fn show(
         let next = page.scroll.clamp(low.max(0.0), top.max(low.max(0.0)));
         ui.scroll_to(&name, next);
     }
-    page.scroll = ui.scroll(&name, rest, content);
+    page.scroll = if peeking {
+        ui.scrolled(&name)
+    } else {
+        ui.scroll(&name, rest, content)
+    };
     let buttons = deeds::buttons(ui, desk, &paper, language);
     let aimed = deeds::press(ui, &buttons).filter(|_| spot.is_none() && !ui.blocked());
     let pressed = aimed.clone().filter(|_| ui.pressed());
@@ -461,7 +473,19 @@ pub fn show(
     let Some(page) = desk.pages.get_mut(desk.shown) else {
         return Ok(None);
     };
-    if spot.is_none() && aimed.is_none() && mouse(ui, page, &paper) {
+    if ui.over(rest) && ui.right_clicked() && !peeking {
+        if let Some(place) = under(ui, page, &paper) {
+            let [from, to] = page.text.range();
+            if from == to || !(from..=to).contains(&place) {
+                page.text.place(place, false);
+            }
+        }
+        desk.asks_menu = true;
+    }
+    let Some(page) = desk.pages.get_mut(desk.shown) else {
+        return Ok(None);
+    };
+    if spot.is_none() && !peeking && aimed.is_none() && mouse(ui, page, &paper) {
         ui.stop_typing();
         desk.focused = true;
         desk.quiet_down();
@@ -470,7 +494,7 @@ pub fn show(
         }
     }
     let place = desk.pages.get(desk.shown).and_then(|page| {
-        let still = !ui.pointer.down && !ui.blocked() && ui.over(rest);
+        let still = !ui.pointer.down && !ui.blocked() && ui.over(rest) && desk.peek.is_none();
         still.then(|| under(ui, page, &paper)).flatten()
     });
     desk.aim_at(place, ui.now());
@@ -512,6 +536,7 @@ pub fn show(
     about(ui, desk, &paper);
     call(ui, desk, &paper);
     offers(ui, desk, &paper);
+    super::peek::show(ui, desk, &paper, language)?;
     if let Some(aim) = pressed {
         desk.follow(aim, ui.now())?;
     } else if leaves {

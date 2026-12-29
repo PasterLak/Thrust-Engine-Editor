@@ -447,10 +447,16 @@ namespace Thrust
             call->OrdersLength = used;
         }
 
+        static bool IsOwn(string line)
+        {
+            var from = line.LastIndexOf(" in ", StringComparison.Ordinal);
+            return from >= 0 && line.Contains(":line ") && !System.IO.Path.IsPathRooted(line[(from + 4)..].Trim());
+        }
+
         static void Fail(Call* call, Exception error, string usual)
         {
             var trace = error.StackTrace ?? "";
-            var place = trace.Split('\n').FirstOrDefault(line => line.Contains(" in scripts") && line.Contains(":line ")) ?? "";
+            var place = trace.Split('\n').FirstOrDefault(IsOwn) ?? "";
             var from = place.LastIndexOf(" in ", StringComparison.Ordinal);
             place = from < 0 ? usual : place[(from + 4)..].Trim().Replace(":line ", ":").Replace('\\', '/');
             failure = Encoding.UTF8.GetBytes($"{place}: {error.GetType().Name}: {error.Message}");

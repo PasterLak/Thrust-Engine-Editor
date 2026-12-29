@@ -130,16 +130,22 @@ impl Work {
     }
 
     pub fn fetch(&mut self, cargo: Cargo, aim: Aim) {
-        let assets = self.project.root.join("assets");
+        let assets = self.project.places.home("assets");
         match cargo {
             Cargo::Library(index) => self.library.take(index, &assets, aim),
             Cargo::Files(files) => {
-                let scripts = self.project.root.join("scripts");
-                let own = self
-                    .folder
-                    .strip_prefix("assets/")
-                    .filter(|_| aim == Aim::Nowhere);
-                let own = own.unwrap_or_default().to_owned();
+                let scripts = self.project.places.home("scripts");
+                let places = &self.project.places;
+                let mixed = places.room(&self.folder).is_none() && !self.folder.is_empty();
+                let fits = aim == Aim::Nowhere && (mixed || self.is_goods(&self.folder));
+                let own = fits.then(|| places.id_at("assets", &self.folder));
+                let own = own.unwrap_or_default();
+                let scripts = if mixed && fits {
+                    self.project.root.join(&self.folder)
+                } else {
+                    scripts
+                };
+                let _ = std::fs::create_dir_all(&assets);
                 self.library.import(files, [&assets, &scripts], own, aim);
             }
             _ => {}

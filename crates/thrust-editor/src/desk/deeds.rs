@@ -35,16 +35,19 @@ impl Desk {
         page.is_some_and(|page| Tongue::of(&page.path) == Tongue::Minds)
     }
 
-    pub(super) fn go_to_deed(&mut self) -> Result<()> {
-        let Some(page) = self.pages.get(self.shown) else {
-            return Ok(());
-        };
-        let Some(own) = short(self, page) else {
-            return Ok(());
-        };
+    pub(super) fn deed_here(&self) -> Option<(PathBuf, u32)> {
+        let page = self.pages.get(self.shown).filter(|_| self.is_minded())?;
         let [from, to] = page.text.word_at(page.text.caret);
-        let origin = self.thoughts.deeds.origin(&own, &page.text.text[from..to]);
-        let Some((file, line)) = origin.map(|origin| (self.root.join(&origin.file), origin.line)) else {
+        let own = short(self, page)?;
+        let origin = self.thoughts.deeds.origin(&own, &page.text.text[from..to])?;
+        Some((self.root.join(&origin.file), origin.line))
+    }
+
+    pub(super) fn go_to_deed(&mut self) -> Result<()> {
+        let Some((file, line)) = self.deed_here() else {
+            return Ok(());
+        };
+        let Some(page) = self.pages.get(self.shown) else {
             return Ok(());
         };
         let here = (page.path.clone(), page.text.line_of(page.text.caret) as u32 + 1);

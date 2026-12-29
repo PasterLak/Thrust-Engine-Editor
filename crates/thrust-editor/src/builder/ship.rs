@@ -1,4 +1,4 @@
-use super::{Job, News, Shop, bundle, copy_folder, goods, has_sharp, light};
+use super::{Job, News, Shop, bundle, goods, has_sharp, light};
 use crate::kit::Kit;
 use crate::sdk;
 use serde_json::Value;
@@ -8,6 +8,7 @@ use std::process::Command;
 use std::sync::mpsc::channel;
 use std::thread;
 use thrust_core::{Error, Result};
+use thrust_play::places::{HOMES, Places};
 
 impl Shop {
     pub(super) fn player(&self, system: &'static str) -> Option<PathBuf> {
@@ -84,22 +85,26 @@ impl Shop {
         let own = place.join(format!("{}{end}", self.name));
         std::fs::copy(&program, &own).map_err(wrap())?;
         std::fs::copy(self.root.join("thrust.json"), data.join("thrust.json")).map_err(wrap())?;
-        goods::deliver(&self.root, &data, &self.settings()).map_err(wrap())?;
-        for folder in [
-            "scenes",
-            "prefabs",
-            "materials",
-            "shaders",
-            "rules",
-            "minds",
-            "scripts",
-        ] {
-            let (from, to) = (self.root.join(folder), data.join(folder));
-            if to.is_dir() {
-                std::fs::remove_dir_all(&to).map_err(wrap())?;
+        let places = Places::of(&self.root);
+        let census = places.census();
+        let tops = census.folders.iter().filter(|folder| !folder.contains('/'));
+        for folder in tops.map(String::as_str).chain(HOMES) {
+            let old = data.join(folder);
+            if old.is_dir() {
+                std::fs::remove_dir_all(&old).map_err(wrap())?;
             }
-            if from.is_dir() && (folder != "scripts" || player.is_some()) {
-                copy_folder(&from, &to).map_err(wrap())?;
+        }
+        goods::deliver(&self.root, &data, &self.settings()).map_err(wrap())?;
+        for file in &census.files {
+            let fits = match file.kind {
+                "assets" | "checks" => false,
+                "scripts" => player.is_some(),
+                _ => true,
+            };
+            if let Some(short) = places.within(&file.path).filter(|_| fits) {
+                let to = data.join(short);
+                std::fs::create_dir_all(to.parent().unwrap_or(&to)).map_err(wrap())?;
+                std::fs::copy(&file.path, &to).map_err(wrap())?;
             }
         }
         if has_sharp(&self.root) {

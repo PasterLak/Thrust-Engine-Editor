@@ -245,7 +245,7 @@ impl Work {
                 screen["file"] = path.clone().into();
                 let mut parts = one("Screen", screen);
                 let sound = crate::filming::sound_of(&path);
-                if self.project.root.join("assets").join(&sound).is_file() {
+                if self.project.places.home("assets").join(&sound).is_file() {
                     let mut heard = self.blank("Sound");
                     heard["file"] = sound.to_string_lossy().replace('\\', "/").into();
                     heard["again"] = true.into();

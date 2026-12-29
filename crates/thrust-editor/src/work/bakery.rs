@@ -66,7 +66,7 @@ fn listen(pipe: impl Read, news: &Sender<News>) {
 
 impl Batch {
     fn light(&self) -> PathBuf {
-        self.root.join("scenes").join(format!("{}.light", self.scene))
+        thrust_play::places::Places::of(&self.root).light(&self.scene)
     }
 
     fn bake(&self, enough: &AtomicBool, news: &Sender<News>) -> Result<()> {

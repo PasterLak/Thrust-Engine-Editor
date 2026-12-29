@@ -98,6 +98,25 @@ pub fn at(root: PathBuf) -> Option<Dotnet> {
     })
 }
 
+fn shortened(sources: &[PathBuf], scripts: &Path) -> String {
+    let root = scripts.parent().unwrap_or(scripts);
+    let folders = sources.iter().filter_map(|source| source.parent());
+    let folders: std::collections::BTreeSet<_> = folders.chain([scripts]).collect();
+    let sure = |text: String| text.replace(',', ",,").replace('=', "==");
+    let short = |folder: &&Path| {
+        let own = folder
+            .strip_prefix(root)
+            .ok()?
+            .to_string_lossy()
+            .replace('\\', "/");
+        let own = if own.is_empty() { ".".to_owned() } else { own };
+        let long = folder.display().to_string();
+        Some(format!("\"{}\"=\"{}\"", sure(long), sure(own)))
+    };
+    let all: Vec<_> = folders.iter().rev().filter_map(short).collect();
+    all.join(",")
+}
+
 impl Dotnet {
     pub fn runtime(&self) -> Option<PathBuf> {
         let folder = self.root.join("shared").join(RUNTIME);
@@ -139,7 +158,7 @@ impl Dotnet {
             "-nostdlib -target:library -unsafe -debug:embedded -deterministic -nullable:annotations"
                 .to_owned(),
             "-langversion:latest -nowarn:0169,0649,8632 -warn:0".to_owned(),
-            format!("-pathmap:\"{}\"=scripts", scripts.display()),
+            format!("-pathmap:{}", shortened(sources, scripts)),
             format!("-out:\"{}\"", fresh.display()),
         ];
         for entry in fs::read_dir(&self.references)?.flatten() {
@@ -169,5 +188,23 @@ impl Dotnet {
         fs::rename(fresh, library)?;
         fs::write(stamp, &name)?;
         Ok(name)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_shipped_library_knows_scripts_by_their_place_in_the_project() {
+        let root = Path::new("home").join("Game");
+        let sources = [
+            root.join("Forest").join("Boom.cs"),
+            root.join("Top.cs"),
+            PathBuf::from("target/Glue.cs"),
+        ];
+        let told = shortened(&sources, &root.join("scripts"));
+        assert!(told.contains("=\"Forest\"") && told.contains("=\"scripts\"") && told.ends_with("=\".\""));
+        assert!(!told.contains("target"));
     }
 }

@@ -14,6 +14,7 @@ use thrust_core::{Error, Result};
 use thrust_platform::{
     Button as Pad, Flow, GlConfig, GlContext, GlFlavor, Host, Input, Key, Layout, Typed, Window, WindowConfig,
 };
+use thrust_play::places::Places;
 use thrust_play::{BACK, FrameRate, Level};
 
 const PAD: &Layout = &[(Pad::Guide, Key::Pause)];
@@ -150,7 +151,10 @@ impl Game {
 
     #[cfg(feature = "rays")]
     fn load_ahead(&mut self) -> Result<Loader> {
-        let mut loader = Loader::new(&self.folder.join("assets"), &self.folder.join("cache"))?;
+        let mut loader = Loader::new(
+            &Places::of(&self.folder).home("assets"),
+            &self.folder.join("cache"),
+        )?;
         loader.ask_for(&mut self.session.world)?;
         Ok(loader)
     }
@@ -397,8 +401,8 @@ pub fn run(open: impl FnOnce(&Path) -> Result<Session>) -> Result<()> {
     for problem in session.load(&scene)? {
         eprintln!("{problem}");
     }
-    let file = first.map_or("main", |path| path.trim_start_matches("scenes/"));
-    session.call(file.split('.').next().unwrap_or(file));
+    let name = first.map(|path| Places::of(&folder).scene_name(&folder.join(path)));
+    session.call(name.as_deref().unwrap_or("main"));
     #[cfg(feature = "vr")]
     if settings.get("vr").and_then(Value::as_bool) == Some(true) && !is_flat(&session.world) {
         match crate::headset::find(title) {

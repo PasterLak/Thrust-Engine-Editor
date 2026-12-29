@@ -53,7 +53,7 @@ fn learn(folder: &Path) -> Result<()> {
 }
 
 fn stamps(folder: &Path) -> Stamps {
-    let files = scripts::scripts(folder).into_iter();
+    let files = scripts::all(root(folder)).into_iter();
     let mut all = stamped(files.filter(|path| loose::runs(path)));
     all.sort();
     all

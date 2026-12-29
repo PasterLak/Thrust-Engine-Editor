@@ -3,15 +3,11 @@ use crate::builder::{Problem, mistakes};
 use crate::tongue::Tongue;
 use crate::work::wrong;
 use std::path::{Path, PathBuf};
+use thrust_play::places::Places;
 use thrust_play_build::{folder, loose};
 
 fn texts(root: &Path, tongue: Tongue) -> Vec<PathBuf> {
-    let place = root.join(tongue.folder());
-    let mut names = Vec::new();
-    let _ = crate::builder::goods::files(&place, "", &mut names);
-    names.sort();
-    let paths = names.iter().map(|name| place.join(name));
-    paths.filter(|path| Tongue::of(path) == tongue).collect()
+    Places::of(root).files(tongue.folder())
 }
 
 fn finding(root: &Path, problem: Problem) -> Finding {
@@ -43,7 +39,7 @@ pub fn findings(root: &Path) -> Vec<Finding> {
 }
 
 pub fn note(root: &Path) -> Option<String> {
-    let all = folder::scripts(&root.join("scripts")).into_iter();
+    let all = folder::all(root).into_iter();
     let count = all.filter(|path| !loose::runs(path)).count();
     (count > 0).then(|| format!("note   not checked here, only by a build: scripts in C# or Rust: {count}"))
 }

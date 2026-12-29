@@ -10,7 +10,7 @@ use thrust_ui::{Icon, Rect, Theme, Tone, Typed, Ui};
 const TURN: f32 = PI / 12.0;
 const ROW: f32 = 23.0;
 
-const GENERAL: [(&str, &str); 15] = [
+const GENERAL: [(&str, &str); 16] = [
     ("Ctrl K", "act.palette"),
     ("Ctrl Shift F", "drawer.search"),
     ("F5  ·  Shift F5", "keys.play"),
@@ -18,6 +18,7 @@ const GENERAL: [(&str, &str); 15] = [
     ("F6", "act.game"),
     ("Shift F6", "act.here"),
     ("F4", "act.code"),
+    ("F11", "act.full"),
     ("F2", "act.rename"),
     ("F", "act.focus"),
     ("End", "act.drop"),

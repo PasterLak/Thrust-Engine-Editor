@@ -1,4 +1,5 @@
 use crate::lua::module_of;
+use crate::places::{Places, root_of};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
@@ -28,7 +29,34 @@ pub fn scripts(folder: &Path) -> Vec<PathBuf> {
     found
 }
 
+pub fn all(root: &Path) -> Vec<PathBuf> {
+    let mut found = Places::of(root).files("scripts");
+    found.sort_by(|one, other| (one.file_name(), one).cmp(&(other.file_name(), other)));
+    found
+}
+
+pub fn watched(root: &Path) -> Vec<PathBuf> {
+    let places = Places::of(root);
+    let census = places.census();
+    let near = census
+        .of("scripts")
+        .filter_map(|file| Some(file.path.parent()?.to_owned()));
+    let own = census.folders.iter().filter(|folder| {
+        let kind = places.room(folder);
+        kind == Some("scripts") || (kind.is_none() && !folder.contains('/'))
+    });
+    let mut found: Vec<_> = own.map(|folder| root.join(folder)).chain(near).collect();
+    found.retain(|folder| folder != root);
+    found.sort();
+    found.dedup();
+    found
+}
+
 pub fn shown(path: &Path) -> String {
+    let own = root_of(path).and_then(|root| path.strip_prefix(root).ok());
+    if let Some(own) = own {
+        return own.to_string_lossy().replace('\\', "/");
+    }
     let text = path.to_string_lossy().replace('\\', "/");
     match text.rfind("/scripts/") {
         Some(start) => text[start + 1..].to_owned(),

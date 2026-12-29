@@ -112,7 +112,10 @@ impl Work {
 
     pub(super) fn hear_flaws(&mut self, message: &Value) {
         let name = text(message, "name");
-        let path = self.project.root.join("shaders").join(format!("{name}.glsl"));
+        let path = match self.shaders.get(name) {
+            Some(shader) => shader.path.clone(),
+            None => self.project.places.home("shaders").join(format!("{name}.glsl")),
+        };
         self.problems
             .retain(|problem| problem.file.as_ref() != Some(&path));
         for flaw in message

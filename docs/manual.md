@@ -25,6 +25,7 @@ F1 shows all keys inside the editor.
 | Shift+F6 | play from the present view |
 | F6 | look through the game camera |
 | F7, F8, F9 | build, problems, files and library |
+| F11 | full screen; while the game plays, only the game |
 | Right button, W A S D, Space, C | fly |
 | Middle button, with Shift, with Ctrl | go round the selection, move the view, closer or further |
 | F, F2, Delete, Ctrl+D | show, rename, delete, duplicate. On a Mac the backspace key deletes too, and Cmd works as Ctrl |
@@ -722,17 +723,17 @@ The Output window (F8) shows what scripts print and what goes wrong, and also ev
 
 ## Files and right click
 
-The Files window shows the folders of the project as they are on the disk: `assets`, `materials`, `prefabs`, `rules`, `scenes`, `scripts`. All of them may hold folders of your own, and cards are dragged from one to the other. The path above the cards leads back up. Searching looks through all of it, also by the name of a folder. Files that the editor does not know open in their own program.
+The Files window shows the folders of the project as they are on the disk. A new project begins with `assets`, `materials`, `prefabs`, `scenes`, `scripts` and others, but none of them is fixed: rename them, move them into each other, delete them, or make folders of your own beside them. Cards and folders are dragged from one folder to the other. The path above the cards leads back up. Searching looks through all of it, also by the name of a folder. Files that the editor does not know open in their own program.
 
 - A new scene, material, script, shader, folder or file is offered with the next free name, `Scene 1`, `Scene 2`. Press Enter to take it or type another one.
 - The buttons on the right show only prefabs, models, pictures or sounds, out of all folders.
 - Sort by name, kind, date or size; the arrow turns the order around. `Wall 2` comes before `Wall 10`.
 - Every language has a sign of its own, here and on the tabs of the code: a gear with R for Rust, C# in letters, a rocket for ThrustScript, a moon for Lua, blocks, `:-` for rules, a spark for minds, a half shaded ball for shaders.
-- Names are shown with the ending of the file, such as `.thrust` or `.scene.json`. *Show file endings*, in the menu of the sorting and in the settings, hides them.
+- Names are shown with the ending of the file, such as `.thrust` or `.scene.json`. When there is little room the name comes first and the ending is cut. *Show file endings*, in the menu of the sorting and in the settings, hides them.
 
 ![Each language has its own sign](pictures/file_signs.jpg)
 
-- Cards or a list with size and age. The slider changes the size of the cards.
+- Cards or a list with size and age. The slider changes the size of the cards, its middle is the usual size.
 - Prefabs and models show a picture of what is inside. A script shows the sign of its language.
 - The folders of a project carry a sign and a color of their own: pictures, materials, prefabs, scenes, code. A right click on a folder gives it another color. The color belongs to the project and follows the folder when it is renamed.
 
@@ -744,7 +745,12 @@ The Files window shows the folders of the project as they are on the disk: `asse
 | a model | also import settings: size and turn when it is added |
 | the tab of a window | the same as its empty place, whole width, close, usual layout |
 
-- `New file` asks for a name with its ending. `notes.txt`, `data.json` or any other ending makes an empty file in the open folder. `door.lua`, `.thrust`, `.blocks`, `.rs` and `.cs` make a script in Scripts, `.glsl` a shader, `.scene.json` a scene, each with a first content and opened at once.
+![Folders of a project, moved into one of its own](pictures/folders.jpg)
+
+- A folder of your own may hold everything about one subject: `Forest` with its scene, scripts, pictures and materials. The game finds scripts, rules, minds, shaders and materials in any folder, by the name of the file.
+- When `scripts` becomes `code/brains`, new scripts go there from then on. The project remembers it under `places` in `thrust.json`; scenes, prefabs and exported games follow.
+- Only the name of a folder the editor itself uses cannot be taken at the top of a project: `cache`, `code`, `dist`, `renders`, `saves`, `target` and the like. Checks and rules of the game do not change places, since both end with `.rules`.
+- `New file` asks for a name with its ending. `notes.txt`, `data.json` or any other ending makes an empty file in the open folder. `door.lua`, `.thrust`, `.blocks`, `.rs` and `.cs` make a script, `.glsl` a shader, `.scene.json` a scene, each with a first content and opened at once.
 - Drag a file or folder onto a folder, or onto the path above, to move it.
 - Renaming and moving keep the game whole: all scenes, prefabs and materials get the new name, also those in the undo history. Buttons and connections that lead to a renamed scene follow it, and so do animations, bars, texts and connections that use a value of a renamed Lua or block script. Scripts are not rewritten; the editor names those that still use the old name.
 - Files that a glTF model needs stay together: move or rename the whole folder of the model.
@@ -771,13 +777,26 @@ Scripts open beside the running game. A pause in typing saves the file, the game
 | Ctrl+F, F3, Shift+F3 | find, next, previous |
 | Tab or Enter | take the offered word |
 | Ctrl+L | everything that fits here |
-| F12 or Ctrl+click, Shift+F12 | where a name comes from, and back |
+| Right click | menu for the word under the pointer |
+| Alt+F12 | the code of a function or a fact, in a small window over your own |
+| F12 or Ctrl+click, Shift+F12 | go to that code, and back |
 | Ctrl+Q, Ctrl+D | comment, repeat the line |
 | Tab, Shift+Tab | move lines in and out |
 | Ctrl+W, Ctrl+Tab | close the file, next file |
 | Escape | back to the scene |
 
 Another program can be named in the editor settings.
+
+### The code behind a name
+
+![The rules behind a fact, shown over the script that asks for it](pictures/peek.jpg)
+
+A right click on a name, then **Show the code**, opens a small window with the function, its comment and its file. A click in the window goes there, Escape closes it. It works in ThrustScript, Lua, C#, Rust, shaders, rules and minds.
+
+- A fact of Datalog works from every language. On `lies` in `known(lies(me))` the window shows all rules that prove it. A fact without rules shows the places where scripts tell it with `know`.
+- A deed in a mind shows the function that does it.
+- For a command of the engine the editor says what values it takes. When a name comes from the scene, it says so.
+- The same menu goes to the code, looks for the name in the whole project, cuts, copies, pastes, comments out and repeats lines.
 
 ### Hints for Rust
 
@@ -1563,6 +1582,8 @@ It is work for the start of a level: a small map takes some thousandths of a sec
 - Views: the pin above the scene remembers up to nine for each scene.
 
 ## Project files
+
+This is how a new project is arranged. The folders can be renamed and moved in Files, see [Files and right click](#files-and-right-click).
 
 | Folder | What |
 | --- | --- |

@@ -6,11 +6,12 @@ use crate::shelves::{self, Kind, Mark, Sort};
 use crate::work::{Act, Aim, Deed, Spot, Work, above, last};
 use crate::{carry, motion, offers, top};
 use std::path::PathBuf;
+use thrust_play::places::is_within;
 use thrust_ui::{Color, Icon, Rect, Theme, Ui, id};
 use thrust_wire::{numbers, text};
 
+pub use cards::Room;
 use cards::{Card, every_file, files, library};
-pub use cards::{Room, top_of};
 
 const CARD: [f32; 2] = [100.0, 118.0];
 const LINE: f32 = 28.0;
@@ -34,7 +35,8 @@ fn face(ui: &mut Ui, work: &mut Work, card: &Card, place: Rect) {
         return crate::badge::draw(ui, tongue, place);
     }
     if let (Icon::Folder, Act::Enter(path)) = (card.icon, &card.act) {
-        return crate::badge::folder(ui, path, card.ink, place);
+        let kind = work.project.places.kind_of_home(path).unwrap_or_default();
+        return crate::badge::folder(ui, kind, card.ink, place);
     }
     match (cell, card.ink) {
         (Some(cell), _) => ui.draw.thumb(place, cell),
@@ -47,7 +49,7 @@ fn face(ui: &mut Ui, work: &mut Work, card: &Card, place: Rect) {
 }
 
 fn receive(ui: &mut Ui, work: &mut Work, tab: Tab, rect: Rect) {
-    let room = Room::of(&work.folder);
+    let room = Room::of(work, &work.folder);
     let fits = |cargo: &Cargo| match (tab, room) {
         (Tab::Files, Room::Root | Room::Assets | Room::Prefabs) => {
             matches!(cargo, Cargo::Files(_) | Cargo::Thing(_) | Cargo::Library(_))
@@ -95,7 +97,7 @@ fn spot_of(work: &Work, cargo: &Cargo) -> Option<Spot> {
 }
 
 fn take_in(ui: &mut Ui, work: &mut Work, place: Rect, folder: &str) {
-    if folder.is_empty() || work.cargo.is_none() {
+    if work.cargo.is_none() {
         return;
     }
     let spot = work.cargo.as_ref().and_then(|(cargo, _)| spot_of(work, cargo));
@@ -103,7 +105,7 @@ fn take_in(ui: &mut Ui, work: &mut Work, place: Rect, folder: &str) {
     let path = work.path_of(&spot);
     let own = path.strip_prefix(&work.project.root).unwrap_or(&path);
     let own = own.to_string_lossy().replace('\\', "/");
-    let fits = own != folder && above(&own) != folder && top_of(&own) == top_of(folder);
+    let fits = own != folder && above(&own) != folder && !is_within(folder, &own);
     if carry::accept(ui, work, place, |_| fits).is_some() {
         work.act(Act::Disk(Deed::Move(folder.to_owned()), spot));
     }
@@ -169,11 +171,11 @@ fn line(ui: &mut Ui, work: &mut Work, card: &Card, place: Rect) {
 }
 
 fn named(ui: &mut Ui, place: Rect, [name, end]: [&str; 2], size: f32, ink: Color, share: f32) {
-    if end.is_empty() {
+    let wide = ui.draw.width(name, size) + 0.5;
+    let after = ui.draw.width(end, size).min(place.w - wide);
+    if end.is_empty() || after < size * 1.5 {
         return ui.draw.label(place, name, size, ink, share);
     }
-    let after = ui.draw.width(end, size).min(place.w * 0.7);
-    let wide = (ui.draw.width(name, size) + 0.5).min(place.w - after);
     let left = place.x + (place.w - wide - after).max(0.0) * share;
     ui.draw
         .label(Rect::new(left, place.y, wide, place.h), name, size, ink, 1.0);
@@ -341,7 +343,7 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect, tab: Tab, filter: &mut Str
     if tab == Tab::Files {
         trail(ui, work, &mut head);
     }
-    let hint = match Room::of(&work.folder) {
+    let hint = match Room::of(work, &work.folder) {
         _ if work.library.is_busy() => work.t("drawer.busy"),
         Room::Scenes if tab == Tab::Files => work.t("drawer.scenes.hint"),
         Room::Materials if tab == Tab::Files => work.t("drawer.materials.hint"),
@@ -379,7 +381,7 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect, tab: Tab, filter: &mut Str
     if cards.is_empty() {
         let text = if !wanted.is_empty() || (tab == Tab::Files && work.only.is_some()) {
             work.t("shelf.nothing").to_owned()
-        } else if tab == Tab::Files && work.folder == "assets" {
+        } else if tab == Tab::Files && work.project.places.kind_of_home(&work.folder) == Some("assets") {
             work.t("drawer.empty").to_owned()
         } else if tab == Tab::Files {
             work.t("folder.empty").to_owned()

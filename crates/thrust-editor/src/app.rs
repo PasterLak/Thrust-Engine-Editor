@@ -56,6 +56,7 @@ pub struct App {
     pub(crate) home: Home,
     start: Start,
     pub work: Option<Work>,
+    pub full: bool,
     pub code: Option<Code>,
     filter: String,
     sought: String,
@@ -123,6 +124,7 @@ impl App {
             home: Home::load(),
             start: Start::default(),
             work: None,
+            full: false,
             code: None,
             filter: String::new(),
             sought: String::new(),
@@ -323,6 +325,12 @@ impl App {
         )
     }
 
+    pub fn takes_flip(&mut self) -> bool {
+        self.work
+            .as_mut()
+            .is_some_and(|work| std::mem::take(&mut work.flips))
+    }
+
     pub fn is_active(&self) -> bool {
         self.is_opening()
             || self.work.as_ref().is_some_and(|work| {
@@ -501,9 +509,10 @@ impl App {
             }
             return;
         };
+        let alone = self.full && work.playing;
         let mut rest = ui.screen;
-        let bar = rest.take_top(46.0);
-        let status = rest.take_bottom(26.0);
+        let bar = rest.take_top(if alone { 0.0 } else { 46.0 });
+        let status = rest.take_bottom(if alone { 0.0 } else { 26.0 });
         let flying = Flying {
             way: [
                 moment.bit(3) - moment.bit(2),
@@ -535,17 +544,21 @@ impl App {
         }
         work.catch_key(&moment.down);
         let (filter, sought) = (&mut self.filter, &mut self.sought);
-        self.shell
-            .show(ui, work, dock, rest, |ui, work, pane, rect| match pane {
-                Pane::View => viewport::show(ui, work, rect, &flying, delta),
-                Pane::Things => things::show(ui, work, rect, filter),
-                Pane::Inspector => inspector::show(ui, work, rect),
-                Pane::Code => desk::panel(ui, work, rect),
-                Pane::Drawer(tab) => drawer::show(ui, work, rect, tab, sought),
-            });
+        if alone {
+            viewport::alone(ui, work, &flying, delta);
+        } else {
+            self.shell
+                .show(ui, work, dock, rest, |ui, work, pane, rect| match pane {
+                    Pane::View => viewport::show(ui, work, rect, &flying, delta),
+                    Pane::Things => things::show(ui, work, rect, filter),
+                    Pane::Inspector => inspector::show(ui, work, rect),
+                    Pane::Code => desk::panel(ui, work, rect),
+                    Pane::Drawer(tab) => drawer::show(ui, work, rect, tab, sought),
+                });
+            top::bar(ui, work, bar);
+            top::status(ui, work, status);
+        }
         carry::finish(ui, work);
-        top::bar(ui, work, bar);
-        top::status(ui, work, status);
         colors::show(ui, work);
         crate::bow::show(ui, work);
         palette::show(ui, work);

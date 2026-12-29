@@ -22,6 +22,8 @@ Pictures have two credits: the stage draws the next one only after the editor ha
 
 ## The ready engine
 
+`thrust-play/src/places.rs` knows where the files of a project are. Nine kinds of files have a home folder each, `scripts`, `assets` and so on, and `places` in `thrust.json` names those that were moved. What a file is, its ending and contents tell, not its folder. Scripts, minds, rules, shaders and materials are known by name; scenes, prefabs and assets by the path from their home, with `../` when they lie outside, so the engine needs no change. `census` reads a project once; the editor and a live stage call it on threads of their own.
+
 `sdk/` (ignored by git) holds a copy of the engine and of the four game crates, one build folder for all projects and one cache of compressed textures. `sdk.rs` copies only files whose bytes differ, so cargo rebuilds only what changed, then builds a hidden empty project for play. Nothing is built for export. `sdk/ready.json` keeps a hash of the game crates; if it differs, the editor prepares again in the background and the start screen shows it.
 Changes in `../ThrustEngine` reach projects only with `--prepare` or `tools/release.sh`. Opening a project points its `Cargo.toml` at `sdk/`.
 Two projects with the same name share program names in the build folder: do not build them at the same moment.

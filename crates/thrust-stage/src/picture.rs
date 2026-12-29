@@ -14,6 +14,7 @@ use thrust_ecs::{Entity, World};
 use thrust_gl::FrameStats;
 use thrust_gl::{Environment, Renderer, RendererConfig, SceneRoom, View, Visibility};
 use thrust_platform::GlContext;
+use thrust_play::places::Places;
 use thrust_play::{Graphics, Look, Place, Shape, Weather};
 
 mod ahead;
@@ -227,7 +228,11 @@ impl Show {
     }
 
     pub fn with(renderer: Painter, root: &Path, cache: &Path) -> Result<Self> {
-        Self::loaded_by(Loader::new(&root.join("assets"), cache)?, renderer, root)
+        Self::loaded_by(
+            Loader::new(&Places::of(root).home("assets"), cache)?,
+            renderer,
+            root,
+        )
     }
 
     fn loaded_by(loader: Loader, renderer: Painter, root: &Path) -> Result<Self> {

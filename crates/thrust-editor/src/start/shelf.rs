@@ -6,6 +6,7 @@ use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Receiver, channel};
 use std::thread;
 use std::time::SystemTime;
+use thrust_play::places::Places;
 
 const TONGUES: [(&str, &str); 5] = [
     (".thrust", "ThrustScript"),
@@ -65,8 +66,9 @@ fn changed(path: &Path) -> Option<SystemTime> {
 }
 
 fn newest(root: &Path) -> Option<SystemTime> {
+    let places = Places::of(root);
     let inside = ["scenes", "scripts", "materials"].into_iter().flat_map(|folder| {
-        let files = std::fs::read_dir(root.join(folder));
+        let files = std::fs::read_dir(places.home(folder));
         files.into_iter().flatten().flatten().map(|file| file.path())
     });
     let own = [root.join("thrust.json"), root.join("Cargo.toml")];
@@ -77,7 +79,7 @@ fn newest(root: &Path) -> Option<SystemTime> {
 }
 
 fn tongues(root: &Path) -> Vec<&'static str> {
-    let files = thrust_play_build::folder::scripts(&root.join("scripts"));
+    let files = thrust_play_build::folder::all(root);
     let names: Vec<_> = files
         .iter()
         .filter_map(|path| path.file_name())
@@ -93,8 +95,7 @@ fn kind_of(root: &Path, settings: &Value) -> Kind {
     if settings.get("vr").and_then(Value::as_bool) == Some(true) {
         return Kind::Headset;
     }
-    let scenes = std::fs::read_dir(root.join("scenes"));
-    let scenes = scenes.into_iter().flatten().flatten().map(|file| file.path());
+    let scenes = Places::with(root, settings).files("scenes").into_iter();
     let flat = |path: PathBuf| {
         let scene = home::read(&path).ok()?;
         let space = scene.get("world").and_then(|world| world.get("Space"));

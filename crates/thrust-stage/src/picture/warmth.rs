@@ -4,6 +4,7 @@ use std::sync::Arc;
 use thrust_ecs::World;
 use thrust_gl::BakedLight;
 use thrust_play::Level;
+use thrust_play::places::Places;
 
 #[derive(Default)]
 pub struct Warmth {
@@ -24,7 +25,7 @@ impl Warmth {
 
 impl Show {
     pub fn light_path(&self, scene: &str) -> PathBuf {
-        self.root.join("scenes").join(format!("{scene}.light"))
+        Places::of(&self.root).light(scene)
     }
 
     pub(super) fn recall_light(&mut self, world: &World) {

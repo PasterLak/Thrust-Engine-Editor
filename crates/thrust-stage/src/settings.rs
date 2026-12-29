@@ -2,11 +2,11 @@ use serde_json::Value;
 use std::path::{Path, PathBuf};
 use thrust_core::{Error, Result};
 use thrust_gl::Quality;
+use thrust_play::places::Places;
 #[cfg(feature = "rays")]
 use thrust_render::Upscaler;
 
 const SHARE: f32 = 0.9;
-pub const SCENE_END: &str = ".scene.json";
 
 pub fn read(path: &Path) -> Result<Value> {
     let text = std::fs::read_to_string(path).map_err(Error::wrap("game.file", path.display()))?;
@@ -17,26 +17,16 @@ pub fn scene(path: &Path) -> Result<Value> {
     Ok(thrust_play::copies::unfolded(path, read(path)?))
 }
 
-fn files(folder: &Path, end: &str, found: &mut Vec<(String, PathBuf)>) {
-    for file in std::fs::read_dir(folder).into_iter().flatten().flatten() {
-        let path = file.path();
-        if path.is_dir() {
-            files(&path, end, found);
-        } else if let Some(name) = file.file_name().to_str().and_then(|name| name.strip_suffix(end)) {
-            found.push((name.to_owned(), path));
-        }
-    }
-}
-
-fn files_of(folder: &Path, end: &str) -> Vec<(String, PathBuf)> {
-    let mut found = Vec::new();
-    files(folder, end, &mut found);
+fn named(root: &Path, kind: &str, end: &str) -> Vec<(String, PathBuf)> {
+    let files = Places::of(root).files(kind).into_iter();
+    let name = |path: &Path| Some(path.file_name()?.to_str()?.strip_suffix(end)?.to_owned());
+    let mut found: Vec<_> = files.filter_map(|path| Some((name(&path)?, path))).collect();
     found.sort();
     found
 }
 
 pub fn scene_path(root: &Path, name: &str) -> PathBuf {
-    root.join("scenes").join(format!("{name}{SCENE_END}"))
+    Places::of(root).scene(name)
 }
 
 #[cfg(feature = "live")]
@@ -201,14 +191,14 @@ pub fn upscaler(root: &Path) -> Option<Upscaler> {
 }
 
 pub fn materials(root: &Path) -> Vec<(String, Value)> {
-    let files = files_of(&root.join("materials"), ".json").into_iter();
+    let files = named(root, "materials", ".json").into_iter();
     files
         .filter_map(|(name, path)| Some((name, read(&path).ok()?)))
         .collect()
 }
 
 pub fn shaders(root: &Path) -> Vec<(String, String)> {
-    let files = files_of(&root.join("shaders"), ".glsl").into_iter();
+    let files = named(root, "shaders", ".glsl").into_iter();
     files
         .filter_map(|(name, path)| Some((name, std::fs::read_to_string(path).ok()?)))
         .collect()

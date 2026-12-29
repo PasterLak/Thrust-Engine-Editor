@@ -203,7 +203,7 @@ pub fn has_stage() -> bool {
 }
 
 pub fn is_loose(root: &Path) -> bool {
-    let files = thrust_play_build::folder::scripts(&root.join("scripts"));
+    let files = thrust_play_build::folder::all(root);
     files.len() <= MOST_LOOSE && files.iter().all(|path| thrust_play_build::loose::runs(path))
 }
 
@@ -311,11 +311,11 @@ pub fn is_built(root: &Path, slug: &str) -> bool {
     if stamp.is_none() || stamp != known_stamp().as_deref() || !library(slug).is_file() {
         return false;
     }
-    let mut sources = vec![root.join("Cargo.toml"), root.join("scripts")];
-    for folder in ["scripts", "code"] {
-        if files(&root.join(folder), &mut sources).is_err() {
-            return false;
-        }
+    let mut sources = vec![root.join("Cargo.toml")];
+    sources.extend(thrust_play_build::folder::watched(root));
+    sources.extend(thrust_play_build::folder::all(root));
+    if files(&root.join("code"), &mut sources).is_err() {
+        return false;
     }
     let began = note
         .get("began")

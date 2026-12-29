@@ -3,8 +3,6 @@ use std::path::{Path, PathBuf};
 use thrust_core::{Error, Result};
 use thrust_play_build::blocks::{Program, find, packs};
 
-const FOLDER: &str = "blocks";
-
 fn template(name: &str) -> String {
     let words = name.replace('_', " ").replace(['{', '}', '%', '"', '\\'], "");
     format!(
@@ -50,10 +48,13 @@ impl Work {
         let path = name.map_or_else(
             || self.free_block("my_block"),
             |name| {
-                let inside = Path::new(folder).starts_with(FOLDER);
-                let folder = if inside { folder } else { FOLDER };
                 let name = format!("{name}.{}", packs::END);
-                root.join("assets").join(folder).join(name)
+                let mixed = self.project.places.room(folder).is_none() && !folder.is_empty();
+                if mixed || self.is_goods(folder) {
+                    root.join(folder).join(name)
+                } else {
+                    packs::folder(&root).join(name)
+                }
             },
         );
         let id = packs::id_of(&path);

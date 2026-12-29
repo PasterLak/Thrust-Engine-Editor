@@ -147,6 +147,23 @@ pub fn ink_of(icon: Icon) -> Color {
     }
 }
 
+fn of_stroke(stroke: thrust_ui::Stroke) -> Option<Icon> {
+    use thrust_ui::Typed;
+    let act = match stroke.typed {
+        Typed::Function(_) if stroke.modifiers.alt => return Some(Icon::Eye),
+        Typed::Function(_) if stroke.modifiers.shift => return None,
+        Typed::Function(_) => return Some(Icon::Code),
+        Typed::Shortcut('c') => Act::Copy,
+        Typed::Shortcut('v') => Act::Paste,
+        Typed::Shortcut('z') => Act::Undo,
+        Typed::Shortcut('y') => Act::Redo,
+        Typed::Shortcut('d') => Act::Duplicate,
+        Typed::Shortcut('f') => Act::Search,
+        _ => return None,
+    };
+    of_act(&act)
+}
+
 pub fn of_folder(path: &str) -> (Option<Icon>, Color) {
     let usual = ink_of(Icon::Folder);
     let (icon, ink) = match path {
@@ -424,7 +441,9 @@ pub fn of_act(act: &Act) -> Option<Icon> {
         Act::Language => Icon::Globe,
         Act::Log => Icon::Warning,
         Act::OpenShell | Act::Shell(_) => Icon::Command,
-        Act::Search => Icon::Search,
+        Act::Search | Act::Hunt(_) => Icon::Search,
+        Act::Desk(stroke) => return of_stroke(*stroke),
+        Act::Full => Icon::Wide,
         Act::Open(tab) => of_tab(*tab),
         Act::Pane(pane) => of_pane(*pane),
         Act::UsualLayout => Icon::Undo,

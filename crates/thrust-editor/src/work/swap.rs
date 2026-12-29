@@ -1,28 +1,22 @@
 use serde_json::{Map, Value};
+use std::collections::HashMap;
 
 const WORDS: [&str; 2] = ["Name", "Text"];
 
 pub enum Swap {
-    Asset(String, String),
     Material(String, String),
     Part(String, String),
     Shader(String, String),
-    Scene(String, String),
+    Files {
+        folder: Option<(String, String)>,
+        assets: HashMap<String, String>,
+        scenes: HashMap<String, String>,
+    },
 }
 
 pub fn moved(path: &str, old: &str, new: &str) -> Option<String> {
     let rest = path.strip_prefix(old)?;
     (rest.is_empty() || rest.starts_with('/')).then(|| format!("{new}{rest}"))
-}
-
-pub fn mend_keys(map: &mut Map<String, Value>, old: &str, new: &str) -> bool {
-    let known: Vec<_> = map
-        .keys()
-        .filter_map(|key| Some((key.clone(), moved(key, old, new)?)))
-        .collect();
-    known
-        .into_iter()
-        .fold(false, |changed, (key, next)| renamed(map, &key, &next) | changed)
 }
 
 fn renamed(map: &mut Map<String, Value>, old: &str, new: &str) -> bool {
@@ -79,23 +73,68 @@ fn does(signal: &Value, wanted: &str) -> bool {
 }
 
 impl Swap {
-    pub fn old(&self) -> &str {
+    pub fn olds(&self) -> Vec<String> {
         match self {
-            Self::Asset(old, _)
-            | Self::Material(old, _)
-            | Self::Part(old, _)
-            | Self::Shader(old, _)
-            | Self::Scene(old, _) => old,
+            Self::Material(old, _) | Self::Part(old, _) | Self::Shader(old, _) => vec![old.clone()],
+            Self::Files {
+                folder,
+                assets,
+                scenes,
+            } => {
+                let assets = match folder {
+                    Some((old, _)) => vec![old.clone()],
+                    None => assets.keys().cloned().collect(),
+                };
+                assets.into_iter().chain(scenes.keys().cloned()).collect()
+            }
         }
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.olds().is_empty()
+    }
+
+    pub fn concerns(&self, text: &str) -> bool {
+        self.olds().iter().any(|old| text.contains(old))
+    }
+
+    pub fn has_assets(&self) -> bool {
+        matches!(self, Self::Files { assets, .. } if !assets.is_empty())
+    }
+
+    fn asset(&self, path: &str) -> Option<String> {
+        let Self::Files { folder, assets, .. } = self else {
+            return None;
+        };
+        let inner = || {
+            let (old, new) = folder.as_ref()?;
+            moved(path, old, new)
+        };
+        assets.get(path).cloned().or_else(inner)
+    }
+
+    fn scene(&self, value: Option<&mut Value>) -> bool {
+        let Self::Files { scenes, .. } = self else {
+            return false;
+        };
+        rewritten(value, |name| scenes.get(name.trim()).cloned())
+    }
+
+    pub fn mend_keys(&self, map: &mut Map<String, Value>) -> bool {
+        let next = |key: &String| Some((key.clone(), self.asset(key)?));
+        let known: Vec<_> = map.keys().filter_map(next).collect();
+        known
+            .into_iter()
+            .fold(false, |changed, (key, next)| renamed(map, &key, &next) | changed)
     }
 
     fn mend_words(&self, part: &str, value: &mut Value) -> bool {
         match (part, self) {
-            ("Press", Self::Scene(old, new)) => exchanged(value.get_mut("scene"), old, new),
-            ("Signals", Self::Scene(old, new)) => each(value, "list")
+            ("Press", Self::Files { .. }) => self.scene(value.get_mut("scene")),
+            ("Signals", Self::Files { .. }) => each(value, "list")
                 .filter(|signal| does(signal, "Scene"))
                 .fold(false, |changed, signal| {
-                    exchanged(signal.get_mut("what"), old, new) | changed
+                    self.scene(signal.get_mut("what")) | changed
                 }),
             ("Signals", Self::Part(old, new)) => each(value, "list")
                 .filter(|signal| does(signal, "Set"))
@@ -135,8 +174,8 @@ impl Swap {
             (Value::Array(list), _) => list
                 .iter_mut()
                 .fold(false, |changed, value| self.mend(value) | changed),
-            (Value::String(text), Self::Asset(old, new)) => {
-                let next = moved(text, old, new);
+            (Value::String(text), Self::Files { .. }) => {
+                let next = self.asset(text);
                 next.map(|next| *text = next).is_some()
             }
             _ => false,
@@ -160,10 +199,10 @@ impl Swap {
     pub fn mend_materials(&self, materials: &mut Map<String, Value>) -> bool {
         match self {
             Self::Material(old, new) => renamed(materials, old, new),
-            Self::Asset(..) => materials
+            Self::Files { .. } => materials
                 .values_mut()
                 .fold(false, |changed, value| self.mend(value) | changed),
-            Self::Part(..) | Self::Scene(..) => false,
+            Self::Part(..) => false,
             Self::Shader(old, new) => {
                 let mut changed = false;
                 for value in materials.values_mut() {
@@ -183,6 +222,15 @@ mod tests {
     use super::*;
     use serde_json::json;
 
+    fn files(folder: Option<[&str; 2]>, assets: &[[&str; 2]], scenes: &[[&str; 2]]) -> Swap {
+        let pair = |own: &[&str; 2]| (own[0].to_owned(), own[1].to_owned());
+        Swap::Files {
+            folder: folder.map(|own| pair(&own)),
+            assets: assets.iter().map(pair).collect(),
+            scenes: scenes.iter().map(pair).collect(),
+        }
+    }
+
     #[test]
     fn names_change_only_where_they_mean_the_file() {
         let mut scene = json!({ "things": [{ "parts": {
@@ -190,7 +238,11 @@ mod tests {
             "Look": { "texture": "textures/a.png", "model": "textures/a.png.glb", "material": "Gold" },
             "Door": { "speed": 1.0 },
         } }] });
-        let asset = Swap::Asset("textures".into(), "pictures/old".into());
+        let asset = files(
+            Some(["textures", "pictures/old"]),
+            &[["textures/x.png", "y.png"]],
+            &[],
+        );
         assert!(asset.mend(&mut scene));
         assert!(Swap::Material("Gold".into(), "Brass".into()).mend(&mut scene));
         assert!(Swap::Part("Door".into(), "Gate".into()).mend(&mut scene));
@@ -211,7 +263,7 @@ mod tests {
                 { "does": "Scene", "what": "Cave" }, { "does": "Tell", "what": "Cave" }, { "does": "Scene", "what": "" },
             ] },
         } }] });
-        assert!(Swap::Scene("Cave".into(), "Deep".into()).mend(&mut scene));
+        assert!(files(None, &[], &[["Cave", "Deep"]]).mend(&mut scene));
         let parts = &scene["things"][0]["parts"];
         assert_eq!(parts["Press"], json!({ "scene": "Deep", "message": "Cave" }));
         let whats = [0, 1, 2].map(|index| parts["Signals"]["list"][index]["what"].as_str().unwrap());
@@ -219,7 +271,7 @@ mod tests {
             (whats, &parts["Text"]["words"]),
             (["Deep", "Cave", ""], &json!("Cave"))
         );
-        assert!(!Swap::Scene("Cave".into(), "Deep".into()).mend(&mut scene));
+        assert!(!files(None, &[], &[["Cave", "Deep"]]).mend(&mut scene));
     }
 
     #[test]

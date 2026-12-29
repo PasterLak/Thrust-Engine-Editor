@@ -281,7 +281,7 @@ pub fn brushes(ui: &mut Ui, work: &mut Work, rect: Rect) -> bool {
     let view = Rect::new(inner.x + left, inner.y, view[0] + 6.0, view[1]);
     let turned = ui.scroll(("brush-cells", work.selection), view, rows as f32 * STEP);
     let file = text(&tiles, "picture");
-    let file = (!file.is_empty()).then(|| work.project.root.join("assets").join(file));
+    let file = (!file.is_empty()).then(|| work.project.places.home("assets").join(file));
     let [kinds, moving] = ["kinds", "moving"].map(|name| text(&tiles, name).to_owned());
     let mut asked = None;
     ui.draw.push_clip(view);

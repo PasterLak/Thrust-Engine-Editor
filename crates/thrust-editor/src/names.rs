@@ -22,7 +22,7 @@ fn is_among<'a>(mut known: impl Iterator<Item = &'a String>, name: &str) -> bool
 
 pub fn suggested(work: &Work, mode: &Mode) -> String {
     let place = work.folder_for("scenes");
-    let place = place.strip_prefix("scenes/").unwrap_or_default();
+    let place = &work.project.places.id_at("scenes", &place);
     let scene = |name: &str| is_among(work.scenes.iter(), &crate::work::inside(place, &file_name(name)));
     let on_disk = |folder: &str, name: &str| work.project.root.join(folder).join(name).exists();
     match mode {

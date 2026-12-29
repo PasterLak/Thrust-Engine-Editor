@@ -205,7 +205,7 @@ fn load_shared(store: &AssetStore, assets: &Path, wanted: &Wanted) -> Result<Loa
 
 impl Loader {
     pub fn new(assets: &Path, cache: &Path) -> Result<Self> {
-        let pack = assets.with_file_name(PACK);
+        let pack = cache.with_file_name(PACK);
         let store = Arc::new(if pack.is_file() {
             AssetStore::pack(&pack)?
         } else {

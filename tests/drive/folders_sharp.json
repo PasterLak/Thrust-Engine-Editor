@@ -1,0 +1,19 @@
+[
+  {"new": {"folder": "@ROOT@", "name": "Sharp", "template": "blocks"}},
+  {"wait": {"at": "/pictures", "above": 0}, "seconds": 40},
+  {"frames": 20},
+  {"click": [900, 860], "right": true},
+  {"frames": 4},
+  {"press": "New folder"},
+  {"frames": 4},
+  {"shortcut": "a"},
+  {"type": "Forest"},
+  {"key": "enter"},
+  {"frames": 10},
+  {"write": {"file": "@ROOT@/Sharp/Forest/boom.cs", "text": "using Thrust;\n\npublic static class Boom\n{\n    [Run]\n    public static void Burst(in Clock clock)\n    {\n        if (clock.Time > 0.1f) throw new System.Exception(\"burst\");\n    }\n}\n"}},
+  {"wait": {"at": "/building", "is": true}, "seconds": 15},
+  {"wait": {"at": "/building", "is": false}, "seconds": 90},
+  {"frames": 30},
+  {"act": "play"},
+  {"wait": {"at": "/events", "has": "Forest/boom.cs:8"}, "seconds": 20}
+]

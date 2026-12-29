@@ -186,12 +186,12 @@ fn install() -> bool {
 }
 
 fn modules(root: &Path) -> String {
-    let files = thrust_play_build::folder::scripts(&root.join("scripts"));
+    let files = thrust_play_build::folder::all(root);
     files
         .iter()
         .filter_map(|path| {
             let name = path.file_name()?.to_str()?.strip_suffix(".rs")?;
-            let place = thrust_play_build::folder::shown(path.strip_prefix(root).ok()?);
+            let place = path.strip_prefix(root).ok()?.to_string_lossy().replace('\\', "/");
             Some(format!("#[path = \"{place}\"]\npub mod {name};\n"))
         })
         .collect()

@@ -3,6 +3,7 @@ use fontdue::{Font, FontSettings};
 use std::collections::HashMap;
 use std::path::Path;
 use thrust_core::{Error, Result};
+use thrust_play::places::Places;
 
 pub const SIDE: usize = 1024;
 const LARGEST: f32 = 160.0;
@@ -28,7 +29,7 @@ fn rounded(pixels: f32) -> u32 {
 }
 
 pub fn font_bytes(root: &Path) -> Option<Vec<u8>> {
-    let own = std::fs::read(root.join("assets/font.ttf")).ok();
+    let own = std::fs::read(Places::of(root).path("assets", "font.ttf")).ok();
     own.or_else(thrust_platform::system_font)
 }
 

@@ -156,7 +156,7 @@ impl Work {
     }
 
     pub fn aspect_of(&self, picture: &str) -> [f32; 2] {
-        let size = image::image_dimensions(self.project.root.join("assets").join(picture));
+        let size = image::image_dimensions(self.project.places.home("assets").join(picture));
         size.map_or([1.0, 1.0], |(wide, high)| [wide as f32 / high.max(1) as f32, 1.0])
     }
 }

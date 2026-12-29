@@ -1,5 +1,7 @@
-use super::{Loose, Stamps, learn, loose, plan, read, root, stamped, stamps, wear};
+use super::{Loose, Stamps, learn, loose, plan, read, root, stamped, wear};
+use crate::walk::Walk;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 use thrust_core::Result;
 use thrust_ecs::{Entity, World};
@@ -12,6 +14,7 @@ const LOOK: Duration = Duration::from_millis(250);
 
 pub struct Watch {
     folder: PathBuf,
+    walk: Arc<Walk>,
     stamps: Stamps,
     packs: Stamps,
     looked: Instant,
@@ -28,6 +31,7 @@ impl Watch {
     pub fn new(folder: &Path, stamps: Stamps, known: loose::Loose) -> Self {
         Self {
             folder: folder.to_owned(),
+            walk: Walk::of(root(folder)),
             stamps,
             packs: stamped(packs::files(root(folder)).into_iter()),
             looked: Instant::now(),
@@ -78,8 +82,15 @@ impl Loose {
             return Ok(None);
         }
         self.watch.looked = Instant::now();
-        let now = stamps(&self.watch.folder);
-        let packs = stamped(packs::files(root(&self.watch.folder)).into_iter());
+        let files = |kind: &str, fits: fn(&Path) -> bool| -> Option<Stamps> {
+            let files = self.watch.walk.files(kind)?.into_iter();
+            let own = files.filter(|file| fits(&file.path));
+            Some(own.map(|file| (file.path, Some(file.stamp.0))).collect())
+        };
+        let (Some(now), Some(packs)) = (files("scripts", loose::runs), files("assets", packs::is_pack))
+        else {
+            return Ok(None);
+        };
         if now == self.watch.stamps && packs == self.watch.packs {
             return Ok(None);
         }

@@ -91,6 +91,12 @@ impl Work {
             .collect()
     }
 
+    pub fn hunt_for(&mut self, word: &str) {
+        self.desk.focused = false;
+        self.open_hunt();
+        word.clone_into(&mut self.hunt.wanted);
+    }
+
     pub fn open_hunt(&mut self) {
         let chosen = self
             .desk

@@ -114,13 +114,23 @@ impl Terminal {
 }
 
 pub fn spot(text: &str) -> Option<(&str, u32)> {
-    let start = ["scripts/", "shaders/", "rules/", "checks/", "minds/"]
+    let ends = [
+        ".cs:", ".rs:", ".lua:", ".thrust:", ".blocks:", ".glsl:", ".rules:", ".mind:",
+    ];
+    let ends = ends
         .iter()
-        .filter_map(|folder| text.find(folder));
-    let rest = &text[start.min()?..];
-    let end = [".cs:", ".rs:", ".lua:", ".thrust:", ".glsl:", ".rules:", ".mind:"]
-        .iter()
-        .find_map(|end| Some(rest.find(end)? + end.len() - 1))?;
+        .filter_map(|end| Some(text.find(end)? + end.len() - 1));
+    let end = ends.min()?;
+    let usual = ["scripts/", "shaders/", "rules/", "checks/", "minds/"];
+    let usual = usual.iter().filter_map(|folder| text[..end].find(folder));
+    let after = |mark: &str| text[..end].rfind(mark).map(|at| at + mark.len());
+    let bare = after(": ").max(after("  ")).unwrap_or(0);
+    let start = usual.min().filter(|at| *at <= bare || text[..*at].ends_with(' '));
+    let start = start.unwrap_or(bare);
+    let (rest, end) = (&text[start..], end - start);
+    if rest[..end].contains("://") {
+        return None;
+    }
     let line: String = rest[end + 1..].chars().take_while(char::is_ascii_digit).collect();
     Some((&rest[..end], line.parse().ok()?))
 }

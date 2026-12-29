@@ -1,4 +1,3 @@
-use super::below;
 use crate::finish::Finish;
 use crate::loader::{Loaded, Loader, PACK, Surfaces, Wanted};
 use crate::session::Session;
@@ -7,6 +6,7 @@ use std::collections::BTreeSet;
 use std::path::Path;
 use std::time::Duration;
 use thrust_core::{Error, Result};
+use thrust_play::places::Places;
 
 const PAUSE: Duration = Duration::from_millis(2);
 const PICTURES: [&str; 5] = ["png", "jpg", "jpeg", "webp", "tga"];
@@ -43,18 +43,15 @@ fn take(loader: &mut Loader, packed: &mut BTreeSet<String>) {
 }
 
 pub fn make(folder: &Path, session: Session) -> Result<()> {
-    let mut loader = Loader::over(super::load(folder, session)?, &folder.join("assets"))?;
+    let mut loader = Loader::over(super::load(folder, session)?, &Places::of(folder).home("assets"))?;
     gather(&mut loader, folder)
 }
 
 fn gather(loader: &mut Loader, folder: &Path) -> Result<()> {
-    let assets = folder.join("assets");
-    let mut files = Vec::new();
-    below(&assets, &mut files);
-    let names = files.iter().filter_map(|file| file.strip_prefix(&assets).ok());
-    let names: Vec<_> = names
-        .map(|name| name.to_string_lossy().replace('\\', "/"))
-        .collect();
+    let places = Places::of(folder);
+    let assets = places.home("assets");
+    let files = places.files("assets");
+    let names: Vec<_> = files.iter().map(|file| places.id("assets", file)).collect();
     let mut packed = BTreeSet::new();
     for name in names
         .iter()

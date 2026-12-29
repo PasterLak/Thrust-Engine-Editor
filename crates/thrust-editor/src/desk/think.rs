@@ -47,6 +47,7 @@ pub struct Thought {
     pool: Option<(PathBuf, usize, Vec<Word>)>,
     pub past: Vec<(PathBuf, u32)>,
     warm: bool,
+    look: bool,
 }
 
 impl Word {
@@ -263,6 +264,12 @@ impl Desk {
                 let (line, inside) = (number("line") as u32, number("character") as usize);
                 let here = page.text.line_of(page.text.caret) as u32 + 1;
                 if let Some(path) = path.and_then(path_of) {
+                    if std::mem::take(&mut self.thought.look) {
+                        let text = std::fs::read_to_string(&path).unwrap_or_default();
+                        let root = super::roots::at(&path, &text, line + 1);
+                        self.show_roots(spot.place, root.into_iter().collect());
+                        return Ok(());
+                    }
                     self.thought.past.push((spot.path.clone(), here));
                     self.open(&path, line + 1)?;
                     if let Some(page) = self.page() {
@@ -396,10 +403,30 @@ impl Desk {
     }
 
     pub fn go_to_origin(&mut self) -> Result<()> {
-        if self.is_minded() {
+        if self.deed_here().is_some() {
             return self.go_to_deed();
         }
+        self.seek_origin(false)
+    }
+
+    pub fn look_at_origin(&mut self) -> Result<()> {
+        if let Some((path, line)) = self.deed_here() {
+            let text = std::fs::read_to_string(&path).unwrap_or_default();
+            let caret = self.pages.get(self.shown).map(|page| page.text.caret);
+            if let (Some(root), Some(caret)) = (super::roots::at(&path, &text, line), caret) {
+                self.show_roots(caret, vec![root]);
+                return Ok(());
+            }
+        }
+        self.seek_origin(true)
+    }
+
+    fn seek_origin(&mut self, look: bool) -> Result<()> {
+        if !self.is_ready() || self.is_question() {
+            return self.search_root(look);
+        }
         if let Some(caret) = self.pages.get(self.shown).map(|page| page.text.caret) {
+            self.thought.look = look;
             self.ask(Ask::Origin, caret);
         }
         Ok(())
