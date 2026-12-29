@@ -52,6 +52,22 @@ pub const WORDS: &[(&str, &str)] = &[
         "check.shared.other",
         "zwei Skripte geben diesem gemeinsamen Wert verschiedene erste Werte",
     ),
+    (
+        "check.shared.stranger",
+        "dieser gemeinsame Wert gehört einem anderen Skript; besser eine Nachricht senden, als ihn hier zu ändern",
+    ),
+    (
+        "check.fact.twice",
+        "zwei Werte geben den Regeln denselben Fakt, einer braucht einen anderen Namen",
+    ),
+    (
+        "check.fact.taken",
+        "diesen Fakt gibt die Szene selbst, die Regel braucht einen anderen Namen",
+    ),
+    (
+        "check.value.script",
+        "dieser Wert verdeckt das Skript mit demselben Namen, wähle einen anderen",
+    ),
     ("check.unheard", "niemand hört diese Nachricht"),
     ("check.unsent", "niemand sendet diese Nachricht"),
     ("check.value", "niemand hat diesen Wert"),

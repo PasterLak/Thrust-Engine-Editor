@@ -1,6 +1,6 @@
 // The ring of a noise: who stands inside, may hear it.
 age = 1
-shared loudness = 0
+loudness = 0
 
 every step {
     if age < 1 {
@@ -10,4 +10,8 @@ every step {
     }
 }
 
-when hear("noise") { age = 0 }
+when hear("noise") {
+    age = 0
+    loudness = message.loud
+    put(message.x, message.y)
+}

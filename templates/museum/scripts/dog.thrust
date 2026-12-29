@@ -4,7 +4,6 @@ hunger = 60
 thought = ""
 needs = ""
 rest = 0
-shared loudness
 
 every step {
     if is_doing("sleep") or is_doing("sleep_a_little") { energy = min(100, energy + (12 per second)) }
@@ -46,8 +45,6 @@ function sleep_a_little() {
 
 function bark() {
     stop_walking()
-    loudness = 8
-    thing("Noise").put(x, y)
-    send("noise")
+    send("noise", { loud: 8, x: x, y: y })
     return true
 }

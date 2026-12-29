@@ -6,7 +6,7 @@ shared growth
 shared pace
 
 every step {
-    amount = min(100, amount + (growth * 1.2 * pace per second))
+    amount = min(100, amount + (growth * 2.5 * pace per second))
     if amount > 30 { green = true }
     if amount < 8 { green = false }
     set_frame(min(3, floor(amount / 25)))

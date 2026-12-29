@@ -8,7 +8,7 @@ use thrust_ecs::Entity;
 
 const NEAR: f32 = 0.04;
 const DEEPEST: usize = 16;
-const EXACT: char = '\u{1}';
+pub(super) const EXACT: char = '\u{1}';
 
 fn button(name: &str) -> Option<Button> {
     Some(match name {
@@ -103,7 +103,16 @@ impl Me<'_> {
 
     pub(crate) fn all_heard(&self) -> Vec<String> {
         let radio = self.world.resource::<Radio>();
-        radio.map(|radio| radio.heard.clone()).unwrap_or_default()
+        let all = radio.map(|radio| {
+            let told = radio.told(self.own).map(str::to_owned);
+            radio.heard.iter().cloned().chain(told).collect()
+        });
+        all.unwrap_or_default()
+    }
+
+    pub fn letters(&self, message: &str) -> Vec<String> {
+        let radio = self.world.resource::<Radio>();
+        radio.map(|radio| radio.letters(self.own, message)).unwrap_or_default()
     }
 
     pub(crate) fn met(&self, name: &str, near: &mut Vec<Entity>) -> Vec<Entity> {
@@ -337,7 +346,7 @@ impl Me<'_> {
     pub fn heard(&self, message: &str) -> bool {
         self.world
             .resource::<Radio>()
-            .is_some_and(|radio| radio.heard(message))
+            .is_some_and(|radio| radio.heard(message) || radio.told(self.own).any(|own| own == message))
     }
 
     pub fn grounded(&self) -> bool {

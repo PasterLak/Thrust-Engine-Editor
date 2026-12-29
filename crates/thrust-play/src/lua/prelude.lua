@@ -313,7 +313,7 @@ for _, name in ipairs({ "glide", "turn_slowly" }) do
     end
 end
 
-local heads = { start = 0, copied = 0, step = 0, key = 1, mouse = 0, touch = 1, apart = 1, hear = 1, meet = 0, news = 0 }
+local heads = { start = 0, copied = 0, step = 0, key = 1, mouse = 0, touch = 1, apart = 1, hear = 1, meet = 0, news = 0, changes = 1 }
 
 function tools.when(_, what, ...)
     local given = { ... }

@@ -8,18 +8,14 @@ offer = ""
 shared loot = 0
 shared dark
 shared won = false
-shared loudness
 
 when start {
     loot = 0
-    dark = false
     won = false
 }
 
 function make_noise(how_loud) {
-    loudness = how_loud
-    thing("Noise").put(x, y)
-    send("noise")
+    send("noise", { loud: how_loud, x: x, y: y })
 }
 
 // What was brought to a green place stays yours, also when you are caught later.
@@ -61,7 +57,7 @@ every 0.6 {
 }
 
 when key("E") {
-    if offer = "Fuse Box" { dark = true }
+    if offer = "Fuse Box" { send("lights out") }
     else if offer != "" {
         thing(offer).taken = true
         say("The {offer}!", 1)

@@ -91,7 +91,15 @@ impl Heads {
                 let now = !me.borrow().touches(&name);
                 flow.turned(now)
             }
-            "hear" => me.borrow().heard(&text(0, "")?),
+            "changes" => {
+                let now = match head.given.first() {
+                    Some(Value::Function(work)) => kept(&work.call::<Value>(row)?)?,
+                    _ => return Ok(false),
+                };
+                let now = if now.1.is_empty() { format!("{NUMBER}{}", now.0) } else { now.1 };
+                let old = std::mem::replace(&mut flow.seen, now);
+                !old.is_empty() && old != flow.seen
+            }
             _ => match head.given.first() {
                 Some(Value::Function(work)) => {
                     let now = truth(&work.call::<Value>(row)?);
@@ -120,7 +128,7 @@ impl Heads {
     }
 
     fn follow(&self, head: &Head, flow: &mut Flow, me: &RefCell<Me>, row: &Table) -> Done<()> {
-        if matches!(head.what.as_str(), "meet" | "news") {
+        if matches!(head.what.as_str(), "meet" | "news" | "hear") {
             return self.greet(head, flow, me, row);
         }
         let begins = Self::starts(head, flow, me, row)? && !(self.calm && flow.at != 0);
@@ -138,6 +146,12 @@ impl Heads {
         let guests: Vec<(f32, String)> = if head.what == "news" {
             let heard = me.borrow().all_heard();
             heard.iter().map(|text| (0.0, format!("{TEXT}{text}"))).collect()
+        } else if head.what == "hear" {
+            let letters = me.borrow().letters(&shown(head.given.first(), "", row)?);
+            if !letters.is_empty() && !self.calm {
+                flow.at = 0;
+            }
+            letters.into_iter().map(|data| (0.0, data)).collect()
         } else {
             let name = shown(head.given.first(), "", row)?;
             if matches!(name.as_str(), "mouse" | "edge") {
@@ -149,6 +163,7 @@ impl Heads {
                 met.into_iter().map(|other| (0.0, thing(other))).collect()
             }
         };
+        let mut begun = false;
         for (number, text) in guests {
             if flow.at != 0 || me.borrow().gone {
                 break;
@@ -160,9 +175,10 @@ impl Heads {
             flow.start();
             flow.say(0, text);
             flow.at = head.entry;
+            begun = true;
             self.advance(flow, me, row)?;
         }
-        if flow.at != 0 {
+        if flow.at != 0 && !begun {
             return self.advance(flow, me, row);
         }
         Ok(())
@@ -374,6 +390,7 @@ const NUMBER: &str = "#";
 const THING: &str = "@";
 const VECTOR: &str = "<";
 const LIST: &str = "[";
+const RECORD: &str = "{";
 const COMMA: char = '\u{1f}';
 
 fn thing(entity: thrust_ecs::Entity) -> String {
@@ -384,6 +401,9 @@ fn opened(lua: &Lua, text: &str) -> Done<Value> {
     if let Some(id) = text.strip_prefix(THING) {
         let id = id.parse::<u64>().unwrap_or_default() as i64;
         return lua.globals().raw_get::<Function>("__thing")?.call(id);
+    }
+    if text.starts_with(RECORD) {
+        return lua.globals().raw_get::<Function>("__record")?.call(text);
     }
     if let Some(axes) = text.strip_prefix(VECTOR) {
         let axes = axes.split(COMMA).map(|axis| number(axis.parse().unwrap_or(0.0)));
@@ -412,6 +432,9 @@ fn opened(lua: &Lua, text: &str) -> Done<Value> {
 fn table(own: &Table) -> Done<Option<String>> {
     if let Some(id) = own.raw_get::<Option<i64>>("id")? {
         return Ok(Some(format!("{THING}{}", id as u64)));
+    }
+    if let Some(text) = own.raw_get::<Option<String>>("text")? {
+        return Ok(Some(text));
     }
     if let Some(axes) = super::value::axes(&Value::Table(own.clone())) {
         let axes: Vec<_> = axes.iter().map(f32::to_string).collect();

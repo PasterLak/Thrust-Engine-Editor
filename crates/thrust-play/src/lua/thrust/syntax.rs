@@ -13,6 +13,7 @@ pub enum What {
     Text(Vec<Said>),
     Name(String),
     List(Vec<Expr>),
+    Record(Vec<(String, Expr)>),
     Item(Box<Expr>, Box<Expr>),
     Field(Box<Expr>, String),
     Call(String, Vec<Given>),
@@ -83,6 +84,7 @@ pub enum When {
     Key(Expr, Option<Expr>),
     Mouse(Expr),
     Hear(Option<Expr>),
+    Changes(Expr),
     True(Expr),
 }
 

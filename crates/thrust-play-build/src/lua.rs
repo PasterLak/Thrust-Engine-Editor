@@ -9,6 +9,7 @@ use std::sync::atomic::{AtomicU32, Ordering};
 
 const PRELUDE: &str = include_str!("../../thrust-play/src/lua/prelude.lua");
 const KIT: &str = include_str!("../../thrust-play/src/lua/kit.lua");
+const RECORDS: &str = include_str!("../../thrust-play/src/lua/records.lua");
 const PIECE: u32 = 100_000;
 const PIECES: u32 = 100;
 const KEYWORDS: [&str; 40] = [
@@ -228,6 +229,7 @@ fn start() -> mlua::Result<(Lua, Table)> {
     })?;
     let tools: Table = lua.load(PRELUDE).set_name("=thrust").call(())?;
     lua.load(KIT).set_name("=thrust").call::<()>(&tools)?;
+    lua.load(RECORDS).set_name("=thrust").call::<()>(&tools)?;
     Ok((lua, tools))
 }
 

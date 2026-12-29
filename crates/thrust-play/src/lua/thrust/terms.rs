@@ -150,6 +150,35 @@ impl Reader {
         Ok(list)
     }
 
+    fn record(&mut self) -> Read<Vec<(String, Expr)>> {
+        let line = self.line();
+        let mut fields: Vec<(String, Expr)> = Vec::new();
+        while !self.is("}") {
+            let now = self.now().clone();
+            if now.sort == Sort::End {
+                return trouble(line, "this { has no closing }");
+            }
+            if !matches!(now.sort, Sort::Name | Sort::Word) || self.after(1).text != ":" {
+                return trouble(now.line, "a record is written like this: { name: \"Sword\", price: 10 }");
+            }
+            if fields.iter().any(|(name, _)| *name == now.text) {
+                return trouble(now.line, format!("`{}` stands twice in this record", now.text));
+            }
+            self.at += 2;
+            fields.push((now.text, self.any()?));
+            if !self.eat(",") && !self.now().first {
+                break;
+            }
+        }
+        if !self.eat("}") {
+            return trouble(
+                self.line(),
+                "a record needs commas between its values and a } at its end",
+            );
+        }
+        Ok(fields)
+    }
+
     fn said(&self, pieces: &[Piece]) -> Read<Vec<Said>> {
         let mut all = Vec::new();
         for piece in pieces {
@@ -187,6 +216,11 @@ impl Reader {
             Sort::Sign if now.text == "[" => {
                 self.at += 1;
                 let what = What::List(self.list()?);
+                return Ok(Expr { what, line });
+            }
+            Sort::Sign if now.text == "{" => {
+                self.at += 1;
+                let what = What::Record(self.record()?);
                 return Ok(Expr { what, line });
             }
             Sort::Sign if now.text == "(" => {

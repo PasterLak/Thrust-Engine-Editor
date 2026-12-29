@@ -219,3 +219,26 @@ fn facts_in_the_quotes_of_lua_lead_to_their_rules() {
     );
     assert_eq!(said(&own), ["check.unsent rules/a.rules:2 bell"]);
 }
+
+#[test]
+fn strangers_and_clashing_names_are_told() {
+    let files = [
+        ("scripts/red.thrust", "door_open = 1\nshared won = false\nBlue = 2\n"),
+        ("scripts/red_door.thrust", "open = 1\nshared won\nwhen start {\n    won = true\n    won = false\n}\n"),
+        ("scripts/blue.thrust", "shared won\nwhen start { if won = true { x = 1 } }\n"),
+    ];
+    let rules = "a(X) :- red_door_open(X, 1).\nred_door(X) :- thing(X).\nnear(X, Y) :- touches(X, Y).\n";
+    let own = game(&files, &[], &[("rules/a.rules", rules)], &serde_json::Value::Null);
+    let mut found = said(&own);
+    found.sort();
+    assert_eq!(
+        found,
+        [
+            "check.fact.taken rules/a.rules:2 red_door (RedDoor)",
+            "check.fact.taken rules/a.rules:3 near (near)",
+            "check.fact.twice scripts/red_door.thrust:1 red_door_open: Red.door_open, RedDoor.open",
+            "check.shared.stranger scripts/red_door.thrust:4 won, scripts/red.thrust:2",
+            "check.value.script scripts/red.thrust:3 Blue",
+        ]
+    );
+}

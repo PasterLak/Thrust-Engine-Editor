@@ -49,15 +49,16 @@ thing.__index = function(other, key)
     if bad then
         error(bad, 2)
     elseif self then
-        return mine[key]
+        found = mine[key]
     end
-    return found
+    return type(found) == "string" and kit.unpacked(found, other, key) or found
 end
 
 thing.__newindex = function(other, key, value)
     if is_thing(value) then
         value = tostring(value)
     end
+    value = kit.packed(value) or value
     local bad, _, self = on(rawget(other, "id"), "=set", key, value)
     if bad then
         error(bad, 2)
@@ -94,18 +95,20 @@ function kit.held(value)
     if type(value) == "number" then
         return math.type(value) == "integer" and tostring(value) or ("%.7g"):format(value)
     end
-    return value
+    return kit.packed(value) or value
 end
 
-local function opened(value)
+local function opened(value, list, place)
     if type(value) == "string" then
         local number = tonumber(value)
         if number and kit.held(number) == value then
             return number
         end
+        return kit.unpacked(value, list, place)
     end
     return value
 end
+kit.opened, kit.is_thing = opened, is_thing
 
 local function called(own, name)
     own = tostring(own)
@@ -123,6 +126,8 @@ function kit.same(one, two)
         return kit.held(one) == two
     elseif type(one) == "string" and type(two) == "number" then
         return kit.held(two) == one
+    elseif kit.packed(one) or kit.packed(two) then
+        return (kit.packed(one) or one) == (kit.packed(two) or two)
     end
     return false
 end
@@ -154,7 +159,8 @@ local function spot(list, place, more)
 end
 
 function kit.item(list, place)
-    return opened(list[spot(list, place)])
+    place = spot(list, place)
+    return opened(list[place], list, place)
 end
 
 function kit.put(list, place, value)
@@ -207,7 +213,7 @@ end
 function kit.all_of(list)
     local copy = {}
     for place, item in ipairs(listed(list)) do
-        copy[place] = opened(item)
+        copy[place] = opened(item, list, place)
     end
     return copy
 end
@@ -301,12 +307,13 @@ kit.beside = setmetatable({}, {
         if bad then
             error(bad, 2)
         end
-        return found
+        return type(found) == "string" and kit.unpacked(found, kit.beside, key) or found
     end,
     __newindex = function(_, key, value)
         if is_thing(value) then
             value = tostring(value)
         end
+        value = kit.packed(value) or value
         local bad = on(ask("own_id"), "=put", key, value)
         if bad then
             error(bad, 2)

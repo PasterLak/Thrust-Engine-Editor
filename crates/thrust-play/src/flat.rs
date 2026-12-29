@@ -481,14 +481,21 @@ part!(Speech {
     until: 0.0
 });
 
+const FOLD: char = '\u{1f}';
+const EMPTY: &str = "{}";
+
 pub struct Radio {
     pub heard: Vec<String>,
     pub said: Vec<String>,
+    pub letters: Vec<String>,
+    pub posted: Vec<String>,
     pub luck: u32,
 }
 resource!(Radio {
     heard: Vec::new(),
     said: Vec::new(),
+    letters: Vec::new(),
+    posted: Vec::new(),
     luck: 0x02F6_E2B1
 });
 
@@ -497,12 +504,44 @@ impl Radio {
         self.said.push(message.to_owned());
     }
 
+    pub fn post(&mut self, message: &str, data: &str, to: Option<thrust_ecs::Entity>) {
+        if to.is_none() {
+            self.send(message);
+        }
+        let to = to.map_or(0, thrust_ecs::Entity::to_bits);
+        self.posted.push(format!("{to}{FOLD}{message}{FOLD}{data}"));
+    }
+
+    fn opened(&self) -> impl Iterator<Item = (u64, &str, &str)> {
+        self.letters.iter().filter_map(|letter| {
+            let mut parts = letter.splitn(3, FOLD);
+            let to = parts.next()?.parse().ok()?;
+            Some((to, parts.next()?, parts.next()?))
+        })
+    }
+
+    pub fn letters(&self, to: thrust_ecs::Entity, message: &str) -> Vec<String> {
+        let mine = |own: &(u64, &str, &str)| (own.0 == 0 || own.0 == to.to_bits()) && own.1 == message;
+        let mut all: Vec<_> = self.opened().filter(mine).map(|own| own.2.to_owned()).collect();
+        let open = self.opened().filter(|own| own.0 == 0 && own.1 == message).count();
+        if self.heard.iter().filter(|heard| *heard == message).count() > open {
+            all.push(EMPTY.to_owned());
+        }
+        all
+    }
+
+    pub fn told(&self, to: thrust_ecs::Entity) -> impl Iterator<Item = &str> {
+        let own = move |own: &(u64, &str, &str)| own.0 == to.to_bits();
+        self.opened().filter(own).map(|own| own.1)
+    }
+
     pub fn heard(&self, message: &str) -> bool {
         self.heard.iter().any(|heard| heard == message)
     }
 
     pub fn turn(&mut self) {
         self.heard = std::mem::take(&mut self.said);
+        self.letters = std::mem::take(&mut self.posted);
     }
 
     pub fn luck(&mut self) -> f32 {

@@ -64,4 +64,14 @@ function average(species, many) {
     return sum / many
 }
 
+// Two are too few to go on. In every season a stranger may join them.
+when changes(season) {
+    lonely("rabbit", rabbits)
+    lonely("fox", foxes)
+}
+
+function lonely(species, many) {
+    if many > 0 and many < 3 { send("stranger", { of: species }, to: find_fact(kind(Who, species))) }
+}
+
 when key("R") { restart() }

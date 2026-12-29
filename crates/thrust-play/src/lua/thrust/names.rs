@@ -87,8 +87,8 @@ impl<'p> Speaker<'p> {
         if let What::List(items) = &start.what {
             let texts = items.iter().map(|item| match &item.what {
                 What::Text(_) => self.expr(item).map(|(text, _)| text),
-                _ if self.kind(item) == Kind::Number => Ok(format!("kit.held({})", self.expr(item)?.0)),
-                _ => trouble(item.line, "a list at the top holds texts and numbers"),
+                _ if matches!(self.kind(item), Kind::Number | Kind::Record) => Ok(format!("kit.held({})", self.expr(item)?.0)),
+                _ => trouble(item.line, "a list at the top holds texts, numbers and records"),
             });
             let texts: Vec<_> = texts.collect::<Read<_>>()?;
             return Ok(format!("{{ {} }}", texts.join(", ")));
@@ -97,7 +97,12 @@ impl<'p> Speaker<'p> {
             let text = format!("`{name}` needs a value to begin with, for example 0, \"\" or false");
             return trouble(line, text);
         }
-        Ok(self.expr(start)?.0)
+        let text = self.expr(start)?.0;
+        Ok(if kind == Kind::Record {
+            format!("kit.held({text})")
+        } else {
+            text
+        })
     }
 
     fn is_own(&self, name: &str) -> bool {
@@ -170,6 +175,9 @@ impl<'p> Speaker<'p> {
                 Do::Each(name, list, _) => {
                     self.taken(name, own.line)?;
                     set.insert(name.clone());
+                    if self.scope.has_pauses() {
+                        self.scope.guests.push(name.clone());
+                    }
                     let kind = if self.kind(list) == Kind::Things {
                         Kind::Thing
                     } else {
@@ -227,6 +235,7 @@ pub(super) fn constant(own: &Expr) -> bool {
         What::Number(_) | What::Flag(_) | What::Nothing => true,
         What::Text(said) => said.iter().all(|said| matches!(said, Said::Plain(_))),
         What::List(items) => items.iter().all(constant),
+        What::Record(fields) => fields.iter().all(|(_, own)| constant(own)),
         What::Minus(inner) | What::Group(inner) => constant(inner),
         What::Math(_, one, other) => constant(one) && constant(other),
         What::Call(name, given) => name == "vec" && given.iter().all(|given| constant(&given.value)),

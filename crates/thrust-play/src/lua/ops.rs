@@ -306,7 +306,27 @@ impl<'r> Desk<'r> {
             "stop_film" => me.stop_film(),
             "film_time" => return Ok(number(me.film_time())),
             "set_volume" => me.volume(any(0)?),
-            "send" => me.send(&given.text(0)?),
+            "send" => {
+                let message = given.text(0)?;
+                let data = match given.any(1) {
+                    Value::Nil => None,
+                    Value::Table(own) if let Ok(Some(text)) = own.raw_get::<Option<String>>("text") => {
+                        Some(text)
+                    }
+                    Value::Table(own) => {
+                        let pack = lua.globals().raw_get::<mlua::Function>("record");
+                        let own = pack.and_then(|pack| pack.call::<mlua::Table>(own.clone()));
+                        let text = own.and_then(|own| own.raw_get::<String>("text"));
+                        Some(text.map_err(|error| error.to_string())?)
+                    }
+                    _ => return Err("the second value is a record: { power: 5 }".into()),
+                };
+                match (data, given.any(2).is_nil()) {
+                    (None, true) => me.send(&message),
+                    (Some(data), true) => me.send_with(&message, &data),
+                    (data, false) => me.send_to(&given.text(2)?, &message, &data.unwrap_or("{}".into())),
+                }
+            }
             "luck" => {
                 let luck = me.world.resource_mut::<Radio>().map(|mut radio| radio.luck());
                 return Ok(number(luck.unwrap_or(0.5)));

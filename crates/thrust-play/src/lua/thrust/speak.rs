@@ -31,6 +31,7 @@ pub(super) struct Scope {
     pub(super) turns: usize,
     lists: usize,
     pub(super) picks: usize,
+    pub(super) guests: Vec<String>,
     gives: bool,
 }
 
@@ -193,6 +194,10 @@ pub fn speak(page: &Page) -> Read<Spoken> {
 }
 
 impl Scope {
+    pub(super) fn has_pauses(&self) -> bool {
+        self.waits
+    }
+
     fn new(place: Place, waits: bool) -> Self {
         Self {
             place,
@@ -204,6 +209,7 @@ impl Scope {
             turns: 0,
             lists: 0,
             picks: 0,
+            guests: Vec::new(),
             gives: false,
         }
     }
@@ -336,7 +342,13 @@ impl<'p> Speaker<'p> {
                 return Ok((text, Some(("other", Kind::Thing))));
             }
             When::Hear(None) => return Ok(("\"news\"".into(), Some(("message", Kind::Text)))),
-            When::Hear(Some(name)) => format!("\"hear\", {}", given(name)?),
+            When::Hear(Some(name)) => {
+                let text = format!("\"hear\", {}", given(name)?);
+                return Ok((text, Some(("message", Kind::Record))));
+            }
+            When::Changes(own) => {
+                format!("\"changes\", function(self) return kit.held({}) end", self.expr(own)?.0)
+            }
             When::Apart(name) => format!("\"apart\", {}", given(name)?),
             When::Mouse(state) => {
                 one_of(state, &known::MOUSE)?;
@@ -536,10 +548,19 @@ impl<'p> Speaker<'p> {
                 if !seen {
                     self.scope.read.borrow_mut().remove(name);
                 }
-                Ok(format!("{old} = {}", changed(&old, known)?))
+                let new = changed(&old, known)?;
+                Ok(match (known, self.scope.locals.contains_key(name)) {
+                    (Kind::Record, false) if self.shared.contains_key(name.as_str()) => {
+                        format!("{} = {new}", of("shared", name))
+                    }
+                    (Kind::Record, false) => format!("{} = {new}", of("self", name)),
+                    _ => format!("{old} = {new}"),
+                })
             }
-            What::Field(from, name) if known::property(name).is_some_and(|(_, changes)| !changes) => {
-                let _ = from;
+            What::Field(from, name)
+                if known::property(name).is_some_and(|(_, changes)| !changes)
+                    && !matches!(self.kind(from), Kind::Any | Kind::Record) =>
+            {
                 trouble(line, format!("`{name}` cannot be changed"))
             }
             What::Field(from, name) if self.of_neighbour(from, name).is_some() => {
@@ -547,11 +568,19 @@ impl<'p> Speaker<'p> {
                 Ok(format!("{old} = {}", changed(&old, Kind::Any)?))
             }
             What::Field(from, name) => {
+                if let What::Name(own) = &from.what
+                    && self.scope.guests.contains(own)
+                    && self.kind(from) == Kind::Any
+                {
+                    let text = format!("`{own}` is a copy in a loop that waits, write for place in 1 to list.count {{ list[place].{name} = ... }}");
+                    return trouble(line, text);
+                }
                 let (from, kind) = self.expr(from)?;
-                if !matches!(kind, Kind::Any | Kind::Thing | Kind::Vector) {
+                if !matches!(kind, Kind::Any | Kind::Thing | Kind::Vector | Kind::Record) {
                     return trouble(line, format!("{} has no `{name}` to change", kind.called()));
                 }
-                let known = known::property(name).map_or(Kind::Any, |(kind, _)| kind);
+                let known = known::property(name).filter(|_| kind == Kind::Thing);
+                let known = known.map_or(Kind::Any, |(kind, _)| kind);
                 let old = of(&from, name);
                 Ok(format!("{old} = {}", changed(&old, known)?))
             }
@@ -568,7 +597,13 @@ impl<'p> Speaker<'p> {
         let What::Name(name) = &target.what else {
             return Ok(new.to_owned());
         };
-        if self.scope.locals.contains_key(name) || known == Kind::Any || known == kind {
+        if self.scope.locals.contains_key(name) || known == Kind::Any {
+            return Ok(new.to_owned());
+        }
+        if known == Kind::Record && matches!(kind, Kind::Record | Kind::Any) {
+            return Ok(format!("kit.held({new})"));
+        }
+        if known == kind {
             return Ok(new.to_owned());
         }
         match (known, kind) {

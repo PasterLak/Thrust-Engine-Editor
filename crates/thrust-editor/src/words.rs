@@ -128,6 +128,26 @@ const WORDS: &[(&str, &str, &str)] = &[
         "два скрипта дают общей переменной разные первые значения",
     ),
     (
+        "check.shared.stranger",
+        "this shared value belongs to another script; better send it a message than change it here",
+        "эта общая переменная принадлежит другому скрипту; лучше послать ему сообщение, чем менять её здесь",
+    ),
+    (
+        "check.fact.twice",
+        "two values give the rules the same fact, rename one of them",
+        "два значения дают правилам один и тот же факт, переименуйте одно из них",
+    ),
+    (
+        "check.fact.taken",
+        "the scene gives this fact by itself, choose another name for the rule",
+        "этот факт даёт сама сцена, выберите правилу другое имя",
+    ),
+    (
+        "check.value.script",
+        "this value hides the script with the same name, choose another one",
+        "это значение заслоняет скрипт с тем же именем, выберите другое",
+    ),
+    (
         "check.unheard",
         "nobody hears this message",
         "это сообщение никто не слушает",

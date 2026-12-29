@@ -227,7 +227,7 @@ fn every_command_is_known_to_the_prelude() {
     let words: Vec<_> = prelude
         .split(|letter: char| !letter.is_alphanumeric() && letter != '_')
         .collect();
-    let kit = include_str!("../kit.lua");
+    let kit = [include_str!("../kit.lua"), include_str!("../records.lua")].concat();
     for command in commands().filter(|command| !matches!(command.name, "wait" | "wait_until" | "vec")) {
         let found = match command.lua.split_once('.') {
             Some(("kit", name)) => kit.contains(&format!("function kit.{name}(")),

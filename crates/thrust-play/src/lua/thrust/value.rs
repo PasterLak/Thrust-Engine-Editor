@@ -40,6 +40,7 @@ impl Speaker<'_> {
                 if things { Kind::Things } else { Kind::List }
             }
             What::List(_) => Kind::List,
+            What::Record(_) => Kind::Record,
             What::Item(list, _) if self.kind(list) == Kind::Things => Kind::Thing,
             What::Item(..) => Kind::Any,
             What::Field(..) if self.beside(own).is_some() => {
@@ -91,9 +92,15 @@ impl Speaker<'_> {
             return Ok((local(name), kind));
         }
         if self.shared.contains_key(name.as_str()) {
+            if kind == Kind::Record {
+                return Ok((format!("kit.own(shared, {})", quoted(name)), kind));
+            }
             return Ok((of("shared", name), kind));
         }
         if self.fields.contains_key(name.as_str()) || known::property(name).is_some() {
+            if kind == Kind::Record {
+                return Ok((format!("kit.own(self, {})", quoted(name)), kind));
+            }
             return Ok((of("self", name), kind));
         }
         if self.functions.contains_key(name.as_str()) || known::find(name).is_some() {
@@ -264,7 +271,7 @@ impl Speaker<'_> {
         match kind {
             Kind::List | Kind::Things if name == "count" => Ok(format!("#{text}")),
             Kind::Any if name == "count" => Ok(format!("kit.count({text})")),
-            Kind::Any | Kind::Thing => Ok(of(&text, name)),
+            Kind::Any | Kind::Thing | Kind::Record => Ok(of(&text, name)),
             Kind::Vector if matches!(name, "x" | "y" | "z" | "w") => Ok(of(&text, name)),
             Kind::List | Kind::Things => trouble(
                 from.line,
@@ -288,8 +295,24 @@ impl Speaker<'_> {
             What::Name(_) => return self.name_of(own),
             What::List(items) => {
                 let items: Vec<_> = items.iter().map(|item| self.expr(item)).collect::<Read<_>>()?;
-                let items: Vec<_> = items.into_iter().map(|(text, _)| text).collect();
+                let items = items.into_iter().map(|(text, kind)| match kind {
+                    Kind::Record | Kind::Any => format!("kit.held({text})"),
+                    _ => text,
+                });
+                let items: Vec<_> = items.collect();
                 format!("{{ {} }}", items.join(", "))
+            }
+            What::Record(fields) => {
+                let mut all = Vec::new();
+                for (name, own) in fields {
+                    let (text, kind) = self.expr(own)?;
+                    if matches!(kind, Kind::List | Kind::Things | Kind::Vector) {
+                        let text = format!("a record holds no {}, `{name}` stays outside", &kind.called()[2..]);
+                        return trouble(own.line, text);
+                    }
+                    all.push(format!("[{}] = {text}", quoted(name)));
+                }
+                format!("kit.record({{ {} }})", all.join(", "))
             }
             What::Item(list, place) => {
                 let (from, kind) = self.expr(list)?;

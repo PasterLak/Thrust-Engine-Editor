@@ -12,6 +12,7 @@ pub enum Kind {
     Things,
     Vector,
     Thing,
+    Record,
 }
 
 impl Kind {
@@ -25,6 +26,7 @@ impl Kind {
             Self::List | Self::Things => "a list",
             Self::Vector => "vec(x, y, z)",
             Self::Thing => "a thing",
+            Self::Record => "a record",
         }
     }
 }
@@ -120,7 +122,7 @@ stop_track
 start_film seconds?
 stop_film
 film_time > number
-send message:text
+send message:text with:any? to:who?
 random low high > number
 go_to_scene name:text
 restart
@@ -300,8 +302,8 @@ pub const MOUSE: [&str; 6] = [
 ];
 pub const KEYS: [&str; 4] = ["pressed", "held down", "released", "not held"];
 
-pub const EVENTS: [&str; 9] = [
-    "start", "copied", "touch", "apart", "key", "click", "mouse", "hear", "step",
+pub const EVENTS: [&str; 10] = [
+    "changes", "start", "copied", "touch", "apart", "key", "click", "mouse", "hear", "step",
 ];
 
 pub const TAKEN: [&str; 40] = [

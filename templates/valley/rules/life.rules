@@ -15,7 +15,10 @@ kind(X, grass) :- meadow(X).
 
 % 2. DANGER AND FOOD. The same line of the food web is a meal for one and a danger for the other.
 hunts(A, B) :- eats(A, B), not spared(A, B).
-danger(X, Y) :- near(X, Y), kind(X, A), kind(Y, B), hunts(B, A), living_adult(Y).
+% A fed fox is no danger: only who hunts right now, and that its mind knows.
+danger(X, Y) :- near(X, Y), kind(X, A), kind(Y, B), hunts(B, A), on_the_hunt(Y).
+on_the_hunt(X) :- mind_doing(X, hunt).
+on_the_hunt(X) :- mind_doing(X, hunt_rabbits).
 danger(X, Y) :- near(X, Y), kind(X, A), kind(Y, B), fears(A, B).
 danger(X, Y) :- near(X, Y), kind(X, _), thunder(Y), not meadow(X).
 meal(X, Y) :- near(X, Y), kind(X, A), kind(Y, B), hunts(A, B), not bare(Y), not living_hidden(Y).
@@ -25,7 +28,9 @@ bare(X) :- meadow(X), not meadow_green(X).
 % 3. FAMILIES. Whoever is born tells parent(Mother, Child) and parent(Father, Child).
 ready(X) :- living_adult(X), living_fed(X), not living_expecting(X), not living_tired(X).
 suits(X, Y) :- near(X, Y), kind(X, Kind), kind(Y, Kind), living_sex(X, A), living_sex(Y, B), A != B.
-may_pair(X, Y) :- suits(X, Y), ready(X), ready(Y), not person(X).
+may_pair(X, Y) :- suits(X, Y), ready(X), ready(Y), not person(X), not lean(X).
+lean(X) :- kind(X, fox), not hunting_ground(X).
+hunting_ground(X) :- meal(X, A), meal(X, B), A != B.
 may_pair(X, Y) :- near(X, Y), couple(X, Y), may_have_child(X).
 
 % 4. THE HAND OF THE KEEPER.

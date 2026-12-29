@@ -82,6 +82,9 @@ function give_birth() {
     repeat litter { copy() }
 }
 
+// Somebody from behind the hills comes to who lives here alone.
+when hear("stranger") { copy() }
+
 // The copy of a mother becomes the child of two parents.
 when copied {
     mother = name
@@ -188,7 +191,7 @@ function hunt() {
     found = nearest_fact(meal(me, What))
     if found = "" { wander() }
     else {
-        go_to_one(found, 1.7)
+        go_to_one(found, 1.5)
         if distance_to(found) < 0.35 {
             thing(found).killed_by = name
             hunger = max(0, hunger - meal_size)

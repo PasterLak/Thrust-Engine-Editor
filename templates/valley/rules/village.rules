@@ -12,7 +12,6 @@ road(A, B, Time) :- leads(A, B, Time).
 road(A, B, Time) :- leads(B, A, Time).
 
 % 2. FAMILIES. A house is a family, it eats from one pantry.
-person(X) :- living_species(X, person).
 grown(X) :- person(X), living_adult(X).
 lives(X, House) :- person_home(X, House).
 kin(X, Y) :- parent(P, X), parent(P, Y), X != Y.

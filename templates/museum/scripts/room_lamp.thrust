@@ -1,6 +1,10 @@
 power = 7
 shared dark = false
 
+when start { dark = false }
+when hear("lights out") { dark = true }
+when hear("lights on") { dark = false }
+
 every step {
     if dark { set("Lamp.power", 0) } else { set("Lamp.power", power) }
 }

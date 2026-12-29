@@ -4913,11 +4913,11 @@
      "age": 2.59,
      "span": 6,
      "grown_at": 1,
-     "appetite": 110,
-     "meal_size": 40,
+     "appetite": 80,
+     "meal_size": 45,
      "litter": 2,
      "expecting_for": 0.4,
-     "rest_after": 1,
+     "rest_after": 1.2,
      "sight": 2.22
     },
     "Mind": {
@@ -4968,11 +4968,11 @@
      "age": 2.15,
      "span": 6,
      "grown_at": 1,
-     "appetite": 110,
-     "meal_size": 40,
+     "appetite": 80,
+     "meal_size": 45,
      "litter": 2,
      "expecting_for": 0.4,
-     "rest_after": 1,
+     "rest_after": 1.2,
      "sight": 2.58
     },
     "Mind": {
@@ -5023,11 +5023,11 @@
      "age": 2.27,
      "span": 6,
      "grown_at": 1,
-     "appetite": 110,
-     "meal_size": 40,
+     "appetite": 80,
+     "meal_size": 45,
      "litter": 2,
      "expecting_for": 0.4,
-     "rest_after": 1,
+     "rest_after": 1.2,
      "sight": 2.12
     },
     "Mind": {
@@ -5078,11 +5078,11 @@
      "age": 1.68,
      "span": 6,
      "grown_at": 1,
-     "appetite": 110,
-     "meal_size": 40,
+     "appetite": 80,
+     "meal_size": 45,
      "litter": 2,
      "expecting_for": 0.4,
-     "rest_after": 1,
+     "rest_after": 1.2,
      "sight": 2.71
     },
     "Mind": {
@@ -5133,11 +5133,11 @@
      "age": 1.5,
      "span": 6,
      "grown_at": 1,
-     "appetite": 110,
-     "meal_size": 40,
+     "appetite": 80,
+     "meal_size": 45,
      "litter": 2,
      "expecting_for": 0.4,
-     "rest_after": 1,
+     "rest_after": 1.2,
      "sight": 2.49
     },
     "Mind": {
@@ -5188,11 +5188,11 @@
      "age": 2.28,
      "span": 6,
      "grown_at": 1,
-     "appetite": 110,
-     "meal_size": 40,
+     "appetite": 80,
+     "meal_size": 45,
      "litter": 2,
      "expecting_for": 0.4,
-     "rest_after": 1,
+     "rest_after": 1.2,
      "sight": 2.87
     },
     "Mind": {

@@ -31,6 +31,7 @@ use value::Given;
 
 const PRELUDE: &str = include_str!("lua/prelude.lua");
 const KIT: &str = include_str!("lua/kit.lua");
+const RECORDS: &str = include_str!("lua/records.lua");
 const LOOK: Duration = Duration::from_millis(250);
 const PIECE: u32 = 100_000;
 const PIECES: u32 = 500;
@@ -127,6 +128,7 @@ impl Machine {
         })?;
         let tools: Table = lua.load(PRELUDE).set_name("=thrust").call(())?;
         lua.load(KIT).set_name("=thrust").call::<()>(&tools)?;
+        lua.load(RECORDS).set_name("=thrust").call::<()>(&tools)?;
         let (mut broken, mut woven) = (Vec::new(), Vec::new());
         for (file, text) in files.iter().zip(texts) {
             let place: Table = tools

@@ -57,6 +57,7 @@ impl Reader {
             "apart" => When::Apart(needs(next(), "when apart(\"Player\") { }")?),
             "mouse" => When::Mouse(needs(next(), "when mouse(\"pointed at\") { }")?),
             "hear" => When::Hear(next()),
+            "changes" => When::Changes(needs(next(), "when changes(health) { }")?),
             _ => When::Key(needs(next(), "when key(\"space\") { }")?, next()),
         };
         if given.next().is_some() {

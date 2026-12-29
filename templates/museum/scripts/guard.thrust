@@ -12,7 +12,6 @@ needs = ""
 looks = 0
 shared dark
 shared won
-shared loudness
 
 every step {
     reach = 3.6
@@ -47,7 +46,7 @@ when hear("alarm") {
     curious = 0
 }
 when hear("noise") {
-    if distance_to("Noise") < loudness and alarm = 0 { curious = 7 }
+    if vec(x - message.x, y - message.y).length() < message.loud and alarm = 0 { curious = 7 }
 }
 when hear("caught") {
     alarm = 0

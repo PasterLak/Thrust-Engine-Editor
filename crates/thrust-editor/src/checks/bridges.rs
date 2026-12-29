@@ -1,3 +1,4 @@
+mod owners;
 pub mod read;
 mod scene;
 mod tables;
@@ -13,7 +14,11 @@ use thrust_play_build::script::thrust::near;
 
 const ASKED: [&str; 6] = ["heard", "near", "part_of", "scene", "thing", "touches"];
 
-pub const TOLD: [&str; 5] = [
+pub const TOLD: [&str; 9] = [
+    "check.shared.stranger",
+    "check.fact.twice",
+    "check.fact.taken",
+    "check.value.script",
     "check.shared.twice",
     "check.shared.other",
     "check.unheard",
@@ -167,6 +172,8 @@ impl Bridges {
             own.put(spot, &met);
         }
         own.twice();
+        own.strangers();
+        own.clashes();
         own.unheard();
         for (file, _, mets) in all.iter().filter(|(file, ..)| file.ends_with(".mind")) {
             own.unknown(file, mets);

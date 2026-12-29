@@ -36,8 +36,9 @@ pub struct Flow {
     pub calls: Vec<u32>,
     pub said: Vec<String>,
     pub near: Vec<Entity>,
+    pub seen: String,
 }
-reflect!(struct Flow { at, wait, was, base, kept, calls, said, near });
+reflect!(struct Flow { at, wait, was, base, kept, calls, said, near, seen });
 
 impl Flow {
     pub fn start(&mut self) {
