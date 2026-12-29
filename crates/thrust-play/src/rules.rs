@@ -1,5 +1,6 @@
 mod doubt;
 mod machine;
+mod pace;
 mod say;
 mod scene;
 mod ways;

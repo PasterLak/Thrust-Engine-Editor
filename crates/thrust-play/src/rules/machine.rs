@@ -90,6 +90,7 @@ pub struct Named {
 pub struct Machine {
     named: Vec<Named>,
     met: Option<usize>,
+    pace: Option<f32>,
     pub edition: u64,
     pub(super) rules: Rules,
     pub(super) relations: HashMap<String, (Relation, usize)>,
@@ -131,6 +132,7 @@ impl Machine {
         let mut machine = Self {
             named: Vec::new(),
             met: None,
+            pace: super::pace::read(text),
             edition,
             rules,
             relations: HashMap::new(),
@@ -397,6 +399,10 @@ impl Machine {
     }
 
     pub fn look(&mut self, world: &World, registry: &Registry) -> Result<()> {
+        let listens = || self.watched.iter().any(|own| matches!(own.want, Want::Heard));
+        if self.met == Some(world.len()) && super::pace::rests(self.pace, world) && !listens() {
+            return Ok(());
+        }
         if !self.watched.is_empty() || self.met != Some(world.len()) {
             self.meet(world);
             self.met = Some(world.len());

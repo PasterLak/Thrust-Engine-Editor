@@ -1418,6 +1418,8 @@ The scene tells facts by itself, once a step, as soon as a rule asks for them:
 
 What scripts told is saved with the game, goes back with the timeline and stays when the scene changes. A game without rules pays nothing for them. With rules, the facts they ask for are read in every step: rules about 500 bodies and who is near whom take 0.1 ms a step on the test PC, 0.35 ms while all of them move. A question takes less than a tenth of a microsecond. So rules suit decisions about hundreds of things, for many thousands take Rust.
 
+A living world with a hundred creatures does not have to look around in every step. The line `pace(rules, 10).` in any file of rules reads the scene only ten times a second, and at once when something appears or disappears. What scripts tell with `know` counts at once as before. Rules that ask `heard(...)` always look in every step.
+
 ### Checks: rules about your own project
 
 A game can be broken without a single mistake in its scripts: the key lies behind the door it opens, a script speaks of a thing that was renamed, a texture is gone. Say as rules what must never happen, and the editor looks for it by itself, about half a second after every change and without starting the game. Saving a check is enough, nothing is built.

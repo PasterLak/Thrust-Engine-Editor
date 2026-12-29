@@ -97,3 +97,25 @@ fn new_rules_keep_the_facts_and_wrong_ones_name_their_file() {
     assert_eq!((wrong.file, wrong.line), (1, 3));
     assert_eq!(check(&["a(b).", "c(X) :- a(X)."]), None);
 }
+
+#[test]
+fn calm_rules_look_at_the_scene_less_often() {
+    let (mut world, registry) = world();
+    let text = "pace(rules, 10).\nheavy(X) :- body_density(X, M), M >= 10.\n";
+    thing(&mut world, 1, 0, "Crate", 20.0);
+    let step = |world: &mut World, number: u32| {
+        world.resource_mut::<crate::Clock>().unwrap().step = number;
+        refresh(world, &registry, text, 1).unwrap();
+    };
+    step(&mut world, 1);
+    assert!(ask(&mut world, "heavy(crate)"));
+    let own = world.entities().next().unwrap();
+    world.get_mut::<Body>(own).unwrap().density = 1.0;
+    step(&mut world, 5);
+    assert!(ask(&mut world, "heavy(crate)"));
+    step(&mut world, 6);
+    assert!(!ask(&mut world, "heavy(crate)"));
+    thing(&mut world, 2, 0, "Anvil", 20.0);
+    step(&mut world, 7);
+    assert!(ask(&mut world, "heavy(anvil)"));
+}
