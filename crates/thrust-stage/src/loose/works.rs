@@ -43,7 +43,7 @@ pub fn number(given: &[Worth], place: usize) -> f32 {
     }
 }
 
-fn text(given: &[Worth], place: usize) -> &str {
+pub fn text(given: &[Worth], place: usize) -> &str {
     match given.get(place) {
         Some(Text(text)) => text,
         _ => "",
@@ -142,6 +142,7 @@ pub fn work(id: &str) -> Option<Work> {
         },
         "turned" => |stand, given| Number(stand.me.rotation(stand.me.axis(text(given, 0)))),
         "way_to" => |stand, given| Number(stand.me.way_to(text(given, 0))),
+        "talking" => |stand, _| Flag(stand.me.talking()),
         "mouse_on" => |stand, given| Flag(stand.me.mouse_on(text(given, 0))),
         "keys_way" => |stand, given| Number(stand.me.keys_way(text(given, 0))),
         "compare" => |_, given| {

@@ -15,6 +15,8 @@ pub enum Step<'a> {
     Go(usize),
     Pause(usize),
     Until(&'a Block),
+    Tell(&'a Block),
+    Ask(&'a Block, Vec<usize>),
     Count(&'a Block, usize, usize),
     Left(usize, usize),
     Leave(&'a Block, usize),
@@ -39,6 +41,9 @@ fn waits(block: &Block) -> bool {
             | "glide"
             | "turn_slowly"
             | "say_for"
+            | "tell"
+            | "ask_two"
+            | "ask_three"
             | "repeat"
             | "forever"
             | "repeat_until"
@@ -162,6 +167,20 @@ impl<'a> Walk<'a> {
             "wait_until" => {
                 self.put(now, Step::Go(next));
                 self.put(next, Step::Until(block));
+            }
+            "tell" => {
+                self.put(now, Step::Go(next));
+                self.put(next, Step::Tell(block));
+            }
+            "ask_two" | "ask_three" => {
+                let after = self.state(None);
+                let arms: Vec<_> = block.arms.iter().map(|_| self.state(None)).collect();
+                self.put(now, Step::Go(next));
+                self.put(next, Step::Ask(block, arms.clone()));
+                for (arm, entry) in block.arms.iter().zip(arms) {
+                    self.arm(arm, entry, Step::Go(after));
+                }
+                return Some(after);
             }
             "forever" => {
                 self.put(now, Step::Go(next));

@@ -1172,7 +1172,10 @@ when known(questioned(me)) {
 - The game goes on meanwhile. Let the player stand still with `if talking() { way = vec(0, 0, 0) }`, and ask `not talking()` before E does something else.
 - One thing talks at a time, the next one waits for its turn. A talk is saved with the game and goes back with the timeline.
 - `talk` is over when no answer is left. *The Vane Case* questions its suspects this way: stand beside somebody who has talked already and press E.
+- Blocks: `tell … and wait until it is read`, `let the player choose: … or …` with two or three answers, each with its own blocks, and `is a talk open?`. They are in **Looks** and **Sensing**.
 - In Lua `self:tell(words, who, seconds, done)` and `self:ask(list)` are asked in each step: `while not self:tell("Hello!") do wait() end`. `ask` gives the number of the answer, or `nil` as long as there is none.
+
+![A talk made of blocks](pictures/block_talk.jpg)
 
 **Mistakes** name the line, what is wrong and what to write instead:
 

@@ -262,6 +262,18 @@ impl<'a> Teller<'a> {
                 let (text, time) = (self.slot(block, 0, Type::Text), self.slot(block, 1, Type::Number));
                 (format!("self:say({text}, {time}) wait({time})"), "")
             }
+            "tell" => {
+                let text = self.slot(block, 0, Type::Text);
+                (format!("while not self:tell({text}) do wait() end"), "")
+            }
+            "ask_two" | "ask_three" => {
+                let words = (0..block.slots.len()).map(|index| self.slot(block, index, Type::Text));
+                let words = words.collect::<Vec<_>>().join(", ");
+                let head = format!(
+                    "do\nlocal chosen = self:ask({{ {words} }})\nwhile not chosen do\nwait()\nchosen = self:ask({{ {words} }})\nend\nif chosen == 1 then"
+                );
+                (head, "end\nend")
+            }
             "color" => {
                 let sides = color(block.plain(0)).map(decimal);
                 (format!("self:paint({})", sides.join(", ")), "")
@@ -285,8 +297,12 @@ impl<'a> Teller<'a> {
         out.push_str(&head);
         out.push('\n');
         for (index, arm) in block.arms.iter().enumerate() {
-            if index > 0 {
-                out.push_str("else\n");
+            match index {
+                0 => {}
+                _ if index + 1 < block.arms.len() => {
+                    let _ = writeln!(out, "elseif chosen == {} then", index + 1);
+                }
+                _ => out.push_str("else\n"),
             }
             let ends = arm
                 .last()

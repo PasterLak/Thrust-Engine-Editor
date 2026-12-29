@@ -277,6 +277,19 @@ impl<'a> Maker<'a> {
             Step::Go(next) => format!("flow.at = {next};"),
             Step::Pause(next) => format!("flow.at = {next};\nreturn;"),
             Step::Until(block) => format!("if !{} {{ return; }}", self.slot(block, 0, Type::Flag)),
+            Step::Tell(block) => {
+                let words = self.slot(block, 0, Type::Text);
+                format!("let words = {words};\nif !me.tell(&words, None, 0.0, None) {{ return; }}")
+            }
+            Step::Ask(block, arms) => {
+                let words = (0..arms.len()).map(|index| self.slot(block, index, Type::Text));
+                let words = words.collect::<Vec<_>>().join(", ");
+                let list = arms.iter().map(usize::to_string).collect::<Vec<_>>().join(", ");
+                format!(
+                    "let words = vec![{words}];\nlet Some(place) = me.ask(words) else {{ return; }};\nflow.at = [{list}][place.clamp(1, {}) - 1];",
+                    arms.len()
+                )
+            }
             Step::Count(block, kept, next) => {
                 let count = self.slot(block, 0, Type::Number);
                 let count = match block.is.id {

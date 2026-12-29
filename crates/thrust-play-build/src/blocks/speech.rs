@@ -78,6 +78,7 @@ sayings! {
     "speed_x" "self:velocity().x";
     "speed_y" "self:velocity().y";
     "say" "self:say({0})";
+    "talking" "self:talking()";
     "act" "self:act({0})";
     "act_once" "self:act_once({0})";
     "act_over" "self:act_over_once({0})";
@@ -321,6 +322,9 @@ mod tests {
         }
         let own = [
             "say_for",
+            "tell",
+            "ask_two",
+            "ask_three",
             "color",
             "repeat",
             "forever",

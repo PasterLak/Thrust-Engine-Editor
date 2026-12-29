@@ -57,6 +57,26 @@ fn blocks_of_every_template_come_back_from_lua() {
     }
 }
 
+#[test]
+fn talks_come_back_from_lua() {
+    for id in ["tell", "ask_two", "ask_three"] {
+        let mut asks = made(id, Vec::new());
+        for arm in &mut asks.arms {
+            arm.push(made("tell", Vec::new()));
+        }
+        let mut program = Program::default();
+        program.stacks.push(Stack {
+            at: [0.0; 2],
+            blocks: vec![made("when_start", Vec::new()), asks, made("jump", Vec::new())],
+        });
+        let told = to_lua("Talker", &program);
+        right("talker", &told.text);
+        let back = from_lua(&told.text).unwrap();
+        assert_eq!(shapes(&back.program), shapes(&program), "{}", told.text);
+        assert_eq!((back.pieces, back.program.variables.len()), (0, 0));
+    }
+}
+
 fn defined(program: &Program) -> usize {
     let heads = program.stacks.iter().filter_map(|stack| stack.blocks.first());
     heads.filter(|head| head.is.id == "define").count()

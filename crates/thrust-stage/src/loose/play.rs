@@ -1,4 +1,4 @@
-use super::works::{Work, Worth, function, number, work};
+use super::works::{Work, Worth, function, number, text, work};
 use thrust_play::blocks::{self as run, Flow, Me};
 use thrust_play::lua::slots::{Cell, Play};
 use thrust_play_build::blocks::{self, Block, Fill, Form, Program, Slot, Step, Type, Variable, Walk};
@@ -42,6 +42,8 @@ enum Deed {
     Go(u32),
     Pause(u32),
     Until(Ask),
+    Tell(Ask),
+    Choose(Vec<Ask>, Vec<u32>),
     Count(Ask, bool, usize, u32),
     Left(usize, u32),
     Leave(Ask, u32),
@@ -231,6 +233,20 @@ impl Stand<'_, '_> {
                 if !self.flag(ask) {
                     return Then::Rest;
                 }
+            }
+            Deed::Tell(words) => {
+                let words = self.worth(words);
+                if !self.me.tell(text(&[words], 0), None, 0.0, None) {
+                    return Then::Rest;
+                }
+            }
+            Deed::Choose(words, arms) => {
+                let words = words.iter().map(|own| text(&[self.worth(own)], 0).to_owned());
+                let words = words.collect();
+                let Some(place) = self.me.ask(words) else {
+                    return Then::Rest;
+                };
+                self.flow.at = arms[place.clamp(1, arms.len()) - 1];
             }
             Deed::Count(ask, once, kept, next) => {
                 let count = self.number(ask);
@@ -466,6 +482,13 @@ impl Maker<'_> {
             Step::Go(next) => Deed::Go(next as u32),
             Step::Pause(next) => Deed::Pause(next as u32),
             Step::Until(block) => Deed::Until(flag(block)),
+            Step::Tell(block) => Deed::Tell(self.slot(block, 0, Type::Text)),
+            Step::Ask(block, ref arms) => Deed::Choose(
+                (0..arms.len())
+                    .map(|place| self.slot(block, place, Type::Text))
+                    .collect(),
+                arms.iter().map(|arm| *arm as u32).collect(),
+            ),
             Step::Count(block, kept, next) => {
                 Deed::Count(number(block, 0), block.is.id == "at_once", kept, next as u32)
             }

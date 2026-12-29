@@ -1,4 +1,5 @@
 mod bars;
+mod bubbles;
 mod gpu;
 mod letters;
 pub use letters::font_bytes;
@@ -335,7 +336,7 @@ impl Flat {
         [low, high]
     }
 
-    fn speech(&mut self, head: Vec3, words: &str, frame: &Frame) {
+    fn speech(&mut self, head: Vec3, words: &str, (frame, others): (&Frame, &[[Vec2; 2]])) -> [Vec2; 2] {
         let size = frame.half.y * 0.085;
         let pixel = frame.half.y;
         let wide = words
@@ -347,13 +348,17 @@ impl Flat {
         let half = Vec2::new(wide * 0.5 + size * 0.7, high * 0.5 + size * 0.35);
         let room = (frame.half - half - size * 0.3).max(Vec2::ZERO);
         let middle = Vec2::new(head.x, head.y + half.y + size * 0.7);
-        let middle = middle.clamp(frame.middle - room, frame.middle + room);
+        let middle = bubbles::place(middle, half, (frame.middle, room), others, size * 0.2);
         let matrix = Affine3A::from_translation(middle.extend(0.0));
         let paper = [1.0, 1.0, 1.0, 1.0];
         let tail = Affine3A::from_scale_rotation_translation(
             Vec3::new(size * 0.8, -size * 0.8, 1.0),
             thrust_core::math::Quat::IDENTITY,
-            Vec3::new(head.x, head.y + size * 0.45, 0.0),
+            Vec3::new(
+                head.x,
+                (head.y + size * 0.45).max(middle.y - half.y - size * 0.25),
+                0.0,
+            ),
         );
         for quad in [
             quad(&tail, Vec2::ZERO, Vec2::splat(0.5), [2.0, 0.0], [0.0; 4], paper),
@@ -368,6 +373,7 @@ impl Flat {
         }
         let look = (size, [0.13, 0.14, 0.18, 1.0], Align::Center, TOP);
         self.words(&matrix, words, look, pixel * 2.0 / 720.0);
+        [middle, half]
     }
 
     fn placed(&self, matrix: Affine3A, on_screen: bool, laid: bool, frame: &Frame) -> Affine3A {
@@ -437,6 +443,7 @@ impl Flat {
         }
         let laid = lists::laid(world, places, frame)?;
         let styled = lists::styled(world)?;
+        let mut said = Vec::new();
         for entity in entities {
             if !closed.is_empty() {
                 let path = crate::widgets::above(world, places, entity);
@@ -590,7 +597,7 @@ impl Flat {
             let speech = world.get::<Speech>(entity).filter(|_| !frame.only_screen);
             if let Some(speech) = speech.filter(|speech| speech.until > time && !speech.text.is_empty()) {
                 let head = Vec3::new(matrix.translation.x, top, 0.0);
-                self.speech(head, &speech.text, frame);
+                said.push(self.speech(head, &speech.text, (frame, &said)));
                 self.settle(from, foot, true);
             }
         }

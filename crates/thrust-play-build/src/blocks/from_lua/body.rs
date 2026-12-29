@@ -5,7 +5,7 @@ use super::{Reader, Seen, made, said, starting};
 use crate::script::flows::{global, method, pausing, rests};
 use crate::script::names::{declared, mentions};
 use crate::script::print;
-use crate::script::tree::{Block as Body, Do, Expr, Stat, What};
+use crate::script::tree::{Block as Body, Do, Expr, Key, Stat, What};
 
 fn is_wait(own: &Stat) -> bool {
     matches!(&own.what, Do::Call(call) if global(call, "wait").is_some_and(<[Expr]>::is_empty))
@@ -215,6 +215,7 @@ impl Reader {
                 }
                 return rest;
             }
+            Do::Inside(body) if let Some(block) = self.choice(body) => return one(block),
             Do::Inside(body) => return Some(self.arm(&body.list)),
             Do::While(when, body) => return self.turns(when, body).and_then(one),
             Do::For(name, limits, body) => {
@@ -277,6 +278,52 @@ impl Reader {
         None
     }
 
+    fn choice(&mut self, body: &Body) -> Option<Block> {
+        let [first, again, answer] = body.list.as_slice() else {
+            return None;
+        };
+        let (Do::Local(names, values), Do::While(when, turns), Do::If(arms, Some(other))) =
+            (&first.what, &again.what, &answer.what)
+        else {
+            return None;
+        };
+        let ([(name, None)], [value], [pause, repeat]) =
+            (names.as_slice(), values.as_slice(), turns.list.as_slice())
+        else {
+            return None;
+        };
+        let is_name = |own: &Expr| matches!(&own.what, What::Name(own) if own == name);
+        let waits = matches!(&when.what, What::One("not", inner) if is_name(inner)) && is_wait(pause);
+        let asks = matches!(&repeat.what, Do::Set(targets, values)
+            if matches!((targets.as_slice(), values.as_slice()), ([target], [again])
+                if is_name(target) && print::expr(again, 0, 0) == print::expr(value, 0, 0)));
+        let Some(("ask", [list])) = method(value, "self") else {
+            return None;
+        };
+        let What::Table(words) = &list.what else {
+            return None;
+        };
+        let known = arms.iter().enumerate().all(|(place, (when, body))| {
+            let own = matches!(&when.what, What::Two("==", one, two)
+                if is_name(one) && number_of(two) == Some(place as f64 + 1.0));
+            own && !mentions(&body.list, name)
+        });
+        let id = match words.len() {
+            2 => "ask_two",
+            3 => "ask_three",
+            _ => return None,
+        };
+        let plain = words.iter().all(|(key, _)| *key == Key::Next);
+        if !(waits && asks && known && plain) || arms.len() + 1 != words.len() || mentions(&other.list, name)
+        {
+            return None;
+        }
+        let slots = words.iter().map(|(_, own)| self.fill(own, Type::Text)).collect();
+        let mut inner: Vec<_> = arms.iter().map(|(_, body)| self.arm(&body.list)).collect();
+        inner.push(self.arm(&other.list));
+        Some(with(id, slots, inner))
+    }
+
     fn cycle<'b>(&self, body: &'b Body) -> (&'b [Stat], bool) {
         match body.list.split_last() {
             Some((last, list)) if is_wait(last) => (list, true),
@@ -301,6 +348,11 @@ impl Reader {
             }
         };
         if list.is_empty() {
+            if let What::One("not", inner) = &when.what
+                && let Some(("tell", [words])) = method(inner, "self")
+            {
+                return Some(made("tell", vec![self.fill(words, Type::Text)]));
+            }
             return Some(made("wait_until", vec![until]));
         }
         let arm = self.arm(list);

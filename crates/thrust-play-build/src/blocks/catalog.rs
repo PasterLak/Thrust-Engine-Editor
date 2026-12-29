@@ -354,6 +354,9 @@ kinds! {
 
     "say_for" Looks Action, "say % for % seconds", [Text("Hello!"), Number("2")], "me.say({0}, Some({1}));";
     "say" Looks Action, "say %", [Text("Hello!")], "me.say({0}, None);";
+    "tell" Looks Action, "tell % and wait until it is read", [Text("Hello!")], "";
+    "ask_two" Looks Wrap(&["", "the second answer"]), "let the player choose: % or %", [Text("Yes."), Text("No.")], "";
+    "ask_three" Looks Wrap(&["", "the second answer", "the third answer"]), "let the player choose: % or % or %", [Text("Yes."), Text("No."), Text("Goodbye.")], "";
     "act" Looks Action, "play the move %", [Text("Walk")], "me.act({0});";
     "act_once" Looks Action, "play the move % once", [Text("Wave")], "me.act_once({0});";
     "act_over" Looks Action, "play the move % on top", [Text("Wave")], "me.act_over_once({0});";
@@ -418,6 +421,7 @@ kinds! {
 
     "touching" Sensing YES, "touching %?", [Thing("edge")], "me.touches({0})";
     "key_down" Sensing YES, "key % is %?", [Pick(KEYS), Pick(STATES)], "me.key({0}, {1})";
+    "talking" Sensing YES, "is a talk open?", [], "me.talking()";
     "mouse_on" Sensing YES, "am I %?", [Pick(POINTS)], "me.mouse_on({0})";
     "keys_way" Sensing NUMBER, "walking keys: % from -1 to 1", [Pick(WAYS)], "me.keys_way({0})";
     "distance" Sensing NUMBER, "distance to %", [Thing("mouse")], "me.distance({0})";
