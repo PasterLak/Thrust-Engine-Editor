@@ -385,7 +385,7 @@ impl Driver {
         let Some((name, value)) = step.as_object().and_then(|step| {
             step.iter().find(|(name, _)| {
                 ![
-                    "seconds", "right", "middle", "with", "nth", "after", "aside", "on",
+                    "seconds", "right", "middle", "with", "nth", "after", "aside", "on", "begins",
                 ]
                 .contains(&name.as_str())
             })

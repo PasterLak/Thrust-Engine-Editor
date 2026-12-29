@@ -16,7 +16,9 @@ impl Driver {
             Some(after) => words.iter().rposition(|(own, ..)| own == after)? + 1,
             None => 0,
         };
-        let fits: Vec<_> = words[from..].iter().filter(|(own, ..)| own == wanted).collect();
+        let begins = step.get("begins").and_then(Value::as_bool) == Some(true);
+        let is_wanted = |own: &str| own == wanted || begins && own.starts_with(wanted);
+        let fits: Vec<_> = words[from..].iter().filter(|(own, ..)| is_wanted(own)).collect();
         let top = fits.iter().any(|(_, _, lifted)| *lifted);
         let mut fits = fits.into_iter().filter(|(_, _, lifted)| *lifted == top);
         fits.nth(nth).map(|(_, rect, _)| *rect)

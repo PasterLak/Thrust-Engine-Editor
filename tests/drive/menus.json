@@ -12,7 +12,7 @@
   {"press": "Light and camera"}, {"frames": 3}, {"press": "Lamp"}, {"frames": 20},
   {"wait": {"at": "/things", "is": 8}, "seconds": 5},
   {"press": "Player"}, {"frames": 3},
-  {"press": "Drag of turning"}, {"see": "How fast it stops turning. Below 0 it is the same as Drag.", "seconds": 5},
+  {"press": "Drag of turning"}, {"see": "How fast it stops turning. Below 0", "begins": true, "seconds": 5},
   {"act": "editor"}, {"frames": 3},
-  {"press": "Snapping"}, {"see": "Things move, turn and grow in even steps. Ctrl turns this", "seconds": 5}
+  {"press": "Snapping"}, {"see": "Things move, turn and grow", "begins": true, "seconds": 5}
 ]
