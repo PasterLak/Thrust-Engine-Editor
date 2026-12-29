@@ -1813,6 +1813,7 @@ Keys: arrows or WASD run, `Shift` sneaks without a sound, `E` takes a treasure o
 | ThrustScript | does it: walk, bite, work, hand down. Numbers that change in every step belong here | `scripts/life/living.thrust`, `scripts/people/person.thrust` |
 
 - Foxes that hunt side by side share their prey, rabbits warn each other, houses trade, lend and remember who cheated them.
+- When rabbits eat the field bare, people hunt instead of waiting for a harvest, and nobody hunts the last few. Rabbits run from every fox and from people. When a kind becomes rare, strangers come from behind the hills.
 - The bridge is a link in a graph. A storm breaks it, and everybody finds out by themselves that no road leads to the field.
 - Click a creature: the panel shows the proof of the rules for what it is doing.
 - Character and skills of a person have limits and so sliders, functions promise what they give, and [laws](#laws) say what must never happen: nobody marries kin or two people at once. [Play at random](#playing-at-random) looks whether the valley keeps to all of it.

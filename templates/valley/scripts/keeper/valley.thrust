@@ -70,14 +70,15 @@ when hear("news") {
     if chronicle.count > 5 { chronicle.remove_at(1) }
 }
 
-// Two are too few to go on. In every season a stranger may join them.
+// A handful is too few to go on. In every season strangers may join them, but no fox comes where nothing is to eat.
 when changes(season) {
-    lonely("rabbit", rabbits)
-    lonely("fox", foxes)
+    if rabbits < 12 { invite("rabbit", rabbits, 4) }
+    if foxes < 4 and rabbits > 12 { invite("fox", foxes, 1) }
+    if people < 5 { invite("person", people, 1) }
 }
 
-function lonely(species, many) {
-    if many > 0 and many < 3 { send("stranger", { of: species }, to: find_fact(kind(Who, species))) }
+function invite(species, many, guests) needs guests > 0 {
+    if many > 0 { send("stranger", { count: guests }, to: find_fact(kind(Who, species))) }
 }
 
 when key("R") { restart() }

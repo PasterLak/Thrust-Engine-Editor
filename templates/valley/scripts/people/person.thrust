@@ -24,6 +24,9 @@ wants_walk = 0
 
 goal = ""
 carried = 0
+carries = "grain"
+// Who has this much in the basket goes home, even if there is more to get.
+basket = 9
 done_work = 0
 dressed = ""
 shared pace
@@ -42,11 +45,13 @@ every 0.5 {
     if Living.adult {
         wants_grain = (30 + farming) * need("grain")
         wants_fish = (25 + fishing) * need("meat")
+        // Rabbits ate the field? Then there is nothing to reap, but something to hunt.
+        if not known(harvest(yes)) { wants_grain = 0 }
         wants_meat = (25 + hunting) * need("meat")
         if known(law(spare_rabbits)) { wants_meat = 0 }
         if not thing("Bridge").whole and x < 2 {
             wants_grain = 0
-            wants_meat = 0
+            if not known(meal(me, _)) { wants_meat = 0 }
         }
         wants_love = 0
         if known(could_love(me, _)) { wants_love = 20 + warmth }
@@ -97,9 +102,12 @@ function work(skill) needs skill >= 0 {
 
 function better(skill) { return min(100, skill + 3) }
 
-function bring_home(good) {
+// Grain and meat do not go into one basket.
+function is_loaded(good) { return carried >= basket or (carried > 0 and carries != good) }
+
+function bring_home() {
     if travel(home) {
-        get_more(home, good, carried)
+        get_more(home, carries, carried)
         carried = 0
         goal = ""
         return true
@@ -110,6 +118,12 @@ function get_more(house, good, much) needs house != "" and (good = "grain" or go
 
 // A deed that returns nothing goes on in the next step, true means done, false means impossible.
 function eat() {
+    // Nobody starves with a meal in the hand.
+    if carried >= 1 {
+        carried -= 1
+        Living.hunger = max(0, Living.hunger - 40)
+        return true
+    }
     if travel(home) {
         if thing(home).grain >= 1 and thing(home).meat >= 1 {
             get_more(home, "grain", -1)
@@ -125,13 +139,14 @@ function eat() {
 
 function farm() {
     goal = "farming"
-    if carried > 0 { return bring_home("grain") }
+    if is_loaded("grain") or (carried > 0 and not known(harvest(yes))) { return bring_home() }
     if place = "Field" or travel("Field") {
         plot = nearest_fact(ripe(What))
         if plot = "" { return true }
         if head_for(plot, 0.8) and work(farming) {
             thing(plot).amount = 5
-            carried = 3 + farming / 25
+            carries = "grain"
+            carried += 3 + farming / 25
             farming = better(farming)
         }
     }
@@ -139,8 +154,9 @@ function farm() {
 
 function fish() {
     goal = "fishing"
-    if carried > 0 { return bring_home("meat") }
+    if carried > 0 { return bring_home() }
     if travel("Pier") and work(fishing) {
+        carries = "meat"
         carried = 1.5 + fishing / 40
         fishing = better(fishing)
     }
@@ -148,23 +164,29 @@ function fish() {
 
 function hunt_rabbits() {
     goal = "hunting"
-    if carried > 0 { return bring_home("meat") }
-    if place != "Forest" {
-        travel("Forest")
-        return
-    }
+    if is_loaded("meat") or (carried > 0 and not known(meal(me, _))) { return bring_home() }
+    // The forest has most rabbits, but one beside the way will do.
     prey = nearest_fact(meal(me, What))
-    if prey = "" { return stroll() }
+    if prey = "" {
+        if place != "Forest" {
+            travel("Forest")
+            return
+        }
+        return stroll()
+    }
     if head_for(prey, 1.7) {
         thing(prey).killed_by = name
         hunting = better(hunting)
-        carried = 3 + hunting / 40
+        prize = 3 + hunting / 40
         partner = nearest_fact(team(me, Who))
         if partner != "" and partner != name {
-            carried = carried * 0.8
-            thing(partner).carried = carried
+            prize = prize * 0.8
+            thing(partner).carries = "meat"
+            thing(partner).carried += prize
             say("Half is yours!", 1)
         }
+        carries = "meat"
+        carried += prize
     }
 }
 
@@ -193,11 +215,23 @@ function propose() {
     if partner = "" { return true }
     if head_for(partner, 0.9) {
         know(married(me, partner))
-        home = emptiest_house()
+        old = home
+        // Two alone keep their house. Who still lives with others moves out and takes a share along.
+        if thing(home).people > 2 {
+            home = emptiest_house()
+            take_share(old, "grain")
+            take_share(old, "meat")
+        }
         thing(partner).home = home
         say("Marry me?", 1)
         return true
     }
+}
+
+function take_share(old, good) {
+    share = get("{old}.House.{good}") / 3
+    get_more(old, good, -share)
+    get_more(home, good, share)
 }
 
 function emptiest_house() {

@@ -24,7 +24,7 @@ couple(X, Y) :- married(Y, X).
 could_love(X, Y) :- grown(X), grown(Y), living_sex(X, A), living_sex(Y, B), A != B,
     not taken(X), not taken(Y), not kin(X, Y).
 may_have_child(X) :- couple(X, _), living_sex(X, female), not living_expecting(X), not living_tired(X),
-    lives(X, House), house_total(House, Food), Food >= 14, not crowded(House).
+    lives(X, House), house_total(House, Food), Food >= 10, not crowded(House).
 crowded(House) :- house_people(House, N), N >= 6.
 
 % 3. DEALS. Both sides must gain, otherwise there is no deal.
@@ -51,6 +51,7 @@ distrusts(A, B) :- friends(A, Friend), cheated(B, Friend), A != B.
 
 % 6. WHAT A PERSON MAY DO FOR THE FAMILY. The minds ask these.
 has_food(X) :- lives(X, House), house_total(House, N), N >= 1.
+has_food(X) :- person_carried(X, N), N >= 1.
 may_borrow(X, House) :- grown(X), lives(X, Home), lends(House, Home).
 may_repay(X, House) :- grown(X), lives(X, Home), can_repay(Home, House).
 may_trade(X, House) :- grown(X), lives(X, Home), deal(Home, House, _, _).
@@ -61,6 +62,7 @@ team(X, Y) :- hunter(X), hunter(Y), near(X, Y), lives(X, A), lives(Y, B), not di
 
 % 8. THE HARVEST.
 ripe(X) :- meadow_crop(X), meadow_amount(X, N), N >= 60.
+harvest(yes) :- ripe(_).
 
 % 9. BUILDING TOGETHER. The bridge serves everybody, so everybody may help.
 may_build(X, Bridge) :- bridge(Bridge), not bridge_whole(Bridge), grown(X).

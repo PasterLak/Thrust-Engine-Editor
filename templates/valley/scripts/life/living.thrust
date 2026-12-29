@@ -30,6 +30,8 @@ mate = ""
 mate_speed = 0
 mate_sight = 0
 mate_courage = 0
+// A child knows its parents, a stranger from behind the hills has none here.
+bears = true
 mother = ""
 father = ""
 generation = 1
@@ -100,11 +102,15 @@ function give_birth() {
     expecting = false
     tired = true
     left = rest_after
+    bears = true
     repeat litter { copy() }
 }
 
 // Somebody from behind the hills comes to who lives here alone.
-when hear("stranger") { copy() }
+when hear("stranger") {
+    bears = false
+    repeat message.count { copy() }
+}
 
 // The copy of a mother becomes the child of two parents.
 when copied {
@@ -128,22 +134,26 @@ when copied {
     if random(0, 1) < 0.5 { sex = "female" }
     x += random(-0.5, 0.5)
     y += random(-0.5, 0.5)
-    know(parent(mother, me))
-    know(parent(father, me))
-    if child_mind != "" { think(child_mind) }
+    if bears {
+        know(parent(mother, me))
+        know(parent(father, me))
+        if child_mind != "" { think(child_mind) }
+    } else { age = grown_at }
 }
 
 function inherit(own, others, change) needs change > 0 gives result > 0 {
     return max(0.2, (own + others) / 2 + random(-1, 1) * change)
 }
 
-// Names are how the rules know somebody, so everybody needs their own.
+// Names are how the rules know somebody, so everybody needs their own, and no child that of its dead father.
+function is_taken(one) { return count_of(one) > 0 or one = father }
+
 function new_name() {
     first = called
     if names[1] != "" { first = names[floor(random(1, names.count + 0.99))] }
-    if names[1] != "" and count_of(first) = 0 { return first }
+    if names[1] != "" and not is_taken(first) { return first }
     number = floor(random(2, 1000))
-    while count_of("{first} {number}") > 0 { number += 1 }
+    while is_taken("{first} {number}") { number += 1 }
     return "{first} {number}"
 }
 
