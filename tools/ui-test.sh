@@ -3,6 +3,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 cargo build -q --offline -p thrust-editor
 root=$(mktemp -d)
+if command -v cygpath >/dev/null; then root=$(cygpath -m "$root"); fi
 cleanup() {
     chmod -R u+w "$root"
     if [ -n "${KEEP:-}" ]; then echo "kept in $root"; else rm -rf "$root"; fi
