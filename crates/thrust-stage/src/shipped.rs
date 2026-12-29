@@ -12,8 +12,10 @@ use std::path::{Path, PathBuf};
 use thrust_core::math::Vec3;
 use thrust_core::{Error, Result};
 use thrust_platform::{
-    Button as Pad, Flow, GlConfig, GlContext, GlFlavor, Host, Input, Key, Layout, Typed, Window, WindowConfig,
+    Button as Pad, Flow, GlConfig, GlContext, GlFlavor, Host, Input, Key, Layout, Rumble, Typed, Window,
+    WindowConfig,
 };
+use thrust_play::blocks::Moment;
 use thrust_play::places::Places;
 use thrust_play::{BACK, FrameRate, Level};
 
@@ -197,6 +199,15 @@ impl Host for Game {
             return Some(true);
         }
         self.keyed.then_some(false)
+    }
+
+    fn rumble(&self, _slot: usize) -> Rumble {
+        let moment = self.session.world.resource::<Moment>();
+        let force = moment.map_or(0.0, |moment| moment.humming());
+        Rumble {
+            strong: force,
+            weak: force * 0.6,
+        }
     }
 
     fn buttons(&self) -> &Layout {

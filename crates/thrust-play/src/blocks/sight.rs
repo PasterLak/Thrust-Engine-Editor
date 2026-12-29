@@ -4,6 +4,7 @@ use thrust_ecs::{Entity, Resource, World};
 
 pub trait Eyes: Send + Sync {
     fn is_free(&self, world: Option<&World>, from: (Entity, Vec3), to: (Entity, Vec3)) -> bool;
+    fn meets(&self, world: &World, from: (Entity, Vec3), way: Vec3) -> Option<(Entity, f32)>;
 }
 
 pub struct Sight(pub std::sync::Arc<dyn Eyes>);

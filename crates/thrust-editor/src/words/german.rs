@@ -41,6 +41,7 @@ pub const WORDS: &[(&str, &str)] = &[
     ("palette.check", "Name der neuen Prüfung"),
     ("check.missing", "braucht eine Datei, die fehlt"),
     ("check.scene", "führt zu einer Szene, die fehlt"),
+    ("check.prefab", "erschafft ein Prefab, das fehlt"),
     ("check.points", "zeigt auf ein Ding, das fehlt"),
     ("check.unused", "niemand benutzt diese Datei"),
     ("check.deed", "kein Skript kennt diese Tat"),

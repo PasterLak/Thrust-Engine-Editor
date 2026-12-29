@@ -3,6 +3,7 @@ mod facts;
 mod films;
 mod hands;
 mod me;
+mod moment;
 mod names;
 mod orders;
 mod own;
@@ -15,6 +16,7 @@ mod values;
 mod ways;
 
 pub use me::Me;
+pub use moment::{Making, Moment};
 pub use orders::order;
 pub use sense::is_called;
 pub use sight::{Eyes, Sight, sees};
@@ -248,6 +250,19 @@ pub fn text(value: f32) -> String {
 
 pub fn divide(above: f32, below: f32) -> f32 {
     if below == 0.0 { 0.0 } else { above / below }
+}
+
+pub fn limit(value: f32, low: f32, high: f32) -> f32 {
+    value.min(high).max(low)
+}
+
+pub fn mix(one: f32, other: f32, share: f32) -> f32 {
+    one + (other - one) * share
+}
+
+pub fn closer(now: f32, goal: f32, step: f32) -> f32 {
+    let step = step.abs();
+    now + (goal - now).clamp(-step, step)
 }
 
 pub fn remainder(above: f32, below: f32) -> f32 {

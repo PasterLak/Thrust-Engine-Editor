@@ -23,6 +23,7 @@ mod laps;
 mod loader;
 #[cfg(feature = "loose")]
 mod loose;
+mod maker;
 mod menu_keys;
 #[cfg(feature = "rays")]
 mod needs;

@@ -10,7 +10,7 @@ use thrust_reflect::Registry;
 
 const EVENTS: usize = 1024;
 
-pub const INNER: [&str; 20] = [
+pub const INNER: [&str; 21] = [
     "Thing",
     "Speech",
     "Clock",
@@ -20,6 +20,7 @@ pub const INNER: [&str; 20] = [
     "Radio",
     "TalkState",
     "Mix",
+    "Moment",
     "Answers",
     "Values",
     "Saves",
@@ -112,6 +113,7 @@ pub fn engine_types(registry: &mut Registry) {
         .resource::<Radio>()
         .resource::<crate::blocks::TalkState>()
         .resource::<Mix>()
+        .resource::<crate::blocks::Moment>()
         .resource::<Answers>()
         .resource::<crate::Values>()
         .resource::<Saves>()
@@ -137,6 +139,8 @@ pub fn begin(world: &mut World) -> Result<()> {
     world.insert_resource(Space::default());
     world.insert_resource(Radio::default());
     world.insert_resource(Mix::default());
+    world.insert_resource(crate::blocks::Moment::default());
+    world.insert_resource(crate::blocks::Making::default());
     world.insert_resource(Answers::default());
     world.insert_resource(crate::Values::default());
     world.insert_resource(Saves::default());
@@ -182,7 +186,10 @@ mod tests {
             .map(|kind| kind.name)
             .filter(|name| name.starts_with("thrust_play::"));
         let unknown: Vec<_> = names.filter(|name| !known(name)).collect();
-        assert_eq!(unknown, ["thrust_play::binds::Binds"]);
+        assert_eq!(
+            unknown,
+            ["thrust_play::binds::Binds", "thrust_play::blocks::moment::Making"]
+        );
     }
 
     #[test]

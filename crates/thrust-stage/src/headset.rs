@@ -11,6 +11,7 @@ use thrust_core::{Error, HostLayer, Pose, Result};
 use thrust_ecs::{Entity, World};
 use thrust_gl::Eyes;
 use thrust_platform::GlContext;
+use thrust_play::blocks::Moment;
 use thrust_play::{Button, Camera, Follows, Place, Thing, Tracked};
 #[cfg(feature = "live")]
 use thrust_xr::SimulatedHead;
@@ -196,6 +197,10 @@ fn follow(world: &mut World, base: Pose, head: &Head) -> Result<()> {
 
 fn shakes(world: &mut World) -> Result<[f32; 2]> {
     let mut wanted = [0.0f32; 2];
+    if let Some(mut moment) = world.resource_mut::<Moment>() {
+        moment.shake_left = 0.0;
+        wanted = [moment.humming(); 2];
+    }
     for (entity, follows) in followers(world)? {
         let Some(mut tracked) = world.get_mut::<Tracked>(entity) else {
             continue;

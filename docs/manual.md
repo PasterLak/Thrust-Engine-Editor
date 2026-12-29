@@ -1093,6 +1093,7 @@ Pieces can place themselves, so an interface fits every screen.
 - A saved game holds everything: the scene, all things with all their parts, values of scripts, variables of blocks, weather and time. Loading brings the player to the right scene and closes the menus.
 - Besides that, a game can remember single values between runs, such as a best score. They stay when a game is loaded. A text shows them in braces: `Best: {best}`.
 - Blocks: `save the game as %`, `load the game %`, `is there a saved game %?`, `remember % as %`, `remembered %`.
+- Text stays too: `remember_text("hero", "Ada")` and `recall_text("hero")`.
 - Rust: the resource `Saves` with `save(name)`, `load(name)`, `has(name)`, `remember(name, words)`, `recall(name)`, `number(name)`.
 - In the editor the files are in `.thrust/saves` of the project. An exported game keeps them in the folder of the user: `%APPDATA%/<game>/saves`, `~/.local/share/<game>/saves` or `~/Library/Application Support/<game>/saves`. It also keeps the volumes there.
 - When a part gets new fields later, old saved games still load; the new fields get their usual values. A value that cannot be read is reported and left out. Do not keep `Entity` in a part that should survive.
@@ -1253,7 +1254,7 @@ Three rules carry the whole language: a command always has brackets, `when` and 
 - `forever` never hangs the game, it goes on in the next step at the latest.
 - The commands and questions are [those of Lua](#lua) without `self:`, `glide` and `turn_slowly` among them. The values may be named, then their order does not matter: `glide(x: 5, y: 3, seconds: 2)`. `x`, `y`, `z`, `direction`, `size`, `words`, `value`, `name` and `time` are there without being written at the top.
 - Commands that joined the language later, like `sees`, `tell` or `known`, do not take names away: a value `sees = false` of your own keeps working and wins. The command `sees(...)` cannot be used in that script then, and the editor says so. With a function of your own it is the same, except for commands that wait.
-- More tools: `random(1, 6)`, `round`, `floor`, `ceil`, `abs`, `sqrt`, `min`, `max`, `sin` and `cos` in degrees, `length`, `text`, `number`, `print`.
+- More tools: `random(1, 6)`, `round`, `floor`, `ceil`, `abs`, `sqrt`, `min`, `max`, `limit(value, low, high)`, `mix(one, other, share)`, `closer(now, goal, step)`, `pick(list)` for a random entry, `sin` and `cos` in degrees, `length`, `text`, `number`, `print`.
 
 **Other things.** A thing can be held in a name like any other value:
 
@@ -1448,12 +1449,12 @@ What `self` has besides its own values: `x`, `y`, `z`, `direction`, `size`, `wor
 | Body | `velocity()`, `set_velocity(x, y, z)`, `push(x, y, z)`, `jump_up(speed)`, `grounded()`, `walk(speed)`, `run_and_jump(speed, jump)`, `hold_still(yes)`, `bounce()`, `stay_on_screen()` |
 | Player | `steer()` is the way of the keys, `holds("shift")`, `pressed("space")`, `released("K")`, `clicked()`, `mouse_on("held down")`, `mouse_at()`. Keys: `up`, `down`, `left`, `right`, `space`, `shift`, `E`, `enter`, `mouse`, `right mouse` |
 | Hands | `body_ahead(reach)` and `nearest_body(reach)` give the number of a free body in the way this thing looks or around it, 0 if there is none; a name as the second value leaves that thing out. `pull_body(number, vec(x, y, z), strength)` draws it to a place, `throw_body(number, vec(x, y, z))` gives it a speed, `body_position(number)` tells where it is. `from_own(0, 0, -2)` is the place two units in front of this thing, `into_own(x, y, z)` the way back. `pull_ahead(number, away)` and `throw_ahead(number, speed)` do it straight ahead. The script `grab.lua` of the starting scene `VR with a player` shows them |
-| Look | `paint(red, green, blue)`, `see_through(percent)`, `grow(percent)`, `hide()`, `show()`, `set_picture(file)`, `set_figure(name)`, `set_frame(number)`, `next_frame()`, `animate(first, last, pace)`, `mirror(yes)`, `set_layer(number)`, `set_sparks(rate)`, `burst(count)`, `write(words)`, `say(words, seconds)`, `camera_height(height)` |
+| Look | `paint(red, green, blue)`, `see_through(percent)`, `grow(percent)`, `hide()`, `show()`, `set_picture(file)`, `set_figure(name)`, `set_frame(number)`, `next_frame()`, `animate(first, last, pace)`, `mirror(yes)`, `set_layer(number)`, `set_sparks(rate)`, `burst(count)`, `write(words)`, `say(words, seconds)`, `camera_height(height)`, `shake_camera(strength, seconds)`: the strength is a length in the scene, 0.3 is a good hit |
 | Animation | `act(clip)`, `act_once(clip)`, `act_over(clip)`, `act_over_once(clip)`, `has_acted()`, `start_track()`, `stop_track()` |
 | Sound | `play_sound()` its own, `play_sound(file)`, `set_volume(percent)`, `stop_sounds()`, `tune("music", percent)` |
 | Films | `start_film()`, `start_film(seconds)`, `stop_film()`, `film_time()` |
-| Others | `touches(name)`, `distance_to(name)`, `sees(name, reach, angle)`, `count_of(name)`, `send(message)`, `heard(message)`, `copy()`, `copy(name)`, `remove()` |
-| Game | `go_to_scene(name)`, `restart()`, `open_menu(name)`, `close_menu(name)`, `save_game(name)`, `load_game(name)`, `has_save(name)`, `remember(name, number)`, `recall(name)`, `quit()` |
+| Others | `touches(name)`, `distance_to(name)`, `sees(name, reach, angle)`, `count_of(name)`, `thing_ahead(reach)`: the name of the first solid thing in front, `free_ahead(reach)`: how far the way in front is free, `send(message)`, `heard(message)`, `copy()`, `copy(name)`, `make("Spark")` and `make("Spark", x, y, z)`: the things of a prefab, here or at a place, from the next step on, `remove()` |
+| Game | `go_to_scene(name)`, `restart()`, `open_menu(name)`, `close_menu(name)`, `save_game(name)`, `load_game(name)`, `has_save(name)`, `remember(name, number)`, `recall(name)`, `remember_text(name, words)`, `recall_text(name)`, `game_speed(percent)`: 50 is slow motion, `shake_pad(percent, seconds)`, `quit()` |
 | Things | `nearest("Robot")`, `all("Robot")` and `thing("Door")`, without `self:`, give things as in ThrustScript: `robot.speed = 2`, `robot:hide()`, `self:follow(robot, 2)`. `tostring(robot)` is the name |
 | Everything else | `get("Body.friction")`, `get("Legs.speed")` of another script, `set("Look.glow", 2)`, `get("Player.Place.position")`, `set("Weather.rain", 1)`: any value of a part of this thing, of a named thing, or of the world |
 
@@ -1476,7 +1477,7 @@ end)
 - An event that comes again while its function still waits starts it anew.
 - After a change of the script, functions that wait go on if the order of the waits is the same, else they stop.
 
-A list of texts in `part` or `shared` is a list variable: `names = { "Fox", "Owl" }`. `blocks` holds small helpers that work as blocks do: `blocks.round`, `blocks.divide` (0 for a division by 0), `blocks.same`, `blocks.within`, `blocks.has(list, text)`, `blocks.remove(list, place)` and others.
+A list of texts in `part` or `shared` is a list variable: `names = { "Fox", "Owl" }`. `blocks` holds small helpers that work as blocks do: `blocks.round`, `blocks.divide` (0 for a division by 0), `blocks.same`, `blocks.within`, `blocks.has(list, text)`, `blocks.remove(list, place)`, `blocks.limit(value, low, high)`, `blocks.mix(one, other, share)`, `blocks.closer(now, goal, step)`, `blocks.pick(list)` and others.
 
 Vectors add, subtract, multiply and divide, and have `length()`, `distance(other)`, `unit()`. `math.random` comes from the game, so that going back in time repeats the same luck. `print` writes to the events.
 
@@ -1560,7 +1561,7 @@ hint(X, 'is this lamp meant to be off?') :- lamp(X), lamp_power(X, 0).
 
 The rules in `rules/` are known to checks as well, but what scripts tell while the game runs is not. `can_reach` knows areas, not jumps or a tight corner.
 
-The editor brings a few checks along: a file that a thing needs is gone, a signal leads to a scene that is not there, a field names a thing that is not there, nobody uses a file. `quiet(X).` or `quiet('assets/old.png').` keeps them silent about one thing or file. When you delete a file that is still needed, the message says by whom.
+The editor brings a few checks along: a file that a thing needs is gone, a signal leads to a scene that is not there, a script makes a prefab that is not there, a field names a thing that is not there, nobody uses a file. `quiet(X).` or `quiet('assets/old.png').` keeps them silent about one thing or file. When you delete a file that is still needed, the message says by whom.
 
 It also looks at the words that go from one language to another: a shared value with two different first values (a mistake) or with the same value written twice (a remark), a message that nobody hears or nobody sends (a remark), and a word in a mind that nobody has (a mistake). Each of them names its file and line. Blocks have to repeat the first value of a shared variable, so only a different one is told there. If a script makes up the name of a message while the game runs, the remarks about the other side are left out.
 

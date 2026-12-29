@@ -378,6 +378,7 @@ kinds! {
     "start_track" Looks Action, "start my animation", [], "me.start_track();";
     "stop_track" Looks Action, "stop my animation", [], "me.stop_track();";
     "zoom" Looks Action, "camera: see % units high", [Number("10")], "me.camera_height({0});";
+    "shake_camera" Looks Action, "shake the camera by % for % seconds", [Number("0.3"), Number("0.3")], "me.shake_camera({0}, {1});";
     "size" Looks NUMBER, "my size", [], "me.size()";
 
     "set_value" Looks Action, "set my bar to %", [Number("1")], "me.set_value({0});";
@@ -408,6 +409,10 @@ kinds! {
     "stop" Control End, "stop this stack", [], "";
     "copy_me" Control Action, "make a copy of me", [], "me.copy(\"\");";
     "copy" Control Action, "make a copy of %", [Thing("")], "me.copy({0});";
+    "make" Control Action, "make the prefab % here", [Text("Spark")], "me.make({0}, None);";
+    "make_at" Control Action, "make the prefab % at x % y % z %", [Text("Spark"), Number("0"), Number("0"), Number("0")], "me.make_at({0}, {1}, {2}, {3});";
+    "game_speed" Control Action, "let time pass at % percent", [Number("50")], "me.game_speed({0});";
+    "shake_pad" Control Action, "shake the gamepad at % percent for % seconds", [Number("50"), Number("0.2")], "me.shake_pad({0}, {1});";
     "remove" Control End, "remove me", [], "";
     "scene" Control Action, "go to scene %", [Scene], "me.scene({0});";
     "restart" Control Action, "start the scene again", [], "me.restart();";
@@ -415,6 +420,7 @@ kinds! {
     "save_game" Control Action, "save the game as %", [Text("game")], "me.save_game({0});";
     "load_game" Control Action, "load the game %", [Text("game")], "me.load_game({0});";
     "remember" Control Action, "remember % as %", [Number("1"), Text("best")], "me.remember({1}, {0});";
+    "remember_text" Control Action, "remember the text % as %", [Text("Ada"), Text("name")], "me.remember_text({1}, {0});";
     "quit" Control Action, "end the game", [], "me.quit();";
 
     "touching" Sensing YES, "touching %?", [Thing("edge")], "me.touches({0})";
@@ -426,6 +432,9 @@ kinds! {
     "sees" Sensing YES, "do I see % within % at an angle of %?", [Thing("Player"), Number("8"), Number("360")], "me.sees({0}, {1}, {2})";
     "has_save" Sensing YES, "is there a saved game %?", [Text("game")], "me.has_save({0})";
     "recall" Sensing NUMBER, "remembered %", [Text("best")], "me.recall({0})";
+    "recall_text" Sensing WORDS, "remembered text %", [Text("name")], "me.recall_text({0})";
+    "thing_ahead" Sensing WORDS, "what is ahead within %", [Number("10")], "me.thing_ahead({0})";
+    "free_ahead" Sensing NUMBER, "free way ahead, at most %", [Number("10")], "me.free_ahead({0})";
     "count" Sensing NUMBER, "how many %", [Thing("")], "me.count({0})";
     "mouse_x" Sensing NUMBER, "mouse x", [], "me.mouse().x";
     "mouse_y" Sensing NUMBER, "mouse y", [], "me.mouse().y";
@@ -438,6 +447,9 @@ kinds! {
     "multiply" Math NUMBER, "% × %", [Number("2"), Number("2")], "({0} * {1})";
     "divide" Math NUMBER, "% ÷ %", [Number("4"), Number("2")], "blocks::divide({0}, {1})";
     "remainder" Math NUMBER, "remainder of % ÷ %", [Number("7"), Number("3")], "blocks::remainder({0}, {1})";
+    "limit" Math NUMBER, "% kept between % and %", [Number("7"), Number("0"), Number("5")], "blocks::limit({0}, {1}, {2})";
+    "mix" Math NUMBER, "between % and %, share %", [Number("0"), Number("10"), Number("0.5")], "blocks::mix({0}, {1}, {2})";
+    "closer" Math NUMBER, "from % closer to % by %", [Number("0"), Number("10"), Number("1")], "blocks::closer({0}, {1}, {2})";
     "random" Math NUMBER, "random % to %", [Number("1"), Number("6")], "me.random({0}, {1})";
     "function" Math NUMBER, "% of %", [Pick(FUNCTIONS), Number("9")], "";
     "less" Math YES, "% < %", [Number("1"), Number("2")], "({0} < {1})";

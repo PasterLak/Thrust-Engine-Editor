@@ -91,6 +91,7 @@ for name in ([[
     know forget change_fact is_true find_fact find_facts nearest_fact count_facts why
     think doing is_doing deed_word deed_done deed_failed grow_map sees is_on pull_ahead throw_ahead tell ask talking
     way way_cost next_on_way reach link unlink
+    make thing_ahead free_ahead shake_camera shake_pad game_speed remember_text recall_text
 ]]):gmatch("%S+") do
     methods[name] = function(own, ...)
         if type(own) ~= "table" then
@@ -153,6 +154,7 @@ for name in ([[
     know forget change_fact is_true find_fact find_facts nearest_fact count_facts why
     think doing is_doing deed_word deed_done deed_failed grow_map sees is_on pull_ahead throw_ahead tell ask talking
     way way_cost next_on_way reach link unlink
+    make thing_ahead free_ahead shake_camera shake_pad game_speed remember_text recall_text
 ]]):gmatch("%S+") do
     late[name] = true
 end

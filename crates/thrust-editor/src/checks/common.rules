@@ -1,6 +1,7 @@
 wrong_about(X, 'check.missing', File) :- missing(X, File), not script_file(X), not quiet(X).
 hint_about(X, 'check.missing', File) :- missing(X, File), script_file(X), not quiet(X).
 wrong_about(X, 'check.scene', Scene) :- leads_to(X, Scene), not scene_file(Scene), not quiet(X).
+hint_about(X, 'check.prefab', Prefab) :- makes(X, Prefab), not prefab_file(Prefab), not quiet(X).
 hint_about(X, 'check.points', Other) :- points_at(X, Other), not thing(Other), not quiet(X).
 hint(File, 'check.unused') :- unused(File), not quiet(File).
 begins(player) :- thing(player).

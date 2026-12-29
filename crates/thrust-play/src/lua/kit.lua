@@ -234,6 +234,28 @@ function kit.number(value)
     return found
 end
 
+function base.blocks.limit(value, low, high)
+    return math.max(low, math.min(high, value))
+end
+
+function base.blocks.mix(one, other, share)
+    return one + (other - one) * share
+end
+
+function base.blocks.closer(now, goal, step)
+    step = math.abs(step)
+    return math.abs(goal - now) <= step and goal or now + (goal > now and step or -step)
+end
+
+function base.blocks.pick(list)
+    local count = #listed(list)
+    if count == 0 then
+        error("the list to pick from is empty", 2)
+    end
+    local place = math.random(count)
+    return opened(list[place], list, place)
+end
+
 function kit.round(value)
     return math.floor(value + 0.5)
 end

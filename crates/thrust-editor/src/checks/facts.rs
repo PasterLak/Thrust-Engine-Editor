@@ -183,6 +183,12 @@ impl Book {
         for (who, file) in &files.missing {
             self.put("missing", &[who, file])?;
         }
+        for prefab in &files.prefabs {
+            self.put("prefab_file", &[prefab])?;
+        }
+        for (who, prefab) in &files.made {
+            self.put("makes", &[who, prefab])?;
+        }
         for (who, word) in &files.mentions {
             self.put("mentions", &[who, &plain(word)])?;
         }

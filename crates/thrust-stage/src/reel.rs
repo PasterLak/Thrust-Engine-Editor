@@ -6,6 +6,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, Command, Stdio};
 use thrust_audio::{Frame, save_wav};
 use thrust_core::{Error, Result};
+use thrust_play::blocks::Moment;
 use thrust_play::{Reel, Stream};
 
 const RATE: u32 = 48_000;
@@ -229,6 +230,11 @@ impl Session {
         let shot = self.filming.now.as_ref();
         let wanted = shot.map_or(Stream::PER_STEP, |shot| sound_frames(shot.step, shot.steps));
         let pace = shot.map_or(STEP, |shot| 1.0 / (shot.steps[0] * shot.steps[1]) as f32);
+        let pace = pace
+            * self
+                .world
+                .resource::<Moment>()
+                .map_or(1.0, |moment| moment.pace());
         self.filming.lag += f64::from(STEP) - f64::from(pace);
         if let Some(mut stream) = self.world.resource_mut::<Stream>() {
             stream.wanted = wanted as u32;

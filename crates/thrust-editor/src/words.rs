@@ -104,6 +104,11 @@ const WORDS: &[(&str, &str, &str)] = &[
         "ведёт в сцену, которой нет",
     ),
     (
+        "check.prefab",
+        "makes a prefab that is not there",
+        "создаёт префаб, которого нет",
+    ),
+    (
         "check.points",
         "points at a thing that is not there",
         "указывает на предмет, которого нет",

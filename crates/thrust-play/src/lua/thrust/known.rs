@@ -182,6 +182,14 @@ next_on_way graph:text from:who to:who > text
 reach graph:text from:who cost > list
 link graph:text from:who to:who cost?
 unlink graph:text from:who to:who
+make prefab:text x? y? z?
+thing_ahead reach > text
+free_ahead reach > number
+shake_camera strength seconds?
+shake_pad percent seconds?
+game_speed percent
+remember_text name:text words:text
+recall_text name:text > text
 get path:text > any
 is_on path:text > flag
 set path:text value:any
@@ -215,6 +223,10 @@ abs value > number = math.abs
 sqrt value > number = kit.sqrt
 min one other > number = math.min
 max one other > number = math.max
+limit value low high > number = blocks.limit
+mix one other share > number = blocks.mix
+closer now goal step > number = blocks.closer
+pick list:any > any = blocks.pick
 sin degrees > number = kit.sin
 cos degrees > number = kit.cos
 ";
@@ -248,7 +260,7 @@ pub const PROPERTIES: [(&str, Kind, bool); 11] = [
     ("flat", Kind::Flag, false),
 ];
 
-pub const LATER: [&str; 39] = [
+pub const LATER: [&str; 51] = [
     "is_on",
     "pull_ahead",
     "throw_ahead",
@@ -288,6 +300,18 @@ pub const LATER: [&str; 39] = [
     "ask",
     "talking",
     "known",
+    "make",
+    "thing_ahead",
+    "free_ahead",
+    "shake_camera",
+    "shake_pad",
+    "game_speed",
+    "remember_text",
+    "recall_text",
+    "limit",
+    "mix",
+    "closer",
+    "pick",
 ];
 
 pub const PAUSES: [&str; 6] = ["wait", "wait_until", "glide", "turn_slowly", "tell", "ask"];

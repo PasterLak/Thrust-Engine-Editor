@@ -101,6 +101,28 @@ impl Physics {
 }
 
 impl Eyes for Physics {
+    fn meets(&self, world: &World, from: (Entity, Vec3), way: Vec3) -> Option<(Entity, f32)> {
+        let far = way.length();
+        if self.round == 0 || far <= 0.0 {
+            return None;
+        }
+        let (id, above) = Kin::of(world, from.0).family;
+        let others = |handle: ColliderHandle, _: &Collider| {
+            let owner = self.owners.get(&handle).copied();
+            owner.is_some_and(|owner| {
+                let (own, parent) = Kin::of(world, owner).family;
+                owner != from.0 && (id == 0 || parent != id) && (above == 0 || own != above)
+            })
+        };
+        let begin = self.middle(from.0, from.1);
+        let begin = if self.flat { begin.with_z(0.0) } else { begin };
+        let ray = Ray::new(vector(begin), vector(way / far));
+        let filter = QueryFilter::default().exclude_sensors().predicate(&others);
+        let (collider, hit) = self.world.cast_ray_and_get_normal(&ray, far, true, filter)?;
+        let owner = self.owners.get(&collider).copied()?;
+        Some((owner, hit.time_of_impact))
+    }
+
     fn is_free(&self, world: Option<&World>, from: (Entity, Vec3), to: (Entity, Vec3)) -> bool {
         if self.round == 0 {
             return false;

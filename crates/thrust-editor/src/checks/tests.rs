@@ -197,6 +197,24 @@ fn files_that_are_gone_or_not_used_are_found() {
 }
 
 #[test]
+fn a_prefab_that_is_made_but_not_there_is_named() {
+    let game = Game::new("castle", "made");
+    std::fs::create_dir_all(game.0.join("prefabs/small")).unwrap();
+    std::fs::write(game.0.join("prefabs/small/Coin.json"), "{\"things\":[]}").unwrap();
+    let text = "when start {\n    make(\"small/Coin\")\n    make(\"Coyn\")\n}\n";
+    std::fs::write(game.0.join("scripts/maker.thrust"), text).unwrap();
+    let said = game.said();
+    has(
+        &said,
+        "scripts/maker.thrust: makes a prefab that is not there: Coyn",
+    );
+    assert!(
+        !said.iter().any(|line| line.contains("not there: small")),
+        "{said:?}"
+    );
+}
+
+#[test]
 fn a_mistake_in_a_check_leads_to_its_line_and_the_game_rules_do_not_stop_it() {
     let game = Game::new("castle", "line");
     std::fs::write(game.0.join("checks/bad.rules"), "good(a).\nbad(X) :- .\n").unwrap();

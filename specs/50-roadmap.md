@@ -16,6 +16,7 @@ See the reports of `tools/drive.sh`. The list in `docs/manual.md` holds only wha
 | Notices of the system for changed files | `watch.rs` walks the folders, and rests longer the longer a walk takes |
 | Versions: solving conflicts inside the editor, comparing scenes as pictures | `versions/git.rs` gives a merge up when both sides changed the same place |
 | Export without Rust for another system or with an own icon | `ready/` has only a player for Windows. A player for Linux must be linked against an old glibc, an icon must be written into the resources of the finished program |
+| `shake_pad` inside the editor | The game runs as a process of its own there, and the editor holds the gamepad. A started or exported game shakes it, not tried with a real gamepad yet |
 | Start templates without a build | Only `lua`, `blocks` and `empty` have no Rust or C# |
 | Shader compiler for traced light | It is not downloaded. Without `tools/setup-sdk.sh` the view stays with OpenGL |
 | Traced light in exported games: Linux, several flags | `light.pack` is made by starting the game itself with `--pack-light`, so a game for Linux built on Windows has none. |

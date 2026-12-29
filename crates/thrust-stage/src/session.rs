@@ -7,6 +7,7 @@ use crate::history::History;
 use crate::laps::Laps;
 #[cfg(feature = "loose")]
 use crate::loose::Loose;
+use crate::maker::Maker;
 use crate::physics::Physics;
 use crate::rules::Library;
 use crate::saves::Shelf;
@@ -20,6 +21,7 @@ use thrust_core::math::Vec2;
 use thrust_core::{Error, EventLog, Result};
 use thrust_ecs::{Schedule, World, WorldLimits};
 use thrust_jobs::{Jobs, JobsConfig};
+use thrust_play::blocks::{Making, Moment};
 use thrust_play::places::Places;
 use thrust_play::{Clock, Controls, Level, Mix, Radio, Widgets};
 use thrust_reflect::Registry;
@@ -70,6 +72,7 @@ pub struct Session {
     root: PathBuf,
     pub(crate) shelf: Shelf,
     pub(crate) footing: Footing,
+    maker: Maker,
 }
 
 fn jobs() -> Result<Jobs> {
@@ -106,6 +109,7 @@ impl Session {
             root: root.to_owned(),
             shelf,
             footing: Footing::default(),
+            maker: Maker::new(root),
         })
     }
 
@@ -214,6 +218,7 @@ impl Session {
     pub fn enter(&mut self, value: &Value, name: &str) -> Result<Vec<String>> {
         let mix = self.world.resource::<Mix>().copied().unwrap_or_default();
         self.pack();
+        self.maker.forget();
         let problems = self.load(value)?;
         self.world.insert_resource(mix);
         self.call(name);
@@ -287,7 +292,22 @@ impl Session {
         Ok(())
     }
 
+    fn make(&mut self) -> Result<()> {
+        let due = self.world.resource_mut::<Making>();
+        let due = due
+            .map(|mut making| std::mem::take(&mut making.due))
+            .unwrap_or_default();
+        if due.is_empty() {
+            return Ok(());
+        }
+        let registry = self.code.types();
+        self.maker.make(&mut self.world, registry, &due)
+    }
+
     pub fn step(&mut self) -> Result<()> {
+        if let Some(mut moment) = self.world.resource_mut::<Moment>() {
+            moment.pass(STEP);
+        }
         if self.is_paused()? {
             return self.stand();
         }
@@ -330,6 +350,7 @@ impl Session {
         let decided = self.decide();
         self.physics.take_back(&mut self.world, lent);
         decided?;
+        self.make()?;
         self.ways.step(&mut self.world, &self.physics, pace)?;
         #[cfg(feature = "live")]
         self.laps.lap("ways");

@@ -166,6 +166,14 @@ namespace Thrust
         /// <summary>Copies this thing with all of its scripts.</summary>
         public void Copy() => Do("copy", "");
         public void Copy(Who who) => Do("copy", who.Text);
+        /// <summary>Makes the things of a prefab here, at the end of the step.</summary>
+        public void Make(string prefab) => Do("make", prefab);
+        public void Make(string prefab, float x, float y, float z = 0f) => Do("make", prefab, Of(x), Of(y), Of(z));
+        public void Make(string prefab, Vector3 place) => Make(prefab, place.X, place.Y, place.Z);
+        /// <summary>100 is the usual speed of time, 5 the slowest and 200 the fastest.</summary>
+        public void GameSpeed(float percent) => Do("game_speed", Of(percent));
+        public void ShakeCamera(float strength, float seconds = 0.3f) => Do("shake_camera", Of(strength), Of(seconds));
+        public void ShakePad(float percent, float seconds = 0.2f) => Do("shake_pad", Of(percent), Of(seconds));
         public void Remove() => Do("remove");
         public void OpenMenu(string name) => Do("open_menu", name);
         public void CloseMenu(string name) => Do("close_menu", name);
@@ -175,11 +183,17 @@ namespace Thrust
         public bool HasSave(string name) => Flag("has_save", name);
         public void Remember(string name, float number) => Do("remember", name, Of(number));
         public float Recall(string name) => Number("recall", name);
+        public void RememberText(string name, string words) => Do("remember_text", name, words);
+        public string RecallText(string name) => Text("recall_text", name);
         public void Quit() => Do("quit");
 
         public bool Touches(Who who) => Flag("touches", who.Text);
         public float DistanceTo(Who who) => Number("distance_to", who.Text);
         public bool Sees(Who who, float reach = 1e9f, float angle = 360f) => Flag("sees", who.Text, Of(reach), Of(angle));
+        /// <summary>The name of the first solid thing in the way this thing looks, or an empty text.</summary>
+        public string ThingAhead(float reach) => Text("thing_ahead", Of(reach));
+        /// <summary>How far the way ahead is free, at most `reach`.</summary>
+        public float FreeAhead(float reach) => Number("free_ahead", Of(reach));
         public int CountOf(Who who) => (int)Number("count_of", who.Text);
         /// <summary>The nearest thing with this name, or `Entity.None`.</summary>
         public Entity Nearest(Who who) => All("nearest", who).FirstOrDefault();

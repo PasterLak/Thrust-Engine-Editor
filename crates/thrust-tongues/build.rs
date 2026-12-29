@@ -45,6 +45,7 @@ const RUST: &[(&str, &str)] = &[
     ("throw_body", "me.throw_body(2, Vec3::new(3.0, 2.0, 1.0))"),
     ("from_own", "me.from_own(Vec3::new(0.0, 0.0, -2.0))"),
     ("into_own", "me.into_own(Vec3::new(1.0, 2.0, 3.0))"),
+    ("shake_camera", "me.shake_camera(0.3, 0.5)"),
     ("deed_done", "me.end_deed(true)"),
     ("deed_failed", "me.end_deed(false)"),
 ];
@@ -152,6 +153,8 @@ impl Call<'_> {
                 format!("me.put_value({}, \"{value}\")", self.given[0].replace('\'', "\""))
             }
             ("link", _) if self.given.len() == 3 => format!("me.link({given}, 1.0)"),
+            ("make", "make 'Spark'") => "me.make(\"Spark\", None)".into(),
+            ("make", _) => "me.make(\"Spark\", Some(Vec3::new(1.0, 2.0, 3.0)))".into(),
             ("copy", "copy") => "me.copy(\"\")".into(),
             _ => own.map_or_else(|| format!("me.{name}({given})"), |(_, call)| (*call).into()),
         };

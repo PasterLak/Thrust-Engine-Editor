@@ -373,6 +373,24 @@ impl<'r> Desk<'r> {
             "load_game" => me.load_game(&given.text(0)?),
             "has_save" => return flag(me.has_save(&given.text(0)?)),
             "remember" => me.remember(&given.text(0)?, any(1)?),
+            "remember_text" => me.remember_text(&given.text(0)?, &given.text(1)?),
+            "recall_text" => {
+                let found = me.recall_text(&given.text(0)?);
+                return found.into_lua(lua).map_err(|error| error.to_string());
+            }
+            "thing_ahead" => {
+                let found = me.thing_ahead(any(0)?);
+                return found.into_lua(lua).map_err(|error| error.to_string());
+            }
+            "free_ahead" => return Ok(number(me.free_ahead(any(0)?))),
+            "make" if given.any(1).is_nil() => me.make(&given.text(0)?, None),
+            "make" => {
+                let spot = Vec3::new(any(1)?, any(2)?, given.number_or(3, me.position().z)?);
+                me.make(&given.text(0)?, Some(spot));
+            }
+            "game_speed" => me.game_speed(any(0)?),
+            "shake_camera" => me.shake_camera(any(0)?, given.number_or(1, 0.3)?),
+            "shake_pad" => me.shake_pad(any(0)?, given.number_or(1, 0.2)?),
             "recall" => return Ok(number(me.recall(&given.text(0)?))),
             "quit" => me.quit(),
             name => return Err(format!("`{name}` is not known")),

@@ -17,7 +17,7 @@ const NOT_IN_LUA: [(&str, &str); 4] = [
     ("cos", "math.cos takes radians"),
 ];
 
-const NOT_IN_OTHERS: [(&str, &str); 18] = [
+const NOT_IN_OTHERS: [(&str, &str); 22] = [
     ("changes", "compare with a value of the part"),
     ("wait", WAITS),
     ("wait_until", WAITS),
@@ -34,11 +34,15 @@ const NOT_IN_OTHERS: [(&str, &str); 18] = [
     ("sqrt", MATH),
     ("min", MATH),
     ("max", MATH),
+    ("limit", MATH),
+    ("mix", MATH),
+    ("closer", MATH),
+    ("pick", "random gives the place in the list"),
     ("sin", MATH),
     ("cos", MATH),
 ];
 
-const LUA_NAMES: [(&str, &str); 9] = [
+const LUA_NAMES: [(&str, &str); 13] = [
     ("floor", "math.floor"),
     ("ceil", "math.ceil"),
     ("abs", "math.abs"),
@@ -46,6 +50,10 @@ const LUA_NAMES: [(&str, &str); 9] = [
     ("min", "math.min"),
     ("max", "math.max"),
     ("round", "blocks.round"),
+    ("limit", "blocks.limit"),
+    ("mix", "blocks.mix"),
+    ("closer", "blocks.closer"),
+    ("pick", "blocks.pick"),
     ("text", "tostring"),
     ("number", "tonumber"),
 ];

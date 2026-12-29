@@ -2,6 +2,7 @@ use crate::sound::Ear;
 use thrust_core::math::{Affine3A, Vec3, Vec3A};
 use thrust_core::{QuickMap, Result};
 use thrust_ecs::{Entity, World};
+use thrust_play::blocks::Moment;
 use thrust_play::{Camera, Place, Thing};
 
 pub type Known = QuickMap<u32, Entity>;
@@ -94,7 +95,14 @@ pub fn camera_height(world: &mut World) -> Result<Option<(Eye, f32)>> {
     };
     let known = places(world)?;
     let matrix = matrix_of(world, &known, entity);
-    Ok(Some((through(matrix, angle), height)))
+    let mut eye = through(matrix, angle);
+    let swing = world
+        .resource::<Moment>()
+        .map_or(Vec3::ZERO, |moment| moment.swing());
+    if swing != Vec3::ZERO {
+        eye.from += matrix.to_scale_rotation_translation().1 * swing;
+    }
+    Ok(Some((eye, height)))
 }
 
 pub fn through(matrix: Affine3A, angle: f32) -> Eye {

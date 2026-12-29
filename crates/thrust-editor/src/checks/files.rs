@@ -17,6 +17,8 @@ pub struct Files {
     pub uses: Vec<(String, String)>,
     pub missing: Vec<(String, String)>,
     pub mentions: Vec<(String, String)>,
+    pub prefabs: Vec<String>,
+    pub made: Vec<(String, String)>,
     pub scripts: Vec<String>,
     places: Option<Places>,
     known: HashSet<String>,
@@ -42,6 +44,34 @@ fn quoted(text: &str) -> Vec<&str> {
     found
 }
 
+fn prefab_name(places: &Places, path: &Path) -> String {
+    let id = places.id_at("prefabs", &places.within(path).unwrap_or_default());
+    id.strip_suffix(".json").unwrap_or(&id).to_owned()
+}
+
+fn made(text: &str) -> Vec<&str> {
+    let mut found = Vec::new();
+    if text.contains("function make(") {
+        return found;
+    }
+    for line in text.lines() {
+        if ["//", "--"]
+            .iter()
+            .any(|sign| line.trim_start().starts_with(sign))
+        {
+            continue;
+        }
+        for call in ["make(\"", "Make(\""] {
+            for (at, _) in line.match_indices(call) {
+                let whole = !line[..at].ends_with(|sign: char| sign.is_alphanumeric() || sign == '_');
+                let name = line[at + call.len()..].split_once('"').map(|(name, _)| name);
+                found.extend(name.filter(|name| whole && !name.is_empty() && !name.contains('{')));
+            }
+        }
+    }
+    found
+}
+
 impl Files {
     pub fn read(root: &Path) -> Self {
         let places = Places::of(root);
@@ -58,6 +88,10 @@ impl Files {
                 .map(|file| places.scene_name(&file.path))
                 .collect(),
             scripts: list(&|kind| kind == "scripts"),
+            prefabs: census
+                .of("prefabs")
+                .map(|file| prefab_name(&places, &file.path))
+                .collect(),
             places: Some(places.clone()),
             ..Self::default()
         };
@@ -75,6 +109,13 @@ impl Files {
         let texts = own.scripts.iter().map(|path| (path, true));
         for (path, script) in texts.chain(stored.iter().map(|path| (path, false))) {
             let text = std::fs::read_to_string(root.join(path)).unwrap_or_default();
+            if script {
+                own.made.extend(
+                    made(&text)
+                        .into_iter()
+                        .map(|name| (path.clone(), name.to_owned())),
+                );
+            }
             for word in quoted(&text) {
                 match own.asset(word) {
                     Some(Ok(file)) => own.uses.push((path.clone(), file)),
@@ -109,5 +150,12 @@ mod tests {
         let text = "say(\"one\", \"two\") \"\nlocal a = \"x/{n}.png\" .. \"three\"";
         assert_eq!(quoted(text), ["one", "two", "three"]);
         assert!(quoted("no words").is_empty());
+    }
+
+    #[test]
+    fn made_prefabs_are_found_but_not_in_notes_or_own_functions() {
+        let text = "make(\"Fox\", 1, 2)\n// make(\"Old\")\nme.Make(\"Owl\"); remake(\"No\") make(\"{kind}\")";
+        assert_eq!(made(text), ["Fox", "Owl"]);
+        assert!(made("function make(what) { }\nmake(\"Fox\")").is_empty());
     }
 }

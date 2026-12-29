@@ -425,6 +425,34 @@ pub fn work(id: &str) -> Option<Work> {
             stand.me.copy("");
             Nothing
         },
+        "make" => |stand, given| {
+            stand.me.make(text(given, 0), None);
+            Nothing
+        },
+        "make_at" => |stand, given| {
+            let [x, y, z] = [1, 2, 3].map(|place| number(given, place));
+            stand.me.make_at(text(given, 0), x, y, z);
+            Nothing
+        },
+        "game_speed" => |stand, given| {
+            stand.me.game_speed(number(given, 0));
+            Nothing
+        },
+        "shake_pad" => |stand, given| {
+            stand.me.shake_pad(number(given, 0), number(given, 1));
+            Nothing
+        },
+        "shake_camera" => |stand, given| {
+            stand.me.shake_camera(number(given, 0), number(given, 1));
+            Nothing
+        },
+        "remember_text" => |stand, given| {
+            stand.me.remember_text(text(given, 1), text(given, 0));
+            Nothing
+        },
+        "recall_text" => |stand, given| Text(stand.me.recall_text(text(given, 0))),
+        "thing_ahead" => |stand, given| Text(stand.me.thing_ahead(number(given, 0))),
+        "free_ahead" => |stand, given| Number(stand.me.free_ahead(number(given, 0))),
         "copy" => |stand, given| {
             stand.me.copy(text(given, 0));
             Nothing
@@ -508,6 +536,21 @@ pub fn work(id: &str) -> Option<Work> {
         "subtract" => |_, given| Number(number(given, 0) - number(given, 1)),
         "multiply" => |_, given| Number(number(given, 0) * number(given, 1)),
         "divide" => |_, given| Number(blocks::divide(number(given, 0), number(given, 1))),
+        "limit" => |_, given| {
+            Number(blocks::limit(
+                number(given, 0),
+                number(given, 1),
+                number(given, 2),
+            ))
+        },
+        "mix" => |_, given| Number(blocks::mix(number(given, 0), number(given, 1), number(given, 2))),
+        "closer" => |_, given| {
+            Number(blocks::closer(
+                number(given, 0),
+                number(given, 1),
+                number(given, 2),
+            ))
+        },
         "remainder" => |_, given| Number(blocks::remainder(number(given, 0), number(given, 1))),
         "random" => |stand, given| Number(stand.me.random(number(given, 0), number(given, 1))),
         "less" => |_, given| Flag(number(given, 0) < number(given, 1)),

@@ -120,6 +120,15 @@ sayings! {
     "tune" "self:tune({0}, {1})";
     "wait" "wait({0})";
     "copy_me" "self:copy()";
+    "make" "self:make({0})";
+    "make_at" "self:make({0}, {1}, {2}, {3})";
+    "game_speed" "self:game_speed({0})";
+    "shake_pad" "self:shake_pad({0}, {1})";
+    "shake_camera" "self:shake_camera({0}, {1})";
+    "remember_text" "self:remember_text({1}, {0})";
+    "recall_text" "self:recall_text({0})";
+    "thing_ahead" "self:thing_ahead({0})";
+    "free_ahead" "self:free_ahead({0})";
     "copy" "self:copy({0})";
     "scene" "self:go_to_scene({0})";
     "restart" "self:restart()";
@@ -200,6 +209,9 @@ sayings! {
     "multiply" "{0} * {1}";
     "divide" "blocks.divide({0}, {1})";
     "divide" "{0} / {1}";
+    "limit" "blocks.limit({0}, {1}, {2})";
+    "mix" "blocks.mix({0}, {1}, {2})";
+    "closer" "blocks.closer({0}, {1}, {2})";
     "remainder" "blocks.remainder({0}, {1})";
     "remainder" "{0} % {1}";
     "random" "math.random({0}, {1})";
@@ -401,6 +413,7 @@ mod tests {
             "into_own",
             "pull_body",
             "throw_body",
+            "pick",
         ];
         let said = |name: &str| {
             let call = format!("{name}(");

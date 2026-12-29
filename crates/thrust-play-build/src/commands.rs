@@ -2,12 +2,13 @@ use std::collections::BTreeSet;
 use std::sync::LazyLock;
 
 const SHARP: &str = include_str!("csharp/Me.cs");
-const RUST: [&str; 13] = [
+const RUST: [&str; 14] = [
     include_str!("../../thrust-play/src/blocks/deeds.rs"),
     include_str!("../../thrust-play/src/blocks/facts.rs"),
     include_str!("../../thrust-play/src/blocks/films.rs"),
     include_str!("../../thrust-play/src/blocks/hands.rs"),
     include_str!("../../thrust-play/src/blocks/me.rs"),
+    include_str!("../../thrust-play/src/blocks/moment.rs"),
     include_str!("../../thrust-play/src/blocks/own.rs"),
     include_str!("../../thrust-play/src/blocks/sense.rs"),
     include_str!("../../thrust-play/src/blocks/sight.rs"),
