@@ -2,7 +2,7 @@
 route = "A"
 stops = 4
 next_stop = 1
-breath = 100
+breath = 100 in 0 to 100
 alarm = 0
 curious = 0
 spots = false

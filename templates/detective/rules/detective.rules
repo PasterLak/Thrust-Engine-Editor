@@ -55,6 +55,11 @@ shows(X, lies) :- lies(X), not guilty(X), not doubt(X).
 shows(X, honest) :- honest(X), not guilty(X), not doubt(X), not lies(X).
 shows(X, placed) :- cleared(X), not honest(X), not lies(X).
 
+% LAWS. The editor tells at once if the rules above ever contradict each other.
+never verdict(X, right), verdict(X, wrong).
+never guilty(X), cleared(X).
+never guilty(X), guilty(Y), X != Y.
+
 % 6. WHAT TO DO NEXT.
 waiting(case) :- suspect(X), not talked(X).
 waiting(case) :- clue(X), not found(X).

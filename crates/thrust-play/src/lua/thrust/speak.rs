@@ -1,5 +1,6 @@
 use super::super::tree::Read;
 use super::Spoken;
+use super::guards::{self, Range};
 use super::known::{self, Kind, PAUSES};
 use super::names::{constant, one_of};
 use super::syntax::{Body, Do, Event, Expr, Own, Page, Stat, What, When};
@@ -33,6 +34,7 @@ pub(super) struct Scope {
     pub(super) picks: usize,
     pub(super) guests: Vec<String>,
     gives: bool,
+    pub(super) promise: Option<String>,
 }
 
 pub(super) struct Speaker<'p> {
@@ -44,6 +46,8 @@ pub(super) struct Speaker<'p> {
     pub(super) in_common: bool,
     pub(super) asked: RefCell<Vec<super::Asked>>,
     pub(super) scope: Scope,
+    pub(super) guards: bool,
+    pub(super) ranges: BTreeMap<&'p str, Range>,
     out: String,
     line: usize,
 }
@@ -157,7 +161,12 @@ pub(super) fn joined(one: Kind, other: Kind) -> Kind {
     if one == other { one } else { Kind::Any }
 }
 
-pub fn speak(page: &Page) -> Read<Spoken> {
+fn ranged(own: &super::syntax::Value) -> Option<(String, Range, bool)> {
+    let range = guards::range(own).ok()??;
+    Some((own.name.clone(), range, own.shared))
+}
+
+pub fn speak(page: &Page, guards: bool) -> Read<Spoken> {
     let mut speaker = Speaker {
         fields: BTreeMap::new(),
         shared: BTreeMap::new(),
@@ -167,6 +176,8 @@ pub fn speak(page: &Page) -> Read<Spoken> {
         in_common: false,
         asked: RefCell::default(),
         scope: Scope::new(Place::Event, false),
+        guards,
+        ranges: BTreeMap::new(),
         out: String::new(),
         line: 1,
     };
@@ -190,6 +201,8 @@ pub fn speak(page: &Page) -> Read<Spoken> {
         wanted: wanted.map(|own| (own.name.clone(), own.line)).collect(),
         asked: speaker.asked.into_inner(),
         gives: gives.map(|own| (own.name.clone(), own.inputs.len())).collect(),
+        needs: guards::needs(page),
+        ranges: page.values.iter().filter_map(ranged).collect(),
     })
 }
 
@@ -211,6 +224,7 @@ impl Scope {
             picks: 0,
             guests: Vec::new(),
             gives: false,
+            promise: None,
         }
     }
 }
@@ -249,6 +263,9 @@ impl<'p> Speaker<'p> {
         }
         self.put(line, start);
         self.body(body)?;
+        if let Some(promise) = self.scope.promise.clone() {
+            self.close(&format!("do local _result = nil {promise} end"));
+        }
         if self.scope.gives {
             self.close("kit.give()");
         }
@@ -282,7 +299,9 @@ impl<'p> Speaker<'p> {
         let me = (!first.is_empty()).then(|| first.to_owned());
         let inputs: Vec<_> = me.into_iter().chain(inputs).collect();
         let head = format!("{head}({})", inputs.join(", "));
-        self.whole(own.line, &head, &own.body, "", "end")
+        let needed = self.needed(own)?;
+        self.scope.promise = self.promised(own)?;
+        self.whole(own.line, &head, &own.body, &needed, "end")
     }
 
     fn event(&mut self, own: &'p Event, only: bool) -> Read<()> {
@@ -398,11 +417,13 @@ impl<'p> Speaker<'p> {
             Do::Set(target, math, value) if self.asks(own) => {
                 let new = self.answer(value)?;
                 let text = self.set(target, *math, (new, Kind::Any), value.line)?;
+                let text = self.bounded(target, None, text)?;
                 self.put(line, &text);
             }
             Do::Ask(loops, all) => self.choices(line, *loops, all)?,
             Do::Set(target, math, value) => {
                 let text = self.set(target, *math, self.expr(value)?, value.line)?;
+                let text = self.bounded(target, math.is_none().then_some(value), text)?;
                 self.put(line, &text);
             }
             Do::Call(call) => {
@@ -470,6 +491,12 @@ impl<'p> Speaker<'p> {
             Do::Stop => self.put(line, "do return end"),
             Do::Return(_) if self.scope.place != Place::Function => {
                 return trouble(line, "an event ends with stop, return is for functions");
+            }
+            Do::Return(value) if self.scope.promise.is_some() => {
+                let value = value.as_ref().map(|value| self.expr(value)).transpose()?;
+                let value = value.map_or_else(|| "nil".into(), |(text, _)| text);
+                let text = self.answered(&value, self.scope.waits).unwrap_or_default();
+                self.put(line, &text);
             }
             Do::Return(None) if self.scope.waits => self.put(line, "kit.give() do return end"),
             Do::Return(None) => self.put(line, "do return end"),

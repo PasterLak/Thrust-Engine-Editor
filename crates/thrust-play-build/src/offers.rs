@@ -82,6 +82,7 @@ impl<'t> Page<'t> {
             return Err(Trouble { line, text });
         }
         Ok(Some(Asked {
+            given: Vec::new(),
             part: part.to_owned(),
             name: name.to_owned(),
             count: given.len() - 1,

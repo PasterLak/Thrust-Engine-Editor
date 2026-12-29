@@ -66,6 +66,7 @@ thing.__newindex = function(other, key, value)
     if is_thing(value) then
         value = tostring(value)
     end
+    --watch kit.foreign(key, value)
     value = kit.packed(value) or value
     local bad, _, self = on(rawget(other, "id"), "=set", key, value)
     if bad then
@@ -282,6 +283,50 @@ function kit.print(value)
     base.print(kit.text(value))
 end
 
+tools.told = {}
+
+local function broken(from, text)
+    local _, at = pcall(error, "", 4 + from)
+    if at == "" or at:find("^thrust:") then
+        _, at = pcall(error, "", 4)
+    end
+    local key = at .. text:match("^`[^`]*` %a+")
+    local time, last = tools.time(), tools.told[key]
+    if not last or time >= last + 1 then
+        tools.told[key] = time
+        ask("=broken", at .. text)
+    end
+end
+
+function kit.guard(text, from, test, ...)
+    local good, found = pcall(test)
+    if good and found then
+        return
+    end
+    local now, given = {}, table.pack(...)
+    for place = 1, given.n, 2 do
+        now[#now + 1] = ("%s is %s"):format(given[place], kit.text(given[place + 1]))
+    end
+    broken(from, #now > 0 and ("%s, but %s"):format(text, table.concat(now, ", ")) or text)
+end
+
+function kit.within(name, value, low, high)
+    if type(value) == "number" and (value < low or value > high) then
+        broken(0, ("`%s` goes from %s to %s, but it became %s"):format(name, low, high, kit.text(value)))
+    end
+end
+
+function kit.bound(name, low, high)
+    tools.bound(name, low, high)
+end
+
+function kit.foreign(key, value)
+    local low, high = tools.bounds_of(key)
+    if low then
+        kit.within(key:match("[^.]*$"), value, low, high)
+    end
+end
+
 local gave
 
 function kit.give(value)
@@ -350,6 +395,7 @@ kit.beside = setmetatable({}, {
         return type(found) == "string" and kit.unpacked(found, kit.beside, key) or found
     end,
     __newindex = function(_, key, value)
+        --watch kit.foreign(key, value)
         if is_thing(value) then
             value = tostring(value)
         end

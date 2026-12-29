@@ -102,6 +102,11 @@ impl<'r> Desk<'r> {
         let any = |place: usize| given.number(place);
         match name {
             "=offer" => return super::offers::call(lua, me, &given.all()),
+            "=broken" => {
+                if let Some(mut log) = me.world.resource_mut::<thrust_core::EventLog>() {
+                    log.push(super::BROKEN, given.text(0)?);
+                }
+            }
             "=has" => return flag(super::offers::has(&given.text(0)?, &given.text(1)?)),
             "get" => return self.get(lua, me, &given.text(0)?),
             "set" => self.set(me, &given.text(0)?, given.any(1))?,

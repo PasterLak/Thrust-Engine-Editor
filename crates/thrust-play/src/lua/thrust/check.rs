@@ -1,5 +1,6 @@
 use super::super::print::quoted;
 use super::super::tree::Read;
+use super::guards::{Need, broken, sure_all};
 use super::known::{self, Command, Input, Kind, PAUSES, Wants};
 use super::names::one_of;
 use super::near::maybe;
@@ -244,7 +245,20 @@ impl Speaker<'_> {
         if all.iter().any(Option::is_none) {
             return trouble(line, format!("a value is missing, write {}", example()));
         }
-        let texts = all.into_iter().flatten().map(|own| Ok(self.expr(own)?.0));
+        let all: Vec<_> = all.into_iter().flatten().collect();
+        if let Some(own) = self.functions.get(name)
+            && let Some(promise) = &own.needs
+        {
+            let need = Need {
+                name: name.to_owned(),
+                inputs: own.inputs.clone(),
+                promise: promise.clone(),
+            };
+            if let Some(text) = broken(&need, &sure_all(&all)) {
+                return trouble(line, text);
+            }
+        }
+        let texts = all.into_iter().map(|own| Ok(self.expr(own)?.0));
         let mut texts: Vec<_> = texts.collect::<Read<_>>()?;
         if self.functions.get(name).is_some_and(|own| own.shared) {
             texts.insert(0, "self".into());

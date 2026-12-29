@@ -1,4 +1,5 @@
 use super::super::tree::Read;
+use super::guards::Promise;
 use super::near::maybe;
 use super::syntax::{Body, Choice, Do, Expr, Own, Page, Stat, Value, What};
 use super::words::{Sort, Token, tokens, trouble};
@@ -155,12 +156,18 @@ impl Reader {
                 page.functions.push(self.own(line, true)?);
             } else if self.eat("shared") {
                 let name = self.name("a name")?;
-                let start = if self.eat("=") { Some(self.value()?) } else { None };
+                let (start, range) = if self.eat("=") {
+                    let (start, range) = self.start()?;
+                    (Some(start), range)
+                } else {
+                    (None, None)
+                };
                 page.values.push(Value {
                     name,
                     start,
                     shared: true,
                     given: false,
+                    range,
                     line,
                 });
             } else if self.now().sort == Sort::Name && self.after(1).text == "=" && !self.after(1).first
@@ -170,12 +177,13 @@ impl Reader {
                 self.at += usize::from(given);
                 let name = self.now().text.clone();
                 self.at += 2;
-                let start = Some(self.value()?);
+                let (start, range) = self.start()?;
                 page.values.push(Value {
                     name,
-                    start,
+                    start: Some(start),
                     shared: false,
                     given,
+                    range,
                     line,
                 });
             } else {
@@ -183,6 +191,43 @@ impl Reader {
             }
         }
         Ok(page)
+    }
+
+    fn start(&mut self) -> Read<(Expr, Option<Box<[Expr; 2]>>)> {
+        let start = self.value()?;
+        if !self.says("to") || self.ends() {
+            return Ok((start, None));
+        }
+        let What::In(start, low) = start.what else {
+            return trouble(
+                start.line,
+                "limits are written like this: health = 10 in 0 to 100",
+            );
+        };
+        self.at += 1;
+        Ok((*start, Some(Box::new([*low, self.value()?]))))
+    }
+
+    fn promise(&mut self, word: &str) -> Read<Option<Promise>> {
+        if !self.says(word) {
+            return Ok(None);
+        }
+        self.at += 1;
+        let from = self.at;
+        let test = self.condition()?;
+        let mut words = String::new();
+        for (index, token) in self.list[from..self.at].iter().enumerate() {
+            let tight = matches!(token.text.as_str(), ")" | "," | "." | "(" | "]" | "[");
+            let open = words.ends_with(['(', '.', '[']);
+            let last = words.rsplit(' ').next().unwrap_or_default();
+            let word =
+                matches!(token.text.as_str(), "(" | "[") && matches!(last, "and" | "or" | "not" | "in");
+            if index > 0 && (!tight || word) && !open {
+                words.push(' ');
+            }
+            words.push_str(&token.text);
+        }
+        Ok(Some(Promise { test, words }))
     }
 
     fn is_given(&self) -> bool {
@@ -223,12 +268,16 @@ impl Reader {
             }
         }
         self.need(")")?;
+        let needs = self.promise("needs")?;
+        let gives = self.promise("gives")?;
         let body = self.body()?;
         Ok(Own {
             name,
             inputs,
             body,
             shared,
+            needs,
+            gives,
             line,
         })
     }

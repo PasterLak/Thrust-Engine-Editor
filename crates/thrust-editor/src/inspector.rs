@@ -318,6 +318,11 @@ fn control(
         }
         Kind::Number(whole) => {
             let own = value.as_f64().unwrap_or(0.0);
+            let range = work.ranges.get(&format!("{}.{}", name.0, name.1));
+            if let Some(range) = range.filter(|_| !whole) {
+                let next = crate::ranges::field(ui, name, rect, own, *range, speed(name.1));
+                return next.map(|next| (json!(next), true));
+            }
             let next = ui.number(name, rect, own, if *whole { 0.1 } else { speed(name.1) }, None)?;
             Some(if *whole {
                 (json!(next.round() as i64), true)

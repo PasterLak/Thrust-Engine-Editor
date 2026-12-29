@@ -79,6 +79,11 @@ impl Work {
                     _ => self.select(id),
                 }
             }
+            "replayed" => {
+                self.playing = false;
+                self.captured = false;
+                self.tell(self.t("try.shown"), Mood::Good);
+            }
             "samples" => self.hear_samples(&message),
             "dropped" => self.dropped_down(&message),
             "reloaded" => {
@@ -220,13 +225,14 @@ impl Work {
         while let Ok(changes) = self.changes.try_recv() {
             self.hunt.stale();
             self.checks.stale();
-            if let Some((scripts, remarks)) = changes.scripts {
+            if let Some((scripts, remarks, ranges)) = changes.scripts {
                 self.desk.refresh();
                 if self.watching {
                     self.order(Job::Live);
                 }
                 self.scripts = scripts;
                 self.remarks = remarks;
+                self.ranges = ranges;
                 self.watching = true;
             }
             if let Some(shaders) = changes.shaders {

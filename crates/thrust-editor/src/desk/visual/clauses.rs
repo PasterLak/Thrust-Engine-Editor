@@ -77,10 +77,18 @@ fn clause(text: &str, tokens: &[Token], ended: bool) -> Item {
     };
     let start = tokens.first().map_or(0, |token| token.at[0]);
     let arrow = body.iter().position(|token| said(text, Some(token)) == ":-");
-    let head = &body[..arrow.unwrap_or(body.len())];
+    let law = matches!(said(text, body.first()), "never" | "always")
+        && !matches!(said(text, body.get(1)), "" | "(" | ":-");
+    let never = law && said(text, body.first()) == "never";
+    let arrow = if never { Some(0) } else { arrow };
+    let head = if never {
+        &body[..1]
+    } else {
+        &body[..arrow.unwrap_or(body.len())]
+    };
     let mut own = Item::new(Is::Rule, span(tokens, start));
     own.words.push(span(head, start));
-    if !is_atom(text, head) {
+    if !never && !is_atom(text, &head[usize::from(law)..]) {
         own = own.faulty("visual.wrong.head");
     }
     if let Some(arrow) = arrow {

@@ -106,7 +106,7 @@ pub struct Book {
 
 impl Book {
     pub fn new(text: &str) -> Result<Self> {
-        let mut rules = Rules::new(text, Limits::default())?;
+        let mut rules = Rules::new(&thrust_play::rules::laws::without(text), Limits::default())?;
         let missing: Vec<_> = rules.undefined().map(str::to_owned).collect();
         let mut wanted = HashMap::new();
         for name in missing {

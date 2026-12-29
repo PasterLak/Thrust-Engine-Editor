@@ -152,6 +152,8 @@ impl Work {
             Act::Turn(path) => self.show_turn(&path),
             Act::PlayHere => self.play_here(),
             Act::Bake => self.bake(),
+            Act::Try => self.try_out(),
+            Act::Replay(index) => self.replay(index),
             Act::Unbake => self.unbake(),
             Act::Shape => {
                 let shaped = self.has_part(self.selection, "Collider") && self.shaping.is_none();

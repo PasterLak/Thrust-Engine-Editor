@@ -203,6 +203,7 @@ mod tests {
     mod scenes;
     mod sight;
     mod told;
+    mod tries;
     mod valley;
 
     static TURN: Mutex<()> = Mutex::new(());

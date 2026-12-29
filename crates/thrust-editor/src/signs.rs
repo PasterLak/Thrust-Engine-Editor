@@ -377,6 +377,8 @@ pub fn of_act(act: &Act) -> Option<Icon> {
         Act::Rows => Icon::Rows,
         Act::Drop => Icon::Floor,
         Act::Bake => Icon::Sun,
+        Act::Try => Icon::Spark,
+        Act::Replay(_) => Icon::Redo,
         Act::Render | Act::Settings(Page::Render) => Icon::Camera,
         Act::Wear | Act::Peek(_) | Act::Settings(Page::Headset) => Icon::Goggles,
         Act::Settings(Page::Keys) => Icon::Button,

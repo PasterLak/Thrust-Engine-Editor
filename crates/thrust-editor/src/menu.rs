@@ -9,6 +9,8 @@ use crate::settings::Page;
 use crate::work::{Act, Bond, Work};
 use thrust_ui::Icon;
 
+const MOST_FOUND: usize = 5;
+const LONGEST: usize = 60;
 const BUFFERS: [&[&str]; 4] = [
     &[""],
     &["light", "shadow", "mirror", "glow"],
@@ -200,8 +202,18 @@ pub fn top(work: &Work, index: usize, at: [f32; 2]) -> Menu {
                 ),
                 own("act.camera", "", Act::Camera),
                 own("act.here", "Shift+F6", Act::PlayHere),
+                own(
+                    if work.tries.is_busy() {
+                        "act.stop_try"
+                    } else {
+                        "act.try"
+                    },
+                    "",
+                    Act::Try,
+                ),
                 own("act.full", "F11", Act::Full),
             ],
+            found(work),
             vec![
                 marked("set.grid", "", Act::Grid, work.prefs.grid),
                 marked("set.snap", "Ctrl+G", Act::Snap, work.prefs.snap),
@@ -227,4 +239,20 @@ pub fn top(work: &Work, index: usize, at: [f32; 2]) -> Menu {
         ],
     };
     Menu::new(at, 260.0, groups)
+}
+
+fn found(work: &Work) -> Vec<Item> {
+    let list = work.tries.found.iter().take(MOST_FOUND).enumerate();
+    let own = list.map(|(index, own)| {
+        let words = thrust_wire::text(own, "text")
+            .chars()
+            .take(LONGEST)
+            .collect::<String>();
+        item(
+            format!("{}: {words}", work.t("try.again")),
+            "",
+            Act::Replay(index),
+        )
+    });
+    own.collect()
 }

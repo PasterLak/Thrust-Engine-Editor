@@ -242,6 +242,7 @@ fn commands(work: &Work, out: &mut Vec<Entry>) {
         (work.t("act.agents"), "", Act::Agents),
         (work.t("act.assets"), "", Act::OpenAssets),
         (work.t("act.build"), "F7", Act::Build),
+        (work.t("act.try"), "", Act::Try),
         (work.t("act.bake"), "", Act::Bake),
         (work.t("act.unbake"), "", Act::Unbake),
         (work.t("act.stop_bake"), "", Act::StopBake),

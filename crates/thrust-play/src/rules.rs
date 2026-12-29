@@ -1,4 +1,5 @@
 mod doubt;
+pub mod laws;
 mod machine;
 mod pace;
 mod say;
@@ -180,6 +181,12 @@ impl Rulebook {
         machine.solve()?;
         wrong.map_or(Ok(()), Err)
     }
+}
+
+pub fn broken(world: &mut World) -> Vec<(usize, String)> {
+    let book = world.resource_mut::<Rulebook>();
+    let found = book.and_then(|mut book| Some(book.engine.0.as_deref_mut()?.broken()));
+    found.unwrap_or_default()
 }
 
 pub fn refresh(world: &mut World, registry: &Registry, text: &str, edition: u64) -> Result<()> {

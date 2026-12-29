@@ -10,6 +10,7 @@ pub struct Told<'t> {
     pub wanted: Vec<(String, usize)>,
     pub asked: Vec<thrust::Asked>,
     pub gives: Vec<(String, usize)>,
+    pub needs: Vec<thrust::Need>,
 }
 
 pub fn is_table(path: &Path) -> bool {
@@ -29,6 +30,7 @@ pub fn tell<'t>(path: &Path, text: &'t str) -> Result<Told<'t>, Trouble> {
             wanted: Vec::new(),
             asked,
             gives,
+            needs: Vec::new(),
         });
     }
     let spoken = thrust::speak(text).map_err(|wrong| Trouble {
@@ -40,6 +42,7 @@ pub fn tell<'t>(path: &Path, text: &'t str) -> Result<Told<'t>, Trouble> {
         wanted: spoken.wanted,
         asked: spoken.asked,
         gives: spoken.gives,
+        needs: spoken.needs,
     })
 }
 
@@ -96,7 +99,11 @@ pub fn lost_call(all: &[(&Path, &Told)], outer: &[Outer]) -> Option<(usize, Trou
             return wrong(format!("there is no script `{part}`"));
         }
         match gives.iter().find(|(known, _)| known == name) {
-            Some((_, count)) if *count == call.count => None,
+            Some((_, count)) if *count == call.count => {
+                let mut needs = own.iter().flat_map(|(_, own)| &own.needs);
+                let need = needs.find(|need| need.name == *name)?;
+                wrong(thrust::broken(need, &call.given)?)
+            }
             Some((_, count)) => wrong(format!(
                 "`{part}.{name}` needs {count} values, not {}",
                 call.count

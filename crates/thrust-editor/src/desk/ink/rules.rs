@@ -16,7 +16,8 @@ pub fn paint(line: &str) -> Vec<Piece> {
             (at + 2, Ink::Key)
         } else if is_word(first) {
             let end = rest.find(|letter| !is_word(letter)).unwrap_or(rest.len());
-            let ink = if &rest[..end] == "not" {
+            let law = matches!(&rest[..end], "never" | "always") && !rest[end..].starts_with(['(', ',', ')']);
+            let ink = if law || &rest[..end] == "not" {
                 Ink::Key
             } else if first.is_ascii_digit() {
                 Ink::Number

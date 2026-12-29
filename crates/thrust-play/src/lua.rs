@@ -35,6 +35,7 @@ use value::Given;
 const PRELUDE: &str = include_str!("lua/prelude.lua");
 const KIT: &str = include_str!("lua/kit.lua");
 const RECORDS: &str = include_str!("lua/records.lua");
+pub const BROKEN: &str = "check.broken";
 const LOOK: Duration = Duration::from_millis(250);
 const PIECE: u32 = 100_000;
 const PIECES: u32 = 500;
@@ -115,7 +116,7 @@ fn placed(file: &File, text: String) -> String {
 }
 
 impl Machine {
-    fn open(files: &[File], texts: &[String]) -> Done<Self> {
+    fn open(files: &[File], texts: &[String], live: bool) -> Done<Self> {
         let parts = StdLib::TABLE | StdLib::STRING | StdLib::MATH | StdLib::UTF8;
         let lua = Lua::new_with(parts, LuaOptions::default())?;
         let pieces = Arc::new(AtomicU32::new(0));
@@ -129,8 +130,12 @@ impl Machine {
             let line = spot.current_line().unwrap_or(1);
             Err(mlua::Error::runtime(format!("{name}:{line}: this never ends")))
         })?;
-        let tools: Table = lua.load(PRELUDE).set_name("=thrust").call(())?;
-        lua.load(KIT).set_name("=thrust").call::<()>(&tools)?;
+        let whole = |text: &str| match live {
+            true => text.replace("--watch ", ""),
+            false => text.to_owned(),
+        };
+        let tools: Table = lua.load(whole(PRELUDE)).set_name("=thrust").call(())?;
+        lua.load(whole(KIT)).set_name("=thrust").call::<()>(&tools)?;
         lua.load(RECORDS).set_name("=thrust").call::<()>(&tools)?;
         let (mut broken, mut woven) = (Vec::new(), Vec::new());
         for (file, text) in files.iter().zip(texts) {
@@ -138,7 +143,12 @@ impl Machine {
                 .get::<Function>("place")?
                 .call((file.name, thrust::key(file.name)))?;
             let told = if is_thrust(file) {
-                thrust::speak(text).map(|own| own.lua)
+                let speak = if live {
+                    thrust::speak_watched
+                } else {
+                    thrust::speak
+                };
+                speak(text).map(|own| own.lua)
             } else {
                 Ok(text.clone())
             };
@@ -229,10 +239,10 @@ impl Engine {
     fn start(kit: &'static Kit) -> Done<Self> {
         let stamps = if kit.live { stamps(kit) } else { Vec::new() };
         let texts = if kit.live { outside(kit) } else { None };
-        let fresh = texts.and_then(|texts| Machine::open(kit.files, &texts).ok());
+        let fresh = texts.and_then(|texts| Machine::open(kit.files, &texts, true).ok());
         let machine = match fresh.filter(|machine| machine.fits(kit.files)) {
             Some(machine) => machine,
-            None => Machine::open(kit.files, &inside(kit))?,
+            None => Machine::open(kit.files, &inside(kit), kit.live)?,
         };
         let mut registry = Registry::default();
         (kit.types)(&mut registry);
@@ -257,7 +267,7 @@ impl Engine {
             return;
         }
         self.stamps = now;
-        let fresh = outside(self.kit).and_then(|texts| Machine::open(self.kit.files, &texts).ok());
+        let fresh = outside(self.kit).and_then(|texts| Machine::open(self.kit.files, &texts, true).ok());
         if let Some(machine) = fresh.filter(|machine| machine.fits(self.kit.files)) {
             self.machine = machine;
         }

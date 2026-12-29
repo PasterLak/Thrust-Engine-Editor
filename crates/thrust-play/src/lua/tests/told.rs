@@ -1,7 +1,7 @@
 use super::*;
 use crate::{Name, Radio};
 
-const TOP: &str = "speed = 2\nseen = \"\"\naim = vec(0, 0, 0)\nshared coins = 0\n";
+pub(super) const TOP: &str = "speed = 2\nseen = \"\"\naim = vec(0, 0, 0)\nshared coins = 0\n";
 
 pub(super) fn kit(body: &str) -> &'static Kit {
     let text = Box::leak(format!("{TOP}{body}").into_boxed_str());

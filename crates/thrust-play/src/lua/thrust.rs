@@ -2,6 +2,7 @@ mod check;
 mod common;
 mod event;
 mod friendly;
+mod guards;
 pub mod known;
 mod names;
 mod near;
@@ -15,6 +16,7 @@ pub mod words;
 
 pub use common::{Asked, key};
 pub use friendly::friendly;
+pub use guards::{Need, Range, Sure, broken};
 pub use near::{maybe, near};
 
 use super::tree::Trouble;
@@ -28,6 +30,8 @@ pub struct Spoken {
     pub wanted: Vec<(String, usize)>,
     pub asked: Vec<Asked>,
     pub gives: Vec<(String, usize)>,
+    pub needs: Vec<Need>,
+    pub ranges: Vec<(String, Range, bool)>,
 }
 
 pub fn is_thrust(path: &Path) -> bool {
@@ -35,7 +39,11 @@ pub fn is_thrust(path: &Path) -> bool {
 }
 
 pub fn speak(text: &str) -> Result<Spoken, Trouble> {
-    speak::speak(&parse::read(text)?)
+    speak::speak(&parse::read(text)?, false)
+}
+
+pub fn speak_watched(text: &str) -> Result<Spoken, Trouble> {
+    speak::speak(&parse::read(text)?, true)
 }
 
 #[cfg(test)]

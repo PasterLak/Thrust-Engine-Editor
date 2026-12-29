@@ -103,6 +103,7 @@ pub struct Machine {
     pub(super) written_down: QuickSet<String>,
     pub(super) drawings: Vec<Drawing>,
     pub doubt: Doubt,
+    pub(super) laws: Vec<super::laws::Watch>,
 }
 
 pub fn placed(error: &Error) -> (u32, String) {
@@ -113,7 +114,7 @@ pub fn placed(error: &Error) -> (u32, String) {
 }
 
 pub fn check(texts: &[&str]) -> Option<Wrong> {
-    let error = Rules::new(&texts.join("\n"), Limits::default()).err()?;
+    let error = Rules::new(&super::laws::with(&texts.join("\n")).0, Limits::default()).err()?;
     let (mut line, text) = placed(&error);
     for (file, own) in texts.iter().enumerate() {
         let count = own.matches('\n').count() as u32 + 1;
@@ -127,6 +128,8 @@ pub fn check(texts: &[&str]) -> Option<Wrong> {
 
 impl Machine {
     pub fn new(text: &str, edition: u64, known: &[String], gone: &[String]) -> Result<Self> {
+        let (text, laws) = super::laws::with(text);
+        let text = text.as_str();
         let rules = Rules::new(text, Limits::default())?;
         let missing: Vec<_> = rules.undefined().map(str::to_owned).collect();
         let mut machine = Self {
@@ -145,7 +148,9 @@ impl Machine {
             written_down: relations_of(text),
             drawings: Vec::new(),
             doubt: Doubt::new(text, &missing),
+            laws: Vec::new(),
         };
+        machine.swear(laws);
         for name in missing {
             let mut widths = 1..=WIDEST;
             let found = widths.find_map(|width| Some((machine.rules.relation(&name, width).ok()?, width)));

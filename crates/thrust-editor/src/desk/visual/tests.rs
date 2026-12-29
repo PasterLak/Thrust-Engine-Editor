@@ -90,6 +90,16 @@ fn rules_are_read_with_their_places() {
 }
 
 #[test]
+fn laws_are_read_as_blocks() {
+    let text = "never open(D), not key_of(D).\nalways warm(X) :- near(X, fire).\nalways won(yes).\nnever.\n";
+    let sheet = rules(text);
+    assert_eq!(wrongs(&sheet), [], "{:?}", sheet.items);
+    let kids: Vec<_> = sheet.items.iter().map(|own| kinds(&own.kids)).collect();
+    assert_eq!(kids[0], [Is::Holds, Is::Fails]);
+    assert_eq!((kids[1].len(), kids[2].len()), (1, 0));
+}
+
+#[test]
 fn the_files_of_all_example_games_are_understood() {
     let (all, laws) = (files("minds", "mind"), files("rules", "rules"));
     assert!(all.len() > 5 && laws.len() > 3);

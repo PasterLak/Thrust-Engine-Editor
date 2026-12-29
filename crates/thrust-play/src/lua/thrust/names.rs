@@ -27,6 +27,9 @@ impl<'p> Speaker<'p> {
             if own.shared && name.chars().any(char::is_uppercase) {
                 return trouble(line, format!("write the shared `{name}` in small letters"));
             }
+            if let Some(range) = super::guards::range(own)? {
+                self.ranges.insert(name, range);
+            }
             let kind = own.start.as_ref().map_or(Kind::Any, |start| self.kind(start));
             if own.shared {
                 self.shared.insert(name, kind);
@@ -69,6 +72,7 @@ impl<'p> Speaker<'p> {
         if !shared.is_empty() {
             let _ = write!(text, " shared {{ {} }}", shared.join(", "));
         }
+        text.push_str(&self.bounds());
         let given = page.values.iter().filter(|own| own.given);
         let given: Vec<_> = given.map(|own| quoted(&own.name)).collect();
         if !given.is_empty() {

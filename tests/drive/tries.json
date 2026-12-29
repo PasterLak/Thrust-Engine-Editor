@@ -1,0 +1,17 @@
+[
+  {"new": {"folder": "@ROOT@", "name": "Tries", "template": "blocks"}},
+  {"wait": {"at": "/pictures", "above": 0}, "seconds": 50},
+  {"write": {"file": "@ROOT@/Tries/scripts/runner.thrust", "text": "power = 3 in 0 to 9\n\nfunction hurt(amount) needs amount > 0 {\n    power -= amount\n}\n\nwhen key \"e\" {\n    hurt(1)\n}\n"}},
+  {"write": {"file": "@ROOT@/Tries/scenes/main.scene.json", "swap": "\"Place\":", "text": "\"Runner\": {}, \"Place\":"}},
+  {"frames": 60},
+  {"act": "try"},
+  {"wait": {"at": "/tries/busy", "is": true}, "seconds": 5},
+  {"wait": {"at": "/tries/busy", "is": false}, "seconds": 50},
+  {"expect": {"at": "/events", "has": "scripts/runner.thrust:4: `power` goes from 0 to 9"}},
+  {"shot": "@ROOT@/tries.png"},
+  {"act": "replay"},
+  {"expect": {"at": "/playing", "is": true}},
+  {"wait": {"at": "/playing", "is": false}, "seconds": 30},
+  {"wait": {"at": "/events", "has": "check.broken  scripts/runner.thrust:4"}, "seconds": 5},
+  {"shot": "@ROOT@/replay.png"}
+]

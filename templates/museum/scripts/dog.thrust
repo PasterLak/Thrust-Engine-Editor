@@ -1,6 +1,6 @@
 // What the dog can do. When it does what, stands in minds/dog.mind.
-energy = 70
-hunger = 60
+energy = 70 in 0 to 100
+hunger = 60 in 0 to 100
 thought = ""
 needs = ""
 rest = 0

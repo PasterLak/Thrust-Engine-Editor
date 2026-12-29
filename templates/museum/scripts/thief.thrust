@@ -2,7 +2,7 @@
 steps = 0
 hidden = true
 at_door = true
-sausages = 3
+sausages = 3 in 0 to 3
 caught = 0
 offer = ""
 shared loot = 0

@@ -56,6 +56,8 @@ mod travel;
 #[cfg(feature = "trial")]
 pub mod trial;
 #[cfg(feature = "live")]
+mod tries;
+#[cfg(feature = "live")]
 mod walk;
 mod wide;
 mod widgets;
@@ -94,6 +96,10 @@ fn attend() -> Result<()> {
     let mut words = std::env::args_os().skip(1);
     if words.next().is_some_and(|word| word == "--bake") {
         return bakery::run(&words.map(PathBuf::from).collect::<Vec<_>>());
+    }
+    let mut words = std::env::args_os().skip(1);
+    if words.next().is_some_and(|word| word == "--try") {
+        return tries::run(&words.map(PathBuf::from).collect::<Vec<_>>());
     }
     let missing = || {
         Error::new(

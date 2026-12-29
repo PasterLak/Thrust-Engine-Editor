@@ -74,6 +74,8 @@ fn named(name: &str) -> Option<Act> {
         "here" => Act::PlayHere,
         "drop" => Act::Drop,
         "bake" => Act::Bake,
+        "try" => Act::Try,
+        "replay" => Act::Replay(0),
         "unbake" => Act::Unbake,
         "shape" => Act::Shape,
         "new scene" => Act::Ask(crate::palette::Mode::Scene),

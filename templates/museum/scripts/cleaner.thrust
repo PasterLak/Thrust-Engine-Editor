@@ -1,8 +1,8 @@
 // What Berta can do, and how her needs grow. What she does next, stands in minds/cleaner.mind.
-thirst = 30
-dust = 50
-tired = 10
-fear = 0
+thirst = 30 in 0 to 100
+dust = 50 in 0 to 100
+tired = 10 in 0 to 100
+fear = 0 in 0 to 100
 thought = ""
 needs = ""
 

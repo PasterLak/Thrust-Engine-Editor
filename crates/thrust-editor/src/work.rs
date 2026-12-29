@@ -15,6 +15,7 @@ mod safe;
 mod scene;
 mod shades;
 mod swap;
+mod tries;
 mod turns;
 
 use crate::builder::{Builder, Job, News, Problem};
@@ -112,6 +113,8 @@ pub enum Act {
     MakeText(Tongue, String),
     MakeCheck(String),
     Agents,
+    Try,
+    Replay(usize),
     Show(crate::checks::Place),
     MakeShader(String, &'static str),
     Save,
@@ -227,6 +230,7 @@ pub struct Work {
     pub light: String,
     pub baked: String,
     pub bakery: bakery::Bakery,
+    pub tries: tries::Tries,
     pub light_trouble: String,
     pub rendering: Rendering,
     pub goggles: crate::goggles::Goggles,
@@ -262,6 +266,7 @@ pub struct Work {
     renamed: bool,
     scripts: Vec<(PathBuf, Vec<String>)>,
     pub remarks: Remarks,
+    pub ranges: crate::ranges::Ranges,
     pub scene: String,
     pub folded: HashSet<u32>,
     pub bared: HashSet<u32>,
@@ -415,6 +420,7 @@ impl Work {
         let builder = Builder::new(&project.root, &project.slug, &project.name)?;
         thrust_play_build::blocks::packs::load(&project.root);
         let desk = Desk::new(&project.root, prefs.autosave, prefs.letters);
+        let tries = tries::Tries::open(&project.root);
         let mut work = Self {
             saver: Saver::new(
                 project.scene.clone(),
@@ -438,6 +444,7 @@ impl Work {
             light: String::new(),
             baked: String::new(),
             bakery: bakery::Bakery::default(),
+            tries,
             light_trouble: String::new(),
             rendering: Rendering::default(),
             goggles: crate::goggles::Goggles::default(),
@@ -478,6 +485,7 @@ impl Work {
             renamed: false,
             scripts: Vec::new(),
             remarks: Remarks::new(),
+            ranges: crate::ranges::Ranges::new(),
             scene: project_scene,
             folded: HashSet::new(),
             bared: HashSet::new(),
@@ -801,6 +809,7 @@ impl Work {
             | self.poll_sources()
             | self.poll_library()
             | self.poll_bakery()
+            | self.poll_tries()
             | self.poll_goggles();
         let wanted = (self.flight.view(), self.size, self.through_game);
         if self.bare && self.pictures > 0 && now > self.covered {
@@ -896,6 +905,7 @@ impl Work {
         });
         state["light"] = json!(self.light);
         state["baked"] = json!(self.baked);
+        state["tries"] = self.tries.describe();
         state["baking"] = json!(self.bakery.share());
         state["headset"] = json!({ "busy": self.goggles.is_busy(), "last": self.goggles.last, "file": self.goggles.file, "runtimes": self.goggles.runtimes });
         state["rendering"] = json!({ "state": self.rendering.state, "share": self.rendering.share, "file": self.rendering.file });

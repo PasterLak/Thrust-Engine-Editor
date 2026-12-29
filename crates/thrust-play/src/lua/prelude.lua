@@ -355,6 +355,37 @@ function tools.calm()
     current.calm = true
 end
 
+local limits = {}
+
+function tools.time()
+    return now.time or 0
+end
+
+function tools.bound(name, low, high)
+    current.limits = current.limits or {}
+    current.limits[name] = { low, high }
+    limits[name] = true
+end
+
+function tools.bounds_of(key)
+    local name = key:match("[^.]*$")
+    if not limits[name] then
+        return
+    end
+    local found
+    for _, file in pairs(files) do
+        for _, list in ipairs({ "fields", "shared" }) do
+            if file[list] and file[list][name] ~= nil then
+                if found or not (file.limits and file.limits[name]) then
+                    return
+                end
+                found = file.limits[name]
+            end
+        end
+    end
+    return found and found[1], found and found[2]
+end
+
 local blocks = {}
 base.blocks = blocks
 
@@ -459,6 +490,7 @@ tools.axes, tools.short = axes, near
 
 function tools.bind(work, get, set, time, delta, flat)
     take, put = get, set
+    --watch if time < (now.time or 0) then tools.told = {} end
     call, now.time, now.delta, now.flat = work, time, delta, flat
 end
 

@@ -1,4 +1,5 @@
 use super::super::tree::Read;
+use super::guards::{Sure, sure_all};
 use super::speak::{Speaker, function};
 use super::syntax::{Given, Page};
 use super::words::trouble;
@@ -9,6 +10,7 @@ pub struct Asked {
     pub part: String,
     pub name: String,
     pub count: usize,
+    pub given: Vec<Option<Sure>>,
     pub line: usize,
 }
 
@@ -64,6 +66,7 @@ impl<'p> Speaker<'p> {
             part: part.to_owned(),
             name: name.to_owned(),
             count: given.len(),
+            given: sure_all(&given.iter().map(|own| &own.value).collect::<Vec<_>>()),
             line,
         });
         Ok(text)

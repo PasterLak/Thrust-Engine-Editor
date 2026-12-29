@@ -10,8 +10,8 @@ use thrust_wire::text;
 const PROTOCOL: &str = "2025-06-18";
 const UNKNOWN_METHOD: i32 = -32601;
 const BAD_MESSAGE: i32 = -32700;
-const ABOUT: &str = "Reads a ThrustEditor project from its files, without starting the game, and changes nothing. \
-Call facts first to learn the words, then ask. After each change of scenes, scripts or rules call check.";
+const ABOUT: &str = "Reads a ThrustEditor project from its files and changes nothing. \
+Call facts first to learn the words, then ask. After each change of scenes, scripts or rules call check, after changes of the play itself try.";
 
 fn tools() -> Value {
     let tool = |name: &str, about: &str, fields: Value, needed: &[&str]| {
@@ -52,6 +52,16 @@ fn tools() -> Value {
             json!({ "name": word("A scene, a thing, or #12 for the thing with this number.") }),
             &[],
         ),
+        tool(
+            "try",
+            "Play the game many times with random keys and clicks, without a window. Finds errors of scripts and broken promises (needs, gives, limits, laws in rules) and tells the short way to each mistake. Takes as long as asked, changes no saves of the player.",
+            json!({
+                "scene": word("The scene to start in. Without it the first scene of the game."),
+                "seconds": { "type": "integer", "description": "How long to look, 20 by default." },
+                "seed": { "type": "integer", "description": "The same number plays the same way again." },
+            }),
+            &[],
+        ),
     ])
 }
 
@@ -62,6 +72,13 @@ fn answer(root: &Path, name: &str, given: &Value) -> Result<String> {
         "ask" => Project::read(root, word("scene"))?.ask(word("question").unwrap_or_default()),
         "facts" => Project::read(root, word("scene"))?.facts(word("word")),
         "show" => show::show(root, word("name")),
+        "try" => {
+            let count = |key: &str| {
+                let own = given.get(key)?;
+                own.as_u64().or_else(|| own.as_str()?.parse().ok())
+            };
+            crate::tries::report(root, word("scene"), count("seconds"), count("seed"))
+        }
         _ => Err(Error::new("editor.agent", format!("no tool is called {name}"))),
     }
 }
@@ -115,7 +132,9 @@ fn serve(root: &Path) -> Result<()> {
     Ok(())
 }
 
-pub const ORDERS: [&str; 6] = ["--check", "--ask", "--facts", "--show", "--mcp", "--agents"];
+pub const ORDERS: [&str; 7] = [
+    "--try", "--check", "--ask", "--facts", "--show", "--mcp", "--agents",
+];
 
 pub fn run() -> Option<Result<()>> {
     let words: Vec<_> = std::env::args().skip(1).collect();
@@ -129,7 +148,8 @@ fn obey(order: &str, words: &[String]) -> Result<()> {
     };
     let root = PathBuf::from(root);
     let word = words.get(1).filter(|word| !word.starts_with("--"));
-    let scene = words.iter().skip_while(|word| *word != "--scene").nth(1);
+    let after = |key: &str| words.iter().skip_while(|word| *word != key).nth(1);
+    let scene = after("--scene");
     if order == "--mcp" {
         return serve(&root);
     }
@@ -144,7 +164,7 @@ fn obey(order: &str, words: &[String]) -> Result<()> {
         let failed = || Error::new("editor.check", "the checks found mistakes");
         return clean.then_some(()).ok_or_else(failed);
     }
-    let given = json!({ "question": word, "word": word, "name": word, "scene": scene });
+    let given = json!({ "question": word, "word": word, "name": word, "scene": scene, "seconds": after("--seconds"), "seed": after("--seed") });
     print!("{}", answer(&root, &order[2..], &given)?);
     Ok(())
 }
@@ -175,7 +195,7 @@ mod tests {
         let own = asked(&json!({ "jsonrpc": "2.0", "method": "notifications/initialized" }));
         assert_eq!(own, Value::Null);
         let own = asked(&json!({ "jsonrpc": "2.0", "id": "a", "method": "tools/list" }));
-        assert_eq!(own["result"]["tools"].as_array().unwrap().len(), 4);
+        assert_eq!(own["result"]["tools"].as_array().unwrap().len(), 5);
         let own = asked(&json!({ "jsonrpc": "2.0", "id": 2, "method": "other" }));
         assert_eq!(own["error"]["code"], UNKNOWN_METHOD);
         let own = reply(Path::new("."), "{").unwrap();

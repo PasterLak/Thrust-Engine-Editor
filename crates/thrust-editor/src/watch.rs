@@ -1,3 +1,4 @@
+use crate::ranges::Ranges;
 use crate::remarks::{self, Remarks};
 use crate::tongue::Tongue;
 use crate::work::{Materials, Work};
@@ -20,7 +21,7 @@ pub type Scripts = Vec<(PathBuf, Vec<String>)>;
 
 #[derive(Default)]
 pub struct Changes {
-    pub scripts: Option<(Scripts, Remarks)>,
+    pub scripts: Option<(Scripts, Remarks, Ranges)>,
     pub shaders: Option<Vec<PathBuf>>,
     pub rules: Option<Vec<PathBuf>>,
     pub checks: Option<Vec<PathBuf>>,
@@ -74,17 +75,19 @@ fn stamps(folder: &Path) -> Stamps {
     found
 }
 
-fn marked(files: &[PathBuf]) -> (Scripts, Remarks) {
+fn marked(files: &[PathBuf]) -> (Scripts, Remarks, Ranges) {
+    let mut ranges = Ranges::new();
     let mut remarks = Remarks::new();
     let known = files.iter().filter(|path| Tongue::known(path));
     let mut parts = |path: &PathBuf| {
         let text = std::fs::read_to_string(path).unwrap_or_default();
         let parts = Tongue::of(path).parts(path, &text);
         remarks::gather(path, &text, &parts, &mut remarks);
+        crate::ranges::gather(path, &text, &parts, &mut ranges);
         parts
     };
     let scripts = known.map(|path| (path.clone(), parts(path))).collect();
-    (scripts, remarks)
+    (scripts, remarks, ranges)
 }
 
 struct Folder {

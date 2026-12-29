@@ -1,3 +1,5 @@
+use super::guards::Promise;
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct Expr {
     pub what: What,
@@ -101,6 +103,8 @@ pub struct Own {
     pub inputs: Vec<String>,
     pub body: Body,
     pub shared: bool,
+    pub needs: Option<Promise>,
+    pub gives: Option<Promise>,
     pub line: usize,
 }
 
@@ -110,6 +114,7 @@ pub struct Value {
     pub start: Option<Expr>,
     pub shared: bool,
     pub given: bool,
+    pub range: Option<Box<[Expr; 2]>>,
     pub line: usize,
 }
 

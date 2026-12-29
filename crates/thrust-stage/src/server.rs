@@ -5,6 +5,7 @@ use crate::picture::{Outline, Show, oven};
 use crate::probes::{Probes, drops};
 use crate::screen::{Screen, is_flat};
 use crate::session::{STEP, Session};
+use crate::tries::Replay;
 use crate::{scene, settings};
 use serde_json::{Value, json};
 use std::collections::HashMap;
@@ -45,6 +46,7 @@ struct Server {
     probes: Probes,
     held: u32,
     struck: u32,
+    replay: Option<Replay>,
     look: [f32; 2],
     cursor: [f32; 2],
     typed: String,
@@ -141,6 +143,7 @@ impl Server {
                 }
                 let outcome = self.session.load(message.get("scene").unwrap_or(&Value::Null));
                 self.session.call(text(message, "name"));
+                self.replay = None;
                 self.changed(outcome);
             }
             "set" => {
@@ -221,6 +224,10 @@ impl Server {
             "hang" => loop {
                 std::thread::park();
             },
+            "replay" => {
+                self.replay = Some(Replay::new(crate::tries::read_moves(message)));
+                self.time("play", message)?;
+            }
             "graphs" => self.probes.learn(message),
             "drop" => self.link.say(drops(&self.show, &self.session.world, message)),
             "pick" => self.pick(message),
@@ -283,17 +290,38 @@ impl Server {
         self.show.shoot(order, world, eye, [time, STEP])
     }
 
-    fn advance(&mut self) -> Result<()> {
-        let eye = self.eye()?;
-        let frame = self.show.look(&self.session.world, &eye, self.through_game);
+    fn follow_replay(&mut self) -> Result<()> {
+        match self.replay.as_mut().and_then(Replay::next) {
+            Some(own) => crate::tries::feed(&mut self.session, &own),
+            None => {
+                self.replay = None;
+                self.playing = false;
+                self.link.say(json!({ "say": "replayed" }));
+                Ok(())
+            }
+        }
+    }
+
+    fn take_input(&mut self, eye: &Eye, frame: &crate::flat::Frame) -> Result<()> {
         let held = self.held | std::mem::take(&mut self.struck);
         let fed = (held, std::mem::take(&mut self.look), self.cursor);
         let turned = std::mem::take(&mut self.wheel);
         self.session.wheel(&self.show, frame.point(self.cursor), turned)?;
         self.buttons = self
             .session
-            .hover(&self.show, &frame, fed, &std::mem::take(&mut self.typed))?;
-        self.session.aim(&eye, self.cursor, self.show.size());
+            .hover(&self.show, frame, fed, &std::mem::take(&mut self.typed))?;
+        self.session.aim(eye, self.cursor, self.show.size());
+        Ok(())
+    }
+
+    fn advance(&mut self) -> Result<()> {
+        let eye = self.eye()?;
+        let frame = self.show.look(&self.session.world, &eye, self.through_game);
+        if self.replay.is_some() {
+            self.follow_replay()?;
+        } else {
+            self.take_input(&eye, &frame)?;
+        }
         let start = Instant::now();
         let outcome = self.session.step();
         self.step_time = start.elapsed();
@@ -430,8 +458,10 @@ impl Server {
                 counts.insert(key, event.count);
                 if event.cursor > self.events {
                     let count = event.count.saturating_sub(before).max(1);
+                    let broken = event.code == thrust_play::lua::BROKEN;
+                    let level = if broken { "error" } else { "note" };
                     self.link.say(json!({
-                        "say": "event", "level": "note", "code": event.code, "text": event.text,
+                        "say": "event", "level": level, "code": event.code, "text": event.text,
                         "count": count,
                     }));
                 }
@@ -692,6 +722,7 @@ pub fn run(address: &str, token: &str, cache: &Path) -> Result<()> {
         probes: Probes::default(),
         held: 0,
         struck: 0,
+        replay: None,
         look: [0.0; 2],
         cursor: [0.5; 2],
         typed: String::new(),

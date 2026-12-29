@@ -115,6 +115,10 @@ impl Library {
 
     fn take_rules(&mut self) {
         self.whole = Texts::texts(&self.rules.files).join("\n");
+        #[cfg(not(feature = "live"))]
+        {
+            self.whole = rules::laws::without(&self.whole);
+        }
         self.edition += 1;
         self.told.clear();
     }
@@ -157,7 +161,26 @@ impl Library {
                 self.told = text;
             }
         }
+        #[cfg(feature = "live")]
+        self.watch_laws(world);
         self.thoughts.think(world, registry)
+    }
+
+    #[cfg(feature = "live")]
+    fn watch_laws(&self, world: &mut World) {
+        for (mut line, text) in rules::broken(world) {
+            let mut files = self.rules.files.iter().peekable();
+            while let Some((name, own)) = files.next() {
+                let count = own.matches('\n').count() + 1;
+                if line <= count || files.peek().is_none() {
+                    if let Some(mut log) = world.resource_mut::<EventLog>() {
+                        log.push(thrust_play::lua::BROKEN, format!("{name}:{line}: {text}"));
+                    }
+                    break;
+                }
+                line -= count;
+            }
+        }
     }
 
     pub fn link(&mut self, world: &mut World, registry: &Registry) -> Result<()> {

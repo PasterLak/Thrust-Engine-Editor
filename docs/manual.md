@@ -1329,6 +1329,22 @@ With `scene_data()` a value that did not come along is `nothing`. The values sta
 
 **Functions in Rust and C#.** ThrustScript and Lua call them like their own: `Tools.mix(1, 2)`. That is the way for heavy calculations and for everything a script has no command for. Every `pub fn` of a Rust file that takes and gives only numbers, `bool`, texts (`&str`, `String`), `Vec3` and lists of texts (`Vec<String>`) is offered. In C# the function is marked with `[Shared]` and uses numbers, `bool`, `string`, `Vector3` and `string[]`; `Tools.push_up()` calls `PushUp`. `Me` in front is optional and is the thing that calls. A list arrives as texts, a record as JSON text. One call costs more than a line of script, so give such a function a whole piece of work. The editor offers these functions while typing, and `F12` leads into their file.
 
+**Promises.** A function can say what it needs and what it gives:
+
+```
+health = 10 in 0 to 100
+
+function hurt(power) needs power > 0 gives health >= 0 {
+    health = max(0, health - power)
+}
+```
+
+`hurt(-5)` is marked before the game starts. What only shows while playing is told in the game inside the editor, in red with file and line: `` `hurt` needs power > 0, but power is -3 ``. In `gives` the word `result` is what the function returns.
+
+**Limits.** `health = 10 in 0 to 100` gives the number a slider in the properties. A line that sets it outside of its limits is told in the same way.
+
+Promises, limits and [laws](#laws) only tell, they never change what happens: a value outside of its limits stays as it is, use `clamp` to hold it. An exported game does not contain these checks, so they cost nothing there.
+
 **Rules.** Facts are written as they are in [rules](#rules): `know(has_key(player, red_key))`, `if known(can_open(player, me)) { }`, `forget(...)`, `change_fact(...)`, `find_fact(...)`, `find_facts(...)`, `nearest_fact(meal(me, What))` for the nearest thing that fits, `count_facts(...)`, `why(...)`. Ways through [graphs](#graphs) have commands of their own. A word that is a value of the script is replaced by it, every other word stays as it is.
 
 ### Talks, lessons and scenes
@@ -1564,6 +1580,24 @@ What scripts told is saved with the game, goes back with the timeline and stays 
 
 A living world with a hundred creatures does not have to look around in every step. The line `pace(rules, 10).` in any file of rules reads the scene only ten times a second, and at once when something appears or disappears. What scripts tell with `know` counts at once as before. Rules that ask `heard(...)` always look in every step.
 
+### Laws
+
+A law says what must never or always be so in the game:
+
+```
+never open(Door), not key_of(Door).
+always warm(X) :- near(X, fire).
+always scene(_).
+```
+
+The first finds an open door without a key, the second everything that is near the fire and not warm. While the game runs in the editor, a broken law is told once in red, with the line of the law and the facts that led to it: `this law is broken: never open(Door), not key_of(Door), because open(red_door)`. A law has to be broken for three steps, so that rules and scripts have time to follow each other. An exported game leaves the laws out.
+
+### Playing at random
+
+**Play at random** in the menu *View* plays the open scene for 20 seconds, without a window and much faster than a person: random keys that the game uses, clicks on things, looks around. It finds errors of scripts, broken promises, limits and laws, and things whose place is no number any more. Every mistake appears in the [output](#output). For each one the editor looks for a short way that leads there. **Show again** in the same menu plays this way before your eyes and stops at the mistake, also after the project was closed.
+
+After a change play at random once more: the old way may lead nowhere new, other keys are tried each time. Saved games of the player are not touched. A clean result does not prove that there are no mistakes. Without a window: `thrust-editor --try <folder>`, with `--scene`, `--seconds` and `--seed`. A game with scripts in Rust or C# has to be built once before.
+
 ### Checks: rules about your own project
 
 A game can be broken without a single mistake in its scripts: the key lies behind the door it opens, a script speaks of a thing that was renamed, a texture is gone. Say as rules what must never happen, and the editor looks for it by itself, about half a second after every change and without starting the game. Saving a check is enough, nothing is built.
@@ -1603,7 +1637,7 @@ Both example games below have checks. In **Castle of Facts** `checks/castle.rule
 
 ### Tools for AI agents and scripts
 
-An agent that writes scenes, scripts and rules as text cannot see the scene. These commands read a project from its files in a fraction of a second, start no game, open no window and change nothing:
+An agent that writes scenes, scripts and rules as text cannot see the scene. These commands read a project from its files in a fraction of a second, open no window and change nothing:
 
 | Command | Answer |
 | --- | --- |
@@ -1613,6 +1647,7 @@ An agent that writes scenes, scripts and rules as text cannot see the scene. The
 | `thrust-editor --facts <folder> "Blue Gate"` | everything known about a thing, a file or a kind of fact. For `assets/pictures/gate.png` that is who would miss it |
 | `thrust-editor --show <folder>` | an outline of the scenes, one line for each thing with its parts. The castle takes a quarter of its scene file |
 | `thrust-editor --show <folder> "Blue Gate"` | all values of one thing |
+| `thrust-editor --try <folder> --seconds 20` | mistakes found by [playing at random](#playing-at-random), with the way to each. This one does start the game, without a window |
 
 - A question is what stands behind `:-` in a [rule](#rules). Words that start with a capital letter are what you look for, names of things are written small: *Red Door* is `red_door`. Other names stand in quotes: `uses(X, 'assets/pictures/tiles.png')`.
 - A misspelt word gives a note beside the *no*: `no fact or rule is called can_reech, but there is can_reach`.
@@ -1625,7 +1660,7 @@ An agent that writes scenes, scripts and rules as text cannot see the scene. The
 | --- | --- |
 | `AGENTS.md` | tells an agent when to use which tool: look before a change, ask who needs a file before deleting it, run `check` after every change |
 | `CLAUDE.md` | leads Claude Code to `AGENTS.md` |
-| `.mcp.json` | gives agents that speak MCP the tools `check`, `ask`, `facts` and `show` |
+| `.mcp.json` | gives agents that speak MCP the tools `check`, `ask`, `facts`, `show` and `try` |
 
 For an older project choose **Set up for AI agents** in the menu *Project* or in all commands, or run `thrust-editor --agents <folder>`. Your own words in these files and other servers stay. Doing it again renews only the part of the editor. If the editor has moved, opening the project corrects its path.
 

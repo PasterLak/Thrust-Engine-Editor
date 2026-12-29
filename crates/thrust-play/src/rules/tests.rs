@@ -119,3 +119,58 @@ fn calm_rules_look_at_the_scene_less_often() {
     step(&mut world, 7);
     assert!(ask(&mut world, "heavy(anvil)"));
 }
+
+const LAWED: &str = "% never open(X).\nfits(red_key, red_door).\nnever open(D),\n    not key_of(D). % a door\nalways lit(R) :- room(R).\nroom(hall). room('The .end').\nalways path(player, exit).\nalways lit(_).\nkeep(never). never(maybe).\n";
+
+fn broken_after(world: &mut World, registry: &Registry, facts: &[&str], steps: usize) -> Vec<String> {
+    let mut book = world.resource_mut::<Rulebook>().unwrap();
+    facts.iter().for_each(|fact| book.know(fact).unwrap());
+    drop(book);
+    let mut all = Vec::new();
+    for _ in 0..steps {
+        refresh(world, registry, LAWED, 1).unwrap();
+        let told = super::broken(world).into_iter();
+        all.extend(told.map(|(line, text)| format!("{line} {text}")));
+    }
+    all
+}
+
+#[test]
+fn a_broken_law_is_told_once_with_the_reason() {
+    let (mut world, registry) = world();
+    refresh(&mut world, &registry, LAWED, 1).unwrap();
+    let told = broken_after(&mut world, &registry, &["path(player, exit)", "lit(hall)"], 2);
+    assert_eq!(told, Vec::<String>::new(), "a law has a moment to come true");
+    let told = broken_after(&mut world, &registry, &["open(red_door)"], 9);
+    assert_eq!(told.len(), 2, "{told:?}");
+    assert!(
+        told[0].starts_with("5 this law is broken: always lit(R) :- room(R), because room(The .end)"),
+        "{told:?}"
+    );
+    assert!(
+        told[1].starts_with("3 this law is broken: never open(D), not key_of(D), because open(red_door)"),
+        "{told:?}"
+    );
+    let mut book = world.resource_mut::<Rulebook>().unwrap();
+    book.forget("path(player, exit)").unwrap();
+    drop(book);
+    let told = broken_after(&mut world, &registry, &["key_of(red_door)", "lit('The .end')"], 5);
+    assert_eq!(told, ["7 this law is broken: always path(player, exit)"]);
+}
+
+#[test]
+fn a_finished_game_has_no_laws_and_keeps_its_lines() {
+    let bare = laws::without(LAWED);
+    assert_eq!(bare.lines().count(), LAWED.lines().count());
+    assert!(
+        !bare.contains("always")
+            && !bare.contains("not key_of")
+            && bare.contains("keep(never). never(maybe).")
+    );
+    assert_eq!(bare.lines().nth(5), LAWED.lines().nth(5));
+    let (with, all) = laws::with(LAWED);
+    assert_eq!((with.lines().count(), all.len()), (LAWED.lines().count(), 4));
+    assert!(check(&[LAWED]).is_none());
+    let wrong = check(&["a(b).", "\nnever open(D), not key(E)."]).unwrap();
+    assert_eq!((wrong.file, wrong.line), (1, 2));
+}
