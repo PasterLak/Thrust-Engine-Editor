@@ -354,9 +354,6 @@ kinds! {
 
     "say_for" Looks Action, "say % for % seconds", [Text("Hello!"), Number("2")], "me.say({0}, Some({1}));";
     "say" Looks Action, "say %", [Text("Hello!")], "me.say({0}, None);";
-    "tell" Looks Action, "tell % and wait until it is read", [Text("Hello!")], "";
-    "ask_two" Looks Wrap(&["", "the second answer"]), "let the player choose: % or %", [Text("Yes."), Text("No.")], "";
-    "ask_three" Looks Wrap(&["", "the second answer", "the third answer"]), "let the player choose: % or % or %", [Text("Yes."), Text("No."), Text("Goodbye.")], "";
     "act" Looks Action, "play the move %", [Text("Walk")], "me.act({0});";
     "act_once" Looks Action, "play the move % once", [Text("Wave")], "me.act_once({0});";
     "act_over" Looks Action, "play the move % on top", [Text("Wave")], "me.act_over_once({0});";
@@ -480,6 +477,9 @@ kinds! {
     "deed_done" Rules Action, "what I do is done", [], "me.end_deed(true);";
     "deed_failed" Rules Action, "what I do has failed", [], "me.end_deed(false);";
     "grow_map" Looks Action, "map like % with % columns, % rows, number %", [Thing(""), Number("32"), Number("18"), Number("1")], "me.grow_map({0}, {1}, {2}, {3});";
+    "tell" Looks Action, "tell % and wait until it is read", [Text("Hello!")], "";
+    "ask_two" Looks Wrap(&["", "the second answer"]), "let the player choose: % or %", [Text("Yes."), Text("No.")], "";
+    "ask_three" Looks Wrap(&["", "the second answer", "the third answer"]), "let the player choose: % or % or %", [Text("Yes."), Text("No."), Text("Goodbye.")], "";
 
     "define" Own Event, "my block % with %", [Slot::Own("dance"), Slot::Inputs], "";
     "do" Own Action, "do %", [Slot::Own("dance")], "";
