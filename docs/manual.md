@@ -1815,6 +1815,7 @@ Keys: arrows or WASD run, `Shift` sneaks without a sound, `E` takes a treasure o
 - Foxes that hunt side by side share their prey, rabbits warn each other, houses trade, lend and remember who cheated them.
 - The bridge is a link in a graph. A storm breaks it, and everybody finds out by themselves that no road leads to the field.
 - Click a creature: the panel shows the proof of the rules for what it is doing.
+- Character and skills of a person have limits and so sliders, functions promise what they give, and [laws](#laws) say what must never happen: nobody marries kin or two people at once. [Play at random](#playing-at-random) looks whether the valley keeps to all of it.
 - Try it: write `eats(fox, person).` into `rules/life.rules` while the game runs and save.
 
 ### Values that follow others
