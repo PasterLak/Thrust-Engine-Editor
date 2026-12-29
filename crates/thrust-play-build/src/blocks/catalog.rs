@@ -421,7 +421,7 @@ kinds! {
     "mouse_on" Sensing YES, "am I %?", [Pick(POINTS)], "me.mouse_on({0})";
     "keys_way" Sensing NUMBER, "walking keys: % from -1 to 1", [Pick(WAYS)], "me.keys_way({0})";
     "distance" Sensing NUMBER, "distance to %", [Thing("mouse")], "me.distance({0})";
-    "sees" Sensing YES, "do I see % within %?", [Thing("Player"), Number("8")], "me.sees({0}, {1})";
+    "sees" Sensing YES, "do I see % within % at an angle of %?", [Thing("Player"), Number("8"), Number("360")], "me.sees({0}, {1}, {2})";
     "has_save" Sensing YES, "is there a saved game %?", [Text("game")], "me.has_save({0})";
     "recall" Sensing NUMBER, "remembered %", [Text("best")], "me.recall({0})";
     "count" Sensing NUMBER, "how many %", [Thing("")], "me.count({0})";

@@ -8,6 +8,7 @@ use thrust_play::blocks::{Eyes, Sight};
 use thrust_play::{CharacterController, Mind, Thing, Walker};
 
 const FAR: f32 = 1000.0;
+const KIN: u32 = 16;
 const AROUND_EYE: usize = 4;
 
 impl Physics {
@@ -68,35 +69,62 @@ impl Physics {
     }
 }
 
+#[derive(Clone, Copy, Default)]
+pub(super) struct Kin {
+    family: (u32, u32),
+    walks: bool,
+}
+
+impl Kin {
+    pub fn of(world: &World, entity: Entity) -> Self {
+        let thing = world.get::<Thing>(entity);
+        Self {
+            family: thing.map_or((0, 0), |thing| (thing.id, thing.parent)),
+            walks: world.get::<Walker>(entity).is_some()
+                || world.get::<Mind>(entity).is_some()
+                || world.get::<CharacterController>(entity).is_some(),
+        }
+    }
+}
+
+impl Physics {
+    pub(super) fn know_kin(&mut self, world: &World) {
+        self.flat = world
+            .resource::<thrust_play::Space>()
+            .is_some_and(|space| space.flat);
+        for (place, (entity, kept)) in self.kept.iter_mut().enumerate() {
+            if !kept.known || (place as u32).wrapping_add(self.round).is_multiple_of(KIN) {
+                (kept.kin, kept.known) = (Kin::of(world, *entity), true);
+            }
+        }
+    }
+}
+
 impl Eyes for Physics {
-    fn is_free(&self, world: &World, from: (Entity, Vec3), to: (Entity, Vec3)) -> bool {
+    fn is_free(&self, world: Option<&World>, from: (Entity, Vec3), to: (Entity, Vec3)) -> bool {
         if self.round == 0 {
             return false;
         }
-        let family = |entity: Entity| {
-            let thing = world.get::<Thing>(entity);
-            thing.map_or((0, 0), |thing| (thing.id, thing.parent))
+        let kin = |entity: Entity| match world {
+            Some(world) => Kin::of(world, entity),
+            None => self.kept.get(&entity).map_or(Kin::default(), |kept| kept.kin),
         };
+        let family = |entity: Entity| kin(entity).family;
         let ends = [from.0, to.0].map(|end| (end, family(end)));
         let stops = |handle: ColliderHandle, _: &Collider| {
             let Some(owner) = self.owners.get(&handle).copied() else {
                 return true;
             };
-            let (id, above) = family(owner);
+            let own = kin(owner);
+            let (id, above) = own.family;
             let belongs = |(end, (own, parent)): &(Entity, (u32, u32))| {
                 *end == owner || *own != 0 && *own == above || *parent != 0 && *parent == id
             };
-            let walks = world.get::<Walker>(owner).is_some()
-                || world.get::<Mind>(owner).is_some()
-                || world.get::<CharacterController>(owner).is_some();
-            !walks && !ends.iter().any(belongs)
+            !own.walks && !ends.iter().any(belongs)
         };
-        let flat = world
-            .resource::<thrust_play::Space>()
-            .is_some_and(|space| space.flat);
         let ends = [from, to].map(|(entity, spot)| {
             let spot = self.middle(entity, spot);
-            if flat { spot.with_z(0.0) } else { spot }
+            if self.flat { spot.with_z(0.0) } else { spot }
         });
         let ray = Ray::new(vector(ends[0]), vector(ends[1] - ends[0]));
         let filter = QueryFilter::default().exclude_sensors().predicate(&stops);

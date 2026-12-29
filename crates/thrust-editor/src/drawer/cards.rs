@@ -261,6 +261,7 @@ fn scripts(work: &Work, fits: impl Fn(&std::path::Path) -> bool) -> impl Iterato
             cargo: part.cloned().map(Cargo::Part),
             spot: Some(Spot::Script(path.clone())),
             tongue: Some(Tongue::of(path)),
+            ink: crate::signs::ink_of_script(path),
             ..Card::new(
                 name.into_owned(),
                 crate::signs::of_script(path),

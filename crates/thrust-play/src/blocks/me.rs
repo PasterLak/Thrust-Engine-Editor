@@ -154,7 +154,7 @@ impl<'w> Me<'w> {
         self.put(self.position().with_z(z));
     }
 
-    fn way(&self) -> Vec3 {
+    pub(super) fn way(&self) -> Vec3 {
         let Some(place) = self.world.get::<Place>(self.own) else {
             return Vec3::X;
         };

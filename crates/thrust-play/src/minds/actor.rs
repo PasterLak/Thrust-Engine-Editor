@@ -99,10 +99,11 @@ impl Host for Actor<'_, '_> {
                 let reach = ask.number(1, self)?.unwrap_or(3.0);
                 flag(self.other(ask).is_some_and(|(_, away)| away <= reach))
             }
-            ("sees", 1 | 2) => {
+            ("sees", 1..=3) => {
                 let reach = ask.number(1, self)?.unwrap_or(f32::MAX);
+                let angle = ask.number(2, self)?.unwrap_or(360.0);
                 let others = self.cache.all(&self.me, ask.text_of(0));
-                flag(others.iter().any(|other| self.me.sees_at(*other, reach)))
+                flag(others.iter().any(|other| self.me.sees_at(*other, reach, angle)))
             }
             ("touches", 1) => {
                 let name = self.name_of(ask);

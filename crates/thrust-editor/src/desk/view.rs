@@ -20,6 +20,8 @@ pub(super) fn color(ink: Ink) -> Color {
         Ink::Words => [140, 206, 122, 255],
         Ink::Note => [106, 114, 130, 255],
         Ink::Mark => [240, 120, 160, 255],
+        Ink::Rule => crate::signs::RULES,
+        Ink::Mind => crate::signs::MINDS,
     })
 }
 
@@ -87,7 +89,8 @@ fn tabs(ui: &mut Ui, desk: &mut Desk, mut head: Rect, language: Language) -> Res
         ui.draw.fill(place, Theme::RADIUS, ground);
         let mark = inner.take_left(14.0);
         let icon = crate::signs::of_script(&desk.pages[index].path);
-        ui.icon(icon, mark.center(), 12.0, Theme::accent());
+        let ink = crate::signs::ink_of_script(&desk.pages[index].path);
+        ui.icon(icon, mark.center(), 12.0, ink.unwrap_or(Theme::accent()));
         inner.take_left(6.0);
         ui.draw.label(inner, &name, 13.0, Theme::text(), 0.0);
         if changed && !held.over {
@@ -432,6 +435,7 @@ pub fn show(
     }
     let (focused, wanted) = (desk.focused, desk.wanted.clone());
     let wanted = if desk.seeking { wanted } else { String::new() };
+    desk.meet_names();
     let Some(page) = desk.pages.get_mut(desk.shown) else {
         return Ok(None);
     };
@@ -451,7 +455,7 @@ pub fn show(
     page.scroll = ui.scroll(&name, rest, content);
     let buttons = deeds::buttons(ui, desk, &paper, language);
     let aimed = deeds::press(ui, &buttons).filter(|_| spot.is_none() && !ui.blocked());
-    let wanted_deed = aimed.clone().filter(|_| ui.pressed());
+    let pressed = aimed.clone().filter(|_| ui.pressed());
     let mut leaves = false;
     let Some(page) = desk.pages.get_mut(desk.shown) else {
         return Ok(None);
@@ -507,8 +511,8 @@ pub fn show(
     about(ui, desk, &paper);
     call(ui, desk, &paper);
     offers(ui, desk, &paper);
-    if let Some(doubt) = wanted_deed {
-        desk.make_deed(&doubt, ui.now())?;
+    if let Some(aim) = pressed {
+        desk.follow(aim, ui.now())?;
     } else if leaves {
         desk.go_to_origin()?;
     }

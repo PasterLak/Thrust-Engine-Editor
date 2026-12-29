@@ -75,6 +75,8 @@ struct Kept {
     round: u32,
     buoyancy: f32,
     reach: f32,
+    kin: near::Kin,
+    known: bool,
 }
 
 struct Found {
@@ -103,6 +105,7 @@ pub struct Physics {
     #[cfg(feature = "live")]
     prepared: u32,
     round: u32,
+    flat: bool,
 }
 
 impl Form {
@@ -480,6 +483,8 @@ impl Physics {
                         round,
                         buoyancy,
                         reach,
+                        kin: near::Kin::default(),
+                        known: false,
                     },
                 );
             }
@@ -603,6 +608,7 @@ impl Physics {
         for (_, kept) in gone {
             self.remove(kept.handle);
         }
+        self.know_kin(world);
         self.tie(world)?;
         let pull = world
             .resource::<Gravity>()

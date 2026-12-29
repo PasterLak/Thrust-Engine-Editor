@@ -1,6 +1,6 @@
 use super::shapes::{Shape, edge_of, shape_of_slot};
 use super::tree::{Ref, Spot};
-use thrust_play_build::blocks::{Block, Fill, Form, Group, Program, Slot, Type, color};
+use thrust_play_build::blocks::{Block, Fill, Form, Group, Kind, Program, Slot, Type, color};
 use thrust_ui::{Color, Icon, Rect, Theme, Ui, mix, with_alpha};
 
 pub const LETTERS: f32 = 13.0;
@@ -47,8 +47,15 @@ pub fn ink_of(group: Group) -> Color {
         Group::Sensing => [24, 142, 116, 255],
         Group::Math => [74, 156, 70, 255],
         Group::Data => [214, 74, 74, 255],
-        Group::Rules => [92, 104, 148, 255],
+        Group::Rules => [70, 108, 186, 255],
         Group::Own => [206, 72, 128, 255],
+    }
+}
+
+pub fn ink_of_block(kind: &Kind) -> Color {
+    match kind.id {
+        "think" | "is_doing" | "deed_word" | "deed_done" | "deed_failed" => [186, 78, 150, 255],
+        _ => ink_of(kind.group),
     }
 }
 
@@ -162,7 +169,7 @@ impl<'a> Canvas<'a> {
     }
 
     pub fn body(&mut self, rect: Rect, shape: Shape, block: &Block, at: &Ref) {
-        let ink = self.tint(ink_of(block.is.group));
+        let ink = self.tint(ink_of_block(block.is));
         self.fill_shape(rect, shape, ink);
         let edge = if self.fade {
             with_alpha(WHITE, 170)

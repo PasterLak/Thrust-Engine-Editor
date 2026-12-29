@@ -1,3 +1,4 @@
+pub mod links;
 mod lua;
 mod rules;
 mod told;
@@ -15,6 +16,8 @@ pub enum Ink {
     Words,
     Note,
     Mark,
+    Rule,
+    Mind,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Default)]
@@ -160,7 +163,23 @@ fn paint(line: &str, inside: &mut Inside, keys: &[&str]) -> Vec<Piece> {
     pieces
 }
 
-pub fn paint_all<'a>(lines: impl Iterator<Item = &'a str>, tongue: Tongue) -> Vec<Vec<Piece>> {
+pub fn paint_known<'a>(
+    lines: impl Iterator<Item = &'a str> + Clone,
+    tongue: Tongue,
+    deeds: &links::Names,
+) -> Vec<Vec<Piece>> {
+    let painted = paint_bare(lines.clone(), tongue).into_iter();
+    let painted = lines.zip(painted);
+    painted
+        .map(|(line, pieces)| links::tint(line, pieces, tongue, deeds))
+        .collect()
+}
+
+pub fn paint_all<'a>(lines: impl Iterator<Item = &'a str> + Clone, tongue: Tongue) -> Vec<Vec<Piece>> {
+    paint_known(lines, tongue, &links::Names::new())
+}
+
+fn paint_bare<'a>(lines: impl Iterator<Item = &'a str>, tongue: Tongue) -> Vec<Vec<Piece>> {
     let keys = tongue.keys();
     if tongue == Tongue::Lua {
         let mut open = None;

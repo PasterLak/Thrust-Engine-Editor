@@ -6,6 +6,7 @@
   {"act": "game"},
   {"act": "play"},
   {"wait": {"at": "/desk/running", "above": 20}, "seconds": 20},
+  {"wait": {"at": "/desk/marks", "above": 4}, "seconds": 15},
   {"frames": 30},
   {"shot": "@ROOT@/running.png"},
   {"write": {"file": "@ROOT@/Museum/minds/guard.mind", "swap": "        chase", "text": "        chsae"}},
@@ -22,6 +23,10 @@
   {"expect": {"at": "/desk/text", "has": "function chsae() {"}},
   {"shot": "@ROOT@/made.png"},
   {"wait": {"at": "/problems", "is": []}, "seconds": 15},
+  {"wait": {"at": "/desk/marks", "above": 4}, "seconds": 15},
+  {"file": {"path": "scripts/guard.thrust", "line": 60}},
+  {"frames": 10},
+  {"shot": "@ROOT@/marks.png"},
   {"key": "f12", "with": "shift"},
   {"frames": 5},
   {"expect": {"at": "/desk/file", "is": "guard.mind"}}

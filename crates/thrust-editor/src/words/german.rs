@@ -45,6 +45,7 @@ pub const WORDS: &[(&str, &str)] = &[
     ("check.unused", "niemand benutzt diese Datei"),
     ("check.deed", "kein Skript kennt diese Tat"),
     ("deed.make", "Anlegen in"),
+    ("deed.called", "Ein Verstand ruft es auf:"),
     ("check.used", "Wird noch benutzt von"),
     ("state.checks", "Prüfungen"),
     ("log.clean", "Die Prüfungen haben nichts gefunden"),

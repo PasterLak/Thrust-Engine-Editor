@@ -196,7 +196,7 @@ fn a_deed_that_no_script_knows_is_told_with_its_line() {
     let game = Game::new("museum", "deeds");
     let mind = game.0.join("minds/guard.mind");
     let text = std::fs::read_to_string(&mind).unwrap();
-    let own = deeds::Deeds::read(&game.0);
+    let own = deeds::Deeds::read(&game.0, &deeds::Deeds::default());
     assert_eq!(own.doubts, []);
     let at = own.origin("minds/guard.mind", "chase").unwrap();
     let script = std::fs::read_to_string(game.0.join(&at.file)).unwrap();
@@ -215,7 +215,7 @@ fn a_deed_that_no_script_knows_is_told_with_its_line() {
         .replace("        chase\r\n", "        chsae\r\n");
     std::fs::write(&mind, &text).unwrap();
     let line = text.lines().position(|line| line.contains("chsae")).unwrap() + 1;
-    let own = deeds::Deeds::read(&game.0);
+    let own = deeds::Deeds::read(&game.0, &deeds::Deeds::default());
     let doubt = &own.doubts[0];
     assert_eq!((own.doubts.len(), doubt.line as usize), (1, line));
     assert_eq!(doubt.script.as_deref(), Some("scripts/guard.thrust"));
@@ -225,11 +225,14 @@ fn a_deed_that_no_script_knows_is_told_with_its_line() {
     );
 
     std::fs::write(game.0.join("minds/spare.mind"), "mind spare { nap }").unwrap();
-    assert_eq!(deeds::Deeds::read(&game.0).doubts.len(), 1);
+    assert_eq!(
+        deeds::Deeds::read(&game.0, &deeds::Deeds::default()).doubts.len(),
+        1
+    );
     std::fs::write(
         game.0.join("scripts/more.lua"),
         "local A = part { n = 0 }\nfunction A:chsae() return true end\n",
     )
     .unwrap();
-    assert_eq!(deeds::Deeds::read(&game.0).doubts, []);
+    assert_eq!(deeds::Deeds::read(&game.0, &deeds::Deeds::default()).doubts, []);
 }

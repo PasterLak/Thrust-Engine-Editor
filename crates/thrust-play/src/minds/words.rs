@@ -17,6 +17,10 @@ pub const DEEDS: [(&str, &[usize]); 13] = [
     ("wait", &[1]),
 ];
 
+pub const QUESTIONS: [&str; 8] = [
+    "distance", "near", "touches", "sees", "count", "heard", "grounded", "random",
+];
+
 #[derive(Clone, Debug)]
 pub struct Wanted {
     pub mind: String,
@@ -25,8 +29,8 @@ pub struct Wanted {
     pub line: usize,
 }
 
-pub fn own_deeds(text: &str) -> Vec<Wanted> {
-    let minds = read(text).unwrap_or_default();
+pub fn own_deeds(text: &str) -> Option<Vec<Wanted>> {
+    let minds = read(text).ok()?;
     let mut found = Vec::new();
     for mind in &minds {
         for deed in mind.deeds() {
@@ -42,7 +46,7 @@ pub fn own_deeds(text: &str) -> Vec<Wanted> {
             }
         }
     }
-    found
+    Some(found)
 }
 
 #[derive(Default)]

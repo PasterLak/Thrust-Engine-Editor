@@ -270,7 +270,7 @@ impl Kept {
     fn renew(&mut self, root: &Path, catalogue: Option<&Value>, but: &str) {
         self.files = Files::read(root);
         self.defaults = defaults_of(root, catalogue);
-        self.deeds = Deeds::read(root);
+        self.deeds = Deeds::read(root, &self.deeds);
         self.scenes.clear();
         for name in self.files.scenes.iter().filter(|name| *name != but) {
             let Some(state) = state_of(root, name) else {

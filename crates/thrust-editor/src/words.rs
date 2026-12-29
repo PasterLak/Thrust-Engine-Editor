@@ -116,6 +116,7 @@ const WORDS: &[(&str, &str, &str)] = &[
         "ни один скрипт не знает этого дела",
     ),
     ("deed.make", "Create in", "Создать в"),
+    ("deed.called", "A mind calls it:", "Это вызывает mind:"),
     ("check.used", "Still used by", "Ещё нужен"),
     ("state.checks", "checks", "замечаний"),
     (

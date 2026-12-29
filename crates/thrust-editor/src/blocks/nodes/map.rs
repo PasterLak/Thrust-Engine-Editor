@@ -128,7 +128,7 @@ pub fn map(canvas: &mut Canvas, program: &Program, graph: &Graph, picked: &[Seat
             let ink = if picked.contains(&card.at) {
                 Theme::accent()
             } else {
-                super::super::canvas::ink_of(block.is.group)
+                super::super::canvas::ink_of_block(block.is)
             };
             let [w, h] = card.size;
             let place = small([card.at[0], card.at[1], w, h]);

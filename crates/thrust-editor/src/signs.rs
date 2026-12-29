@@ -45,6 +45,17 @@ pub fn of_kind(kind: &str) -> Icon {
     }
 }
 
+pub const RULES: Color = [112, 164, 255, 255];
+pub const MINDS: Color = [240, 130, 206, 255];
+
+pub fn ink_of_script(path: &std::path::Path) -> Option<Color> {
+    match Tongue::of(path) {
+        Tongue::Rules => Some(Theme::tint(RULES)),
+        Tongue::Minds => Some(Theme::tint(MINDS)),
+        _ => None,
+    }
+}
+
 pub fn of_script(path: &std::path::Path) -> Icon {
     match Tongue::of(path) {
         Tongue::Blocks => Icon::Blocks,

@@ -41,6 +41,7 @@ mod wide;
 
 pub use actor::{Actor, soft};
 pub use binds::{ALL_BACK, Bind, Binds, KEYS, PADS, USUAL};
+pub use blocks::Sight;
 pub use bones::{Bone, Bones};
 pub use car::{Car, Chase, Wheel};
 pub use character::{CameraArm, CharacterController};
@@ -89,9 +90,9 @@ pub mod prelude {
         CharacterController, Chase, Clock, Cloth, Collider, Controls, Decals, Effect, Field, Figure, Filter,
         Follows, Frame, FrameRate, Grade, Grain, Graphics, GraphicsState, Gravity, Joint, Lamp, Land,
         Landing, Lens, Level, Look, Marks, Menu, Mix, Motion, Name, Photo, Picture, Place, Plume, Press,
-        Print, Profile, Radio, Reel, Repeat, Rooms, Rulebook, Saves, Scan, Scatter, Screen, Shape, Signals,
-        Sound, Space, Sparks, Speech, Splash, Sprite, Stir, Stream, Text, Thing, Tiles, Touch, Touches,
-        Track, Tracked, Tunes, Upscaling, Walker, Weather, Wheel, part, resource,
+        Print, Profile, Radio, Reel, Repeat, Rooms, Rulebook, Saves, Scan, Scatter, Screen, Shape, Sight,
+        Signals, Sound, Space, Sparks, Speech, Splash, Sprite, Stir, Stream, Text, Thing, Tiles, Touch,
+        Touches, Track, Tracked, Tunes, Upscaling, Walker, Weather, Wheel, part, resource,
     };
     pub use thrust_core::math::{EulerRot, Quat, Vec2, Vec3, Vec4};
     pub use thrust_core::{EventLog, Result};

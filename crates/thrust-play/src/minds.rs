@@ -12,7 +12,7 @@ use thrust_core::{EventLog, QuickMap, QuickSet, Result};
 use thrust_ecs::{Entity, World};
 use thrust_minds::{Formula, LEVELS, Mind as Plan, State, read};
 use thrust_reflect::Registry;
-pub use words::{DEEDS, Lines, Wanted, own_deeds};
+pub use words::{DEEDS, Lines, QUESTIONS, Wanted, own_deeds};
 
 pub struct Mind {
     pub plan: String,

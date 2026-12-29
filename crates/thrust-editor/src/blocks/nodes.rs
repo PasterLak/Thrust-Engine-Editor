@@ -5,7 +5,7 @@ pub mod menu;
 pub mod net;
 pub mod place;
 
-use super::canvas::{Canvas, ink_of, ink_of_type, kind_among};
+use super::canvas::{Canvas, ink_of_block, ink_of_type, kind_among};
 use super::shapes::Shape;
 use super::tree::{is_event, is_value};
 use links::{Pin, Seated};
@@ -364,7 +364,7 @@ impl Canvas<'_> {
             return;
         }
         let round = 7.0 * self.zoom;
-        let ink = self.tint(ink_of(block.is.group));
+        let ink = self.tint(ink_of_block(block.is));
         let picked = mood.picked.contains(&at);
         self.ui.draw.shadow(rect, round, 9.0 * self.zoom);
         self.ui.draw.fill(rect, round, Theme::raised());

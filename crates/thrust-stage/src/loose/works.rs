@@ -454,7 +454,7 @@ pub fn work(id: &str) -> Option<Work> {
         "touching" => |stand, given| Flag(stand.me.touches(text(given, 0))),
         "key_down" => |stand, given| Flag(stand.me.key(text(given, 0), text(given, 1))),
         "distance" => |stand, given| Number(stand.me.distance(text(given, 0))),
-        "sees" => |stand, given| Flag(stand.me.sees(text(given, 0), number(given, 1))),
+        "sees" => |stand, given| Flag(stand.me.sees(text(given, 0), number(given, 1), number(given, 2))),
         "has_save" => |stand, given| Flag(stand.me.has_save(text(given, 0))),
         "recall" => |stand, given| Number(stand.me.recall(text(given, 0))),
         "count" => |stand, given| Number(stand.me.count(text(given, 0))),

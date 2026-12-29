@@ -23,7 +23,7 @@ pub fn paint(line: &str) -> Vec<Piece> {
             } else if first == '_' || first.is_uppercase() {
                 Ink::Kind
             } else if rest[end..].trim_start().starts_with('(') {
-                Ink::Call
+                Ink::Rule
             } else {
                 Ink::Plain
             };
@@ -91,7 +91,7 @@ mod tests {
             .map(|(from, to, ink)| (&line[from..to], ink))
             .collect();
         for own in [
-            ("far", Ink::Call),
+            ("far", Ink::Rule),
             ("X", Ink::Kind),
             (":-", Ink::Key),
             ("not", Ink::Key),

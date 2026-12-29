@@ -1,6 +1,7 @@
 use super::view::Paper;
 use super::{Desk, Page};
-use crate::checks::deeds::{Deeds, Doubt};
+use crate::checks::deeds::{Deeds, Doubt, made};
+use crate::signs::MINDS;
 use crate::tongue::Tongue;
 use crate::words::{Language, find};
 use std::path::PathBuf;
@@ -69,7 +70,7 @@ impl Desk {
             .collect()
     }
 
-    pub fn make_deed(&mut self, doubt: &Doubt, now: f64) -> Result<()> {
+    fn make_deed(&mut self, doubt: &Doubt, now: f64) -> Result<()> {
         let Some(script) = &doubt.script else {
             return Ok(());
         };
@@ -104,17 +105,49 @@ impl Desk {
     }
 }
 
-pub(super) struct Button {
-    rect: Rect,
-    doubt: Doubt,
+#[derive(Clone)]
+pub(super) enum Aim {
+    Make(Doubt),
+    Caller(PathBuf, u32, u32),
 }
 
-pub(super) fn buttons(ui: &mut Ui, desk: &Desk, paper: &Paper, language: Language) -> Vec<(Button, String)> {
+pub(super) struct Button {
+    rect: Rect,
+    text: String,
+    aim: Aim,
+}
+
+impl Desk {
+    pub(super) fn meet_names(&mut self) {
+        let page = self.pages.get(self.shown);
+        let own = page.and_then(|page| short(self, page));
+        let names = own.map(|own| self.thoughts.deeds.names(&own)).unwrap_or_default();
+        if let Some(page) = self.page().filter(|page| page.names != names) {
+            page.names = names;
+            page.repaint();
+        }
+    }
+
+    pub(super) fn follow(&mut self, aim: Aim, now: f64) -> Result<()> {
+        match aim {
+            Aim::Make(doubt) => self.make_deed(&doubt, now),
+            Aim::Caller(path, line, from) => {
+                let here = self.pages.get(self.shown).map(|page| (page.path.clone(), from));
+                self.save()?;
+                self.open(&path, line)?;
+                self.thought.past.extend(here);
+                Ok(())
+            }
+        }
+    }
+}
+
+pub(super) fn buttons(ui: &mut Ui, desk: &Desk, paper: &Paper, language: Language) -> Vec<Button> {
     let Some(page) = desk.pages.get(desk.shown) else {
         return Vec::new();
     };
     let words = find(language, "deed.make").unwrap_or_default();
-    let mut found: Vec<(Button, String)> = Vec::new();
+    let mut found: Vec<Button> = Vec::new();
     for doubt in desk.doubts() {
         let script = doubt.script.as_deref().unwrap_or_default();
         let file = script.rsplit('/').next().unwrap_or_default();
@@ -122,20 +155,52 @@ pub(super) fn buttons(ui: &mut Ui, desk: &Desk, paper: &Paper, language: Languag
         let wide = ui.draw.width(&text, Theme::SMALL) + 34.0;
         let y = paper.y(doubt.line as usize - 1, page.scroll);
         let rect = Rect::new(paper.right() - wide - 8.0, y + 1.0, wide, paper.row - 2.0);
-        let taken = found.iter().any(|(button, _)| button.doubt.line == doubt.line);
+        let taken = found.iter().any(|button| button.rect.y == rect.y);
         if !taken && paper.holds(rect) {
-            found.push((Button { rect, doubt }, text));
+            let aim = Aim::Make(doubt);
+            found.push(Button { rect, text, aim });
         }
+    }
+    found.extend(marks(desk, page, paper, language));
+    found
+}
+
+fn marks(desk: &Desk, page: &Page, paper: &Paper, language: Language) -> Vec<Button> {
+    let own = short(desk, page).filter(|_| !desk.is_minded() && !page.names.is_empty());
+    let Some(own) = own else {
+        return Vec::new();
+    };
+    let words = find(language, "deed.called").unwrap_or_default();
+    let mut found = Vec::new();
+    for line in 0..page.text.lines() {
+        let whole = paper.whole(line, page.scroll);
+        if !paper.holds(whole) {
+            continue;
+        }
+        let name = made(page.text.line(line)).unwrap_or_default();
+        let callers = desk.thoughts.deeds.callers(&own, name);
+        let Some((first, at)) = callers.first() else {
+            continue;
+        };
+        let all = callers.iter().map(|(file, line)| {
+            let file = file.rsplit('/').next().unwrap_or_default();
+            format!("{file}:{line}")
+        });
+        found.push(Button {
+            rect: Rect::new(whole.x + 2.0, whole.y, 14.0, whole.h),
+            text: format!("{words} {}", all.collect::<Vec<_>>().join(", ")),
+            aim: Aim::Caller(desk.root.join(first), *at, line as u32 + 1),
+        });
     }
     found
 }
 
-pub(super) fn press(ui: &Ui, buttons: &[(Button, String)]) -> Option<Doubt> {
-    let own = buttons.iter().find(|(button, _)| ui.over(button.rect));
-    own.map(|(button, _)| button.doubt.clone())
+pub(super) fn press(ui: &Ui, buttons: &[Button]) -> Option<Aim> {
+    let own = buttons.iter().find(|button| ui.over(button.rect));
+    own.map(|button| button.aim.clone())
 }
 
-pub(super) fn paint(ui: &mut Ui, desk: &Desk, paper: &Paper, buttons: &[(Button, String)]) {
+pub(super) fn paint(ui: &mut Ui, desk: &Desk, paper: &Paper, buttons: &[Button]) {
     let Some(page) = desk.pages.get(desk.shown) else {
         return;
     };
@@ -149,12 +214,22 @@ pub(super) fn paint(ui: &mut Ui, desk: &Desk, paper: &Paper, buttons: &[(Button,
                 .fill(Rect::new(bar.x, bar.y, 3.0, bar.h), 0.0, Theme::live());
         }
     }
-    for (button, text) in buttons {
-        let over = ui.over(button.rect);
+    for Button { rect, text, aim } in buttons {
+        let over = ui.over(*rect);
+        if matches!(aim, Aim::Caller(..)) {
+            let ink = if over { Theme::text() } else { Theme::tint(MINDS) };
+            ui.icon(Icon::Spark, rect.center(), 11.0, ink);
+            let held = thrust_ui::Held {
+                over,
+                ..Default::default()
+            };
+            ui.tooltip(held, *rect, text);
+            continue;
+        }
         let ground = if over { Theme::accent() } else { Theme::raised() };
         let ink = if over { Theme::ground() } else { Theme::text() };
-        ui.draw.fill(button.rect, Theme::RADIUS, ground);
-        let mut inner = button.rect.inset(8.0, 0.0);
+        ui.draw.fill(*rect, Theme::RADIUS, ground);
+        let mut inner = rect.inset(8.0, 0.0);
         let mark = inner.take_left(12.0);
         ui.icon(Icon::Plus, mark.center(), 10.0, ink);
         inner.take_left(4.0);

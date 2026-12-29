@@ -35,6 +35,7 @@ pub struct Page {
     saved: String,
     returns: bool,
     painted: (u64, Vec<Vec<Piece>>),
+    names: ink::links::Names,
     touched: f64,
     scroll: f32,
     follow: bool,
@@ -106,6 +107,7 @@ impl Page {
             returns,
             locked: false,
             painted: (0, Vec::new()),
+            names: ink::links::Names::new(),
             touched: 0.0,
             scroll: 0.0,
             follow: true,
@@ -218,10 +220,17 @@ impl Page {
         name.unwrap_or_default()
     }
 
+    fn repaint(&mut self) {
+        self.painted.0 = u64::MAX;
+    }
+
     fn paint(&mut self) {
         if self.painted.0 != self.text.edition {
             let lines = (0..self.text.lines()).map(|line| self.text.line(line));
-            self.painted = (self.text.edition, paint_all(lines, Tongue::of(&self.path)));
+            self.painted = (
+                self.text.edition,
+                ink::paint_known(lines, Tongue::of(&self.path), &self.names),
+            );
         }
     }
 
@@ -369,6 +378,7 @@ impl Desk {
             "about": self.thought.aim.as_ref().map(|aim| aim.about.as_str()),
             "call": self.thought.call.as_ref().map(|call| call.label.as_str()),
             "file": page.map(Page::name),
+            "marks": page.map(|page| page.names.len()),
             "running": self.thoughts.running.as_ref().map(|(_, line)| line),
         })
     }

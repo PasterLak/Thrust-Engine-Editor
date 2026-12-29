@@ -1,6 +1,6 @@
 use super::{Finding, Place};
 use crate::builder::goods;
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::Path;
 use thrust_play::minds::{DEEDS, Wanted, own_deeds};
 use thrust_play_build::script::thrust::near;
@@ -29,6 +29,8 @@ pub struct Deeds {
     pub doubts: Vec<Doubt>,
     origins: HashMap<String, Vec<Origin>>,
     wanted: Vec<(String, Wanted)>,
+    callers: HashMap<String, BTreeMap<String, Vec<(String, u32)>>>,
+    broken: BTreeSet<String>,
 }
 
 fn texts(root: &Path, folder: &str, ends: &[&str]) -> Vec<(String, String)> {
@@ -48,7 +50,7 @@ fn is_word(letter: char) -> bool {
     letter.is_alphanumeric() || letter == '_'
 }
 
-fn made(line: &str) -> Option<&str> {
+pub fn made(line: &str) -> Option<&str> {
     let line = line.trim_start();
     let line = line.strip_prefix("local ").unwrap_or(line);
     let whole = match line.strip_prefix("function ") {
@@ -69,12 +71,17 @@ fn quoted(line: &str) -> impl Iterator<Item = &str> {
 }
 
 impl Deeds {
-    pub fn read(root: &Path) -> Self {
+    pub fn read(root: &Path, last: &Self) -> Self {
         let mut own = Self::default();
         for (file, text) in texts(root, "minds", &[".mind"]) {
-            let text = text.trim_start_matches('\u{feff}');
-            own.wanted
-                .extend(own_deeds(text).into_iter().map(|deed| (file.clone(), deed)));
+            if let Some(deeds) = own_deeds(text.trim_start_matches('\u{feff}')) {
+                own.wanted
+                    .extend(deeds.into_iter().map(|deed| (file.clone(), deed)));
+            } else {
+                let old = last.wanted.iter().filter(|(known, _)| *known == file);
+                own.wanted.extend(old.cloned());
+                own.broken.insert(file);
+            }
         }
         if own.wanted.is_empty() {
             return own;
@@ -101,6 +108,7 @@ impl Deeds {
             }
         }
         own.doubt(root);
+        own.call();
         own
     }
 
@@ -127,7 +135,7 @@ impl Deeds {
         let lost = self
             .wanted
             .iter()
-            .filter(|(_, deed)| lost(deed) && used(&deed.mind));
+            .filter(|(file, deed)| lost(deed) && used(&deed.mind) && !self.broken.contains(file));
         let doubts = lost.map(|(file, deed)| Doubt {
             file: file.clone(),
             line: deed.line as u32,
@@ -171,6 +179,33 @@ impl Deeds {
                 std::cmp::Reverse((&origin.file, origin.line)),
             )
         })
+    }
+
+    fn call(&mut self) {
+        let mut callers: HashMap<String, BTreeMap<String, Vec<(String, u32)>>> = HashMap::new();
+        for (mind, own) in &self.wanted {
+            let origin = self.origin(mind, &own.deed).filter(|origin| origin.told);
+            if let Some(origin) = origin {
+                let known = callers.entry(origin.file.clone()).or_default();
+                let known = known.entry(own.deed.clone()).or_default();
+                known.push((mind.clone(), own.line as u32));
+            }
+        }
+        self.callers = callers;
+    }
+
+    pub fn callers(&self, script: &str, deed: &str) -> &[(String, u32)] {
+        let known = self.callers.get(script).and_then(|known| known.get(deed));
+        known.map_or(&[], Vec::as_slice)
+    }
+
+    pub fn names(&self, file: &str) -> BTreeSet<String> {
+        if file.ends_with(".mind") {
+            let own = self.wanted.iter().filter(|(mind, _)| mind == file);
+            return own.map(|(_, deed)| deed.deed.clone()).collect();
+        }
+        let known = self.callers.get(file).into_iter();
+        known.flat_map(|known| known.keys().cloned()).collect()
     }
 
     pub fn findings(&self) -> impl Iterator<Item = Finding> + '_ {

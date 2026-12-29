@@ -46,6 +46,7 @@ public static class WideScript
         if (game.IsDoing(self, "flee") && game.DeedWords(self).Length > 0) game.DeedDone(self);
         if (game.Doing(self) == "") game.Think(self, "guard"); else game.DeedFailed(self);
         game.Log(game.GrowMap("00\n01", 4, 4, 1));
+        if (game.Sees(self, "Player") || game.Sees(self, "Player", 6, 90)) game.Log("seen");
         if (game.CountFacts("has_key(Who, _)") > 3) game.Forget("has_key(_, _)");
     }
 
