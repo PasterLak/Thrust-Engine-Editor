@@ -1,6 +1,7 @@
 use super::mind::{Ask, Mind, Spot, State, path_of};
+use super::near::near;
 use super::text::{Text, is_word};
-use super::{Desk, OFFERS, Page};
+use super::{Desk, Page};
 use crate::tongue::Tongue;
 use serde_json::Value;
 use std::path::{Path, PathBuf};
@@ -350,22 +351,11 @@ impl Desk {
         if start.chars().count() < 2 {
             return;
         }
-        let low = start.to_lowercase();
         let around = [&text.text[..from], &text.text[to..]];
-        let near = around
-            .into_iter()
-            .flat_map(|part| part.split(|letter| !is_word(letter)));
         let known = self.words.iter().map(String::as_str);
-        let mut words: Vec<Word> = Vec::new();
         let common = Tongue::of(&page.path).common().iter().copied();
-        for word in near.chain(known).chain(common) {
-            let fits = word.len() > start.len() && word.to_lowercase().starts_with(&low);
-            if fits && !words.iter().any(|known| known.text == word) {
-                words.push(Word::plain(word));
-            }
-        }
-        words.sort_by_key(|word| (!word.text.starts_with(start), word.text.len()));
-        words.truncate(OFFERS);
+        let words = near(start, around, known.chain(common));
+        let words: Vec<Word> = words.iter().map(|word| Word::plain(word)).collect();
         if !words.is_empty() {
             self.offer = Some(Offer {
                 words,

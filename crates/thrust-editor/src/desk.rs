@@ -3,12 +3,14 @@ mod deeds;
 mod float;
 pub mod ink;
 mod mind;
+mod near;
 mod peek;
 mod roots;
 pub mod text;
 mod think;
 mod told;
 mod view;
+mod visual;
 
 use crate::builder::Problem;
 use crate::carry;
@@ -71,6 +73,8 @@ pub struct Desk {
     pub drawn: Option<Drawing>,
     pub turning: Option<crate::convert::Preview>,
     pub thoughts: deeds::Thoughts,
+    pub pictured: Option<bool>,
+    visual: visual::Visual,
     thought: Thought,
     looked: f64,
     offer: Option<Offer>,
@@ -259,9 +263,11 @@ pub fn panel(ui: &mut Ui, work: &mut Work, rect: Rect) {
         Ok(Some(rest)) if work.desk.page().is_some_and(|page| page.is_drawn()) => {
             return crate::shades::show(ui, work, rest);
         }
+        Ok(Some(rest)) if work.desk.is_pictured() => visual::show(ui, work, rest),
         Ok(Some(rest)) => return crate::blocks::show(ui, work, rest),
         Err(error) => work.tell(error.message, Mood::Bad),
     }
+    work.prefs.visual = work.desk.pictured.unwrap_or(work.prefs.visual);
     if std::mem::take(&mut work.desk.asks_menu) {
         work.menu = peek::menu(work, ui.pointer.at);
     }
@@ -305,6 +311,11 @@ impl Desk {
             size,
             ..Self::default()
         }
+    }
+
+    fn is_pictured(&self) -> bool {
+        let known = self.pages.get(self.shown).and_then(visual::dialect_of);
+        self.pictured == Some(true) && known.is_some()
     }
 
     pub fn page(&mut self) -> Option<&mut Page> {
@@ -402,6 +413,7 @@ impl Desk {
             "peek": self.peek.as_ref().map(peek::Peek::describe),
             "marks": page.map(|page| page.names.len()),
             "tails": page.map(|page| page.bridged.describe()),
+            "visual": self.is_pictured().then(|| self.visual.describe()),
             "running": self.thoughts.running.as_ref().map(|(_, line)| line),
         })
     }

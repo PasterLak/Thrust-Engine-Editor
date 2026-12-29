@@ -558,6 +558,7 @@ impl Driver {
                 key(word).ok_or_else(|| failed(format!("no key {word}")))?,
                 Modifiers {
                     shift: text(step, "with") == "shift",
+                    alt: text(step, "with") == "alt",
                     ..Modifiers::default()
                 },
             )?,

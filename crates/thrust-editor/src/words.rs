@@ -1,6 +1,7 @@
 pub mod blocks;
 mod german;
 pub mod tips;
+mod visual;
 
 use std::collections::HashMap;
 use std::sync::LazyLock;
@@ -4387,7 +4388,8 @@ pub fn in_english(language: Language, title: &str) -> String {
 }
 
 pub fn find(language: Language, key: &str) -> Option<&'static str> {
-    KNOWN.get(key).map(|row| row[language as usize])
+    let known = KNOWN.get(key).map(|row| row[language as usize]);
+    known.or_else(|| visual::find(language, key))
 }
 
 #[cfg(test)]

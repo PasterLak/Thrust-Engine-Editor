@@ -11,6 +11,7 @@ mod rect;
 mod search;
 mod sheet;
 mod theme;
+mod typing;
 mod ui;
 mod widgets;
 

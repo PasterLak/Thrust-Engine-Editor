@@ -4,7 +4,7 @@
   {"file": {"path": "minds/guard.mind", "line": 6}},
   {"wait": {"at": "/desk/marks", "above": 4}, "seconds": 15},
   {"frames": 20},
-  {"point": [945, 230]},
+  {"point": [945, 264]},
   {"frames": 4},
   {"expect": {"at": "/desk/about", "is": "shared, begins in thief.thrust:10"}},
   {"shot": "@ROOT@/mind.png"},
