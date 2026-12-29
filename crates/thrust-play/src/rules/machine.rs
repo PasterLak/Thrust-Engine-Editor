@@ -1,6 +1,7 @@
 use super::doubt::Doubt;
 use super::say::{Saying, Term};
 use super::scene::{Want, wants};
+use super::ways::{Drawing, relations_of};
 use crate::Name;
 use std::collections::HashMap;
 use thrust_core::{Error, QuickMap, QuickSet, Result};
@@ -8,7 +9,7 @@ use thrust_ecs::{Entity, World};
 use thrust_reflect::Registry;
 use thrust_rules::{Limits, Relation, Rules, Value};
 
-const WIDEST: usize = 8;
+pub(super) const WIDEST: usize = 8;
 const MOST_SAYINGS: usize = 1024;
 
 #[derive(Clone, PartialEq, Eq, Debug)]
@@ -90,13 +91,16 @@ pub struct Machine {
     named: Vec<Named>,
     met: Option<usize>,
     pub edition: u64,
-    rules: Rules,
-    relations: HashMap<String, (Relation, usize)>,
+    pub(super) rules: Rules,
+    pub(super) relations: HashMap<String, (Relation, usize)>,
     watched: Vec<Watched>,
     spoken: QuickMap<Value, String>,
     written: QuickMap<String, Value>,
+    questions: QuickMap<String, Value>,
     sayings: QuickMap<String, Asked>,
     stale: bool,
+    pub(super) written_down: QuickSet<String>,
+    pub(super) drawings: Vec<Drawing>,
     pub doubt: Doubt,
 }
 
@@ -133,8 +137,11 @@ impl Machine {
             watched: Vec::new(),
             spoken: QuickMap::default(),
             written: QuickMap::default(),
+            questions: QuickMap::default(),
             sayings: QuickMap::default(),
             stale: true,
+            written_down: relations_of(text),
+            drawings: Vec::new(),
             doubt: Doubt::new(text, &missing),
         };
         for name in missing {
@@ -160,7 +167,7 @@ impl Machine {
         Ok(machine)
     }
 
-    fn relation(&mut self, name: &str, width: usize) -> Result<Relation> {
+    pub(super) fn relation(&mut self, name: &str, width: usize) -> Result<Relation> {
         if let Some((relation, known)) = self.relations.get(name)
             && *known == width
         {
@@ -187,6 +194,21 @@ impl Machine {
         if short != text && !self.spoken.contains_key(&value) {
             self.spoken.insert(value, text.to_owned());
         }
+        value
+    }
+
+    pub(super) fn asked_name(&mut self, text: &str) -> Value {
+        let known = self.written.get(text).or_else(|| self.questions.get(text));
+        if let Some(value) = known {
+            return *value;
+        }
+        let short = super::plain(text);
+        self.doubt.meet_name(&short);
+        let value = self.rules.name(&short);
+        if self.questions.len() >= MOST_SAYINGS {
+            self.questions.clear();
+        }
+        self.questions.insert(text.to_owned(), value);
         value
     }
 
@@ -315,7 +337,11 @@ impl Machine {
 
     pub fn solve(&mut self) -> Result<()> {
         if self.stale {
-            self.rules.solve()?;
+            let done = self.rules.solve();
+            for drawing in &mut self.drawings {
+                drawing.notice(&self.rules, done.is_err());
+            }
+            done?;
             self.stale = false;
         }
         Ok(())
@@ -348,14 +374,17 @@ impl Machine {
         let mut seen = QuickSet::default();
         let values = self.matching(&asked).map(|row| row[place]);
         let values = values.filter(|value| seen.insert(*value)).take(most);
-        let text = |value: Value| match value {
+        Ok(values.map(|value| self.shown(value)).collect())
+    }
+
+    pub(super) fn shown(&self, value: Value) -> String {
+        match value {
             Value::Number(number) => number.to_string(),
             value => {
                 let known = self.spoken.get(&value).map(String::as_str);
                 known.or(self.rules.text_of(value)).unwrap_or_default().to_owned()
             }
-        };
-        Ok(values.map(text).collect())
+        }
     }
 
     pub fn why(&mut self, me: &str, question: &str) -> Result<String> {

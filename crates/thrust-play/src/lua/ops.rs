@@ -183,6 +183,9 @@ impl<'r> Desk<'r> {
             }
             "know" | "forget" | "change_fact" | "is_true" | "count_facts" | "find_fact" | "find_facts"
             | "why" => Self::rule(lua, me, name, &given.fact()?),
+            "way" | "way_cost" | "next_on_way" | "reach" | "link" | "unlink" => {
+                Self::graph(lua, me, name, given)
+            }
             _ => match self.known(lua, me, name, given) {
                 Some(answer) => answer,
                 None => self.show(lua, me, name, given),
@@ -212,6 +215,30 @@ impl<'r> Desk<'r> {
                 _ => book.why_as(own, fact)?.into(),
             })
         });
+        let data = data.map_err(|error| error.message.to_string())?;
+        from_data(lua, &data).map_err(|error| error.to_string())
+    }
+
+    fn graph(lua: &Lua, me: &mut Me, name: &str, given: &Given) -> Result<Value, String> {
+        let (graph, from) = (&given.text(0)?, &given.text(1)?);
+        let to = || given.text(2);
+        let data = match name {
+            "way" => me.try_way(graph, from, &to()?).map(Data::from),
+            "way_cost" => {
+                let cost = me.try_way_cost(graph, from, &to()?);
+                return cost.map(number).map_err(|error| error.message.to_string());
+            }
+            "next_on_way" => me.try_next_on_way(graph, from, &to()?).map(Data::from),
+            "reach" => me.try_reach(graph, from, given.number(2)?).map(Data::from),
+            "link" => {
+                let done = me.try_link(graph, from, &to()?, given.number_or(3, 1.0)?);
+                done.map(|()| Data::Null)
+            }
+            _ => {
+                me.unlink(graph, from, &to()?);
+                Ok(Data::Null)
+            }
+        };
         let data = data.map_err(|error| error.message.to_string())?;
         from_data(lua, &data).map_err(|error| error.to_string())
     }

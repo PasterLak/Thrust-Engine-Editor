@@ -166,7 +166,7 @@ impl<'w> Me<'w> {
         self.put(self.position().with_z(z));
     }
 
-    pub(super) fn way(&self) -> Vec3 {
+    pub(super) fn ahead(&self) -> Vec3 {
         let Some(place) = self.world.get::<Place>(self.own) else {
             return Vec3::X;
         };
@@ -178,7 +178,7 @@ impl<'w> Me<'w> {
     }
 
     pub fn forward(&mut self, steps: f32) {
-        self.put(self.position() + self.way() * steps);
+        self.put(self.position() + self.ahead() * steps);
     }
 
     pub fn turn(&mut self, degrees: f32) {
@@ -371,7 +371,7 @@ impl<'w> Me<'w> {
             way
         };
         if !self.change::<Body>(|body| body.velocity = turned(body.velocity)) {
-            let way = turned(self.way());
+            let way = turned(self.ahead());
             self.set_direction(way.y.atan2(way.x).to_degrees());
         }
     }

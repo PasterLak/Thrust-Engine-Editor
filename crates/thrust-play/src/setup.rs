@@ -10,7 +10,7 @@ use thrust_reflect::Registry;
 
 const EVENTS: usize = 1024;
 
-pub const INNER: [&str; 19] = [
+pub const INNER: [&str; 20] = [
     "Thing",
     "Speech",
     "Clock",
@@ -24,6 +24,7 @@ pub const INNER: [&str; 19] = [
     "Values",
     "Saves",
     "Rulebook",
+    "Graphs",
     "GraphicsState",
     "Marks",
     "Stream",
@@ -113,7 +114,8 @@ pub fn engine_types(registry: &mut Registry) {
         .resource::<Answers>()
         .resource::<crate::Values>()
         .resource::<Saves>()
-        .resource::<crate::Rulebook>();
+        .resource::<crate::Rulebook>()
+        .resource::<crate::Graphs>();
 }
 
 pub fn begin(world: &mut World) -> Result<()> {
@@ -138,6 +140,7 @@ pub fn begin(world: &mut World) -> Result<()> {
     world.insert_resource(crate::Values::default());
     world.insert_resource(Saves::default());
     world.insert_resource(crate::Rulebook::default());
+    world.insert_resource(crate::Graphs::default());
     world.insert_resource(Binds::default());
     world.insert_resource(EventLog::new(EVENTS));
     Ok(())

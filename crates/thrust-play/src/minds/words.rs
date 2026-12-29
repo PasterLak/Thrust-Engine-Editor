@@ -17,8 +17,8 @@ pub const DEEDS: [(&str, &[usize]); 13] = [
     ("wait", &[1]),
 ];
 
-pub const QUESTIONS: [&str; 8] = [
-    "distance", "near", "touches", "sees", "count", "heard", "grounded", "random",
+pub const QUESTIONS: [&str; 9] = [
+    "distance", "near", "touches", "sees", "count", "heard", "grounded", "random", "way_cost",
 ];
 
 #[derive(Clone, Debug)]

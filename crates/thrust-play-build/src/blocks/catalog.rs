@@ -490,6 +490,12 @@ kinds! {
     "throw_ahead" Physics Action, "throw thing number % forward with speed %", [Number("0"), Number("10")], "me.throw_ahead({0}, {1});";
     "act_loop" Looks Action, "keep playing the move % on top", [Text("Wave")], "me.act_over({0});";
     "list_facts" Rules Action, "fill % with all who fit %", [List, Text("can_open(Who, red_door)")], "{0} = me.find_facts({1});";
+    "way" Rules Action, "fill % with the way in % from % to %", [List, Text("road"), Text("me"), Text("castle")], "{0} = me.way({1}, {2}, {3});";
+    "way_cost" Rules NUMBER, "cost of the way in % from % to %", [Text("road"), Text("me"), Text("castle")], "me.way_cost({0}, {1}, {2})";
+    "next_on_way" Rules WORDS, "next place in % from % to %", [Text("road"), Text("me"), Text("castle")], "me.next_on_way({0}, {1}, {2})";
+    "reach" Rules Action, "fill % with all that % reaches from % for at most %", [List, Text("road"), Text("me"), Number("10")], "{0} = me.reach({1}, {2}, {3});";
+    "link" Rules Action, "link in % from % to % with cost %", [Text("path"), Text("me"), Text("castle"), Number("1")], "me.link({0}, {1}, {2}, {3});";
+    "unlink" Rules Action, "unlink in % from % to %", [Text("path"), Text("me"), Text("castle")], "me.unlink({0}, {1}, {2});";
     "doing" Rules WORDS, "what I am doing", [], "me.doing()";
     "smaller" Math NUMBER, "the smaller of % and %", [Number("1"), Number("2")], "f32::min({0}, {1})";
     "larger" Math NUMBER, "the larger of % and %", [Number("1"), Number("2")], "f32::max({0}, {1})";

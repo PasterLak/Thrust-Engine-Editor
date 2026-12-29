@@ -169,6 +169,12 @@ sayings! {
     "throw_ahead" "self:throw_ahead({0}, {1})";
     "act_loop" "self:act_over({0})";
     "list_facts" "{0} = self:find_facts({1})";
+    "way" "{0} = self:way({1}, {2}, {3})";
+    "way_cost" "self:way_cost({0}, {1}, {2})";
+    "next_on_way" "self:next_on_way({0}, {1}, {2})";
+    "reach" "{0} = self:reach({1}, {2}, {3})";
+    "link" "self:link({0}, {1}, {2}, {3})";
+    "unlink" "self:unlink({0}, {1}, {2})";
     "doing" "self:doing()";
     "smaller" "math.min({0}, {1})";
     "larger" "math.max({0}, {1})";

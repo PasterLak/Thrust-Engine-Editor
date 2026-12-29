@@ -1175,7 +1175,7 @@ Three rules carry the whole language: a command always has brackets, `when` and 
 
 `other.health -= 10` changes a value of its scripts, `other.x` its place, `other.remove()` gives it a command, and `if other = "Player"` compares its name.
 
-**Rules.** Facts are written as they are in [rules](#rules): `know(has_key(player, red_key))`, `if known(can_open(player, me)) { }`, `forget(...)`, `change_fact(...)`, `find_fact(...)`, `find_facts(...)`, `count_facts(...)`, `why(...)`. A word that is a value of the script is replaced by it, every other word stays as it is.
+**Rules.** Facts are written as they are in [rules](#rules): `know(has_key(player, red_key))`, `if known(can_open(player, me)) { }`, `forget(...)`, `change_fact(...)`, `find_fact(...)`, `find_facts(...)`, `count_facts(...)`, `why(...)`. Ways through [graphs](#graphs) have commands of their own. A word that is a value of the script is replaced by it, every other word stays as it is.
 
 ### Talks, lessons and scenes
 
@@ -1584,6 +1584,40 @@ Keys: arrows or WASD run, `Shift` sneaks without a sound, `E` takes a treasure o
 ### Values that follow others
 
 The part **Linked values** keeps values equal to a formula, without a script. Each line is one link: `Bar.value = Player.Hero.health / 10`, `Place.position.y = distance(player) + 1`. On the left stands a number of this or another thing, on the right the same words as in a mind. It is worked out after the scripts of each step.
+
+## Graphs
+
+A graph is a set of names with links between them: towns and roads, who eats whom, parents and children. The game finds the cheapest way through it, and what can be reached.
+
+**From rules.** Every relation with two places is a graph by itself, and each link costs 1. With three places the third is the cost, a whole number from 0. It may also follow from other rules:
+
+```
+whole(bridge).
+road(town, bridge, 1) :- whole(bridge).
+road(bridge, castle, 2).
+road(town, ford, 4).
+road(ford, castle, 4).
+```
+
+`way("road", "town", "castle")` gives `town`, `bridge`, `castle`. After `forget(whole(bridge))` the same question gives `town`, `ford`, `castle`: nobody has to tell the graph. A link leads one way only. For both ways write a rule: `path(A, B, C) :- road(A, B, C).` and `path(B, A, C) :- road(A, B, C).`
+
+**From scripts.** `link("path", "me", "Old Mill", 2)` makes the graph `path` and the link in it, `unlink("path", "me", "Old Mill")` takes it away. A relation of the rules is changed with `know` and `forget`, not with `link`.
+
+| ThrustScript; Lua with `self:` in front | Blocks and nodes, group *Rules* | Gives |
+| --- | --- | --- |
+| `way(graph, from, to)` | fill … with the way in … from … to … | a list of all names on the cheapest way, with both ends. Empty if there is none |
+| `way_cost(graph, from, to)` | cost of the way in … | a number, -1 if there is no way. Also a question in minds: `when way_cost(road, me, castle) > 5 { }` |
+| `next_on_way(graph, from, to)` | next place in … | the name after `from`, an empty text if there is none or if it is there already |
+| `reach(graph, from, cost)` | fill … with all that … reaches | a list of all names that cost at most this much, the cheapest first, without `from` |
+| `link(graph, from, to, cost)` | link in … | makes a link or changes its cost. Without a cost it is 1; it may be broken, but not below 0 |
+| `unlink(graph, from, to)` | unlink in … | takes the link away |
+
+- Names are read as in rules: `Red Door` is `red_door`, and `me` is the thing of the script. Names of things come back as they are written in the scene, so `walk_to(next_on_way("road", "me", "castle"))` works when the places are things.
+- Of two ways with the same cost the same one is always taken.
+- Links of scripts are saved with the game, go back with the timeline and stay when the scene changes.
+- In Rust `rules.graph("road")?` gives the graph of a relation and `graphs.make("path")`, with `mut graphs: ResMut<Graphs>`, one of your own. Both know `way`, `cost`, `step`, `reach`, `neighbours`, `nearest` and `is_connected`. A graph of your own whose names all have a place, `graph.put("mill", Vec3::ZERO)`, looks towards the goal first. C# has no commands for graphs yet.
+
+With 10,000 names and 40,000 links on the test PC one way takes 0.45 ms on average and 1 ms at most, 0.36 ms on average when all names have a place. `reach` takes 0.01 ms for the 20 cost around a name and 1.5 ms for the whole graph. After a change the graph is built anew at the next question, in 1.4 ms; facts of other relations do not cause that.
 
 ## Maps by sample
 

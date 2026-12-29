@@ -174,6 +174,12 @@ deed_word place > text
 deed_done
 deed_failed
 grow_map sample:text columns rows number
+way graph:text from:who to:who > list
+way_cost graph:text from:who to:who > number
+next_on_way graph:text from:who to:who > text
+reach graph:text from:who cost > list
+link graph:text from:who to:who cost?
+unlink graph:text from:who to:who
 get path:text > any
 is_on path:text > flag
 set path:text value:any
@@ -239,7 +245,7 @@ pub const PROPERTIES: [(&str, Kind, bool); 11] = [
     ("flat", Kind::Flag, false),
 ];
 
-pub const LATER: [&str; 32] = [
+pub const LATER: [&str; 38] = [
     "is_on",
     "pull_ahead",
     "throw_ahead",
@@ -267,6 +273,12 @@ pub const LATER: [&str; 32] = [
     "deed_done",
     "deed_failed",
     "grow_map",
+    "way",
+    "way_cost",
+    "next_on_way",
+    "reach",
+    "link",
+    "unlink",
     "sees",
     "tell",
     "ask",
