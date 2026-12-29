@@ -26,13 +26,16 @@ pub fn wrong(tongue: Tongue, files: &[PathBuf]) -> Option<Problem> {
 impl Work {
     pub(super) fn poll_checks(&mut self) -> bool {
         let edition = self.document.edition;
-        self.checks.poll(
+        let fresh = self.checks.poll(
             &self.scene,
             &self.document.state,
             edition,
             &self.catalogue,
             self.now,
-        )
+        );
+        self.meet_deeds();
+        self.follow_mind();
+        fresh
     }
 
     pub(super) fn make_check(&mut self, name: &str) {
@@ -94,7 +97,11 @@ impl Work {
         self.problems.retain(old);
         self.problems.extend(wrong(tongue, &paths));
         match tongue {
-            Tongue::Minds => self.minds = paths,
+            Tongue::Minds => {
+                self.minds = paths;
+                self.meet_lines();
+                self.show_doubts();
+            }
             _ => self.rules = paths,
         }
     }

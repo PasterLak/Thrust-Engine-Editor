@@ -1,3 +1,4 @@
+use super::deeds;
 use super::float::{SHOWN, about, call, offers};
 use super::ink::Ink;
 use super::mind::State;
@@ -164,6 +165,18 @@ pub(super) struct Paper {
 }
 
 impl Paper {
+    pub fn right(&self) -> f32 {
+        self.rect.right()
+    }
+
+    pub fn holds(&self, own: Rect) -> bool {
+        own.y >= self.rect.y && own.bottom() <= self.rect.bottom()
+    }
+
+    pub fn whole(&self, line: usize, scroll: f32) -> Rect {
+        Rect::new(self.rect.x, self.y(line, scroll), self.rect.w, self.row)
+    }
+
     pub fn x(&self, column: usize) -> f32 {
         self.rect.x + GUTTER + column as f32 * self.cell - self.shift
     }
@@ -436,12 +449,19 @@ pub fn show(
         ui.scroll_to(&name, next);
     }
     page.scroll = ui.scroll(&name, rest, content);
-    if spot.is_none() && mouse(ui, page, &paper) {
+    let buttons = deeds::buttons(ui, desk, &paper, language);
+    let aimed = deeds::press(ui, &buttons).filter(|_| spot.is_none() && !ui.blocked());
+    let wanted_deed = aimed.clone().filter(|_| ui.pressed());
+    let mut leaves = false;
+    let Some(page) = desk.pages.get_mut(desk.shown) else {
+        return Ok(None);
+    };
+    if spot.is_none() && aimed.is_none() && mouse(ui, page, &paper) {
         ui.stop_typing();
         desk.focused = true;
         desk.quiet_down();
         if ui.pointer.modifiers.control {
-            desk.go_to_origin();
+            leaves = true;
         }
     }
     let place = desk.pages.get(desk.shown).and_then(|page| {
@@ -454,7 +474,11 @@ pub fn show(
     };
     ui.draw.push_clip(rest);
     rows(ui, page, &paper, problems, &wanted, focused);
+    deeds::paint(ui, desk, &paper, &buttons);
     ui.draw.pop_clip();
+    let Some(page) = desk.pages.get(desk.shown) else {
+        return Ok(None);
+    };
     let state = if page.locked {
         "desk.locked"
     } else if page.is_changed() {
@@ -483,5 +507,10 @@ pub fn show(
     about(ui, desk, &paper);
     call(ui, desk, &paper);
     offers(ui, desk, &paper);
+    if let Some(doubt) = wanted_deed {
+        desk.make_deed(&doubt, ui.now())?;
+    } else if leaves {
+        desk.go_to_origin()?;
+    }
     Ok(None)
 }

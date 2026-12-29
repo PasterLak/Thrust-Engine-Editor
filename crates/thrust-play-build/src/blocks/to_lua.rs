@@ -64,9 +64,12 @@ impl<'a> Teller<'a> {
             let own = format!("self.{name}");
             GETTERS.contains(&name) && used.iter().any(|lua| lua.split(' ').any(|word| word == own))
         };
-        let taken = |name: &str| {
-            HOOKS.contains(&name) || read(name) || crate::lua::actions().any(|action| action == name)
+        let done = |name: &str| {
+            let call = format!("self:{name}(");
+            crate::lua::actions().any(|action| action == name)
+                && (!crate::lua::came_later(name) || used.iter().any(|lua| lua.contains(&call)))
         };
+        let taken = |name: &str| HOOKS.contains(&name) || read(name) || done(name);
         let mut fields = Vec::new();
         for variable in &program.variables {
             let mut name = field(&variable.name);

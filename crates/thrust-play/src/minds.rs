@@ -2,6 +2,7 @@ mod actor;
 mod cache;
 #[cfg(test)]
 mod tests;
+mod words;
 
 use crate::blocks::Me;
 use crate::{part, rules};
@@ -11,6 +12,7 @@ use thrust_core::{EventLog, QuickMap, QuickSet, Result};
 use thrust_ecs::{Entity, World};
 use thrust_minds::{Formula, LEVELS, Mind as Plan, State, read};
 use thrust_reflect::Registry;
+pub use words::{DEEDS, Lines, Wanted, own_deeds};
 
 pub struct Mind {
     pub plan: String,

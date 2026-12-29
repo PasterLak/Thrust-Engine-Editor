@@ -267,6 +267,10 @@ impl<'r> Desk<'r> {
             "remove" => me.gone = true,
             "camera_height" => me.camera_height(any(0)?),
             "touches" => return flag(me.touches(&given.text(0)?)),
+            "sees" => {
+                let reach = given.number_or(1, f32::MAX)?;
+                return flag(me.sees(&given.text(0)?, reach));
+            }
             "distance_to" => return Ok(number(me.distance(&given.text(0)?))),
             "count_of" => return Ok(number(me.count(&given.text(0)?))),
             "mouse_at" => {

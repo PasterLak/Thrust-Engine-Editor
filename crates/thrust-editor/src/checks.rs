@@ -1,11 +1,13 @@
 mod areas;
 pub mod ask;
+pub mod deeds;
 mod facts;
 mod files;
 pub mod show;
 
 use crate::document::{State, Thing};
 use crate::project::{PREFABS, SCENE_END};
+use deeds::Deeds;
 use facts::{Book, Defaults, Scene, Uses};
 use files::Files;
 use serde_json::{Map, Value, json};
@@ -261,12 +263,14 @@ struct Kept {
     files: Files,
     defaults: Defaults,
     scenes: BTreeMap<String, Outcome>,
+    deeds: Deeds,
 }
 
 impl Kept {
     fn renew(&mut self, root: &Path, catalogue: Option<&Value>, but: &str) {
         self.files = Files::read(root);
         self.defaults = defaults_of(root, catalogue);
+        self.deeds = Deeds::read(root);
         self.scenes.clear();
         for name in self.files.scenes.iter().filter(|name| *name != but) {
             let Some(state) = state_of(root, name) else {
@@ -294,6 +298,7 @@ impl Kept {
         News {
             found: self.all(),
             uses,
+            deeds: self.deeds.clone(),
         }
     }
 
@@ -311,6 +316,7 @@ impl Kept {
                 all.push(finding.clone());
             }
         }
+        all.extend(self.deeds.findings());
         all.sort_by_key(|finding| !finding.severe);
         all.truncate(MOST);
         all
@@ -371,12 +377,14 @@ impl Finding {
 struct News {
     found: Vec<Finding>,
     uses: HashMap<String, Vec<String>>,
+    deeds: Deeds,
 }
 
 pub struct Checks {
     pub found: Vec<Finding>,
     uses: HashMap<String, Vec<String>>,
     pub rounds: u32,
+    pub deeds: Option<Deeds>,
     orders: Sender<Order>,
     news: Receiver<News>,
     looked: Option<(String, u64)>,
@@ -420,6 +428,7 @@ impl Checks {
             found: Vec::new(),
             uses: HashMap::new(),
             rounds: 0,
+            deeds: None,
             orders,
             news,
             looked: None,
@@ -457,6 +466,7 @@ impl Checks {
         while let Ok(news) = self.news.try_recv() {
             (self.busy, fresh) = (false, true);
             (self.found, self.uses) = (news.found, news.uses);
+            self.deeds = Some(news.deeds);
             self.rounds += 1;
         }
         let same = |looked: &(String, u64)| looked.0 == scene && looked.1 == edition;

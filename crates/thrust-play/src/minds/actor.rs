@@ -99,6 +99,11 @@ impl Host for Actor<'_, '_> {
                 let reach = ask.number(1, self)?.unwrap_or(3.0);
                 flag(self.other(ask).is_some_and(|(_, away)| away <= reach))
             }
+            ("sees", 1 | 2) => {
+                let reach = ask.number(1, self)?.unwrap_or(f32::MAX);
+                let others = self.cache.all(&self.me, ask.text_of(0));
+                flag(others.iter().any(|other| self.me.sees_at(*other, reach)))
+            }
             ("touches", 1) => {
                 let name = self.name_of(ask);
                 flag(name.is_some_and(|name| self.me.touches(&name)))

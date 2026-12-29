@@ -1,8 +1,11 @@
 use super::{Physics, pose, vector};
 use rapier3d::parry::query::ShapeCastOptions;
 use rapier3d::prelude::{Ball, Collider, ColliderHandle, QueryFilter, Ray};
+use std::sync::Arc;
 use thrust_core::math::{Quat, Vec3};
-use thrust_ecs::Entity;
+use thrust_ecs::{Entity, World};
+use thrust_play::blocks::{Eyes, Sight};
+use thrust_play::{CharacterController, Mind, Thing, Walker};
 
 const FAR: f32 = 1000.0;
 const AROUND_EYE: usize = 4;
@@ -41,5 +44,64 @@ impl Physics {
             around.borrow_mut().push(collider);
         }
         None
+    }
+}
+
+impl Physics {
+    pub fn lend(&mut self, world: &mut World) -> Arc<Self> {
+        let lent = Arc::new(std::mem::take(self));
+        world.insert_resource(Sight(Arc::<Self>::clone(&lent)));
+        lent
+    }
+
+    pub fn take_back(&mut self, world: &mut World, lent: Arc<Self>) {
+        world.remove_resource::<Sight>();
+        *self = Arc::into_inner(lent).unwrap_or_default();
+    }
+
+    fn middle(&self, entity: Entity, spot: Vec3) -> Vec3 {
+        let body = self.kept.get(&entity);
+        let body = body.and_then(|kept| self.world.bodies.get(kept.handle));
+        let first = body.and_then(|body| body.colliders().first());
+        let found = first.and_then(|handle| self.world.colliders.get(*handle));
+        found.map_or(spot, |found| super::plain(found.compute_aabb().center()))
+    }
+}
+
+impl Eyes for Physics {
+    fn is_free(&self, world: &World, from: (Entity, Vec3), to: (Entity, Vec3)) -> bool {
+        if self.round == 0 {
+            return false;
+        }
+        let family = |entity: Entity| {
+            let thing = world.get::<Thing>(entity);
+            thing.map_or((0, 0), |thing| (thing.id, thing.parent))
+        };
+        let ends = [from.0, to.0].map(|end| (end, family(end)));
+        let stops = |handle: ColliderHandle, _: &Collider| {
+            let Some(owner) = self.owners.get(&handle).copied() else {
+                return true;
+            };
+            let (id, above) = family(owner);
+            let belongs = |(end, (own, parent)): &(Entity, (u32, u32))| {
+                *end == owner || *own != 0 && *own == above || *parent != 0 && *parent == id
+            };
+            let walks = world.get::<Walker>(owner).is_some()
+                || world.get::<Mind>(owner).is_some()
+                || world.get::<CharacterController>(owner).is_some();
+            !walks && !ends.iter().any(belongs)
+        };
+        let flat = world
+            .resource::<thrust_play::Space>()
+            .is_some_and(|space| space.flat);
+        let ends = [from, to].map(|(entity, spot)| {
+            let spot = self.middle(entity, spot);
+            if flat { spot.with_z(0.0) } else { spot }
+        });
+        let ray = Ray::new(vector(ends[0]), vector(ends[1] - ends[0]));
+        let filter = QueryFilter::default().exclude_sensors().predicate(&stops);
+        self.world
+            .cast_ray_and_get_normal(&ray, 1.0, true, filter)
+            .is_none()
     }
 }

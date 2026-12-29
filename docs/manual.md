@@ -1187,7 +1187,7 @@ What `self` has besides its own values: `x`, `y`, `z`, `direction`, `size`, `wor
 | Animation | `act(clip)`, `act_once(clip)`, `act_over(clip)`, `act_over_once(clip)`, `has_acted()`, `start_track()`, `stop_track()` |
 | Sound | `play_sound()` its own, `play_sound(file)`, `set_volume(percent)`, `stop_sounds()`, `tune("music", percent)` |
 | Films | `start_film()`, `start_film(seconds)`, `stop_film()`, `film_time()` |
-| Others | `touches(name)`, `distance_to(name)`, `count_of(name)`, `send(message)`, `heard(message)`, `copy()`, `copy(name)`, `remove()` |
+| Others | `touches(name)`, `distance_to(name)`, `sees(name, reach)`, `count_of(name)`, `send(message)`, `heard(message)`, `copy()`, `copy(name)`, `remove()` |
 | Game | `go_to_scene(name)`, `restart()`, `open_menu(name)`, `close_menu(name)`, `save_game(name)`, `load_game(name)`, `has_save(name)`, `remember(name, number)`, `recall(name)`, `quit()` |
 | Everything else | `get("Body.friction")`, `set("Look.glow", 2)`, `get("Player.Place.position")`, `set("Weather.rain", 1)`: any value of a part of this thing, of a named thing, or of the world |
 
@@ -1390,11 +1390,13 @@ mind guard {
 - `until` keeps a character at it until the second condition is true, so that it does not change its mind at every step.
 - `choose` takes the `want` with the highest number and stays with it until it is done. There are also `repeat 3 { }` and `if … { } else { }`. `//` starts a note.
 - A single word such as `health` is a value of a script or part of this thing, or a shared value. `Player.Hero.health` is one of another thing. A name in brackets is a thing: `player` is any thing called Player, the nearest one counts. A name with spaces is written `big_player` or `"Big Player"`.
+- Where ThrustScript and minds mean the same, they may be written the same: `when mood = 2`, `mood = 2`, `wait(2)`. `mood == 2`, `set(mood, 2)` and `wait 2` stay right too.
+- `sees(player, 6)` is true when the player is at most 6 away and nothing solid stands on the straight line between the two. Walls, crates and tile maps are in the way. Triggers are not, nor are those who walk themselves: things with **Finds its way**, **Behaviour** or a character controller. Without a number any distance counts. It looks in all directions. ThrustScript, Lua and blocks know the same question; C# and Rust scripts do not have it yet.
 
 | | |
 | --- | --- |
-| Questions | `near(name, 6)`, `distance(name)`, `touches(name)`, `count(name)`, `heard(message)`, `grounded()`, `random(1, 6)`, `time`, and everything rules can answer: `can_open(me, red_door)` |
-| Deeds | `walk_to(name)`, `follow(name, speed)`, `say("words", seconds)`, `send(message)`, `act(clip)`, `act_once(clip)`, `play_sound("file")`, `set(speed, 3)`, `know(angry(me))`, `forget(angry(me))`, `change_fact(stage(quest, 2))`, `remove()` |
+| Questions | `near(name, 6)`, `distance(name)`, `sees(name, 6)`, `touches(name)`, `count(name)`, `heard(message)`, `grounded()`, `random(1, 6)`, `time`, and everything rules can answer: `can_open(me, red_door)` |
+| Deeds | `walk_to(name)`, `follow(name, speed)`, `say("words", seconds)`, `send(message)`, `act(clip)`, `act_once(clip)`, `play_sound("file")`, `set(speed, 3)` or `speed = 3`, `know(angry(me))`, `forget(angry(me))`, `change_fact(stage(quest, 2))`, `remove()` |
 
 Every other word is a deed of your own. The scripts of the thing do it and say when it is over:
 
@@ -1406,7 +1408,15 @@ Every other word is a deed of your own. The scripts of the thing do it and say w
 | Rust | `mind.is_doing("flee")` of the part `Mind` | `mind.end(true)` |
 | C# | `game.IsDoing(self, "flee")`, `game.DeedWords(self)` | `game.DeedDone(self)`, `game.DeedFailed(self)` |
 
-`self:think("name")`, the block *think like* and `game.Think` give a thing another mind while the game runs. Saving the file changes the running game at once; the property *Is doing* shows what a character is at. Minds are saved and go back with the timeline. 1000 characters with four or five questions each take 0.34 ms a step.
+### Help with minds
+
+![The line that Gustav is at right now](pictures/mind_line.jpg)
+
+- While the game runs, choose a character and open its mind: the line it is at has a green mark.
+- A deed that no script knows would keep its character waiting forever. So the editor marks the line, *chase? no script knows this deed: chsae*, as soon as a thing uses the mind. The button beside it makes the function in the script that does the other deeds of this mind. `--check` and the tools for AI agents tell the same.
+- `F12` or Ctrl+click on a deed opens the function that does it, `Shift+F12` goes back.
+
+`self:think("name")`, the block *think like* and `game.Think` give a thing another mind while the game runs. Saving the file changes the running game at once; the property *Is doing* shows what a character is at. Minds are saved and go back with the timeline. 1000 characters with four or five questions each take 0.34 ms a step, 1000 characters that look for someone through 1000 walls 0.3 ms more.
 
 ### A game made of minds
 

@@ -593,10 +593,10 @@ impl Physics {
 
     pub fn step(&mut self, world: &mut World, delta: f32) -> Result<()> {
         let (found, known) = self.gather(world)?;
+        self.round = self.round.wrapping_add(1).max(1);
         if found.is_empty() && self.kept.is_empty() {
             return Ok(());
         }
-        self.round = self.round.wrapping_add(1);
         found.into_iter().for_each(|found| self.put(found));
         let round = self.round;
         let gone: Vec<_> = self.kept.extract_if(|_, kept| kept.round != round).collect();

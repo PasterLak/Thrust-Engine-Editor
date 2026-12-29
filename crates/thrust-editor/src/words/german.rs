@@ -43,6 +43,8 @@ pub const WORDS: &[(&str, &str)] = &[
     ("check.scene", "führt zu einer Szene, die fehlt"),
     ("check.points", "zeigt auf ein Ding, das fehlt"),
     ("check.unused", "niemand benutzt diese Datei"),
+    ("check.deed", "kein Skript kennt diese Tat"),
+    ("deed.make", "Anlegen in"),
     ("check.used", "Wird noch benutzt von"),
     ("state.checks", "Prüfungen"),
     ("log.clean", "Die Prüfungen haben nichts gefunden"),

@@ -12,7 +12,7 @@ mod value;
 pub mod words;
 
 pub use friendly::friendly;
-pub use near::maybe;
+pub use near::{maybe, near};
 
 use super::tree::Trouble;
 use std::path::Path;

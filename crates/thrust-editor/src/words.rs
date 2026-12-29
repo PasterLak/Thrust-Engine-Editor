@@ -110,6 +110,12 @@ const WORDS: &[(&str, &str, &str)] = &[
         "nobody uses this file",
         "этот файл никто не использует",
     ),
+    (
+        "check.deed",
+        "no script knows this deed",
+        "ни один скрипт не знает этого дела",
+    ),
+    ("deed.make", "Create in", "Создать в"),
     ("check.used", "Still used by", "Ещё нужен"),
     ("state.checks", "checks", "замечаний"),
     (

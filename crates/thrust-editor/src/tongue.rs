@@ -240,6 +240,7 @@ const MINDS_COMMON: &[&str] = &[
     "remove",
     "say",
     "send",
+    "sees",
     "set",
     "touches",
     "walk_to",

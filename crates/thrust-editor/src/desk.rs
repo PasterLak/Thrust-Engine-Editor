@@ -1,3 +1,4 @@
+mod deeds;
 mod float;
 pub mod ink;
 mod mind;
@@ -64,6 +65,7 @@ pub struct Desk {
     pub hints: bool,
     pub drawn: Option<Drawing>,
     pub turning: Option<crate::convert::Preview>,
+    pub thoughts: deeds::Thoughts,
     thought: Thought,
     looked: f64,
     offer: Option<Offer>,
@@ -367,6 +369,7 @@ impl Desk {
             "about": self.thought.aim.as_ref().map(|aim| aim.about.as_str()),
             "call": self.thought.call.as_ref().map(|call| call.label.as_str()),
             "file": page.map(Page::name),
+            "running": self.thoughts.running.as_ref().map(|(_, line)| line),
         })
     }
 
@@ -389,7 +392,7 @@ impl Desk {
         match typed {
             Typed::Escape if self.thought.call.is_some() => self.thought.call = None,
             Typed::Function(12) if shift => self.go_back()?,
-            Typed::Function(12) => self.go_to_origin(),
+            Typed::Function(12) => self.go_to_origin()?,
             Typed::Shortcut('l') if control => self.offer_all(),
             Typed::Escape if self.seeking => self.seeking = false,
             Typed::Escape => self.focused = false,
