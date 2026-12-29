@@ -821,6 +821,7 @@ impl Work {
         }
         (self.desk.live, self.desk.size) = (self.prefs.autosave, self.prefs.letters);
         self.desk.hints = self.prefs.hints && !self.is_foreign_now();
+        self.desk.pictured = Some(self.prefs.visual);
         let seeks = self.desk.poll_roots().unwrap_or_else(|error| {
             self.tell(error.message, Mood::Bad);
             true

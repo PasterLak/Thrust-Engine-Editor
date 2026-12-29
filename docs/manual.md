@@ -1696,6 +1696,21 @@ Every other word is a deed of your own. The scripts of the thing do it and say w
 
 `self:think("name")`, the block *think like*, `me.Think` in C# and `me.think` in Rust give a thing another mind while the game runs. Saving the file changes the running game at once; the property *Is doing* shows what a character is at. Minds are saved and go back with the timeline. 1000 characters with four or five questions each take 0.34 ms a step, 1000 characters that look for someone through 1000 walls 0.3 ms more.
 
+### Minds and rules as pictures
+
+![What a villager does next, as a tree](pictures/mind-tree.jpg)
+
+Above a `.mind` or `.rules` file stand two buttons, **Text** and **Picture**. The editor remembers the choice. The picture is no second file: it reads the open text and changes only the words you change, so notes, spaces and everything else stay, and each change is one step of `Ctrl+Z`.
+
+- A mind is a tree. Its branches stand from top to bottom, the upper one wins. While the game runs, the branch of the chosen character glows green. A double click on `use` opens that mind. The wheel zooms, dragging moves the view, the button with the cross hair brings it back.
+- Rules are cards. What follows stands on top, the conditions below: a tick for what must hold, a red cross for `not`, scales for a comparison. Rules with the same conclusion share a card. A click on the name of a relation goes to the card that makes it, in another file too.
+
+![The rules of a valley as cards](pictures/rule-cards.jpg)
+
+A click chooses a node or a condition and shows its buttons: add, change, up, down, delete. A second click or `Enter` opens its text with the same suggestions as in the code, `Enter` takes it, `Escape` leaves it as it was. `Alt+Up` and `Alt+Down` move it, `Delete` removes it, the arrows go to the neighbours.
+
+A mistake is marked at its node. A text that would break the lines around it, such as one bracket too many, does not go into the file: the editor keeps it at the node until you correct it or throw it away. It is kept only while the editor is open.
+
 ### A game made of minds
 
 ![Everybody in the museum thinks for themselves](pictures/museum.jpg)

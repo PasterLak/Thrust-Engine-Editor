@@ -12,6 +12,7 @@ thrust-wire.workspace = true
 thrust-play-build.workspace = true
 thrust-play.workspace = true
 thrust-core.workspace = true
+thrust-minds.workspace = true
 thrust-rules.workspace = true
 thrust-platform.workspace = true
 serde_json.workspace = true

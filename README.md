@@ -22,6 +22,7 @@ Blocks, ThrustScript, Lua, Rust and C# · live code · a timeline that goes back
 - **Tools for AI agents.** An agent asks the project instead of reading its files: who uses this picture, which gate cannot be reached and why, what is in the scene. From the command line or over MCP, read only. New projects tell agents to use them by themselves.
 - **Graphs.** Roads, food webs, family trees: every relation of the rules is a graph, and every language asks it for the cheapest way or for what can be reached. When a bridge falls, the way changes [by itself](docs/manual.md#graphs).
 - **Minds.** What a character does next, in a few readable lines: conditions that interrupt, wishes that compete, deeds done by the engine or by a script in any language. The line a character is at lights up while the game runs, a misspelt deed is marked at once, and functions that a mind calls stand out in every script. Values, facts and messages that go from one language to another show where they begin and [who else uses them](docs/manual.md#words-from-other-languages). Links keep one value equal to a formula of others. The example game **The Quiet Thief** is [made of minds alone](docs/manual.md#a-game-made-of-minds). In **The Living Valley** rabbits, foxes and people live, trade and evolve, and [rules, minds and scripts each do what they are best at](docs/manual.md#a-game-made-of-everything).
+- **Minds as a tree, rules as cards.** The same file as text or as a picture, one click apart. Change, add and move nodes and conditions with the usual suggestions; notes and layout of the text stay, and the branch a character is at [glows while the game runs](docs/manual.md#minds-and-rules-as-pictures).
 - **Maps by sample.** Draw a small tile map and get new ones of any size that look like it.
 - **ThrustScript.** A small language of its own: `when touch("Player") { coins += 1 }`. No types, no semicolons, one `=`, and mistakes that say what to write instead.
 - **Talks, lessons and scenes.** `tell("Walk to the door", until: ...)` and `talk { "You lied." if known(lies(me)) { } }` bring their own window, and rules decide which answers there are.
@@ -127,8 +128,10 @@ Blocks, ThrustScript, Lua, Rust and C# · live code · a timeline that goes back
 | **Headset.** Start the game in it, or measure it for six models | **Both eyes.** A VR scene as a Quest 3 would show it |
 | ![A mistake in ThrustScript with a hint](docs/pictures/thrust_script.jpg) | ![Rules beside the scene](docs/pictures/rules.jpg) |
 | **ThrustScript.** Every mistake names its line and what is meant | **Rules.** What follows from what, asked by every language |
-| ![A cloak behind the gate it opens](docs/pictures/checks.jpg) | |
-| **Checks.** Rules find a level that cannot be won, before anybody plays it | |
+| ![A cloak behind the gate it opens](docs/pictures/checks.jpg) | ![What a villager does next, as a tree](docs/pictures/mind-tree.jpg) |
+| **Checks.** Rules find a level that cannot be won, before anybody plays it | **Minds as a tree.** The branch in green is what Emil does right now |
+| ![The rules of a valley as cards](docs/pictures/rule-cards.jpg) | |
+| **Rules as cards.** What follows on top, its conditions below | |
 
 ## Start
 

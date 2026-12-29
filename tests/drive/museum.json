@@ -6,7 +6,7 @@
   {"act": "game"},
   {"act": "play"},
   {"frames": 300},
-  {"write": {"file": "@ROOT@/Museum/minds/dog.mind", "swap": "want 100 - energy", "text": "want 500"}},
+  {"write": {"file": "@ROOT@/Museum/minds/dog.mind", "swap": "want 100 - Dog.energy", "text": "want 500"}},
   {"frames": 60},
   {"wait": {"at": "/problems", "is": []}, "seconds": 10},
   {"shot": "@ROOT@/museum.png"},
