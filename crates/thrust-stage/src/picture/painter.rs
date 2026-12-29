@@ -220,10 +220,10 @@ impl Painter {
     }
 
     #[cfg(feature = "rays")]
-    pub fn show_overlay(&mut self, canvas: Option<&Canvas>) -> Result<()> {
+    pub fn traced(&mut self) -> Option<&mut Rays> {
         match self {
-            Self::Rays(painter) => painter.show_overlay(canvas),
-            _ => Ok(()),
+            Self::Rays(painter) => Some(painter),
+            _ => None,
         }
     }
 

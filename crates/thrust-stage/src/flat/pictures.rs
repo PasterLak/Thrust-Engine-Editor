@@ -28,6 +28,8 @@ pub struct Way {
 struct Kept {
     pixels: Arc<Pixels>,
     own: Option<Texture>,
+    #[cfg(feature = "rays")]
+    crisp: bool,
     page: u32,
     source: [f32; 4],
 }
@@ -163,7 +165,7 @@ impl Pictures {
     }
 
     #[cfg(feature = "live")]
-    pub fn set_ways(&mut self, value: &Value, gpu: &Gpu) -> Result<()> {
+    pub fn set_ways(&mut self, value: &Value, gpu: Option<&Gpu>) -> Result<()> {
         let old = std::mem::replace(&mut self.ways, read(value));
         let known: Vec<_> = self.known.keys().cloned().collect();
         for name in known {
@@ -174,50 +176,60 @@ impl Pictures {
         self.pack(gpu)
     }
 
-    fn keep(&mut self, name: &str, pixels: Arc<Pixels>, gpu: &Gpu) -> Result<Kept> {
+    fn keep(&mut self, name: &str, pixels: Arc<Pixels>, gpu: Option<&Gpu>) -> Result<Kept> {
         let way = self.way(name);
         let crisp = way.crisp.unwrap_or(self.crisp);
-        if way.joins(pixels.size) {
+        if let Some(gpu) = gpu.filter(|_| way.joins(pixels.size)) {
             let (sheet, source) = self.sheets.put(gpu, &pixels, crisp)?;
             return Ok(Kept {
                 pixels,
                 own: None,
+                #[cfg(feature = "rays")]
+                crisp,
                 page: sheet as u32 * 2 + 1,
                 source,
             });
         }
         self.pages += 1;
+        let own = gpu.map(|gpu| gpu.picture(pixels.size, &pixels.rgba, crisp, way.shrinks));
         Ok(Kept {
-            own: Some(gpu.picture(pixels.size, &pixels.rgba, crisp, way.shrinks)?),
+            own: own.transpose()?,
+            #[cfg(feature = "rays")]
+            crisp,
             pixels,
             page: self.pages * 2,
             source: [0.0, 0.0, 1.0, 1.0],
         })
     }
 
-    fn pack(&mut self, gpu: &Gpu) -> Result<()> {
+    fn pack(&mut self, gpu: Option<&Gpu>) -> Result<()> {
         let mut all: Vec<_> = self
             .known
             .iter()
             .filter_map(|(name, kept)| Some((name.clone(), kept.as_ref()?.pixels.clone())))
             .collect();
         all.sort_by(|(name, own), (other, pixels)| (pixels.size[1], name).cmp(&(own.size[1], other)));
-        self.sheets.clear(gpu);
+        if let Some(gpu) = gpu {
+            self.sheets.clear(gpu);
+        }
         for (name, pixels) in all {
             let kept = self.keep(&name, pixels, gpu)?;
             self.put(name, kept, gpu);
         }
-        self.sheets.finish(gpu);
+        if let Some(gpu) = gpu {
+            self.sheets.finish(gpu);
+        }
         Ok(())
     }
 
-    fn put(&mut self, name: String, kept: Kept, gpu: &Gpu) {
-        if let Some(Some(Kept { own: Some(old), .. })) = self.known.insert(name, Some(kept)) {
+    fn put(&mut self, name: String, kept: Kept, gpu: Option<&Gpu>) {
+        let old = self.known.insert(name, Some(kept));
+        if let (Some(Some(Kept { own: Some(old), .. })), Some(gpu)) = (old, gpu) {
             gpu.forget(&old);
         }
     }
 
-    pub fn collect(&mut self, gpu: &Gpu, problems: &mut Vec<String>) -> bool {
+    pub fn collect(&mut self, gpu: Option<&Gpu>, problems: &mut Vec<String>) -> bool {
         let (mut changed, mut again) = (false, false);
         while let Ok((name, outcome)) = self.done.try_recv() {
             changed = true;
@@ -232,13 +244,13 @@ impl Pictures {
             if let Err(error) = self.pack(gpu) {
                 problems.push(error.message);
             }
-        } else if changed {
+        } else if let Some(gpu) = gpu.filter(|_| changed) {
             self.sheets.finish(gpu);
         }
         changed
     }
 
-    pub fn set_crisp(&mut self, crisp: bool, gpu: &Gpu) -> Result<()> {
+    pub fn set_crisp(&mut self, crisp: bool, gpu: Option<&Gpu>) -> Result<()> {
         if self.crisp != crisp {
             self.crisp = crisp;
             self.pack(gpu)?;
@@ -252,6 +264,18 @@ impl Pictures {
         let sheets = self.sheets.list.iter().enumerate();
         own.chain(sheets.map(|(index, sheet)| (index as u32 * 2 + 1, &sheet.texture)))
             .collect()
+    }
+
+    #[cfg(feature = "rays")]
+    pub fn is_crisp(&self, page: u32) -> bool {
+        let mut known = self.known.values().flatten();
+        known.any(|kept| kept.page == page && kept.crisp)
+    }
+
+    #[cfg(feature = "rays")]
+    pub fn pixels(&self) -> HashMap<u32, Arc<Pixels>> {
+        let known = self.known.values().flatten();
+        known.map(|kept| (kept.page, kept.pixels.clone())).collect()
     }
 
     pub fn get(&mut self, name: &str) -> Option<Shown> {

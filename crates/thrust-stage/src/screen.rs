@@ -1,6 +1,3 @@
-#[cfg(feature = "rays")]
-mod overlay;
-
 use crate::eye::{Eye, camera, places};
 use crate::flat::{self, Flat, Frame};
 #[cfg(feature = "rays")]
@@ -23,13 +20,11 @@ type Shapes = Vec<(String, Arc<crate::physics::Solid>)>;
 pub struct Screen {
     #[cfg(feature = "live")]
     cover: String,
-    context: GlContext,
+    context: Option<GlContext>,
     root: PathBuf,
     cache: PathBuf,
     solid: Option<Show>,
     patient: bool,
-    #[cfg(feature = "rays")]
-    overlay: Option<overlay::Overlay>,
     flat: Flat,
     size: [u32; 2],
     is_flat: bool,
@@ -65,6 +60,16 @@ impl Screen {
         root: &Path,
         cache: &Path,
     ) -> Result<Self> {
+        Self::build(Some(context), solid, size, root, cache)
+    }
+
+    fn build(
+        context: Option<GlContext>,
+        solid: Option<Show>,
+        size: [u32; 2],
+        root: &Path,
+        cache: &Path,
+    ) -> Result<Self> {
         Ok(Self {
             flat: Flat::new(context.clone(), root)?,
             context,
@@ -77,8 +82,6 @@ impl Screen {
             cache: cache.to_owned(),
             solid,
             patient: false,
-            #[cfg(feature = "rays")]
-            overlay: None,
             size,
             is_flat: false,
             frame: Frame::screen(size),
@@ -101,28 +104,30 @@ impl Screen {
 
     #[cfg(feature = "rays")]
     pub fn traced(
-        context: GlContext,
-        (rays, loader): (Rays, Loader),
+        (mut rays, loader): (Rays, Loader),
         size: [u32; 2],
         root: &Path,
         cache: &Path,
     ) -> Result<Self> {
+        rays.load_font(root)?;
         let solid = Show::traced(rays, root, loader)?;
-        let mut screen = Self::new(context, Some(solid), size, root, cache)?;
-        screen.overlay = Some(overlay::Overlay::default());
-        Ok(screen)
+        Self::build(None, Some(solid), size, root, cache)
     }
 
     #[cfg(feature = "rays")]
     fn lay_over(&mut self, back: Option<Vec3>) -> Result<bool> {
-        let (Some(overlay), Some(solid)) = (&mut self.overlay, &mut self.solid) else {
+        if !self.is_apart() {
+            return Ok(false);
+        }
+        let Some(rays) = self.solid.as_mut().and_then(Show::rays) else {
             return Ok(false);
         };
-        if self.is_flat || self.over {
-            overlay.put(&mut self.flat, solid, (&self.frame, self.size), back)?;
+        let strokes = if self.is_flat || self.over {
+            self.flat.strokes(&self.frame, self.size, back)
         } else {
-            overlay.hide(solid)?;
-        }
+            Vec::new()
+        };
+        rays.lay(strokes, &self.flat.pixels())?;
         Ok(true)
     }
 
@@ -131,14 +136,13 @@ impl Screen {
         Ok(false)
     }
 
-    #[cfg(feature = "rays")]
     fn is_apart(&self) -> bool {
-        self.overlay.is_some()
+        self.context.is_none()
     }
 
-    #[cfg(not(feature = "rays"))]
-    fn is_apart(&self) -> bool {
-        false
+    fn context(&self) -> Result<GlContext> {
+        let missing = || thrust_core::Error::new("stage.picture", "OpenGL is not open");
+        self.context.clone().ok_or_else(missing)
     }
 
     #[cfg(not(feature = "live"))]
@@ -150,7 +154,7 @@ impl Screen {
         #[cfg(feature = "live")]
         let light = self.renew();
         if self.solid.is_none() {
-            let mut show = Show::new(self.context.clone(), self.size, &self.root, &self.cache)?;
+            let mut show = Show::new(self.context()?, self.size, &self.root, &self.cache)?;
             for (name, value) in &self.learned {
                 show.learn(name, value);
             }
@@ -204,10 +208,6 @@ impl Screen {
 
     fn gather(&mut self) -> bool {
         let mut changed = self.flat.collect();
-        #[cfg(feature = "rays")]
-        if let Some(overlay) = self.overlay.as_mut().filter(|_| changed) {
-            overlay.forget();
-        }
         if let Some(solid) = &mut self.solid {
             changed |= solid.collect();
             self.shapes.append(&mut solid.shapes);
@@ -272,18 +272,10 @@ impl Screen {
             let unsettled = show.follow(&eye, shown);
             show.hold(world, &eye, delta);
             show.render(world, eye, time, if frozen { delta } else { passed })?;
-            let mut exposed = false;
             if let Some(solid) = &mut self.solid {
-                exposed = solid.expose(world, size, &self.album)?;
+                solid.expose(world, size, &self.album)?;
                 if std::mem::take(&mut self.films) {
                     self.snapped = Some(solid.snapshot());
-                    exposed = true;
-                }
-            }
-            if exposed {
-                #[cfg(feature = "rays")]
-                if let Some(overlay) = &mut self.overlay {
-                    overlay.gone();
                 }
             }
             self.stale |= unsettled;
@@ -402,7 +394,7 @@ mod live {
                     self.flat.draw(&self.frame, self.size, None)?;
                 }
             }
-            self.flat.post_box().post(self.size)?;
+            self.flat.post_box()?.post(self.size)?;
             self.views.push_back(view);
             self.arrived(false)
         }
@@ -410,7 +402,7 @@ mod live {
         fn carry(&mut self) -> Result<()> {
             let missing = || Error::new("stage.picture", "the picture is not drawn");
             let solid = self.solid.as_mut().ok_or_else(missing)?;
-            let letters = self.flat.post_box();
+            let letters = self.flat.post_box()?;
             let drawn = letters.source().ok_or_else(missing)?;
             let well = match solid.wells.get(&drawn) {
                 Some(well) => *well,
@@ -427,7 +419,7 @@ mod live {
         pub fn arrived(&mut self, waits: bool) -> Result<Vec<Picture>> {
             let mut sent = Vec::new();
             while let Some(view) = self.views.front().copied() {
-                let Some((size, rgba)) = self.flat.post_box().arrived(waits)? else {
+                let Some((size, rgba)) = self.flat.post_box()?.arrived(waits)? else {
                     break;
                 };
                 self.views.pop_front();
@@ -455,11 +447,12 @@ mod live {
 
         pub fn show_buffer(&mut self, kind: &str) {
             kind.clone_into(&mut self.cover);
+            let context = self.context();
             let Some(solid) = &mut self.solid else { return };
             let ready = if kind.is_empty() {
                 Ok(())
             } else {
-                solid.park_rays(self.context.clone(), self.size)
+                context.and_then(|context| solid.park_rays(context, self.size))
             };
             solid.cover(kind);
             let woken = ready.and_then(|()| {
@@ -600,7 +593,7 @@ mod live {
             }
         }
 
-        pub fn read(&self) -> Result<Vec<u8>> {
+        pub fn read(&mut self) -> Result<Vec<u8>> {
             let Some(solid) = self.solid.as_ref().filter(|_| !self.is_flat) else {
                 return self.flat.read(self.size);
             };

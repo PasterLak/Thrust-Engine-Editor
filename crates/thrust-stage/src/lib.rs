@@ -30,6 +30,7 @@ mod picking;
 mod picture;
 #[cfg(feature = "live")]
 mod probes;
+mod ready;
 mod reel;
 mod rules;
 mod saves;

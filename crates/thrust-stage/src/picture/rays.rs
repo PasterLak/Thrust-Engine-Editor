@@ -1,5 +1,6 @@
 #[cfg(feature = "live")]
 use super::draft::Draft;
+use super::pen::Pen;
 use super::tuning::Tuned;
 use crate::settings::Fineness;
 use std::sync::Arc;
@@ -25,8 +26,9 @@ const STEP: f32 = 0.1;
 const PLACE: usize = u32::MAX as usize;
 
 pub struct Rays {
-    renderer: Renderer,
-    gpu: Gpu,
+    pub(super) renderer: Renderer,
+    pub(super) gpu: Gpu,
+    pub(super) pen: Pen,
     looks: Vec<SurfaceShader>,
     back: Option<BufferId>,
     window: Option<Window>,
@@ -146,6 +148,7 @@ impl Rays {
             shot: None,
             renderer,
             gpu,
+            pen: Pen::default(),
             looks,
             size,
             left: SETTLED,
@@ -312,7 +315,6 @@ impl Rays {
         }
         let missing = || Error::new("stage.photo", "no picture is drawn yet");
         let (view, environment) = self.shot.ok_or_else(missing)?;
-        self.renderer.show_overlay(&mut self.gpu, None)?;
         let back = self.gpu.create_buffer(bytes(self.size), BufferKind::Readback)?;
         let view = View { delta: 0.0, ..view };
         let mut commands = self.renderer.render(&mut self.gpu, &view, &environment)?;
@@ -322,10 +324,6 @@ impl Rays {
         let pixels = self.gpu.read(back, bytes(self.size) as usize);
         self.gpu.release_buffer(back)?;
         pixels
-    }
-
-    pub fn show_overlay(&mut self, canvas: Option<&Canvas>) -> Result<()> {
-        self.renderer.show_overlay(&mut self.gpu, canvas)
     }
 
     pub fn pose_mesh(&mut self, mesh: usize, part: usize) -> Option<&mut [Vertex]> {
@@ -386,11 +384,12 @@ impl Rays {
         let Some((view, environment)) = &self.shot else {
             return Ok(());
         };
+        self.pen.draw(self.renderer.sheet());
         let commands = self.renderer.render(&mut self.gpu, view, environment)?;
         commands.submit_and_present(self.renderer.screen(), window.size())
     }
 
-    #[cfg(feature = "live")]
+    #[cfg(any(feature = "live", test))]
     pub fn read_picture(&self) -> Result<Vec<u8>> {
         self.gpu.wait_idle()?;
         let missing = || Error::new("stage.rays", "this picture is only shown in a window");

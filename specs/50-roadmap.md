@@ -68,4 +68,6 @@ See the reports of `tools/drive.sh`. The list in `docs/manual.md` holds only wha
 | Glare around lamps in traced light, spots and panels, choosing lamp shadows | The engine draws glare only for `SceneDesc::lights`; the editor uses `lamps`, which can move without loading the scene again |
 | Code editor: renaming a name everywhere, checked hints for C# | `desk/mind.rs` speaks to rust-analyzer; C# needs a server of its own |
 | Sounds in the library; moves given to a dropped model by themselves | `library.rs` lists models and textures; `Actor` is added by hand |
+| Only the shaders a game needs, shorter first start with traced light | `Renderer` takes a smaller set of `MaterialFlags` only when `SceneDesc::room.materials` is 0, and the stage adds materials while it runs. The engine would have to accept new materials that stay within the flags it was built with |
+| Triangles and light by lamps in `Sheet` | The stage builds them from masks and cells |
 | File dialogs, waking the window from a thread | Missing in `thrust-platform` |

@@ -89,6 +89,10 @@ pub fn export(form: &mut Form, work: &mut Work) {
         work.set_export("only_used", json!(!on("only_used")));
     }
     form.note(work.t("set.used.hint"));
+    let ready = own.get("ready").and_then(Value::as_bool) != Some(false);
+    if form.toggle("set.ready", ready) {
+        work.set_export("ready", json!(!ready));
+    }
     let foot = form.rest.take_bottom(44.0);
     finish(form, work, foot);
 }

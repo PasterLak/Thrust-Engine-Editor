@@ -53,6 +53,20 @@ impl Letters {
         }
     }
 
+    fn outlined(&self, letter: char) -> Option<Letter> {
+        let metrics = self.font.as_ref()?.metrics(letter, 64.0);
+        let side = if metrics.width * metrics.height > 0 {
+            1.0
+        } else {
+            0.0
+        };
+        Some(Letter {
+            place: [0.0, 0.0, side, side],
+            source: [u32::from(letter) as f32, 0.0, 0.0, 0.0],
+            advance: metrics.advance_width / 64.0,
+        })
+    }
+
     pub fn width(&self, text: &str) -> f32 {
         let Some(font) = &self.font else {
             return 0.0;
@@ -62,7 +76,10 @@ impl Letters {
             .sum()
     }
 
-    pub fn get(&mut self, letter: char, pixels: f32, gpu: &Gpu) -> Option<Letter> {
+    pub fn get(&mut self, letter: char, pixels: f32, gpu: Option<&Gpu>) -> Option<Letter> {
+        let Some(gpu) = gpu else {
+            return self.outlined(letter);
+        };
         let size = rounded(pixels);
         if let Some(known) = self.known.get(&(letter, size)) {
             return Some(*known);

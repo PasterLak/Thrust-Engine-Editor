@@ -175,6 +175,7 @@ const WORDS: &[(&str, &str, &str)] = &[
         "The icon is put into programs for Windows",
         "Иконка попадает в программы для Windows",
     ),
+    ("set.ready", "Prepare the files", "Подготовить файлы заранее"),
     (
         "set.used",
         "Leave out files nobody uses",

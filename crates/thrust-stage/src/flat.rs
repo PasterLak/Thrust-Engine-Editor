@@ -9,18 +9,22 @@ mod scenery;
 mod sheets;
 mod sparks;
 mod strands;
+#[cfg(feature = "rays")]
+mod strokes;
 mod umbra;
 
 use crate::eye::{Eye, camera_height, matrix_of};
 use crate::solids::Solids;
 use gpu::{Gpu, Mood, Quad};
 use letters::Letters;
+#[cfg(feature = "rays")]
+pub use pictures::Pixels;
 use pictures::{Pictures, Shown};
 use std::path::Path;
-use thrust_core::Result;
-use thrust_core::math::{Affine3A, Vec2, Vec3};
 #[cfg(feature = "rays")]
-use thrust_core::{Fnv, bytemuck};
+pub use strokes::{Ink, Stroke};
+use thrust_core::math::{Affine3A, Vec2, Vec3};
+use thrust_core::{Error, Result};
 use thrust_ecs::{Entity, World};
 use thrust_platform::GlContext;
 use thrust_play::{
@@ -34,6 +38,8 @@ const LINE: f32 = 1.2;
 const LIST_CORNER: f32 = 0.35;
 const GAP: f32 = 0.4;
 const PLAIN: f32 = 0.0;
+#[cfg(feature = "rays")]
+const CIRCLE: f32 = 1.0;
 const PICTURE: f32 = 3.0;
 const LETTER: f32 = 4.0;
 const ROUND: f32 = 5.0;
@@ -59,7 +65,7 @@ struct Item {
 }
 
 pub struct Flat {
-    gpu: Gpu,
+    gpu: Option<Gpu>,
     letters: Letters,
     pictures: Pictures,
     pieces: Vec<Piece>,
@@ -109,6 +115,11 @@ impl Frame {
     }
 }
 
+fn held(gpu: &mut Option<Gpu>) -> Result<&mut Gpu> {
+    gpu.as_mut()
+        .ok_or_else(|| Error::new("flat.gl", "OpenGL is not open"))
+}
+
 fn quad(
     matrix: &Affine3A,
     center: Vec2,
@@ -129,9 +140,9 @@ fn quad(
 }
 
 impl Flat {
-    pub fn new(context: GlContext, root: &Path) -> Result<Self> {
+    pub fn new(context: Option<GlContext>, root: &Path) -> Result<Self> {
         Ok(Self {
-            gpu: Gpu::new(context)?,
+            gpu: context.map(Gpu::new).transpose()?,
             letters: Letters::new(root)?,
             pictures: Pictures::new(root)?,
             pieces: Vec::new(),
@@ -158,11 +169,11 @@ impl Flat {
 
     #[cfg(feature = "live")]
     pub fn set_ways(&mut self, value: &serde_json::Value) -> Result<()> {
-        self.pictures.set_ways(value, &self.gpu)
+        self.pictures.set_ways(value, self.gpu.as_ref())
     }
 
     pub fn collect(&mut self) -> bool {
-        self.pictures.collect(&self.gpu, &mut self.problems)
+        self.pictures.collect(self.gpu.as_ref(), &mut self.problems)
     }
 
     fn cell(&mut self, picture: &str, [column, row]: [u32; 2], [columns, rows]: [u32; 2]) -> Option<Shown> {
@@ -287,7 +298,7 @@ impl Flat {
             low = low.min(Vec2::new(x, y - size * 0.5));
             high = high.max(Vec2::new(x + wide, y + size * 0.5));
             for letter in line.chars() {
-                let Some(found) = self.letters.get(letter, pixels, &self.gpu) else {
+                let Some(found) = self.letters.get(letter, pixels, self.gpu.as_ref()) else {
                     continue;
                 };
                 let [left, bottom, wide, high] = found.place.map(|side| side * size);
@@ -368,7 +379,7 @@ impl Flat {
         self.mood = self.shine(world, places, frame)?;
         let space = world.resource::<Space>();
         let (crisp, by_height) = space.map_or((false, false), |space| (space.crisp, space.by_height));
-        self.pictures.set_crisp(crisp, &self.gpu)?;
+        self.pictures.set_crisp(crisp, self.gpu.as_ref())?;
         let time = world.resource::<Clock>().map_or(0.0, |clock| clock.time);
         let blink = self.begun.elapsed().as_secs_f32();
         let pixel = frame.half.y * 2.0 / size[1].max(1) as f32;
@@ -594,7 +605,7 @@ impl Flat {
             .map(|(page, end)| (textures.get(&page).copied(), end))
             .collect();
         let view = [frame.middle.x, frame.middle.y, frame.half.x, frame.half.y];
-        self.gpu.draw(
+        held(&mut self.gpu)?.draw(
             size,
             back.map(|back| back.to_array()),
             view,
@@ -605,65 +616,24 @@ impl Flat {
     }
 
     #[cfg(feature = "rays")]
-    pub fn read_part(&self, size: [u32; 2], part: [u32; 4]) -> Result<Vec<u8>> {
-        self.gpu.read_part(size, part)
+    pub fn strokes(&self, frame: &Frame, size: [u32; 2], back: Option<Vec3>) -> Vec<Stroke> {
+        let crisp = |page| self.pictures.is_crisp(page);
+        strokes::strokes(&self.pieces, (frame, size), &self.mood, back, crisp)
     }
 
     #[cfg(feature = "rays")]
-    pub fn print(&self, frame: &Frame, size: [u32; 2], back: Option<Vec3>) -> u64 {
-        let mut print = Fnv::default();
-        for piece in &self.pieces {
-            print = print
-                .write(&piece.page.to_le_bytes())
-                .write(bytemuck::bytes_of(&piece.quad));
-        }
-        let view = [frame.middle.x, frame.middle.y, frame.half.x, frame.half.y];
-        let back = back.map_or([-1.0; 3], |back| back.to_array());
-        print
-            .write(bytemuck::cast_slice(&view))
-            .write(bytemuck::cast_slice(&back))
-            .write(bytemuck::cast_slice(&size))
-            .write(&self.mood.light.to_le_bytes())
-            .write(bytemuck::cast_slice(&self.mood.places))
-            .write(bytemuck::cast_slice(&self.mood.colors))
-            .write(bytemuck::cast_slice(&self.mood.shade))
-            .finish()
+    pub fn pixels(&self) -> std::collections::HashMap<u32, std::sync::Arc<Pixels>> {
+        self.pictures.pixels()
     }
 
-    #[cfg(feature = "rays")]
-    pub fn area(&self, frame: &Frame, size: [u32; 2]) -> Option<[u32; 4]> {
-        let whole = Vec2::new(size[0] as f32, size[1] as f32);
-        let mut area = [whole, Vec2::ZERO];
-        for Piece { quad, .. } in &self.pieces {
-            let [across, side, up, high] = quad.axes;
-            let half = Vec2::new(across.abs() + up.abs(), side.abs() + high.abs());
-            let place = Vec2::new(quad.place[0], quad.place[1]);
-            let [low, high] = [place - half, place + half].map(|point| {
-                let own = (point - frame.middle) / frame.half;
-                (Vec2::new(own.x, -own.y) * 0.5 + 0.5) * whole
-            });
-            area = [area[0].min(low.min(high)), area[1].max(low.max(high))];
-        }
-        let [low, high] = area.map(|point| point.clamp(Vec2::ZERO, whole));
-        let any = low.cmplt(high).all();
-        any.then(|| {
-            [
-                low.x as u32,
-                low.y as u32,
-                high.x.ceil() as u32,
-                high.y.ceil() as u32,
-            ]
-        })
+    #[cfg(any(feature = "live", all(test, feature = "rays")))]
+    pub fn read(&mut self, size: [u32; 2]) -> Result<Vec<u8>> {
+        held(&mut self.gpu)?.read(size)
     }
 
     #[cfg(feature = "live")]
-    pub fn read(&self, size: [u32; 2]) -> Result<Vec<u8>> {
-        self.gpu.read(size)
-    }
-
-    #[cfg(feature = "live")]
-    pub fn post_box(&mut self) -> &mut Gpu {
-        &mut self.gpu
+    pub fn post_box(&mut self) -> Result<&mut Gpu> {
+        held(&mut self.gpu)
     }
 
     #[cfg(feature = "live")]
@@ -677,7 +647,8 @@ impl Flat {
             .iter()
             .flat_map(|pixel| pixel.to_le_bytes())
             .collect();
-        let picture = self.gpu.picture(canvas.size, &rgba, true, false)?;
+        let gpu = held(&mut self.gpu)?;
+        let picture = gpu.picture(canvas.size, &rgba, true, false)?;
         let [wide, high] = canvas.size.map(|side| side as f32 * 0.5);
         let quad = Quad {
             axes: [wide, 0.0, 0.0, high],
@@ -693,13 +664,13 @@ impl Flat {
         };
         let view = [0.0, 0.0, size[0].max(1) as f32 * 0.5, size[1].max(1) as f32 * 0.5];
         let runs = [(Some(&picture), 1)];
-        let drawn = self.gpu.draw(size, Some([0.0; 3]), view, &mood, &[quad], &runs);
-        self.gpu.forget(&picture);
+        let drawn = gpu.draw(size, Some([0.0; 3]), view, &mood, &[quad], &runs);
+        gpu.forget(&picture);
         drawn
     }
 
     pub fn present(&mut self, size: [u32; 2]) -> Result<()> {
-        self.gpu.present(size)
+        held(&mut self.gpu)?.present(size)
     }
 
     pub fn pick(&self, from: Vec3, way: Vec3, fits: impl Fn(Entity) -> bool) -> Option<(Entity, Vec3)> {

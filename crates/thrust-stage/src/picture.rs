@@ -44,6 +44,8 @@ mod marks;
 pub(crate) mod oven;
 pub(crate) mod painter;
 #[cfg(feature = "rays")]
+mod pen;
+#[cfg(feature = "rays")]
 mod plumes;
 #[cfg(feature = "rays")]
 pub(crate) mod rays;
@@ -84,7 +86,7 @@ const ROOM: SceneRoom = SceneRoom {
 const FIRST_ROOM: [u32; 2] = if cfg!(feature = "live") {
     [ROOM.megabytes, ROOM.upload_megabytes]
 } else {
-    [64, 32]
+    [64, 16]
 };
 
 struct Drawn {
@@ -511,8 +513,8 @@ impl Show {
     }
 
     #[cfg(feature = "rays")]
-    pub fn show_overlay(&mut self, canvas: Option<&thrust_scene::Canvas>) -> Result<()> {
-        self.renderer.show_overlay(canvas)
+    pub fn rays(&mut self) -> Option<&mut rays::Rays> {
+        self.renderer.traced()
     }
 
     pub fn waited(&self) -> Option<f32> {

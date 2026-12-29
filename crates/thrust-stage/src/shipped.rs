@@ -157,17 +157,12 @@ impl Game {
 
     #[cfg(feature = "rays")]
     fn open_traced(&mut self, window: &Window, rays: crate::picture::rays::Rays) -> Result<()> {
-        let context = GlContext::offscreen(GlConfig {
-            flavor: GlFlavor::Desktop,
-            debug: false,
-            vertical_sync: false,
-        })?;
         let cache = self.folder.join("cache");
         let loader = match self.ahead.take() {
             Some(loader) => loader,
             None => self.load_ahead()?,
         };
-        let mut show = Screen::traced(context, (rays, loader), window.size(), &self.folder, &cache)?;
+        let mut show = Screen::traced((rays, loader), window.size(), &self.folder, &cache)?;
         show.load_first(true);
         self.open(show);
         Ok(())
@@ -384,6 +379,10 @@ pub fn run(open: impl FnOnce(&Path) -> Result<Session>) -> Result<()> {
         }
         return Ok(());
     }
+    if std::env::args().any(|word| word == "--pack-assets") {
+        return crate::ready::make(&folder, open(&folder)?);
+    }
+    crate::ready::keep_times(&folder);
     let settings = read(&folder.join("thrust.json"))?;
     let first = settings.get("scene").and_then(Value::as_str);
     let scene = settings_scene(&folder.join(first.unwrap_or("scenes/main.scene.json")))?;

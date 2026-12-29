@@ -170,6 +170,12 @@ pub const TIPS: &[Tip] = &[
         "Größere Bilder werden auf so viele Pixel verkleinert. Spart Speicher. Wie es ist: unberührt.",
     ),
     (
+        "set.ready",
+        "The export prepares models and pictures, so the first start of the game is as fast as the next ones. The game takes more room. Only for the system of this PC.",
+        "Экспорт сразу готовит модели и картинки, и первый запуск игры такой же быстрый, как следующие. Игра занимает больше места. Только для системы этого компьютера.",
+        "Der Export bereitet Modelle und Bilder vor, so ist der erste Start so schnell wie die nächsten. Das Spiel braucht mehr Platz. Nur für das System dieses PCs.",
+    ),
+    (
         "set.used",
         "Only files that the game needs go into the export. Turn it off when scripts put file names together.",
         "В готовую игру идут только нужные файлы. Выключите, если скрипты сами составляют имена файлов.",

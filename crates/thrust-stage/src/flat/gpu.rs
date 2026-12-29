@@ -384,13 +384,8 @@ impl Gpu {
         }
     }
 
-    #[cfg(feature = "live")]
-    pub fn read(&self, size: [u32; 2]) -> Result<Vec<u8>> {
-        self.read_part(size, [0, 0, size[0], size[1]])
-    }
-
-    #[cfg(feature = "rays")]
-    pub fn read_part(&self, size: [u32; 2], [left, top, wide, high]: [u32; 4]) -> Result<Vec<u8>> {
+    #[cfg(any(feature = "live", all(test, feature = "rays")))]
+    pub fn read(&self, [wide, high]: [u32; 2]) -> Result<Vec<u8>> {
         self.context.make_current()?;
         let row = wide as usize * 4;
         let mut pixels = vec![0; row * high as usize];
@@ -398,8 +393,8 @@ impl Gpu {
         unsafe {
             self.gl.bind_framebuffer(glow::FRAMEBUFFER, frame);
             self.gl.read_pixels(
-                left as i32,
-                size[1].saturating_sub(top + high) as i32,
+                0,
+                0,
                 wide as i32,
                 high as i32,
                 glow::RGBA,
@@ -416,7 +411,7 @@ impl Gpu {
     }
 }
 
-#[cfg(feature = "rays")]
+#[cfg(any(feature = "live", all(test, feature = "rays")))]
 fn upright(pixels: &[u8], row: usize) -> Vec<u8> {
     let mut picture = Vec::with_capacity(pixels.len());
     for line in pixels.chunks_exact(row).rev() {

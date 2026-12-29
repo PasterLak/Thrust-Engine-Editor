@@ -9,6 +9,7 @@ use thrust_wire::{number, text};
 
 pub struct Wish {
     pub only_used: bool,
+    pub is_ready: bool,
     pub side: u32,
     pub icon: String,
 }
@@ -19,6 +20,7 @@ impl Wish {
         let own = settings.get("export").unwrap_or(&blank);
         Self {
             only_used: own.get("only_used").and_then(Value::as_bool) == Some(true),
+            is_ready: own.get("ready").and_then(Value::as_bool) != Some(false),
             side: number(own, "side") as u32,
             icon: text(own, "icon").to_owned(),
         }
@@ -159,6 +161,21 @@ pub fn deliver(root: &Path, data: &Path, settings: &Value) -> Result<()> {
     thrust_core::parallel::map(&goods, work)
         .map(|_| ())
         .map_err(|error| Error::other(error.message))
+}
+
+pub fn prepare(program: &Path) -> thrust_core::Result<()> {
+    let mut command = std::process::Command::new(program);
+    command
+        .arg("--pack-assets")
+        .current_dir(program.parent().unwrap_or(Path::new(".")));
+    let done = super::quiet(&mut command)
+        .output()
+        .map_err(thrust_core::Error::wrap("editor.ready", program.display()))?;
+    if done.status.success() {
+        return Ok(());
+    }
+    let text = String::from_utf8_lossy(&done.stderr);
+    Err(thrust_core::Error::new("editor.ready", text.trim().to_owned()))
 }
 
 pub fn icon(root: &Path, wish: &Wish, to: &Path) -> Result<Option<PathBuf>> {
