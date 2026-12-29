@@ -96,7 +96,9 @@ impl Flow {
             return;
         }
         self.calls.extend([after, self.base]);
-        self.base = self.kept.len() as u32;
+        let base = self.kept.len().max(self.said.len());
+        self.kept.resize(base, 0.0);
+        self.base = base as u32;
         self.kept.extend_from_slice(given);
         self.at = block;
     }

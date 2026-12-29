@@ -129,6 +129,7 @@ impl Speaker<'_> {
         self.scope.locals.contains_key(name)
             || self.fields.contains_key(name)
             || self.shared.contains_key(name)
+            || self.base_kind(name).is_some()
     }
 
     fn reachable(&self, command: &Command, line: usize) -> Read<()> {

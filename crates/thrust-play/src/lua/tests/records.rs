@@ -120,3 +120,36 @@ fn vectors_live_in_records_and_everything_goes_to_json_and_back() {
     );
     assert_eq!(seen, "5 9 true 1, 2, 3 5 true [1,\"a\"]");
 }
+
+#[test]
+fn a_script_extends_a_component_and_owns_its_values() {
+    let text = "extends Body\nwhen start {\n    mass = 5\n    mass += 2\n    velocity = vec(0, 3, 0)\n\
+                }\n";
+    let seen = last(
+        &format!("{text}every step {{ seen = \"{{mass}} {{me.mass}}\" }}"),
+        2,
+    );
+    assert_eq!(seen, "7 7");
+}
+
+#[test]
+fn a_wrong_extension_is_told_with_its_line() {
+    let wrong = |text: &str| crate::lua::thrust::speak(text).unwrap_err();
+    for (text, line, words) in [
+        ("extends Bodi", 1, "maybe you mean `Body`"),
+        ("extends Place", 1, "every thing has Place"),
+        ("extends Body\nextends Joint", 2, "one component only"),
+        ("extends Body\nmass = 2", 2, "Body has `mass` already"),
+        ("extends Body\nwhen start { mass = \"a\" }", 2, "holds a number"),
+        ("extends Body\nfunction hit(mass) { }", 2, "known already"),
+        (
+            "extends Body\nwhen start { print(mas) }",
+            2,
+            "maybe you mean `mass`",
+        ),
+    ] {
+        let found = wrong(text);
+        assert!(found.line == line && found.text.contains(words), "{found:?}");
+    }
+    assert!(crate::lua::thrust::speak("extends = 3").is_ok());
+}

@@ -120,6 +120,25 @@ when hear { seen = \"{seen}{message}\" }";
 }
 
 #[test]
+fn a_function_that_waits_keeps_its_own_values_beside_the_message() {
+    let body = "when hear {
+    fade(1)
+    fade(2)
+    seen = \"{seen}{message}\"
+}
+function fade(goal) {
+    wait()
+    seen = \"{seen}{goal}\"
+}";
+    let mut world = world_with(1);
+    let kit = kit(body);
+    send(&mut world, &["go"]);
+    play(&mut world, kit, 1);
+    send(&mut world, &[]);
+    assert_eq!(play(&mut world, kit, 5)[4].1, "12go");
+}
+
+#[test]
 fn every_few_seconds_keeps_its_pace() {
     let mut world = world_with(1);
     if let Some(mut clock) = world.resource_mut::<crate::Clock>() {

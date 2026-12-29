@@ -120,6 +120,7 @@ pub struct Value {
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Page {
+    pub extends: Option<(String, usize)>,
     pub values: Vec<Value>,
     pub events: Vec<Event>,
     pub functions: Vec<Own>,

@@ -16,7 +16,7 @@ pub(super) const COMPARES: [(&str, &str); 8] = [
     (">=", ">="),
 ];
 const CHANGES: [(&str, &str); 4] = [("+=", "+"), ("-=", "-"), ("*=", "*"), ("/=", "/")];
-const TOPS: [&str; 5] = ["when", "every", "function", "shared", "given"];
+const TOPS: [&str; 6] = ["when", "every", "function", "shared", "given", "extends"];
 const STARTS: [&str; 9] = [
     "talk", "choose", "if", "repeat", "for", "while", "forever", "return", "stop",
 ];
@@ -147,7 +147,13 @@ impl Reader {
             if !self.now().first {
                 return trouble(line, format!("put {} on a new line", self.near()));
             }
-            if self.is("when") || self.is("every") {
+            if self.says("extends") && self.after(1).text != "=" {
+                self.at += 1;
+                let name = self.name("the name of a component")?;
+                if page.extends.replace((name, line)).is_some() {
+                    return trouble(line, "a script extends one component only");
+                }
+            } else if self.is("when") || self.is("every") {
                 page.events.push(self.event()?);
             } else if self.eat("function") {
                 page.functions.push(self.own(line, false)?);

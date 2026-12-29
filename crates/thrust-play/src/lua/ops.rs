@@ -352,6 +352,14 @@ impl<'r> Desk<'r> {
                 let found = me.scene_data();
                 return found.into_lua(lua).map_err(|error| error.to_string());
             }
+            "extend" => {
+                let part = self.registry.find_component(&given.text(0)?);
+                let part = part.map_err(|error| error.to_string())?;
+                if !(part.has)(me.world, me.own) {
+                    let blank = serde_json::json!({});
+                    (part.patch)(me.world, me.own, &blank).map_err(|error| error.to_string())?;
+                }
+            }
             "restart" => me.restart(),
             "copy" => me.copy(&given.text_or(0)),
             "remove" => me.gone = true,

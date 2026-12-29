@@ -1,3 +1,6 @@
+use crate::script::thrust::base::Fields;
+use crate::script::thrust::known::Kind as Sort;
+use std::collections::BTreeMap;
 use std::fmt::Write;
 
 #[derive(Clone, PartialEq, Debug)]
@@ -310,6 +313,31 @@ pub fn rust_choices(text: &str, path: &str) -> Vec<Choice> {
         })
     });
     found.collect()
+}
+
+pub fn fields_of_parts(text: &str) -> BTreeMap<String, Fields> {
+    let choices = rust_choices(text, "");
+    let told = |kind: &str| match rust_kind(kind, &choices) {
+        Some(Kind::Float | Kind::Int | Kind::Uint) => Sort::Number,
+        Some(Kind::Bool) => Sort::Flag,
+        Some(Kind::Text | Kind::Choice(_)) => Sort::Text,
+        Some(Kind::Vector(3)) => Sort::Vector,
+        _ => Sort::Any,
+    };
+    let names = text.lines().filter_map(|line| line.strip_prefix("part!("));
+    let names = names.map(|line| {
+        let end = line.find(|letter: char| !letter.is_alphanumeric());
+        &line[..end.unwrap_or(line.len())]
+    });
+    let all = names.map(|name| {
+        let types = block(text, &format!("pub struct {name}")).unwrap_or_default();
+        let fields = pieces(types).into_iter().filter_map(|piece| {
+            let (own, kind) = piece.strip_prefix("pub ")?.split_once(':')?;
+            Some((own.to_owned(), told(kind.trim())))
+        });
+        (name.to_owned(), fields.collect())
+    });
+    all.collect()
 }
 
 pub fn rust_parts(text: &str, path: &str, choices: &[Choice]) -> Vec<Part> {

@@ -1,3 +1,4 @@
+pub mod base;
 mod check;
 mod common;
 mod event;
@@ -27,6 +28,7 @@ pub const END: &str = "thrust";
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Spoken {
     pub lua: String,
+    pub extends: Option<String>,
     pub wanted: Vec<(String, usize)>,
     pub asked: Vec<Asked>,
     pub gives: Vec<(String, usize)>,

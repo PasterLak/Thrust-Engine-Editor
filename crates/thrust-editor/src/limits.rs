@@ -11,6 +11,11 @@ fn range(part: &str, field: &str) -> Option<[f64; 2]> {
         ("Weather", "aurora") => [0.0, 2.0],
         ("Weather", "mist" | "wind") => above,
         ("Picture", "occlusion" | "softness" | "shafts" | "blur") => share,
+        (
+            "Studio",
+            "around" | "light" | "lamps" | "haze" | "pit_glow" | "shadow_glow" | "beam" | "beam_height",
+        ) => above,
+        ("Outline", "width") => above,
         ("Picture", "warmth" | "tint") => [-1.0, 1.0],
         ("Picture", "contrast" | "saturation" | "vignette") => [0.0, 4.0],
         ("Picture", "exposure" | "sky_light") => [0.0, 64.0],

@@ -485,7 +485,7 @@ impl Work {
             renamed: false,
             scripts: Vec::new(),
             remarks: Remarks::new(),
-            ranges: crate::ranges::Ranges::new(),
+            ranges: crate::ranges::Ranges::default(),
             scene: project_scene,
             folded: HashSet::new(),
             bared: HashSet::new(),
@@ -776,7 +776,11 @@ impl Work {
         } else {
             self.controls.2
         };
-        let wheel = if wanted && self.over_game { wheel } else { 0.0 };
+        let wheel = if wanted && (self.over_game || self.captured) {
+            wheel
+        } else {
+            0.0
+        };
         let typed = std::mem::take(&mut self.typed);
         let leans = stick != std::mem::replace(&mut self.stick, stick);
         if held != self.controls.0

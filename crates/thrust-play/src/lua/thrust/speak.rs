@@ -38,6 +38,7 @@ pub(super) struct Scope {
 }
 
 pub(super) struct Speaker<'p> {
+    pub(super) base: Option<(&'p str, &'static super::base::Fields)>,
     pub(super) fields: BTreeMap<&'p str, Kind>,
     pub(super) shared: BTreeMap<&'p str, Kind>,
     pub(super) functions: BTreeMap<&'p str, &'p Own>,
@@ -167,7 +168,12 @@ fn ranged(own: &super::syntax::Value) -> Option<(String, Range, bool)> {
 }
 
 pub fn speak(page: &Page, guards: bool) -> Read<Spoken> {
+    let base = match &page.extends {
+        Some((name, line)) => Some((name.as_str(), super::base::fields(name, *line)?)),
+        None => None,
+    };
     let mut speaker = Speaker {
+        base,
         fields: BTreeMap::new(),
         shared: BTreeMap::new(),
         functions: BTreeMap::new(),
@@ -198,6 +204,7 @@ pub fn speak(page: &Page, guards: bool) -> Read<Spoken> {
     let gives = page.functions.iter().filter(|own| own.shared);
     Ok(Spoken {
         lua: speaker.out,
+        extends: page.extends.as_ref().map(|(name, _)| name.clone()),
         wanted: wanted.map(|own| (own.name.clone(), own.line)).collect(),
         asked: speaker.asked.into_inner(),
         gives: gives.map(|own| (own.name.clone(), own.inputs.len())).collect(),

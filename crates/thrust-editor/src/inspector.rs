@@ -162,7 +162,7 @@ fn cards(work: &Work) -> Vec<Card> {
     let mut found = Vec::new();
     for kind in kinds.into_iter().flatten() {
         let (name, blank) = (text(kind, "name"), kind.get("value").unwrap_or(&Value::Null));
-        if work.is_flat() && matches!(name, "Weather" | "Picture" | "Graphics") {
+        if work.is_flat() && matches!(name, "Weather" | "Picture" | "Graphics" | "Studio") {
             continue;
         }
         let value = if work.selection == 0 {
@@ -318,7 +318,7 @@ fn control(
         }
         Kind::Number(whole) => {
             let own = value.as_f64().unwrap_or(0.0);
-            let range = work.ranges.get(&format!("{}.{}", name.0, name.1));
+            let range = work.ranges.fields.get(&format!("{}.{}", name.0, name.1));
             if let Some(range) = range.filter(|_| !whole) {
                 let next = crate::ranges::field(ui, name, rect, own, *range, speed(name.1));
                 return next.map(|next| (json!(next), true));

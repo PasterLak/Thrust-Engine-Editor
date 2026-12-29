@@ -25,6 +25,7 @@ pub struct Controls {
     held: u32,
     pressed: u32,
     pub look: Vec2,
+    pub wheel: f32,
     pub stick: Vec2,
     pub point: Vec2,
     pub middle: Vec2,
@@ -45,7 +46,7 @@ pub enum Stroke {
 }
 
 impl Resource for Controls {}
-thrust_reflect::reflect!(struct Controls { held, pressed, look, stick, point, middle, half, aimed, names, released, keys, keys_pressed, keys_released });
+thrust_reflect::reflect!(struct Controls { held, pressed, look, wheel, stick, point, middle, half, aimed, names, released, keys, keys_pressed, keys_released });
 
 impl Controls {
     pub fn feed(&mut self, held: u32, look: Vec2) {
@@ -95,6 +96,7 @@ impl Controls {
         self.released = 0;
         (self.keys_pressed, self.keys_released) = ([0; 4], [0; 4]);
         self.look = Vec2::ZERO;
+        self.wheel = 0.0;
     }
 
     pub fn held(&self, button: Button) -> bool {

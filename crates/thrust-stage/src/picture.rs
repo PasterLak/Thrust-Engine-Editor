@@ -41,11 +41,13 @@ mod lamps;
 mod light;
 #[cfg(feature = "rays")]
 mod marks;
+mod outlines;
 #[cfg(feature = "live")]
 pub(crate) mod oven;
 pub(crate) mod painter;
 #[cfg(feature = "rays")]
 mod pen;
+mod plain_room;
 #[cfg(feature = "rays")]
 mod plumes;
 #[cfg(feature = "rays")]
@@ -169,6 +171,7 @@ pub struct Show {
     drawn: QuickMap<Key, Drawn>,
     actors: QuickMap<Entity, Actor>,
     strands: QuickMap<Entity, Vec<Actor>>,
+    outlines: outlines::Outlines,
     cast: Cast,
     drapes: drapes::Drapes,
     effects: Effects,
@@ -275,6 +278,7 @@ impl Show {
             drawn: QuickMap::default(),
             actors: QuickMap::default(),
             strands: QuickMap::default(),
+            outlines: outlines::Outlines::default(),
             cast: Cast::default(),
             drapes: drapes::Drapes::default(),
             effects: Effects::default(),
@@ -428,6 +432,8 @@ impl Show {
         self.or_later(placed)?;
         let strewn = self.strew(world, &places);
         self.or_later(strewn)?;
+        let outlined = self.draw_outlines(world, &places);
+        self.or_later(outlined)?;
         let dropped = self.drop_gone();
         self.or_later(dropped)?;
         self.shed();
@@ -457,6 +463,7 @@ impl Show {
             self.focus(eye.pose.position);
         }
         self.paint_air(world, false)?;
+        self.furnish(world);
         let (environment, reset) = self.surroundings(world);
         let view = thrust_gl::Eyes { reset, ..*view };
         self.renderer.render_eyes(&view, layers, &environment)
@@ -480,6 +487,7 @@ impl Show {
         #[cfg(not(feature = "live"))]
         let plain = false;
         self.paint_air(world, plain)?;
+        self.furnish(world);
         #[cfg_attr(not(feature = "live"), allow(unused_mut))]
         let (mut environment, reset) = self.surroundings(world);
         #[cfg(feature = "live")]

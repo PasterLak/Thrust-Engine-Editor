@@ -7,13 +7,20 @@ const FIELD: f32 = 62.0;
 const NARROW: f32 = 110.0;
 const PARTS: f64 = 200.0;
 
-pub type Ranges = HashMap<String, [f64; 2]>;
+#[derive(Default)]
+pub struct Ranges {
+    pub fields: HashMap<String, [f64; 2]>,
+    pub bases: HashMap<String, String>,
+}
 
 pub fn gather(path: &Path, text: &str, parts: &[String], out: &mut Ranges) {
     if !thrust::is_thrust(path) {
         return;
     }
     let Ok(own) = thrust::speak(text) else { return };
+    if let (Some(base), Some(part)) = (own.extends, parts.first()) {
+        out.bases.insert(part.clone(), base);
+    }
     for (name, range, shared) in own.ranges {
         let part = if shared {
             Some("Everyone")
@@ -21,7 +28,7 @@ pub fn gather(path: &Path, text: &str, parts: &[String], out: &mut Ranges) {
             parts.first().map(String::as_str)
         };
         if let Some(part) = part {
-            out.insert(format!("{part}.{name}"), range);
+            out.fields.insert(format!("{part}.{name}"), range);
         }
     }
 }
@@ -80,14 +87,15 @@ mod tests {
 
     #[test]
     fn limits_of_a_script_reach_the_properties() {
-        let mut out = Ranges::new();
-        let text = "health = 10 in 0 to 100\nshared luck = 0.5 in 0 to 1\nword = \"a\"\n";
+        let mut out = Ranges::default();
+        let text = "extends Body\nhealth = 10 in 0 to 100\nshared luck = 0.5 in 0 to 1\nword = \"a\"\n";
         gather(Path::new("scripts/hero.thrust"), text, &["Hero".into()], &mut out);
         assert_eq!(
-            (out["Hero.health"], out["Everyone.luck"]),
+            (out.fields["Hero.health"], out.fields["Everyone.luck"]),
             ([0.0, 100.0], [0.0, 1.0])
         );
-        assert_eq!(out.len(), 2);
+        assert_eq!(out.fields.len(), 2);
+        assert_eq!(out.bases["Hero"], "Body");
         assert_eq!(rounded(33.4, [0.0, 100.0]), 33.0);
         assert_eq!(rounded(0.4321, [0.0, 1.0]), 0.43);
         assert_eq!(rounded(2.0, [0.0, 1.0]), 1.0);

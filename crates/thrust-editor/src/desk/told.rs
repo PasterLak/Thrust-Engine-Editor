@@ -4,6 +4,7 @@ use super::{Desk, OFFERS};
 use crate::checks::deeds::Common;
 use crate::tongue::Tongue;
 use thrust_play_build::commands;
+use thrust_play_build::script::thrust::base;
 use thrust_play_build::script::thrust::known::{self, Command};
 
 const OPENED: [(&str, &str); 10] = [
@@ -93,7 +94,6 @@ pub fn words(text: &Text, commons: &[Common]) -> Vec<Word> {
     if in_text(line) || start.starts_with(|letter: char| letter.is_ascii_digit()) {
         return Vec::new();
     }
-    let low = start.to_lowercase();
     let mut all: Vec<Word> = Vec::new();
     if before.trim() == "when" || before.trim() == "every" {
         let own = OPENED
@@ -101,11 +101,17 @@ pub fn words(text: &Text, commons: &[Common]) -> Vec<Word> {
             .filter(|(_, shown)| shown.starts_with(before.trim()));
         all.extend(own.map(|(name, shown)| Word::made(name, shown, 0)));
     }
+    if before.trim_start() == "extends " {
+        all.extend(base::parts().map(|name| Word::made(name, "", 0)));
+        return fitting(all, start);
+    }
     let owner = before.strip_suffix('.').unwrap_or_default();
     let owner = owner.rsplit(|letter| !is_word(letter)).next().unwrap_or_default();
     let mut shared = commons.iter().filter(|own| own.owner == owner).peekable();
     if shared.peek().is_some() {
         all.extend(shared.map(|own| Word::made(&own.name, &own.label, FUNCTIONS[0])));
+    } else if before.ends_with('.') && base::fields_of(owner).next().is_some() {
+        all.extend(base::fields_of(owner).map(|name| Word::made(name, owner, 0)));
     } else if owner == "message" {
         return all;
     } else if before.ends_with('.') {
@@ -124,12 +130,20 @@ pub fn words(text: &Text, commons: &[Common]) -> Vec<Word> {
             .flat_map(|part| part.split(|letter| !is_word(letter)));
         let near = near.filter(|word| known::find(word).is_none() && word.chars().count() > 1);
         all.extend(near.map(|word| Word::made(word, "", 0)));
+        let extended = text.text.lines().find_map(|line| line.strip_prefix("extends "));
+        let extended = extended.unwrap_or_default().trim();
+        all.extend(base::fields_of(extended).map(|name| Word::made(name, extended, 0)));
         if before.trim() != "every" {
             all.extend(known::commands().map(of_command));
             all.extend(known::PROPERTIES.iter().map(|(name, ..)| Word::made(name, "", 0)));
             all.extend(Tongue::Thrust.keys().iter().map(|word| Word::made(word, "", 0)));
         }
     }
+    fitting(all, start)
+}
+
+fn fitting(all: Vec<Word>, start: &str) -> Vec<Word> {
+    let low = start.to_lowercase();
     let mut found: Vec<Word> = Vec::new();
     for word in all {
         let fits = word.text != start && word.text.to_lowercase().starts_with(&low);
@@ -245,6 +259,23 @@ mod tests {
             assert_eq!((found.len(), &found[0].detail[..]), (1, "near_to(far)"), "{file}");
         }
         assert!(names("when ch").contains(&"changes".to_owned()));
+    }
+
+    #[test]
+    fn the_editor_and_the_game_know_the_same_values_of_components() {
+        let built = thrust_play_build::engine_fields();
+        for (part, fields) in thrust_play::engine_fields() {
+            let told = built.get(&part).map(|own| format!("{own:?}"));
+            assert_eq!(told, Some(format!("{fields:?}")), "{part}");
+        }
+    }
+
+    #[test]
+    fn a_component_and_its_values_are_offered_to_who_extends_it() {
+        assert!(names("extends Joi").contains(&"Joint".to_owned()));
+        assert!(names("extends Body\nwhen start { mas").contains(&"mass".to_owned()));
+        assert!(!names("when start { mas").contains(&"mass".to_owned()));
+        assert!(names("Body.mas").contains(&"mass".to_owned()));
     }
 
     #[test]

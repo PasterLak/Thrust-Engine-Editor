@@ -206,6 +206,29 @@ Choose **World**: the group **Picture** holds what concerns the whole picture. E
 - **Subsurface light** in a material lets light through the edge of a shadow, as in skin, wax or leaves.
 - Traced light has its own shadows, corners, shafts and mirrors. Of this group it uses the sky, the exposure and the motion blur.
 
+### An even background and outlines
+
+![A forest without a sky, the carrot in front has an outline](pictures/studio.jpg)
+
+**World > Studio** takes the sky, the weather and the ground away. What stays is one color all around, one light and its shadows: for puzzles, toy worlds, or to show a single thing. Switch on `On`, choose the color and the light. It works in the ordinary light, not in the traced one.
+
+| Field | What |
+|---|---|
+| Color all around, Light in the shadow | The background, and how bright things are where no light falls |
+| Main light and its direction | The one light with shadows, and the direction to it |
+| Lamps | How strongly the lamps of the scene shine |
+| Haze above, its color, where it begins | High things fade into it |
+| Middle of the pit, Glow of the pit | For materials with the trait `pit`: they turn dark, or bright, towards this place |
+| Beam of light, radius | An upright beam. 0 is none. It has its own color, place and height |
+
+Every number can change while the game runs: `set("Studio.back", vec(0, 0, 0))` turns day into night.
+
+The part **Outline** draws a colored line around a thing, also around a model. Its width is in meters, whatever the size of the thing. Switch it off in the scene and let a script show it, for example for what the player looks at:
+
+```
+set("Lantern.Outline.on", true)
+```
+
 ### More weather
 
 The group **Weather** of **World** has more than clouds and rain. All values can change while the game runs.
@@ -447,6 +470,8 @@ The part `When… then…` ties things together without code: the button is pres
 | Lua | `pressed("Dash")`, `holds("Dash")` |
 | Blocks | the action stands in the list of keys |
 | When… then… | `A key is pressed` |
+
+What the mouse did in this step stands in `Controls.look`, in pixels, and `Controls.wheel`, in notches, up is above 0. ThrustScript and Lua read them with `get("Controls.wheel")`, Rust as `controls.wheel`.
 
 To let the player change a key, give a button the part `When… then…` with `Let the player change a key` and the action. After a click the next key counts; when another action had it, the two swap. `{Keys.Jump}` in a text shows the present key. The choice is kept with the saved games.
 
@@ -991,7 +1016,7 @@ World properties, `2D`: `2D scene` turns the scene flat, with a background color
 | Piece | What it does |
 | --- | --- |
 | Button | tells all scripts a message; with `When… then…` it goes to a scene, opens or closes a menu, saves, loads, ends the game |
-| Bar | shows a number between `Least` and `Most`: health, loading |
+| Bar | shows a number between `Least` and `Most`: health, loading. A slider may do without its `Round handle` |
 | Slider | a bar that can be dragged, with `Step`. `Changes` ties it to the volume of the game, of music or of effects |
 | Ring, Hearts | a bar with another `Shape`: a ring, a column, or separate pieces with any picture |
 | Switch, Checkbox | on or off. `Variable` keeps the state |
@@ -1292,6 +1317,31 @@ Everybody hears the first one, only `enemy` the second. `message` is the record 
 **Who owns what.** A value belongs to one script. Better than changing the shared value of another script is a message to it, and the editor makes a remark where a script does it. It also tells when two values become the same fact for the rules, when a rule has the name of a fact that the scene gives by itself, and when a value hides a script of the same name.
 
 **Things for the whole game.** Give a thing the part **Stays in every scene**, for example the player or the music. It goes along to the next scene with everything inside it. If that scene has a lasting thing with the same name, the one that comes along takes its place.
+
+**Build on a component.** `extends Joint` at the top makes the values of that component the script's own words. A door needs only what is new about it:
+
+```
+extends Joint
+quick = 120
+shut = true
+
+when start {
+    limited = true
+    low = 0
+    high = 90
+    motor = true
+    speed = -quick
+}
+
+when click {
+    shut = not shut
+    if shut { speed = -quick } else { speed = quick }
+}
+```
+
+- Adding the script to a thing adds the component too, and both stand in the properties, so its values are set there. If it is missing when the game starts, it comes with its usual values.
+- Values of your own need other names than those of the component. `Joint.speed` still works and means the same.
+- A script extends one component. Others on the same thing are reached with their name, as in `Sound.volume`. Behaviour that many scripts have in common goes into [shared functions](#thrustscript).
 
 **From scene to scene.** `load_scene("cave")` loads `scenes/cave.scene.json`. The name is that of the file, in a folder `load_scene("caves/deep")`; the whole path `scenes/cave.scene.json` works as well. Values go along in a record, and the new scene reads them:
 

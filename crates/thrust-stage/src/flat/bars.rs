@@ -45,7 +45,7 @@ impl Flat {
                 ),
             });
         }
-        if bar.slides {
+        if bar.slides && bar.handle {
             let grown = if bar.over || bar.down { 1.4 } else { 1.2 };
             let half = Vec2::splat(size.y * grown * 0.5);
             self.pieces.push(Piece {

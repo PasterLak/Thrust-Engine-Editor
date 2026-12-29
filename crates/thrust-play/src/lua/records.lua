@@ -292,6 +292,10 @@ end
 
 local shown = { string = "a text", number = "a number", boolean = "true or false", table = "a list or a record" }
 
+function kit.extend(part)
+    tools.ask("extend", part)
+end
+
 function kit.given(own, ...)
     local data = methods.scene_data(own)
     for _, name in ipairs({ ... }) do

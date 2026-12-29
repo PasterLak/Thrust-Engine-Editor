@@ -116,6 +116,9 @@ impl Session {
         if lines == 0.0 {
             return Ok(());
         }
+        if let Some(mut controls) = self.world.resource_mut::<Controls>() {
+            controls.wheel += lines;
+        }
         let world = &self.world;
         let rolls = |entity| world.get::<Rows>(entity).is_some_and(|rows| rows.shown > 0);
         if let Some(list) = screen.widget(point, rolls) {

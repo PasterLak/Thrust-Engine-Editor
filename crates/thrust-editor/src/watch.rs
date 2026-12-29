@@ -76,7 +76,7 @@ fn stamps(folder: &Path) -> Stamps {
 }
 
 fn marked(files: &[PathBuf]) -> (Scripts, Remarks, Ranges) {
-    let mut ranges = Ranges::new();
+    let mut ranges = Ranges::default();
     let mut remarks = Remarks::new();
     let known = files.iter().filter(|path| Tongue::known(path));
     let mut parts = |path: &PathBuf| {

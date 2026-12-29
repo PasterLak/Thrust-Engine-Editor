@@ -41,6 +41,8 @@ const ENGINE: &str = concat!(
     include_str!("../../thrust-play/src/walker.rs"),
     include_str!("../../thrust-play/src/minds.rs"),
     include_str!("../../thrust-play/src/gadgets.rs"),
+    include_str!("../../thrust-play/src/outline.rs"),
+    include_str!("../../thrust-play/src/studio.rs"),
     include_str!("../../thrust-play/src/wide.rs"),
     include_str!("../../thrust-play/src/effect.rs"),
     include_str!("../../thrust-play/src/plume.rs"),
@@ -61,6 +63,10 @@ const ENGINE: &str = concat!(
     include_str!("../../thrust-play/src/signals.rs"),
     include_str!("../../thrust-play/src/track.rs")
 );
+
+pub fn engine_fields() -> std::collections::BTreeMap<String, script::thrust::base::Fields> {
+    shapes::fields_of_parts(ENGINE)
+}
 
 struct Script {
     module: String,

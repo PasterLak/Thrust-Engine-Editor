@@ -89,6 +89,7 @@ impl Show {
         #[cfg(feature = "live")]
         self.worn.clear();
         self.strands.clear();
+        self.outlines.clear();
         self.strewn.clear();
         self.sighted = None;
         self.grounds.forget();

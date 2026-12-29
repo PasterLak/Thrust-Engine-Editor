@@ -25,7 +25,7 @@ Blocks, ThrustScript, Lua, Rust and C# · live code · a timeline that goes back
 - **Minds.** What a character does next, in a few readable lines: conditions that interrupt, wishes that compete, deeds done by the engine or by a script in any language. The line a character is at lights up while the game runs, a misspelt deed is marked at once, and functions that a mind calls stand out in every script. Values, facts and messages that go from one language to another show where they begin and [who else uses them](docs/manual.md#words-from-other-languages). Links keep one value equal to a formula of others. The example game **The Quiet Thief** is [made of minds alone](docs/manual.md#a-game-made-of-minds). In **The Living Valley** rabbits, foxes and people live, trade and evolve, and [rules, minds and scripts each do what they are best at](docs/manual.md#a-game-made-of-everything).
 - **Minds as a tree, rules as cards.** The same file as text or as a picture, one click apart. Change, add and move nodes and conditions with the usual suggestions; notes and layout of the text stay, and the branch a character is at [glows while the game runs](docs/manual.md#minds-and-rules-as-pictures).
 - **Maps by sample.** Draw a small tile map and get new ones of any size that look like it.
-- **ThrustScript.** A small language of its own: `when touch("Player") { coins += 1 }`. No types, no semicolons, one `=`, and mistakes that say what to write instead. Records hold texts, numbers and lists, and heavy work goes into a function in Rust or C# that is called like an own one: `Tools.mix(1, 2)`.
+- **ThrustScript.** A small language of its own: `when touch("Player") { coins += 1 }`. No types, no semicolons, one `=`, and mistakes that say what to write instead. `extends Joint` builds a script on a ready component. Records hold texts, numbers and lists, and heavy work goes into a function in Rust or C# that is called like an own one: `Tools.mix(1, 2)`.
 - **Talks, lessons and scenes.** `tell("Walk to the door", until: ...)` and `talk { "You lied." if known(lies(me)) { } }` bring their own window, and rules decide which answers there are.
 - **Lua and ThrustScript without a build.** Save the file, and a quarter of a second later the running game does something else.
 - **Keys you know from Blender.** `G X 2`, `R Z 45`, `Shift+D`, middle button to look around. F1 shows them all.
@@ -42,6 +42,7 @@ Blocks, ThrustScript, Lua, Rust and C# · live code · a timeline that goes back
 - **Every piece a game interface needs.** Switches, tabs, dropdown lists, rings, hearts, bags with dragged items, lists made from data, hints and notices. All are set up by mouse, without code.
 - **Nodes as in Blender.** Move, box select, cut, reroute and frame them; wires stay where you put them.
 - **A sky out of a photograph.** Drop an `.hdr` file and it lights the scene. Soft shadows, light shafts, darker corners, motion blur, mirrors and the colors of the picture are numbers of the world.
+- **A world without a sky.** One color all around, one light and soft haze for puzzles and toy worlds, and outlines around whatever the player looks at.
 - **Screens.** Drop a film on the window and it plays on a screen in the scene with its sound, or let a screen show live what another camera sees.
 - **Large worlds.** Tens of thousands of blades of grass, stones or leaves from one file, decals, rooms behind windows and materials that know what they are: leaves, water, cloth, glass.
 - **Cloth, bones, sound and photos from scripts.** Flags and curtains hang and blow as real cloth, bodies float, a Rust script can set every bone of a model, make sound sample by sample, save noise-free photos of the game and record films with sound and the blur of a real shutter.
@@ -131,8 +132,8 @@ Blocks, ThrustScript, Lua, Rust and C# · live code · a timeline that goes back
 | **ThrustScript.** Every mistake names its line and what is meant | **Rules.** What follows from what, asked by every language |
 | ![A cloak behind the gate it opens](docs/pictures/checks.jpg) | ![What a villager does next, as a tree](docs/pictures/mind-tree.jpg) |
 | **Checks.** Rules find a level that cannot be won, before anybody plays it | **Minds as a tree.** The branch in green is what Emil does right now |
-| ![The rules of a valley as cards](docs/pictures/rule-cards.jpg) | |
-| **Rules as cards.** What follows on top, its conditions below | |
+| ![The rules of a valley as cards](docs/pictures/rule-cards.jpg) | ![A forest without a sky](docs/pictures/studio.jpg) |
+| **Rules as cards.** What follows on top, its conditions below | **A world without a sky.** One color, one light, and outlines around things |
 
 ## Start
 

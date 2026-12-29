@@ -256,12 +256,17 @@ impl Work {
             Act::AddPart(name) if chosen => {
                 let (ids, blank) = (self.chosen(), self.blank(&name));
                 self.added = Some(name.clone());
+                let base = self.ranges.bases.get(&name).cloned();
+                let base = base.map(|base| (self.blank(&base), base));
                 let fitted = (name == "Collider").then(|| crate::colliders::fitted(self, &blank));
                 let main = self.selection;
                 self.edit("", |state| {
                     for id in ids {
                         let blank = fitted.as_ref().filter(|_| id == main).unwrap_or(&blank);
                         state.change(id, |thing| {
+                            if let Some((blank, base)) = &base {
+                                thing.parts.entry(base.clone()).or_insert_with(|| blank.clone());
+                            }
                             thing.parts.entry(name.clone()).or_insert_with(|| blank.clone());
                         });
                     }

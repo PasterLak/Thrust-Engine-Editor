@@ -54,7 +54,7 @@ pub const GROUPS: [Group; 8] = [
         icon: Icon::Spark,
         rows: &[&["fire", "smoke", "fountain", "sparks"], &["campfire", "column"]],
         flat: &[&["sparks"]],
-        parts: &["Effect", "Plume", "Sparks", "Stir"],
+        parts: &["Outline", "Effect", "Plume", "Sparks", "Stir"],
     },
     Group {
         name: "light",

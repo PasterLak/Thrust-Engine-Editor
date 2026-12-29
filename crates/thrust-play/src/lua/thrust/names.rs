@@ -24,6 +24,12 @@ impl<'p> Speaker<'p> {
             if known::OF_THINGS.contains_key(name) && known::is_reserved(name) {
                 return trouble(line, format!("`{name}` is a command, choose another name"));
             }
+            if let Some((part, _)) = self.base_kind(name) {
+                let text = format!(
+                    "{part} has `{name}` already, set it in the properties or inside when start {{ }}"
+                );
+                return trouble(line, text);
+            }
             if own.shared && name.chars().any(char::is_uppercase) {
                 return trouble(line, format!("write the shared `{name}` in small letters"));
             }
@@ -69,6 +75,12 @@ impl<'p> Speaker<'p> {
         } else {
             format!("local Own = part {{ {} }} __calm()", fields.join(", "))
         };
+        if let Some((part, _)) = self.base {
+            let _ = write!(
+                text,
+                " Own:when(\"start\", (function(self) kit.extend(\"{part}\") end))"
+            );
+        }
         if !shared.is_empty() {
             let _ = write!(text, " shared {{ {} }}", shared.join(", "));
         }
@@ -120,12 +132,19 @@ impl<'p> Speaker<'p> {
         })
     }
 
+    pub(super) fn base_kind(&self, name: &str) -> Option<(&'p str, Kind)> {
+        let (part, fields) = self.base.filter(|_| !self.in_common)?;
+        let is_older = known::property(name).is_some();
+        let kind = fields.get(name).filter(|_| !is_older)?;
+        Some((part, *kind))
+    }
+
     fn is_own(&self, name: &str) -> bool {
-        self.fields.contains_key(name) || self.shared.contains_key(name)
+        self.fields.contains_key(name) || self.shared.contains_key(name) || self.base_kind(name).is_some()
     }
 
     pub(super) fn is_known(&self, name: &str) -> bool {
-        self.fields.contains_key(name) || self.shared.contains_key(name) || known::property(name).is_some()
+        self.is_own(name) || known::property(name).is_some()
     }
 
     pub(super) fn guess(&self, name: &str) -> String {
@@ -133,7 +152,14 @@ impl<'p> Speaker<'p> {
         let all = self.fields.keys().chain(self.shared.keys()).copied();
         let locals = self.scope.locals.keys().map(String::as_str);
         let long = name.chars().count() > 2;
-        maybe(name, all.chain(locals).chain(properties.filter(|_| long)))
+        let base = self
+            .base
+            .iter()
+            .flat_map(|(_, fields)| fields.keys().map(String::as_str));
+        maybe(
+            name,
+            all.chain(base).chain(locals).chain(properties.filter(|_| long)),
+        )
     }
 
     pub(super) fn input(&mut self, name: &str, kind: Kind, line: usize) -> Read<()> {

@@ -60,6 +60,7 @@ pub fn engine_types(registry: &mut Registry) {
         .component::<Wheel>()
         .component::<Chase>()
         .component::<Sound>()
+        .component::<crate::Outline>()
         .component::<Sprite>()
         .component::<Backdrop>()
         .component::<crate::Polygon>()
@@ -102,6 +103,7 @@ pub fn engine_types(registry: &mut Registry) {
         .resource::<Controls>()
         .resource::<Weather>()
         .resource::<Picture>()
+        .resource::<crate::Studio>()
         .resource::<crate::Graphics>()
         .resource::<crate::GraphicsState>()
         .resource::<crate::FrameRate>()
@@ -129,6 +131,7 @@ pub fn begin(world: &mut World) -> Result<()> {
     world.insert_resource(Clock::default());
     world.insert_resource(Weather::default());
     world.insert_resource(Picture::default());
+    world.insert_resource(crate::Studio::default());
     world.insert_resource(crate::Graphics::default());
     world.insert_resource(crate::GraphicsState::default());
     world.insert_resource(crate::FrameRate::default());

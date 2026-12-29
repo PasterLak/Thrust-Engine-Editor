@@ -182,6 +182,12 @@ pub const TIPS: &[Tip] = &[
         "Der Spieler kann ihn ziehen: ein Schieberegler.",
     ),
     (
+        "Bar.handle",
+        "Shows a round handle on a slider. Without it only the filled part moves, which suits thick bars with words on them.",
+        "Показывает круглую ручку на ползунке. Без неё движется только заполненная часть: удобно для толстых полос с надписью.",
+        "Zeigt einen runden Griff am Schieberegler. Ohne ihn bewegt sich nur der gefüllte Teil, das passt zu dicken Balken mit Text.",
+    ),
+    (
         "Bar.shows",
         "The value it is tied to: coins, Player.Hero.health or Graphics.scale. A slider also writes it. Empty: its own value.",
         "К чему привязана: coins, Player.Hero.health или Graphics.scale. Ползунок его и меняет. Пусто — своё значение.",

@@ -9,6 +9,7 @@ mod collider;
 mod controls;
 pub mod copies;
 mod effect;
+mod fields;
 mod flat;
 mod gadgets;
 pub mod goal;
@@ -22,6 +23,7 @@ pub mod maps;
 mod marks;
 pub mod minds;
 mod older;
+mod outline;
 mod part;
 mod parts;
 mod photo;
@@ -39,6 +41,7 @@ mod setup;
 pub mod shade;
 mod signals;
 mod stream;
+mod studio;
 mod track;
 mod tracked;
 mod ui;
@@ -55,6 +58,7 @@ pub use cloth::Cloth;
 pub use collider::Collider;
 pub use controls::{Button, Controls, Stroke};
 pub use effect::{Effect, Grain, Landing};
+pub use fields::engine_fields;
 pub use flat::{
     Align, Backdrop, EMPTY_CELL, Figure, MOST_TILES, Radio, SCREEN, Space, Sparks, Speech, Sprite, Text,
     TileKind, Tiles, anchored,
@@ -70,6 +74,7 @@ pub use layout::{
 pub use marks::{Marks, Print, Splash, Stir};
 pub use minds::{Formulas, Mind};
 pub use older::renew;
+pub use outline::Outline;
 pub use parts::{
     Baked, Body, Camera, Clock, Gravity, Lamp, Lasting, Level, Look, Motion, Name, Picture, Place, Scan,
     Screen, Shape, Sound, Thing, Touch, Touches, Weather, name_of_scene,
@@ -85,6 +90,7 @@ pub use seek::Values;
 pub use setup::{INNER, begin, engine_types};
 pub use signals::{Deed, OTHER, STAY, Signal, Signals, When, play_signals};
 pub use stream::Stream;
+pub use studio::Studio;
 pub use thrust_core as core;
 pub use thrust_ecs as ecs;
 pub use thrust_reflect as reflect;
@@ -101,10 +107,10 @@ pub mod prelude {
         CharacterController, Chase, Choice, Clock, Cloth, Collider, Controls, Decals, Drag, Each, Effect,
         Entry, Feel, Field, Figure, Filter, Follows, Frame, FrameRate, Gauge, Grade, Grain, Graph, Graphics,
         GraphicsState, Graphs, Gravity, Holder, Joint, Lamp, Land, Landing, Lasting, Lens, Level, Look,
-        Marks, Menu, Mix, Motion, Name, Photo, Picture, Place, Plume, Press, Print, Profile, Radio, Reel,
-        Repeat, Rooms, Rulebook, Saves, Scan, Scatter, Screen, Shape, Sight, Signals, Sound, Space, Sparks,
-        Speech, Splash, Sprite, Stir, Stream, Text, Thing, Tick, Tiles, Tip, Toggle, Touch, Touches, Track,
-        Tracked, Tunes, Upscaling, Values, Walker, Ways, Weather, Wheel, part, resource,
+        Marks, Menu, Mix, Motion, Name, Outline, Photo, Picture, Place, Plume, Press, Print, Profile, Radio,
+        Reel, Repeat, Rooms, Rulebook, Saves, Scan, Scatter, Screen, Shape, Sight, Signals, Sound, Space,
+        Sparks, Speech, Splash, Sprite, Stir, Stream, Studio, Text, Thing, Tick, Tiles, Tip, Toggle, Touch,
+        Touches, Track, Tracked, Tunes, Upscaling, Values, Walker, Ways, Weather, Wheel, part, resource,
     };
     pub use thrust_core::math::{EulerRot, Quat, Vec2, Vec3, Vec4};
     pub use thrust_core::{EventLog, Result};

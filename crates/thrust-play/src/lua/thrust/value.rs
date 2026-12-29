@@ -79,6 +79,7 @@ impl Speaker<'_> {
         let own = self.fields.get(name).or_else(|| self.shared.get(name));
         own.copied()
             .or_else(|| known::property(name).map(|(kind, _)| kind))
+            .or_else(|| self.base_kind(name).map(|(_, kind)| kind))
             .unwrap_or(Kind::Any)
     }
 
@@ -102,6 +103,9 @@ impl Speaker<'_> {
                 return Ok((format!("kit.own(self, {})", quoted(name)), kind));
             }
             return Ok((of("self", name), kind));
+        }
+        if let Some((part, kind)) = self.base_kind(name) {
+            return Ok((format!("kit.beside[\"{part}.{name}\"]"), kind));
         }
         if self.functions.contains_key(name.as_str()) || known::find(name).is_some() {
             return trouble(own.line, format!("a command needs brackets: {name}()"));
