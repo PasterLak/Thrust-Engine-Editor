@@ -2,6 +2,7 @@ local tools = ...
 local base, methods, vector, ask = tools.base, tools.methods, tools.vector, tools.ask
 local text = base.blocks.text
 local kit, thing, deeds = {}, {}, {}
+local axes, near = tools.axes, tools.short
 local mine, on = nil, function()
     return "this works only while the game runs"
 end
@@ -42,6 +43,10 @@ local function deed(name)
 end
 
 thing.__index = function(other, key)
+    local axis = axes[key] and near.see(rawget(other, "id"), axes[key])
+    if axis then
+        return axis
+    end
     if methods[key] then
         return deed(key)
     end
@@ -55,6 +60,9 @@ thing.__index = function(other, key)
 end
 
 thing.__newindex = function(other, key, value)
+    if axes[key] and near.lay(rawget(other, "id"), axes[key], value) then
+        return
+    end
     if is_thing(value) then
         value = tostring(value)
     end
@@ -294,16 +302,20 @@ local function made(id)
 end
 
 function kit.me()
-    return made(ask("own_id"))
+    return made(near.see(0, 5))
 end
 
 function kit.nearest(name)
-    return made(ask("nearest_id", kit.who(name)))
+    return made(near.seek(kit.who(name)))
 end
 
 kit.beside = setmetatable({}, {
     __index = function(_, key)
-        local bad, found = on(ask("own_id"), "=own", key)
+        local bad, found = near.get(key)
+        if not bad then
+            return type(found) == "string" and kit.unpacked(found, kit.beside, key) or found
+        end
+        bad, found = on(ask("own_id"), "=own", key)
         if bad then
             error(bad, 2)
         end
@@ -314,6 +326,9 @@ kit.beside = setmetatable({}, {
             value = tostring(value)
         end
         value = kit.packed(value) or value
+        if not near.set(key, value) then
+            return
+        end
         local bad = on(ask("own_id"), "=put", key, value)
         if bad then
             error(bad, 2)
@@ -322,7 +337,7 @@ kit.beside = setmetatable({}, {
 })
 
 function kit.thing(name)
-    local found = made(ask("nearest_id", kit.who(name)))
+    local found = made(near.seek(kit.who(name)))
     if not found then
         error(("there is no `%s` in the scene"):format(kit.text(name)), 2)
     end

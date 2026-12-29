@@ -2,6 +2,7 @@ local base = _G
 local vector, methods, getters, setters = {}, {}, {}, {}
 local files, current = {}, nil
 local now, take, put = {}, nil, nil
+local axes, near = { x = 1, y = 2, z = 3 }, {}
 local call = function()
     return "this works only while the game runs"
 end
@@ -179,6 +180,10 @@ local function row_of(own, known, fields)
             if found ~= nil then
                 return found
             end
+            local axis = axes[key] and near.see(0, axes[key])
+            if axis then
+                return axis
+            end
             found = methods[key]
             if found ~= nil then
                 known[key] = found
@@ -198,6 +203,8 @@ local function row_of(own, known, fields)
         __newindex = function(row, key, value)
             if fields[key] ~= nil then
                 return rawset(row, key, value)
+            elseif axes[key] and near.lay(0, axes[key], value) then
+                return
             elseif setters[key] then
                 return ask(setters[key], value)
             end
@@ -257,7 +264,7 @@ end
 
 function math.random(low, high)
     if low == nil then
-        return ask("luck")
+        return near.see and near.see(0, 4) or ask("luck")
     elseif high == nil then
         low, high = 1, low
     end
@@ -430,6 +437,11 @@ function blocks.has(list, wanted)
     end
     return false
 end
+
+function tools.near(see, lay, seek, get, set)
+    near.see, near.lay, near.seek, near.get, near.set = see, lay, seek, get, set
+end
+tools.axes, tools.short = axes, near
 
 function tools.bind(work, get, set, time, delta, flat)
     take, put = get, set

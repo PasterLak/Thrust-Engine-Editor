@@ -2,6 +2,7 @@ pub mod flows;
 mod heads;
 pub mod lexer;
 pub mod names;
+mod near;
 mod ops;
 mod others;
 pub mod print;
@@ -374,6 +375,16 @@ fn work<T: Script>(engine: &Engine, world: &mut World, mine: &[Entity]) -> Done<
             };
             Ok((bad, found, false))
         })?;
+        let see = scope
+            .create_function(|_, (id, what): (i64, u8)| Ok(near::see(&mut me.borrow_mut(), id, what)))?;
+        let lay = scope.create_function(|_, (id, what, value): (i64, u8, Value)| {
+            Ok(near::lay(&mut me.borrow_mut(), id, what, &value))
+        })?;
+        let seek = scope
+            .create_function(|_, name: mlua::LuaString| Ok(near::seek(&me.borrow(), &name.to_str()?)))?;
+        tools
+            .get::<Function>("near")?
+            .call::<()>((&see, &lay, seek, &get, &set))?;
         tools.get::<Function>("hands")?.call::<()>((other, &row))?;
         tools.get::<Function>("bind")?.call::<()>((
             ask,
