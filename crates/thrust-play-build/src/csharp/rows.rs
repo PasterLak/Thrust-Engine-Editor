@@ -139,6 +139,10 @@ fn sharp_orders(world: &mut ::thrust_play::ecs::World, mut orders: &[u8]) -> ::t
                 }
                 continue;
             }
+            8 => {
+                SHARP_SAID.set(String::from_utf8_lossy(order.data).into_owned());
+                continue;
+            }
             _ => ::thrust_play::ecs::Entity::from_bits(order.entity),
         };
         let Some(entity) = entity.filter(|entity| world.contains(*entity)) else {
@@ -158,4 +162,49 @@ fn sharp_orders(world: &mut ::thrust_play::ecs::World, mut orders: &[u8]) -> ::t
         }
     }
     Ok(())
+}
+
+thread_local! {
+    static SHARP_SAID: ::std::cell::Cell<String> = const { ::std::cell::Cell::new(String::new()) };
+}
+
+#[allow(dead_code)]
+fn sharp_offer(
+    index: usize,
+    me: &mut ::thrust_play::blocks::Me,
+    given: &::thrust_play::lua::Handed,
+    kind: &str,
+) -> ::std::result::Result<::thrust_play::lua::Said, String> {
+    use ::thrust_play::lua::Said;
+    let spot = |place: &[f32]| place.iter().map(f32::to_string).collect::<Vec<_>>().join("\u{1e}");
+    let words = given.all().iter().map(|own| match own {
+        Said::Nothing => String::new(),
+        Said::Number(value) => value.to_string(),
+        Said::Flag(flag) => u8::from(*flag).to_string(),
+        Said::Text(text) => text.clone(),
+        Said::Spot(place) => spot(&place.to_array()),
+        Said::List(list) => list.join("\u{1e}"),
+    });
+    let mut text = words.collect::<Vec<_>>().join("\u{1f}").into_bytes();
+    let (world, entity) = me.whole();
+    let columns = [text.as_mut_ptr().cast()];
+    let counts = [text.len(), entity.to_bits() as usize];
+    SHARP_SAID.take();
+    sharp_host::call(index, world, &columns, &counts, sharp::sharp_get, |_| {})
+        .map_err(|error| error.message.to_string())?;
+    let answer = SHARP_SAID.take();
+    let number = |text: &str| text.parse::<f32>().unwrap_or_default();
+    let list = || answer.split('\u{1e}').filter(|_| !answer.is_empty());
+    Ok(match kind {
+        "number" => Said::Number(number(&answer)),
+        "flag" => Said::Flag(answer == "1"),
+        "text" => Said::Text(answer),
+        "list" => Said::List(list().map(str::to_owned).collect()),
+        "spot" => {
+            let mut all = list().map(number);
+            let mut next = || all.next().unwrap_or_default();
+            Said::Spot(::thrust_play::core::math::Vec3::new(next(), next(), next()))
+        }
+        _ => Said::Nothing,
+    })
 }

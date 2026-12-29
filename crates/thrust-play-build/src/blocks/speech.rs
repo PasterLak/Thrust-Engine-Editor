@@ -130,7 +130,10 @@ sayings! {
     "thing_ahead" "self:thing_ahead({0})";
     "free_ahead" "self:free_ahead({0})";
     "copy" "self:copy({0})";
+    "scene" "self:load_scene({0})";
     "scene" "self:go_to_scene({0})";
+    "load_scene_with" "self:load_scene({0}, blocks.pair({1}, {2}))";
+    "scene_data" "tostring(self:scene_data()[{0}] or \"\")";
     "restart" "self:restart()";
     "save_game" "self:save_game({0})";
     "load_game" "self:load_game({0})";
@@ -414,6 +417,8 @@ mod tests {
             "pull_body",
             "throw_body",
             "pick",
+            "to_json",
+            "from_json",
         ];
         let said = |name: &str| {
             let call = format!("{name}(");

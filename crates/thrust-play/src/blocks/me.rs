@@ -96,6 +96,11 @@ impl<'w> Me<'w> {
         }
     }
 
+    pub fn whole(&mut self) -> (&mut World, Entity) {
+        self.forget_names();
+        (self.world, self.own)
+    }
+
     pub(crate) fn new(
         world: &'w mut World,
         own: Entity,
@@ -615,6 +620,40 @@ impl<'w> Me<'w> {
         }
     }
 
+    pub fn load_scene(&mut self, name: &str) {
+        self.scene(name);
+    }
+
+    pub fn load_scene_with(&mut self, name: &str, data: &str) {
+        if let Some(mut level) = self.world.resource_mut::<Level>() {
+            level.go_with(name, data);
+        }
+    }
+
+    pub fn load_scene_one(&mut self, name: &str, key: &str, value: &str) {
+        let mut data = serde_json::Map::new();
+        data.insert(key.to_owned(), value.into());
+        self.load_scene_with(name, &serde_json::Value::Object(data).to_string());
+    }
+
+    pub fn scene_data(&self) -> String {
+        let level = self.world.resource::<Level>();
+        let given = level.map(|level| level.given.clone()).unwrap_or_default();
+        if given.is_empty() { "{}".into() } else { given }
+    }
+
+    pub fn scene_value(&self, key: &str) -> String {
+        let data: serde_json::Value = serde_json::from_str(&self.scene_data()).unwrap_or_default();
+        match data.get(key) {
+            None | Some(serde_json::Value::Null) => String::new(),
+            Some(serde_json::Value::String(text)) => text.clone(),
+            Some(other) => match other.as_f64() {
+                Some(number) => super::text(number as f32),
+                None => other.to_string(),
+            },
+        }
+    }
+
     pub fn restart(&mut self) {
         if let Some(mut level) = self.world.resource_mut::<Level>() {
             let name = if level.name.is_empty() {
@@ -622,7 +661,8 @@ impl<'w> Me<'w> {
             } else {
                 level.name.clone()
             };
-            level.go(&name);
+            let given = level.given.clone();
+            level.go_with(&name, &given);
         }
     }
 

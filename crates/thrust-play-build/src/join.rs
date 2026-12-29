@@ -45,6 +45,7 @@ pub fn everyone(
         String::new()
     };
     scripts.push(Script {
+        gives: Vec::new(),
         module: "everyone".into(),
         path: String::new(),
         home: "everyone".into(),
@@ -88,6 +89,7 @@ pub fn lua_scripts(
         let code = lua::part(&name, index, sheet);
         let _ = writeln!(out, "{ALLOW}\npub mod {} {{\n{code}}}", source.module);
         scripts.push(Script {
+            gives: Vec::new(),
             module: source.module.clone(),
             path: String::new(),
             home: source.module.clone(),
@@ -122,6 +124,7 @@ pub fn block_scripts(
             blocks::rust(&name, program)
         );
         scripts.push(Script {
+            gives: Vec::new(),
             module: source.module.clone(),
             path: String::new(),
             home: source.module.clone(),

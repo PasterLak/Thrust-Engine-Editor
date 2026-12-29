@@ -54,7 +54,22 @@ pub fn missing(wanted: &[(String, usize)], known: &[String]) -> Option<Trouble> 
     Some(Trouble { line: *line, text })
 }
 
-pub fn lost_call(all: &[(&Path, &Told)]) -> Option<(usize, Trouble)> {
+pub type Outer = (String, String, usize);
+
+pub fn outer(files: &[(&Path, &str)]) -> Vec<Outer> {
+    let known = files.iter().flat_map(|(path, text)| {
+        let module = path
+            .file_stem()
+            .unwrap_or_default()
+            .to_string_lossy()
+            .into_owned();
+        let all = crate::gives::all(&path.to_string_lossy(), text).into_iter();
+        all.map(move |own| (module.clone(), own.name, own.inputs.len()))
+    });
+    known.collect()
+}
+
+pub fn lost_call(all: &[(&Path, &Told)], outer: &[Outer]) -> Option<(usize, Trouble)> {
     let of = |path: &Path| thrust::key(&path.file_stem().unwrap_or_default().to_string_lossy());
     let calls = all.iter().enumerate();
     let mut calls = calls.flat_map(|(index, (_, own))| own.asked.iter().map(move |call| (index, call)));
@@ -69,17 +84,25 @@ pub fn lost_call(all: &[(&Path, &Told)]) -> Option<(usize, Trouble)> {
                 },
             ))
         };
-        let Some((_, own)) = all.iter().find(|(path, _)| of(path) == thrust::key(part)) else {
+        let key = thrust::key(part);
+        let own = all.iter().find(|(path, _)| of(path) == key);
+        let mut gives: Vec<(&str, usize)> = Vec::new();
+        if let Some((_, own)) = own {
+            gives.extend(own.gives.iter().map(|(name, count)| (name.as_str(), *count)));
+        }
+        let more = outer.iter().filter(|(module, ..)| thrust::key(module) == key);
+        gives.extend(more.map(|(_, name, count)| (name.as_str(), *count)));
+        if own.is_none() && gives.is_empty() {
             return wrong(format!("there is no script `{part}`"));
-        };
-        match own.gives.iter().find(|(known, _)| known == name) {
+        }
+        match gives.iter().find(|(known, _)| known == name) {
             Some((_, count)) if *count == call.count => None,
             Some((_, count)) => wrong(format!(
                 "`{part}.{name}` needs {count} values, not {}",
                 call.count
             )),
             None => {
-                let hint = thrust::maybe(name, own.gives.iter().map(|(known, _)| known.as_str()));
+                let hint = thrust::maybe(name, gives.iter().map(|(known, _)| *known));
                 wrong(format!("`{part}` has no shared function `{name}`{hint}"))
             }
         }

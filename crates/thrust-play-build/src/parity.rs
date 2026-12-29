@@ -17,7 +17,7 @@ const NOT_IN_LUA: [(&str, &str); 4] = [
     ("cos", "math.cos takes radians"),
 ];
 
-const NOT_IN_OTHERS: [(&str, &str); 22] = [
+const NOT_IN_OTHERS: [(&str, &str); 24] = [
     ("changes", "compare with a value of the part"),
     ("wait", WAITS),
     ("wait_until", WAITS),
@@ -38,11 +38,13 @@ const NOT_IN_OTHERS: [(&str, &str); 22] = [
     ("mix", MATH),
     ("closer", MATH),
     ("pick", "random gives the place in the list"),
+    ("to_json", "JsonSerializer of .NET, serde_json"),
+    ("from_json", "JsonDocument of .NET, serde_json"),
     ("sin", MATH),
     ("cos", MATH),
 ];
 
-const LUA_NAMES: [(&str, &str); 13] = [
+const LUA_NAMES: [(&str, &str); 15] = [
     ("floor", "math.floor"),
     ("ceil", "math.ceil"),
     ("abs", "math.abs"),
@@ -54,6 +56,8 @@ const LUA_NAMES: [(&str, &str); 13] = [
     ("mix", "blocks.mix"),
     ("closer", "blocks.closer"),
     ("pick", "blocks.pick"),
+    ("to_json", "blocks.to_json"),
+    ("from_json", "blocks.from_json"),
     ("text", "tostring"),
     ("number", "tonumber"),
 ];

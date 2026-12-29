@@ -120,6 +120,8 @@ const BLOCKS: &[(&str, &str)] = &[
     ("free_ahead", "freier Weg vor mir, höchstens %"),
     ("remove", "entferne mich"),
     ("scene", "gehe zur Szene %"),
+    ("load_scene_with", "lade die Szene % mit % = %"),
+    ("scene_data", "was als % mitkam"),
     ("restart", "beginne die Szene neu"),
     ("save_game", "speichere das Spiel als %"),
     ("load_game", "lade das Spiel %"),

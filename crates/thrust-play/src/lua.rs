@@ -3,6 +3,7 @@ mod heads;
 pub mod lexer;
 pub mod names;
 mod near;
+mod offers;
 mod ops;
 mod others;
 pub mod print;
@@ -13,6 +14,7 @@ pub mod tree;
 mod value;
 
 pub use mlua::{Lua, Result as Done, Table, Value};
+pub use offers::{Handed, Offer, Said, offer};
 pub use rows::{Rows, give, pull, push, take, width};
 
 use crate::blocks::{COPIED, CopyPart, Flow, MADE, Me, Memory, twin};

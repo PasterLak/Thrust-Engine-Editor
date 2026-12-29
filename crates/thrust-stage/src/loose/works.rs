@@ -457,6 +457,12 @@ pub fn work(id: &str) -> Option<Work> {
             stand.me.copy(text(given, 0));
             Nothing
         },
+        "load_scene_with" => |stand, given| {
+            let [name, key, value] = [0, 1, 2].map(|place| text(given, place));
+            stand.me.load_scene_one(name, key, value);
+            Nothing
+        },
+        "scene_data" => |stand, given| Text(stand.me.scene_value(text(given, 0))),
         "scene" => |stand, given| {
             stand.me.scene(text(given, 0));
             Nothing

@@ -12,7 +12,7 @@ namespace Thrust
     [AttributeUsage(AttributeTargets.Struct)]
     public sealed class PartAttribute : Attribute { }
 
-    [AttributeUsage(AttributeTargets.Struct)]
+    [AttributeUsage(AttributeTargets.Struct | AttributeTargets.Method)]
     public sealed class SharedAttribute : Attribute { }
 
     [AttributeUsage(AttributeTargets.Method)]
@@ -398,7 +398,7 @@ namespace Thrust
 
     static unsafe partial class Bridge
     {
-        public const uint SpawnOne = 0, WithPart = 1, GivePart = 2, TakePart = 3, RemoveOne = 4, Say = 5, Tell = 6, Order = 7;
+        public const uint SpawnOne = 0, WithPart = 1, GivePart = 2, TakePart = 3, RemoveOne = 4, Say = 5, Tell = 6, Order = 7, Answer = 8;
         public const uint Radio = uint.MaxValue, Rules = uint.MaxValue - 1;
 
         static readonly Game game = new();
@@ -443,6 +443,31 @@ namespace Thrust
                 }
             }
         }
+
+        const char Piece = '\u001e';
+        static readonly System.Globalization.CultureInfo Plain = System.Globalization.CultureInfo.InvariantCulture;
+
+        static string[] Given(Call* call) =>
+            Encoding.UTF8.GetString((byte*)call->Columns[0], (int)call->Counts[0]).Split('\u001f');
+        static float Number(string text) =>
+            float.TryParse(text, System.Globalization.NumberStyles.Float, Plain, out var value) ? value : throw new ArgumentException($"`{text}` is no number");
+        static bool Flag(string text) => text == "1";
+        static string[] List(string text) => text.Length == 0 ? [] : text.Split(Piece);
+        static Vector3 Spot(string text)
+        {
+            var all = List(text);
+            return all.Length < 3 ? throw new ArgumentException("vec(x, y, z) is missing") : new Vector3(Number(all[0]), Number(all[1]), Number(all[2]));
+        }
+
+        static void Reply(string text)
+        {
+            var bytes = Encoding.UTF8.GetBytes(text ?? "");
+            fixed (byte* start = bytes) Put(Answer, 0, 0, start, bytes.Length);
+        }
+        static void Reply(double value) => Reply(((float)value).ToString("R", Plain));
+        static void Reply(bool value) => Reply(value ? "1" : "");
+        static void Reply(string[] value) => Reply(string.Join(Piece, value ?? []));
+        static void Reply(Vector3 value) => Reply(new[] { value.X, value.Y, value.Z }.Select(one => one.ToString("R", Plain)).ToArray());
 
         static void End(Call* call)
         {

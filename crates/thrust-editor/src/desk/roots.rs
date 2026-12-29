@@ -119,7 +119,10 @@ fn rank(line: &str, word: &str, tongue: Tongue) -> Option<u8> {
             if named(&["function"]) {
                 return Some(0);
             }
-            let bare = line.strip_prefix("shared ").unwrap_or(line);
+            let bare = line
+                .strip_prefix("shared ")
+                .or(line.strip_prefix("given "))
+                .unwrap_or(line);
             value(bare).or_else(|| (bare.trim_end() == word && bare != line).then_some(1))
         }
         Tongue::Lua => {
@@ -305,6 +308,24 @@ fn functions(asked: &Asked, places: &Places) -> Vec<Root> {
                 .is_some_and(|own| plain(&own.to_string_lossy()) == owner)
         };
         found.sort_by_key(|(_, root)| !mine(&root.path));
+        if !owner.is_empty() && !found.iter().any(|(_, root)| mine(&root.path)) {
+            let files = places.files("scripts");
+            let files = files
+                .iter()
+                .filter(|path| mine(path) && Tongue::of(path) != Tongue::Blocks);
+            let foreign = files.flat_map(|path| {
+                let tongue = Tongue::of(path);
+                let word = match tongue {
+                    Tongue::Sharp => thrust_play_build::commands::pascal(&asked.word),
+                    _ => asked.word.clone(),
+                };
+                named(&read(asked, path), &word, tongue, path)
+            });
+            let foreign: Vec<_> = foreign.filter(|(rank, _)| *rank == 0).collect();
+            if !foreign.is_empty() {
+                found = foreign;
+            }
+        }
     }
     found.into_iter().map(|(_, root)| root).collect()
 }

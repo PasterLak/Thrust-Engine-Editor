@@ -84,3 +84,39 @@ fn a_change_is_noticed_once() {
     );
     assert_eq!(seen, "5");
 }
+
+#[test]
+fn a_list_in_a_record_is_changed_in_its_place() {
+    let seen = last(
+        "when start {\n    hero = { name: \"Ada\", bag: [], old: [\"a\", \"b\"] }\n    hero.bag.add(\"key\")\n\
+         hero.bag.add(5)\n    hero.bag.add({ name: \"Fish\", price: 1 })\n    hero.bag[3].price += 2\n\
+         hero.bag[2] = 6\n    hero.old.remove(\"a\")\n    held = \"key\" in hero.bag\n    sum = 0\n\
+         for item in hero.old { sum += 1 }\n    kept = hero.bag[3]\n    kept.price += 1\n\
+         seen = \"{hero.bag.count} {hero.bag[1]} {hero.bag[2] + 1} {hero.bag[3].price} {hero.old} {held} {sum}\"\n}",
+        1,
+    );
+    assert_eq!(seen, "3 key 7 4 b true 1");
+}
+
+#[test]
+fn a_list_in_a_record_survives_in_values_and_deep_inside() {
+    let seen = last(
+        "when start {\n    team = { first: { bag: [\"x\"], none: [] } }\n    team.first.bag.add(\"y\")\n    wait(0.05)\n\
+         team.first.none.add(1)\n    all = [team]\n    all[1].first.bag.add(\"z\")\n    all[1].first.bag.remove_at(1)\n\
+         team.first.none.clear()\n    seen = \"{team.first.bag} {team.first.none.count} {all[1].first.bag}\"\n}",
+        20,
+    );
+    assert_eq!(seen, "x, y 0 y, z");
+}
+
+#[test]
+fn vectors_live_in_records_and_everything_goes_to_json_and_back() {
+    let seen = last(
+        "when start {\n    way = { at: vec(1, 2, 3), all: [vec(4, 5, 6)] }\n    far = way.at + way.all[1]\n\
+         way.at = vec(7, 8, 9)\n    told = to_json(way)\n    back = from_json(told)\n    list = from_json(\"[1, 2]\")\n\
+         list.add(3)\n    dot = { x: 1, y: 2 }\n    dot.x = 5\n\
+         seen = \"{far.x} {back.at.z} {back = way} {list} {dot.x} {from_json(\"oh\") = nothing} {to_json([1, \"a\"])}\"\n}",
+        1,
+    );
+    assert_eq!(seen, "5 9 true 1, 2, 3 5 true [1,\"a\"]");
+}

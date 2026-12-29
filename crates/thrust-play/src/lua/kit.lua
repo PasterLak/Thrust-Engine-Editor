@@ -173,11 +173,13 @@ end
 
 function kit.put(list, place, value)
     list[spot(list, place, 1)] = kit.held(value)
+    kit.changed(list)
 end
 
 function kit.add(list, value)
     listed(list)
     list[#list + 1] = kit.held(value)
+    kit.changed(list)
 end
 
 function kit.remove(list, wanted)
@@ -186,13 +188,16 @@ function kit.remove(list, wanted)
     end
     for place, item in ipairs(listed(list)) do
         if kit.same(item, wanted) then
-            return table.remove(list, place)
+            local found = table.remove(list, place)
+            kit.changed(list)
+            return found
         end
     end
 end
 
 function kit.remove_at(list, place)
     table.remove(list, spot(list, place))
+    kit.changed(list)
 end
 
 function kit.clear(list)
@@ -200,6 +205,7 @@ function kit.clear(list)
     for place = #list, 1, -1 do
         list[place] = nil
     end
+    kit.changed(list)
 end
 
 function kit.count(value)

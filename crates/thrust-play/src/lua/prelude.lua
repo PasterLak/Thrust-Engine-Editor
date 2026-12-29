@@ -91,7 +91,7 @@ for name in ([[
     know forget change_fact is_true find_fact find_facts nearest_fact count_facts why
     think doing is_doing deed_word deed_done deed_failed grow_map sees is_on pull_ahead throw_ahead tell ask talking
     way way_cost next_on_way reach link unlink
-    make thing_ahead free_ahead shake_camera shake_pad game_speed remember_text recall_text
+    make thing_ahead free_ahead shake_camera shake_pad game_speed remember_text recall_text load_scene scene_data
 ]]):gmatch("%S+") do
     methods[name] = function(own, ...)
         if type(own) ~= "table" then
@@ -101,6 +101,11 @@ for name in ([[
     end
 end
 local slow_get, slow_set = methods.get, methods.set
+local plain_data = methods.scene_data
+
+function methods.scene_data(own)
+    return base.kit.unpacked(plain_data(own))
+end
 
 function methods.get(own, path, ...)
     if type(own) ~= "table" or type(path) ~= "string" or not take then
@@ -154,7 +159,7 @@ for name in ([[
     know forget change_fact is_true find_fact find_facts nearest_fact count_facts why
     think doing is_doing deed_word deed_done deed_failed grow_map sees is_on pull_ahead throw_ahead tell ask talking
     way way_cost next_on_way reach link unlink
-    make thing_ahead free_ahead shake_camera shake_pad game_speed remember_text recall_text
+    make thing_ahead free_ahead shake_camera shake_pad game_speed remember_text recall_text load_scene scene_data
 ]]):gmatch("%S+") do
     late[name] = true
 end
@@ -403,6 +408,10 @@ function blocks.remainder(above, below)
     return below == 0 and 0 or above % math.abs(below)
 end
 
+function blocks.pair(key, value)
+    return { [key] = value }
+end
+
 function blocks.letter(place, text)
     place = blocks.round(place)
     if place < 1 or place > (utf8.len(text) or 0) then
@@ -455,9 +464,32 @@ end
 
 local commons, asked = {}, {}
 
+local outers = {}
+
+local function handed(value, ...)
+    if type(value) == "table" then
+        value = base.kit.is_thing(value) and tostring(value) or base.kit.packed(value) or value
+    end
+    if select("#", ...) == 0 then
+        return value
+    end
+    return value, handed(...)
+end
+
+local function outer(part, name)
+    local key = part .. "." .. name
+    if outers[key] == nil and call then
+        outers[key] = ask("=has", part, name) and function(_, ...)
+            return ask("=offer", part, name, handed(...))
+        end or false
+    end
+    return outers[key]
+end
+
 function tools.common(part, name, level)
     local own = commons[part] or {}
-    return own[name] or own["own_" .. name] or own[name:match("^own_(.*)") or name] or error(("no script has this shared function `%s`"):format(name), level or 3)
+    local bare = name:match("^own_(.*)") or name
+    return own[name] or own["own_" .. name] or own[bare] or outer(part, bare) or error(("no script has this shared function `%s`"):format(name), level or 3)
 end
 
 local offers = { __call = function(_, part)

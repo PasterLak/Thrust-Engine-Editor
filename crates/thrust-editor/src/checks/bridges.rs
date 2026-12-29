@@ -1,3 +1,4 @@
+mod along;
 mod owners;
 pub mod read;
 mod scene;
@@ -14,7 +15,7 @@ use thrust_play_build::script::thrust::near;
 
 const ASKED: [&str; 6] = ["heard", "near", "part_of", "scene", "thing", "touches"];
 
-pub const TOLD: [&str; 9] = [
+pub const TOLD: [&str; 10] = [
     "check.shared.stranger",
     "check.fact.twice",
     "check.fact.taken",
@@ -24,6 +25,7 @@ pub const TOLD: [&str; 9] = [
     "check.unheard",
     "check.unsent",
     "check.value",
+    "check.along",
 ];
 
 pub type Files = [(String, String)];
@@ -175,6 +177,7 @@ impl Bridges {
         own.strangers();
         own.clashes();
         own.unheard();
+        own.remarks.extend(along::unread(from.scripts));
         for (file, _, mets) in all.iter().filter(|(file, ..)| file.ends_with(".mind")) {
             own.unknown(file, mets);
         }

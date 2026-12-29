@@ -415,6 +415,7 @@ kinds! {
     "shake_pad" Control Action, "shake the gamepad at % percent for % seconds", [Number("50"), Number("0.2")], "me.shake_pad({0}, {1});";
     "remove" Control End, "remove me", [], "";
     "scene" Control Action, "go to scene %", [Scene], "me.scene({0});";
+    "load_scene_with" Control Action, "load scene % with % = %", [Scene, Text("door"), Text("left")], "me.load_scene_one({0}, {1}, {2});";
     "restart" Control Action, "start the scene again", [], "me.restart();";
 
     "save_game" Control Action, "save the game as %", [Text("game")], "me.save_game({0});";
@@ -433,6 +434,7 @@ kinds! {
     "has_save" Sensing YES, "is there a saved game %?", [Text("game")], "me.has_save({0})";
     "recall" Sensing NUMBER, "remembered %", [Text("best")], "me.recall({0})";
     "recall_text" Sensing WORDS, "remembered text %", [Text("name")], "me.recall_text({0})";
+    "scene_data" Sensing WORDS, "what came along as %", [Text("door")], "me.scene_value({0})";
     "thing_ahead" Sensing WORDS, "what is ahead within %", [Number("10")], "me.thing_ahead({0})";
     "free_ahead" Sensing NUMBER, "free way ahead, at most %", [Number("10")], "me.free_ahead({0})";
     "count" Sensing NUMBER, "how many %", [Thing("")], "me.count({0})";

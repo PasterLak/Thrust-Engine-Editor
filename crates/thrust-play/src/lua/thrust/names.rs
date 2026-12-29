@@ -69,6 +69,15 @@ impl<'p> Speaker<'p> {
         if !shared.is_empty() {
             let _ = write!(text, " shared {{ {} }}", shared.join(", "));
         }
+        let given = page.values.iter().filter(|own| own.given);
+        let given: Vec<_> = given.map(|own| quoted(&own.name)).collect();
+        if !given.is_empty() {
+            let _ = write!(
+                text,
+                " Own:when(\"start\", (function(self) kit.given(self, {}) end))",
+                given.join(", ")
+            );
+        }
         self.put(1, &text);
         Ok(())
     }

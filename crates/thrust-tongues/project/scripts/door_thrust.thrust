@@ -1,0 +1,8 @@
+door = ""
+coins = 0
+
+when start {
+    door = scene_data().door
+    coins = scene_data().coins + 1
+    load_scene("scenes/cave.scene.json", { door: door, coins: coins, at: vec(1, 2, 3) })
+}

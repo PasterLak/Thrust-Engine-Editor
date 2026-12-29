@@ -72,7 +72,7 @@ pub use minds::{Formulas, Mind};
 pub use older::renew;
 pub use parts::{
     Baked, Body, Camera, Clock, Gravity, Lamp, Lasting, Level, Look, Motion, Name, Picture, Place, Scan,
-    Screen, Shape, Sound, Thing, Touch, Touches, Weather,
+    Screen, Shape, Sound, Thing, Touch, Touches, Weather, name_of_scene,
 };
 pub use photo::Photo;
 pub use plume::Plume;

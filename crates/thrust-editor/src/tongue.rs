@@ -163,9 +163,9 @@ const LUA: &[&str] = &[
 ];
 
 const THRUST: &[&str] = &[
-    "and", "break", "choose", "down", "else", "every", "false", "for", "forever", "function", "if", "in",
-    "me", "not", "nothing", "once", "or", "other", "per", "repeat", "return", "second", "shared", "step",
-    "stop", "talk", "to", "true", "when", "while",
+    "and", "break", "choose", "down", "else", "every", "false", "for", "forever", "function", "given", "if",
+    "in", "me", "not", "nothing", "once", "or", "other", "per", "repeat", "return", "second", "shared",
+    "step", "stop", "talk", "to", "true", "when", "while",
 ];
 
 const SHADER: &[&str] = &[

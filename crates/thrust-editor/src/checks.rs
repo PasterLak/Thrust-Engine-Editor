@@ -235,7 +235,7 @@ fn start(value: &Start) -> Value {
 fn defaults_of(root: &Path, catalogue: Option<&Value>) -> Defaults {
     let mut found = Defaults::new();
     let paths = folder::all(root).into_iter();
-    let paths: Vec<_> = paths.filter(|path| loose::runs(path)).collect();
+    let (paths, foreign): (Vec<_>, Vec<_>) = paths.partition(|path| loose::runs(path));
     let read = |path: &PathBuf| std::fs::read_to_string(path).unwrap_or_default();
     let texts: Vec<_> = paths.iter().map(read).collect();
     let files: Vec<_> = paths
@@ -243,7 +243,14 @@ fn defaults_of(root: &Path, catalogue: Option<&Value>) -> Defaults {
         .zip(&texts)
         .map(|(path, text)| (path.as_path(), text.as_str()))
         .collect();
-    for page in loose::read(&files).map(|known| known.pages).unwrap_or_default() {
+    let others: Vec<_> = foreign.iter().map(read).collect();
+    let others: Vec<_> = foreign
+        .iter()
+        .zip(&others)
+        .map(|(path, text)| (path.as_path(), text.as_str()))
+        .collect();
+    let known = loose::scan(&files, &others).map(|(known, _)| known.pages);
+    for page in known.unwrap_or_default() {
         let fields = page.fields.iter();
         let fields: Map<_, _> = fields.map(|(name, own)| (name.clone(), start(own))).collect();
         if let Some(part) = page.part {

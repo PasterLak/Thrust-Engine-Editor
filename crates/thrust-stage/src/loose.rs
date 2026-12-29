@@ -200,6 +200,7 @@ mod tests {
     mod moment;
     mod museum;
     mod paused;
+    mod scenes;
     mod sight;
     mod told;
     mod valley;

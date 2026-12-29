@@ -251,3 +251,24 @@ fn strangers_and_clashing_names_are_told() {
         ]
     );
 }
+
+#[test]
+fn a_value_that_goes_along_is_read_by_somebody() {
+    let files = [
+        (
+            "scripts/a.thrust",
+            "when start {\n    load_scene(\"cave\", { dor: \"left: x\", level: 3, deep: { odd: 1 } })\n}\n",
+        ),
+        ("scripts/b.thrust", "given door = \"\"\ngiven level = 1\n"),
+        (
+            "scripts/c.lua",
+            "local C = part { n = 1 }\nfunction C:start()\n  self.n = self:scene_data().deep\nend\n",
+        ),
+    ];
+    let own = game(&files, &[], &[], &serde_json::Value::Null);
+    let told: Vec<_> = said(&own)
+        .into_iter()
+        .filter(|line| line.contains("along"))
+        .collect();
+    assert_eq!(told, ["check.along scripts/a.thrust:2 door? dor"]);
+}

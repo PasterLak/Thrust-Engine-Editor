@@ -46,10 +46,19 @@ pub struct Common {
 
 pub fn commons(file: &str, text: &str) -> Vec<Common> {
     let name = file.rsplit('/').next().unwrap_or_default();
-    let Some(name) = name.strip_suffix(".thrust") else {
+    let Some((name, end)) = name.rsplit_once('.') else {
         return Vec::new();
     };
     let owner = part_name(name);
+    if end != "thrust" {
+        let all = thrust_play_build::gives::offered(file, text).into_iter();
+        let all = all.map(|(name, label)| Common {
+            owner: owner.clone(),
+            name,
+            label,
+        });
+        return all.collect();
+    }
     let heads = text.lines().filter_map(|line| {
         let own = line.trim_start().strip_prefix("shared function ")?;
         let label = own.split_inclusive(')').next()?.trim();

@@ -48,16 +48,17 @@ pub enum Swap {
     Mistake(Problem),
 }
 
-fn code(files: &Files, whole: bool) -> Result<String, Problem> {
-    let texts: Vec<_> = files
-        .iter()
-        .map(|(path, text)| (path.as_path(), text.as_str()))
-        .collect();
+fn code(files: &Files, others: &Files, whole: bool) -> Result<String, Problem> {
+    let [texts, others] = [files, others].map(|files| {
+        let files = files.iter();
+        let files = files.map(|(path, text)| (path.as_path(), text.as_str()));
+        files.collect::<Vec<_>>()
+    });
     let outline = || {
         if whole {
             loose::read(&texts).map(|_| String::new())
         } else {
-            loose::scan(&texts)?;
+            loose::scan(&texts, &others)?;
             lua::outline(&texts)
         }
     };
@@ -90,7 +91,7 @@ impl Known {
         Some(Self {
             code: match packs::load(root).into_iter().next() {
                 Some(wrong) => Err(problem(wrong)),
-                None => code(&lua, whole),
+                None => code(&lua, &others, whole),
             },
             lua,
             others,

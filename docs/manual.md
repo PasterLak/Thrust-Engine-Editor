@@ -1194,6 +1194,7 @@ pub fn update(world: &mut World) -> Result<()> {
 | `stop_sounds` | `quiet()` |
 | `set_volume` | `volume(percent)` |
 | `go_to_scene` | `scene(name)` |
+| `load_scene` with values | `load_scene_with(name, json)`, read with `scene_value("door")` or `scene_data()` as JSON text |
 | `distance_to` | `distance(name)` |
 | `count_of` | `count(name)` |
 | `mouse_at` | `mouse()` |
@@ -1249,7 +1250,7 @@ Three rules carry the whole language: a command always has brackets, `when` and 
 | Notes | `// everything after two slashes` |
 
 - An event that still waits is not started a second time. A door that is opening ignores further clicks.
-- Records are saved with the game and shown in the properties. They hold numbers, texts, `true`, `false` and other records, but no lists. `for item in bag { item.price += 1 }` changes the entries of the list. In a loop that waits write `bag[place].price`.
+- Records are saved with the game and shown in the properties. They hold numbers, texts, `true`, `false`, other records and lists: `hero = { name: "Ada", bag: [] }`, `hero.bag.add("key")`, `for item in hero.bag { }`, and vectors: `{ at: vec(1, 2, 3) }`. `to_json(hero)` gives the text of a record, a list or a value, `from_json(words)` reads it, a broken text is `nothing`; so `remember_text("hero", to_json(hero))` keeps a record for good. In JSON a vector is `{"vec":[1,2,3]}`. `for item in bag { item.price += 1 }` changes the entries of the list. In a loop that waits write `bag[place].price`.
 - A file with [shared functions](#thrustscript) alone is not a part and needs no thing.
 - `forever` never hangs the game, it goes on in the next step at the latest.
 - The commands and questions are [those of Lua](#lua) without `self:`, `glide` and `turn_slowly` among them. The values may be named, then their order does not matter: `glide(x: 5, y: 3, seconds: 2)`. `x`, `y`, `z`, `direction`, `size`, `words`, `value`, `name` and `time` are there without being written at the top.
@@ -1292,13 +1293,41 @@ Everybody hears the first one, only `enemy` the second. `message` is the record 
 
 **Things for the whole game.** Give a thing the part **Stays in every scene**, for example the player or the music. It goes along to the next scene with everything inside it. If that scene has a lasting thing with the same name, the one that comes along takes its place.
 
+**From scene to scene.** `load_scene("cave")` loads `scenes/cave.scene.json`. The name is that of the file, in a folder `load_scene("caves/deep")`; the whole path `scenes/cave.scene.json` works as well. Values go along in a record, and the new scene reads them:
+
+```
+load_scene("cave", { door: "left", bag: ["key"], level: 3 })
+
+when start {
+    if scene_data().door = "left" { x = -8 }
+}
+```
+
+Shorter is a value with `given` in front, at the top of a script of the new scene. It takes what came along under its name before `when start` runs, and keeps the value behind `=` when nothing came:
+
+```
+given door = "none"
+given level = 1
+
+when start {
+    if door = "left" { x = -8 }
+}
+```
+
+If the kind does not fit, a text for a number, the game says so. The editor makes a remark when a value goes along that nobody reads, which mostly is a typing mistake.
+
+With `scene_data()` a value that did not come along is `nothing`. The values stay when the scene starts again with `restart()`, and they are kept in saved games. Lua writes `self:load_scene("cave", { door = "left" })` and `self:scene_data().door`, C# `me.LoadScene("cave", new { door = "left" })` and `me.SceneData()`, blocks *load scene … with … = …* and *what came along as …*, where every value is a text. The older name `go_to_scene` means the same. What belongs to the whole game, like coins, is better kept in `shared` values; they go along by themselves.
+
 **Shared functions.** `shared function mix(one, two) { return (one + two) / 2 }` in `scripts/tools.thrust` is there for all scripts: `Tools.mix(1, 2)`. It works for the thing that calls it, so `x` and `say(...)` are those of the caller. Values of one thing it gets in its brackets, and it cannot wait. A wrong name or a wrong number of values is told before the game runs.
 
 | | Offer | Call |
 | --- | --- | --- |
 | ThrustScript | `shared function mix(one, two) { }` | `Tools.mix(1, 2)` |
 | Lua | `function common.mix(self, one, two) ... end` | `common("Tools").mix(self, 1, 2)` |
-| C# and Rust | an ordinary function of the language | the same; they do not reach the functions of ThrustScript and Lua, nor these theirs |
+| Rust | `pub fn mix(me: &mut Me, one: f32, two: f32) -> f32 { ... }` in `scripts/tools.rs` | an ordinary call; the functions of ThrustScript and Lua are out of its reach |
+| C# | `[Shared] public static float Mix(Me me, float one, float two) { ... }` in `scripts/Tools.cs` | the same |
+
+**Functions in Rust and C#.** ThrustScript and Lua call them like their own: `Tools.mix(1, 2)`. That is the way for heavy calculations and for everything a script has no command for. Every `pub fn` of a Rust file that takes and gives only numbers, `bool`, texts (`&str`, `String`), `Vec3` and lists of texts (`Vec<String>`) is offered. In C# the function is marked with `[Shared]` and uses numbers, `bool`, `string`, `Vector3` and `string[]`; `Tools.push_up()` calls `PushUp`. `Me` in front is optional and is the thing that calls. A list arrives as texts, a record as JSON text. One call costs more than a line of script, so give such a function a whole piece of work. The editor offers these functions while typing, and `F12` leads into their file.
 
 **Rules.** Facts are written as they are in [rules](#rules): `know(has_key(player, red_key))`, `if known(can_open(player, me)) { }`, `forget(...)`, `change_fact(...)`, `find_fact(...)`, `find_facts(...)`, `nearest_fact(meal(me, What))` for the nearest thing that fits, `count_facts(...)`, `why(...)`. Ways through [graphs](#graphs) have commands of their own. A word that is a value of the script is replaced by it, every other word stays as it is.
 
@@ -1435,7 +1464,8 @@ end
 - Saving the file changes the running game at once, without a build. Only new values, other first values and new files need one; the editor does it by itself.
 - Values belong into `part` or `shared`, so that saved games and the timeline know them. The script refuses to change a global name while the game runs. A `local` of the file is not kept.
 - One small Lua script costs three to four microseconds in each step, about thirty times as much as in Rust. A few hundred of them are fine. For thousands of things take Rust, blocks or nodes, or one script that looks after all of them.
-- `common("Tools").mix(self, 1, 2)` calls a [shared function](#thrustscript) of another file, written in ThrustScript or Lua. `function common.mix(self, one, two)` offers one.
+- `common("Tools").mix(self, 1, 2)` calls a [shared function](#thrustscript) of another file, written in ThrustScript, Lua, Rust or C#. `function common.mix(self, one, two)` offers one.
+- A list inside a record is a copy for Lua. After `table.insert` or a direct change put it back: `local bag = self.hero.bag table.insert(bag, "key") self.hero.bag = bag`.
 - `require "tools"` gives what `scripts/tools.lua` returns. A file without `part` is only such a helper.
 - A mistake stops the game in the editor and names its line. An endless loop is stopped as well. An exported game writes the mistake down and goes on.
 - Files, processes and the network cannot be reached from a script.
@@ -1454,7 +1484,7 @@ What `self` has besides its own values: `x`, `y`, `z`, `direction`, `size`, `wor
 | Sound | `play_sound()` its own, `play_sound(file)`, `set_volume(percent)`, `stop_sounds()`, `tune("music", percent)` |
 | Films | `start_film()`, `start_film(seconds)`, `stop_film()`, `film_time()` |
 | Others | `touches(name)`, `distance_to(name)`, `sees(name, reach, angle)`, `count_of(name)`, `thing_ahead(reach)`: the name of the first solid thing in front, `free_ahead(reach)`: how far the way in front is free, `send(message)`, `heard(message)`, `copy()`, `copy(name)`, `make("Spark")` and `make("Spark", x, y, z)`: the things of a prefab, here or at a place, from the next step on, `remove()` |
-| Game | `go_to_scene(name)`, `restart()`, `open_menu(name)`, `close_menu(name)`, `save_game(name)`, `load_game(name)`, `has_save(name)`, `remember(name, number)`, `recall(name)`, `remember_text(name, words)`, `recall_text(name)`, `game_speed(percent)`: 50 is slow motion, `shake_pad(percent, seconds)`, `quit()` |
+| Game | `load_scene(name)`, `load_scene(name, { door: "left" })`, `scene_data()`, `restart()`, `open_menu(name)`, `close_menu(name)`, `save_game(name)`, `load_game(name)`, `has_save(name)`, `remember(name, number)`, `recall(name)`, `remember_text(name, words)`, `recall_text(name)`, `game_speed(percent)`: 50 is slow motion, `shake_pad(percent, seconds)`, `quit()` |
 | Things | `nearest("Robot")`, `all("Robot")` and `thing("Door")`, without `self:`, give things as in ThrustScript: `robot.speed = 2`, `robot:hide()`, `self:follow(robot, 2)`. `tostring(robot)` is the name |
 | Everything else | `get("Body.friction")`, `get("Legs.speed")` of another script, `set("Look.glow", 2)`, `get("Player.Place.position")`, `set("Weather.rain", 1)`: any value of a part of this thing, of a named thing, or of the world |
 
@@ -1477,7 +1507,7 @@ end)
 - An event that comes again while its function still waits starts it anew.
 - After a change of the script, functions that wait go on if the order of the waits is the same, else they stop.
 
-A list of texts in `part` or `shared` is a list variable: `names = { "Fox", "Owl" }`. `blocks` holds small helpers that work as blocks do: `blocks.round`, `blocks.divide` (0 for a division by 0), `blocks.same`, `blocks.within`, `blocks.has(list, text)`, `blocks.remove(list, place)`, `blocks.limit(value, low, high)`, `blocks.mix(one, other, share)`, `blocks.closer(now, goal, step)`, `blocks.pick(list)` and others.
+A list of texts in `part` or `shared` is a list variable: `names = { "Fox", "Owl" }`. `blocks.to_json(value)` and `blocks.from_json(text)` turn records and lists into text and back. `blocks` holds small helpers that work as blocks do: `blocks.round`, `blocks.divide` (0 for a division by 0), `blocks.same`, `blocks.within`, `blocks.has(list, text)`, `blocks.remove(list, place)`, `blocks.limit(value, low, high)`, `blocks.mix(one, other, share)`, `blocks.closer(now, goal, step)`, `blocks.pick(list)` and others.
 
 Vectors add, subtract, multiply and divide, and have `length()`, `distance(other)`, `unit()`. `math.random` comes from the game, so that going back in time repeats the same luck. `print` writes to the events.
 

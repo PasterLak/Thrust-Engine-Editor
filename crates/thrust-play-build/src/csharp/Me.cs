@@ -156,12 +156,31 @@ namespace Thrust
         static readonly System.Text.Json.JsonSerializerOptions Relaxed = new()
         {
             Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+            Converters = { new Axes() },
             DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull,
         };
+        sealed class Axes : System.Text.Json.Serialization.JsonConverter<Vector3>
+        {
+            public override Vector3 Read(ref System.Text.Json.Utf8JsonReader reader, System.Type type, System.Text.Json.JsonSerializerOptions options)
+            {
+                var all = System.Text.Json.JsonDocument.ParseValue(ref reader).RootElement.GetProperty("vec");
+                return new Vector3(all[0].GetSingle(), all[1].GetSingle(), all[2].GetSingle());
+            }
+            public override void Write(System.Text.Json.Utf8JsonWriter writer, Vector3 value, System.Text.Json.JsonSerializerOptions options) =>
+                writer.WriteRawValue(System.FormattableString.Invariant($"{{\"vec\":[{value.X},{value.Y},{value.Z}]}}"));
+        }
         public bool Heard(string message) => Flag("heard", message);
         /// <summary>The luck of the game, the same as in the other languages.</summary>
         public float Random(float low, float high) => Number("random", Of(low), Of(high));
         public void GoToScene(string name) => Do("go_to_scene", name);
+        /// <summary>Loads the scene of this file: me.LoadScene("cave").</summary>
+        public void LoadScene(string name) => Do("load_scene", name);
+        /// <summary>Takes values along: me.LoadScene("cave", new { door = "left" }). The new scene reads them with SceneData().</summary>
+        public void LoadScene(string name, object data) =>
+            Do("load_scene", name, System.Text.Json.JsonSerializer.Serialize(data, Relaxed));
+        /// <summary>What this scene was loaded with: me.SceneData().TryGetProperty("door", out var door).</summary>
+        public System.Text.Json.JsonElement SceneData() =>
+            System.Text.Json.JsonDocument.Parse(Text("scene_data")).RootElement;
         public void Restart() => Do("restart");
         /// <summary>Copies this thing with all of its scripts.</summary>
         public void Copy() => Do("copy", "");

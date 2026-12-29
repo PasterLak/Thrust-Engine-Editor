@@ -1,0 +1,16 @@
+high = 0
+said = ""
+spot = vec(0, 0, 0)
+even = false
+odd = true
+turned = ""
+
+when start {
+    high = OwnSharp.push_up(2.5)
+    said = OwnSharp.greet("Ada", 2, true)
+    spot = OwnSharp.middle(vec(0, 0, 0), vec(2, 4, 6))
+    even = OwnSharp.is_even(4)
+    odd = OwnSharp.is_even(3)
+    turned = "{OwnSharp.backwards(["a", "b", "c"])}"
+    OwnSharp.rename("done")
+}

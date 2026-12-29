@@ -13,7 +13,10 @@ pub fn kept<'a>(lines: impl Iterator<Item = &'a str>) -> BTreeSet<&'a str> {
     for line in lines {
         if depth == 0 {
             let own = line.trim_start();
-            let own = own.strip_prefix("shared ").map_or(own, str::trim_start);
+            let own = own
+                .strip_prefix("shared ")
+                .or(own.strip_prefix("given "))
+                .map_or(own, str::trim_start);
             let end = own.find(|letter| !is_word(letter)).unwrap_or(own.len());
             let rest = own[end..].trim_start();
             let is_shared = line.trim_start().starts_with("shared ");

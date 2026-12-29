@@ -297,8 +297,12 @@ fn main() -> io::Result<()> {
     let sharp = dotnet::find().is_some();
     if !sharp {
         for file in fs::read_dir(&scripts)?.flatten() {
-            if file.path().extension().is_some_and(|end| end == "cs") {
-                fs::remove_file(file.path())?;
+            let path = file.path();
+            let calls = path
+                .file_stem()
+                .is_some_and(|own| own == "calls_sharp" || own == "lua_sharp");
+            if calls || path.extension().is_some_and(|end| end == "cs") {
+                fs::remove_file(path)?;
             }
         }
     }

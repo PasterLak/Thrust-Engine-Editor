@@ -2,6 +2,7 @@ pub mod blocks;
 pub mod commands;
 pub mod dotnet;
 pub mod folder;
+pub mod gives;
 mod glue;
 mod join;
 pub mod loose;
@@ -70,6 +71,7 @@ struct Script {
     parts: Vec<String>,
     resources: Vec<String>,
     systems: Vec<String>,
+    gives: Vec<gives::Give>,
 }
 
 fn word(text: &str) -> String {
@@ -84,6 +86,14 @@ fn read(module: &str, path: &str, text: &str) -> Script {
         let lines = text.lines().filter_map(|line| line.strip_prefix(start));
         lines.map(word).filter(|name| !name.is_empty()).collect()
     };
+    let (mut systems, mut given) = (Vec::new(), Vec::new());
+    for (name, own) in gives::rust(text) {
+        match own {
+            gives::Own::System => systems.push(name),
+            gives::Own::Give(own) => given.push(own),
+            gives::Own::Helper => {}
+        }
+    }
     Script {
         module: module.into(),
         home: module.into(),
@@ -92,7 +102,8 @@ fn read(module: &str, path: &str, text: &str) -> Script {
         path: path.replace('\\', "/"),
         parts: named("part!("),
         resources: named("resource!("),
-        systems: named("pub fn "),
+        systems,
+        gives: given,
     }
 }
 
@@ -104,7 +115,7 @@ fn write(scripts: &[Script]) -> String {
         }
     }
     out.push_str("fn types(registry: &mut ::thrust_play::reflect::Registry) {\n");
-    out.push_str("    ::thrust_play::seek::learn(types);\n    ::thrust_play::engine_types(registry);\n");
+    out.push_str("    ::thrust_play::seek::learn(types);\n    ::thrust_play::lua::offer(OFFERS);\n    ::thrust_play::engine_types(registry);\n");
     for script in scripts {
         for (kind, names) in [
             ("component", &script.parts),
@@ -215,7 +226,7 @@ fn sharp(
     scripts: &mut Vec<Script>,
     shared: &str,
     [folder, target]: [&Path; 2],
-) -> io::Result<String> {
+) -> io::Result<(String, Vec<(String, gives::Give)>)> {
     let path = "::thrust_play";
     let mut choices = rust_choices(ENGINE, path);
     let mut parts = rust_parts(ENGINE, path, &choices);
@@ -261,6 +272,7 @@ fn sharp(
         choices: &choices,
         runs: Vec::new(),
         places: Vec::new(),
+        gives: Vec::new(),
         live: env::var("PROFILE").is_ok_and(|profile| profile == "debug"),
     };
     for (source, sheet) in sources.iter().zip(&sheets) {
@@ -268,6 +280,10 @@ fn sharp(
             let own = sheet.parts.iter().filter(move |part| part.shared == shared);
             own.map(|part| part.name.clone()).collect()
         };
+        for give in &sheet.gives {
+            let place = format!("{}:{}", folder::shown(&source.path), give.line);
+            world.gives.push((source.module.clone(), give, place));
+        }
         let mut systems = Vec::new();
         for run in &sheet.runs {
             if let Some((name, why)) = run.missing(&world) {
@@ -290,6 +306,7 @@ fn sharp(
             parts: names(false),
             resources: names(true),
             systems,
+            gives: Vec::new(),
         });
     }
     let dotnet = dotnet::find().ok_or_else(|| {
@@ -324,7 +341,9 @@ fn sharp(
         "#[cfg(debug_assertions)]\nconst SHARP_ROOT: &str = {:?};\n#[cfg(debug_assertions)]\nconst SHARP_CONFIG: &str = {config:?};",
         dotnet.root
     );
-    Ok(out)
+    let given = world.gives.into_iter();
+    let given = given.map(|(module, give, _)| (module, give.clone())).collect();
+    Ok((out, given))
 }
 
 pub fn of_engine(name: &str) -> bool {
@@ -440,6 +459,26 @@ pub fn scan(folder: &str) -> io::Result<()> {
     }
     let target = PathBuf::from(env::var("OUT_DIR").unwrap_or_default());
     let (mut out, mut shared) = (String::new(), String::new());
+    let mut offered = Vec::new();
+    let own = scripts.iter().flat_map(|script| {
+        script
+            .gives
+            .iter()
+            .map(|give| (script.module.clone(), give.clone()))
+    });
+    let own: Vec<_> = own.collect();
+    let mut outer: Vec<_> = own
+        .iter()
+        .map(|(module, give)| (module.clone(), give.name.clone(), give.inputs.len()))
+        .collect();
+    for source in &sources {
+        let given = sharp::gives(&source.text).map_err(|trouble| fail(source, &trouble))?;
+        outer.extend(
+            given
+                .into_iter()
+                .map(|give| (source.module.clone(), give.name, give.inputs.len())),
+        );
+    }
     if let Some(first) = visual.first().or(tables.first()) {
         let mut programs = Vec::new();
         for source in &visual {
@@ -474,7 +513,7 @@ pub fn scan(folder: &str) -> io::Result<()> {
             }
         }
         let paths = tables.iter().map(|source| source.path.as_path());
-        if let Some((index, trouble)) = told::lost_call(&paths.zip(&tales).collect::<Vec<_>>()) {
+        if let Some((index, trouble)) = told::lost_call(&paths.zip(&tales).collect::<Vec<_>>(), &outer) {
             return Err(fail(&tables[index], &trouble));
         }
         shared = everyone(first, &programs, !tables.is_empty(), &mut scripts)?;
@@ -483,12 +522,15 @@ pub fn scan(folder: &str) -> io::Result<()> {
         out.push_str(&lua_scripts(&tables, &sheets, &mut scripts)?);
     }
     if !sources.is_empty() {
-        out.push_str(&sharp(&sources, &mut scripts, &shared, [&folder, &target])?);
+        let (text, given) = sharp(&sources, &mut scripts, &shared, [&folder, &target])?;
+        out.push_str(&text);
+        offered = given;
     }
     if !visual.is_empty() || !tables.is_empty() || !sources.is_empty() {
         scripts.sort_by(|one, other| one.module.cmp(&other.module));
     }
     out.insert_str(0, &write(&scripts));
+    out.push_str(&gives::write(&own, &offered));
     fs::write(target.join("scripts.rs"), out)
 }
 
@@ -607,7 +649,7 @@ mod tests {
         });
         let sources: Vec<_> = sources.collect();
         let mut scripts = Vec::new();
-        let code = sharp(&sources, &mut scripts, "", [&target, &target]).unwrap();
+        let (code, _) = sharp(&sources, &mut scripts, "", [&target, &target]).unwrap();
         assert_eq!(scripts.len(), 6);
         assert!(code.contains("fn wide_everything_5") && target.join("Scripts.dll").is_file());
         fs::remove_dir_all(target).unwrap();

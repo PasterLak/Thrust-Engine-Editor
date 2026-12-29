@@ -1,7 +1,9 @@
 local tools = ...
+local vector, methods = tools.vector, tools.methods
 local base, kit, record = tools.base, tools.base.kit, {}
 local read, count = {}, 0
 local MOST, DEEPEST = 1000, 20
+local array, homes = {}, setmetatable({}, { __mode = "k" })
 
 local function is_record(value)
     return getmetatable(value) == record
@@ -26,11 +28,17 @@ local function packed(value, level)
         return quoted(value)
     elseif kind == "boolean" then
         return value and "true" or "false"
-    elseif kind ~= "table" or getmetatable(value) then
-        error("a record holds numbers, texts, true, false and records", 0)
+    elseif kind == "table" and getmetatable(value) == vector then
+        local words = {}
+        for place, axis in ipairs({ value.x, value.y, value.z, value.w }) do
+            words[place] = kit.held(axis)
+        end
+        return '{"vec":[' .. table.concat(words, ",") .. "]}"
+    elseif kind ~= "table" or (getmetatable(value) or array) ~= array then
+        error("a record holds numbers, texts, true, false, vectors, lists and records", 0)
     end
     local words = {}
-    if #value > 0 then
+    if getmetatable(value) == array then
         for place, item in ipairs(value) do
             words[place] = packed(item, level + 1)
         end
@@ -111,9 +119,14 @@ function value_at(text, at, level)
             found[name] = value
             return from
         end)
+        local axes = found.vec
+        local alone = next(found) == "vec" and next(found, "vec") == nil
+        if alone and getmetatable(axes) == array and type(axes[1]) == "number" then
+            return base.vec(table.unpack(axes)), at
+        end
         return found, at
     elseif sign == "[" then
-        local found = {}
+        local found = setmetatable({}, array)
         at = many_at(text, at, "]", level, function(from, deep)
             found[#found + 1], from = value_at(text, from, deep)
             return from
@@ -154,7 +167,7 @@ local function copied(value)
     for key, own in pairs(value) do
         copy[key] = copied(own)
     end
-    return copy
+    return setmetatable(copy, getmetatable(value))
 end
 
 local function bare(value)
@@ -163,10 +176,17 @@ local function bare(value)
     elseif type(value) == "table" and base.kit.is_thing(value) then
         return tostring(value)
     elseif type(value) == "table" and not getmetatable(value) then
-        if #value > 0 or next(value) == nil then
-            error("a record holds numbers, texts, true, false and records, a list stays outside", 3)
-        end
         local copy = {}
+        if #value > 0 or next(value) == nil then
+            for place, own in ipairs(value) do
+                own = kit.opened(own)
+                if type(own) == "table" and not getmetatable(own) then
+                    error("a list in a record holds no other list, put a record around it", 3)
+                end
+                copy[place] = bare(own)
+            end
+            return setmetatable(copy, array)
+        end
         for key, own in pairs(value) do
             copy[key] = bare(kit.opened(own))
         end
@@ -176,7 +196,18 @@ local function bare(value)
 end
 
 local function made(data, at, key, text)
+    if getmetatable(data) == vector then
+        return copied(data)
+    end
     return setmetatable({ data = data, at = at, key = key, text = text }, record)
+end
+
+function kit.changed(list)
+    local home = homes[list]
+    if home then
+        home[1][home[2]] = list
+    end
+    return list
 end
 
 local function told(own)
@@ -190,15 +221,27 @@ local function told(own)
     rawset(own, "text", text)
     if at and at[key] == old then
         at[key] = text
+        kit.changed(at)
     end
+end
+
+local function listed(data, own, key)
+    local list = {}
+    for place, item in ipairs(data) do
+        list[place] = type(item) == "table" and packed(item, 0) or kit.held(item)
+    end
+    homes[list] = own and { own, key }
+    return list
 end
 
 record.__index = function(own, key)
     local found = rawget(own, "data")[key]
-    if type(found) == "table" and (next(found) == nil or #found == 0) then
-        return made(found, own, key, packed(found, 0))
+    if getmetatable(found) == array then
+        return listed(found, own, key)
+    elseif getmetatable(found) == vector then
+        return copied(found)
     elseif type(found) == "table" then
-        return setmetatable(copied(found), nil)
+        return made(found, own, key, packed(found, 0))
     end
     return found
 end
@@ -247,10 +290,45 @@ function kit.own(at, key)
     return kit.unpacked(at[key], at, key)
 end
 
+local shown = { string = "a text", number = "a number", boolean = "true or false", table = "a list or a record" }
+
+function kit.given(own, ...)
+    local data = methods.scene_data(own)
+    for _, name in ipairs({ ... }) do
+        local value, old = data[name], own[name]
+        if type(value) == "string" and type(old) == "number" then
+            value = tonumber(value) or value
+        elseif type(value) == "number" and type(old) == "string" then
+            value = kit.held(value)
+        end
+        value = kit.packed(value) or value
+        if value ~= nil and type(value) ~= type(old) then
+            local text = "given %s should be %s, but the scene before sent %s"
+            error(text:format(name, shown[type(old)], shown[type(value)]), 0)
+        elseif value ~= nil then
+            own[name] = value
+        end
+    end
+end
+
 function base.record(fields)
     return kit.record(fields)
 end
 
 function base.__record(text)
     return kit.unpacked(text)
+end
+
+function base.blocks.to_json(value)
+    return packed(bare(kit.opened(value)), 0)
+end
+
+function base.blocks.from_json(text)
+    local good, found, stop = pcall(value_at, text, 1, 0)
+    if not good or gap(text, stop) <= #text then
+        return nil
+    elseif getmetatable(found) == array then
+        return listed(found)
+    end
+    return type(found) == "table" and made(found, nil, nil, packed(found, 0)) or found
 end

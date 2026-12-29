@@ -29,6 +29,20 @@ fn words_of<'p, 's>(rest: &'p [String], short: &'s mut [&'p str; SHORT]) -> &'s 
     &short[..count]
 }
 
+fn packed(lua: &Lua, value: &Value) -> Result<Option<String>, String> {
+    match value {
+        Value::Nil => Ok(None),
+        Value::Table(own) if let Ok(Some(text)) = own.raw_get::<Option<String>>("text") => Ok(Some(text)),
+        Value::Table(own) => {
+            let pack = lua.globals().raw_get::<mlua::Function>("record");
+            let own = pack.and_then(|pack| pack.call::<mlua::Table>(own.clone()));
+            let text = own.and_then(|own| own.raw_get::<String>("text"));
+            text.map(Some).map_err(|error| error.to_string())
+        }
+        _ => Err("the second value is a record: { power: 5 }".into()),
+    }
+}
+
 impl<'r> Desk<'r> {
     fn road(&self, path: &str) -> Arc<Road> {
         let mut roads = self.roads.borrow_mut();
@@ -87,6 +101,8 @@ impl<'r> Desk<'r> {
         let place = |own: Vec3| spot(lua, own).map_err(|error| error.to_string());
         let any = |place: usize| given.number(place);
         match name {
+            "=offer" => return super::offers::call(lua, me, &given.all()),
+            "=has" => return flag(super::offers::has(&given.text(0)?, &given.text(1)?)),
             "get" => return self.get(lua, me, &given.text(0)?),
             "set" => self.set(me, &given.text(0)?, given.any(1))?,
             "is_on" => return flag(me.is_on(&given.text(0)?)),
@@ -308,19 +324,7 @@ impl<'r> Desk<'r> {
             "set_volume" => me.volume(any(0)?),
             "send" => {
                 let message = given.text(0)?;
-                let data = match given.any(1) {
-                    Value::Nil => None,
-                    Value::Table(own) if let Ok(Some(text)) = own.raw_get::<Option<String>>("text") => {
-                        Some(text)
-                    }
-                    Value::Table(own) => {
-                        let pack = lua.globals().raw_get::<mlua::Function>("record");
-                        let own = pack.and_then(|pack| pack.call::<mlua::Table>(own.clone()));
-                        let text = own.and_then(|own| own.raw_get::<String>("text"));
-                        Some(text.map_err(|error| error.to_string())?)
-                    }
-                    _ => return Err("the second value is a record: { power: 5 }".into()),
-                };
+                let data = packed(lua, given.any(1))?;
                 match (data, given.any(2).is_nil()) {
                     (None, true) => me.send(&message),
                     (Some(data), true) => me.send_with(&message, &data),
@@ -335,7 +339,14 @@ impl<'r> Desk<'r> {
                 let value = me.random(any(0)?, any(1)?);
                 return Ok(number(value));
             }
-            "go_to_scene" => me.scene(&given.text(0)?),
+            "go_to_scene" | "load_scene" => {
+                let data = packed(lua, given.any(1))?;
+                me.load_scene_with(&given.text(0)?, &data.unwrap_or_default());
+            }
+            "scene_data" => {
+                let found = me.scene_data();
+                return found.into_lua(lua).map_err(|error| error.to_string());
+            }
             "restart" => me.restart(),
             "copy" => me.copy(&given.text_or(0)),
             "remove" => me.gone = true,

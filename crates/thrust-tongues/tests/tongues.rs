@@ -11,7 +11,15 @@ include!("../given.rs");
 
 static TURN: Mutex<()> = Mutex::new(());
 
-const APART: [&str; 6] = ["tell", "ask", "glide", "turn_slowly", "wait", "wait_until"];
+const APART: [&str; 7] = [
+    "scene_data",
+    "tell",
+    "ask",
+    "glide",
+    "turn_slowly",
+    "wait",
+    "wait_until",
+];
 const ALWAYS: [&str; 4] = ["tick", "number", "said", "spot"];
 
 fn tongues(all: [&'static str; 4]) -> Vec<&'static str> {
@@ -215,6 +223,56 @@ fn a_message_brings_its_values_from_every_language_to_every_language() {
                 assert_eq!(parts[*post]["power"], power, "{sends} to {post} of {name}");
                 assert_eq!(parts[*post]["note"], "a \"б\"", "{sends} to {post}");
             }
+        }
+    }
+}
+
+#[test]
+fn thrust_and_lua_call_functions_written_in_rust_and_c_sharp() {
+    let _turn = TURN.lock().unwrap_or_else(PoisonError::into_inner);
+    let names = tongues(["CallsRust", "LuaRust", "CallsSharp", "LuaSharp"]);
+    let things = names.iter().enumerate().map(|(index, name)| {
+        json!({ "id": index + 1, "parts": {
+            "Name": named(name), "Place": place(0.0, 1.0), "Text": { "words": "" }, *name: {},
+        } })
+    });
+    let mut trial = trial("own", things.collect(), true);
+    trial.step().unwrap();
+    let state = trial.step().unwrap();
+    for name in &names {
+        let mut all = state.as_object().unwrap().values();
+        let parts = all.find(|parts| parts.get(name).is_some()).unwrap();
+        let wanted = json!({
+            "high": 3.5, "said": "HEY HEY Ada", "spot": [1.0, 2.0, 3.0], "even": true, "odd": false, "turned": "c, b, a",
+        });
+        for (field, value) in wanted.as_object().unwrap() {
+            assert_eq!(&parts[*name][field], value, "{name}.{field}");
+        }
+        assert_eq!(parts["Text"]["words"], "done", "{name}");
+        assert_eq!(parts["Place"]["position"][1], 3.5, "{name}");
+    }
+}
+
+#[test]
+fn every_language_reads_and_sends_the_data_of_a_scene() {
+    let _turn = TURN.lock().unwrap_or_else(PoisonError::into_inner);
+    for name in tongues(["DoorThrust", "DoorLua", "DoorSharp", "DoorRust"]) {
+        let root = Path::new(env!("TONGUES_PROJECT"));
+        let saves = std::env::temp_dir().join(format!("thrust-tongues-{}-{name}", std::process::id()));
+        let scene = json!({
+            "version": 1,
+            "world": { "Space": { "flat": true }, "Level": { "given": "{\"door\":\"left\",\"coins\":4}" } },
+            "things": [{ "id": 1, "parts": { "Name": named("Hero"), "Place": place(0.0, 0.0), name: {} } }],
+        });
+        let mut trial = Trial::built(&thrust_tongues::PROJECT, root, &saves, &scene).unwrap();
+        let state = trial.step().unwrap();
+        let level = &state["world"]["Level"];
+        assert_eq!(level["next"], "cave", "{name}");
+        let along: Value = serde_json::from_str(level["along"].as_str().unwrap()).unwrap();
+        assert_eq!(along["door"], "left", "{name}");
+        assert_eq!(along["coins"].as_f64(), Some(5.0), "{name}");
+        if name != "DoorRust" {
+            assert_eq!(along["at"]["vec"], json!([1, 2, 3]), "{name}");
         }
     }
 }

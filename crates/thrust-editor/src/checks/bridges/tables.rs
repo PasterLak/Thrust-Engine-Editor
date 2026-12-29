@@ -158,7 +158,7 @@ fn walk(value: &Value, found: &mut Vec<Met>) {
             let kind = match all.get("is").and_then(Value::as_str) {
                 Some("send") => Some((Kind::Message, true)),
                 Some("when_hear" | "heard") => Some((Kind::Message, false)),
-                Some("scene") => Some((Kind::Scene, false)),
+                Some("scene" | "load_scene_with") => Some((Kind::Scene, false)),
                 _ => None,
             };
             if let Some((kind, makes)) = kind {

@@ -243,6 +243,10 @@ impl Given {
         Self { values }
     }
 
+    pub fn all(&self) -> Vec<Value> {
+        self.values.iter().cloned().collect()
+    }
+
     pub fn any(&self, place: usize) -> &Value {
         self.values.get(place).unwrap_or(&Value::Nil)
     }

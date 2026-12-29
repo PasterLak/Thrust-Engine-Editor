@@ -1,0 +1,19 @@
+[
+  {"new": {"folder": "@ROOT@", "name": "Functions", "template": "start"}},
+  {"wait": {"at": "/pictures", "above": 0}, "seconds": 40},
+  {"wait": {"at": "/events", "has": "Finished"}, "seconds": 45},
+  {"write": {"file": "@ROOT@/Functions/scripts/tools.rs", "text": "use thrust_play::blocks::Me;\n\npub fn power(me: &mut Me, value: f32) -> f32 {\n    me.shift(1.0, 0.0, 0.0);\n    value * 2.0\n}\n"}},
+  {"write": {"file": "@ROOT@/Functions/scripts/tell.thrust", "text": "hero = { name: \"Ada\", bag: [] }\n\nwhen start {\n    hero.bag.add(\"key\")\n    hero.bag.add(Tools.power(21))\n    print(\"made {hero.bag.count}: {hero.bag}\")\n}\n"}},
+  {"wait": {"at": "/reloads", "above": 0}, "seconds": 60},
+  {"write": {"file": "@ROOT@/Functions/scenes/main.scene.json", "swap": "\"Place\":", "text": "\"Tell\": {}, \"Place\":"}},
+  {"frames": 60},
+  {"act": "play"},
+  {"wait": {"at": "/events", "has": "made 2: key, 42"}, "seconds": 10},
+  {"act": "stop"},
+  {"write": {"file": "@ROOT@/Functions/scripts/tools.rs", "swap": "value * 2.0", "text": "value * 3.0"}},
+  {"wait": {"at": "/reloads", "above": 1}, "seconds": 60},
+  {"frames": 30},
+  {"act": "play"},
+  {"wait": {"at": "/events", "has": "made 2: key, 63"}, "seconds": 10},
+  {"expect": {"at": "/problems", "is": []}}
+]

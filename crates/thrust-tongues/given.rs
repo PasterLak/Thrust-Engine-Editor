@@ -57,6 +57,7 @@ pub const GIVEN: &[&str] = &[
     "random 1 100",
     "random 0.5 1.5",
     "go_to_scene 'next'",
+    "load_scene 'next'",
     "restart",
     "camera_height 7",
     "touches 'Door'",

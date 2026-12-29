@@ -164,6 +164,11 @@ const WORDS: &[(&str, &str, &str)] = &[
         "это сообщение никто не посылает",
     ),
     (
+        "check.along",
+        "no scene reads this value that is sent along",
+        "это значение передаётся, но ни одна сцена его не читает",
+    ),
+    (
         "check.value",
         "nobody has this value",
         "такого значения ни у кого нет",

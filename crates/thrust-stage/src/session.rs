@@ -215,6 +215,12 @@ impl Session {
         }
     }
 
+    pub(crate) fn hand(&mut self, data: String) {
+        if let Some(mut level) = self.world.resource_mut::<Level>() {
+            level.given = data;
+        }
+    }
+
     pub fn enter(&mut self, value: &Value, name: &str) -> Result<Vec<String>> {
         let mix = self.world.resource::<Mix>().copied().unwrap_or_default();
         self.pack();
@@ -235,8 +241,8 @@ impl Session {
             return Ok(Some(loaded));
         }
         let next = self.world.resource_mut::<Level>();
-        let next = next
-            .map(|mut level| std::mem::take(&mut level.next))
+        let (next, along) = next
+            .map(|mut level| (std::mem::take(&mut level.next), std::mem::take(&mut level.along)))
             .unwrap_or_default();
         if next.is_empty() {
             return Ok(None);
@@ -258,6 +264,7 @@ impl Session {
             crate::travel::pack(world, registry)
         };
         let problems = self.enter(&scene, &next)?;
+        self.hand(along);
         let (world, registry) = self.parts();
         scene::share(world, registry, &kept)?;
         crate::travel::unpack(world, registry, &packed)?;

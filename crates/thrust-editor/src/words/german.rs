@@ -70,6 +70,10 @@ pub const WORDS: &[(&str, &str)] = &[
         "dieser Wert verdeckt das Skript mit demselben Namen, wähle einen anderen",
     ),
     ("check.unheard", "niemand hört diese Nachricht"),
+    (
+        "check.along",
+        "dieser Wert wird mitgeschickt, aber keine Szene liest ihn",
+    ),
     ("check.unsent", "niemand sendet diese Nachricht"),
     ("check.value", "niemand hat diesen Wert"),
     ("bridge.shared", "gemeinsamer Wert, beginnt in #"),

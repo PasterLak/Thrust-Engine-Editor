@@ -189,7 +189,10 @@ impl Session {
     }
 
     fn picture(&mut self) -> Value {
-        let name = self.world.resource::<Level>().map(|level| level.name.clone());
+        let level = self.world.resource::<Level>();
+        let (name, given) = level
+            .map(|level| (level.name.clone(), level.given.clone()))
+            .unwrap_or_default();
         let (world, registry) = self.parts();
         let mut things = Vec::new();
         for entity in world.entities() {
@@ -203,7 +206,7 @@ impl Session {
         if let Value::Object(world) = &mut world {
             world.retain(|name, _| !PASSING.contains(&name.as_str()));
         }
-        json!({ "version": VERSION, "scene": name, "world": world, "things": things })
+        json!({ "version": VERSION, "scene": name, "given": given, "world": world, "things": things })
     }
 
     fn close_menus(&mut self) -> Result<()> {
@@ -258,7 +261,9 @@ impl Session {
             ));
         }
         let name = picture.get("scene").and_then(Value::as_str).unwrap_or_default();
+        let given = picture.get("given").and_then(Value::as_str).unwrap_or_default();
         let problems = self.enter(&picture, name)?;
+        self.hand(given.to_owned());
         self.close_menus()?;
         Ok(Some((name.to_owned(), problems)))
     }

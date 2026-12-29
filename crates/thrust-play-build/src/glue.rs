@@ -1,3 +1,4 @@
+use crate::gives::{Give, Kind as Told};
 use crate::shapes::{Choice, Field, Kind, Part};
 use crate::sharp::{Input, Run};
 use std::fmt::Write;
@@ -7,6 +8,7 @@ pub struct World<'a> {
     pub choices: &'a [Choice],
     pub runs: Vec<(String, &'a Run)>,
     pub places: Vec<String>,
+    pub gives: Vec<(String, &'a Give, String)>,
     pub live: bool,
 }
 
@@ -213,7 +215,12 @@ impl World<'_> {
 
     pub fn rust(&self) -> String {
         let mut out = String::from(include_str!("csharp/host.rs"));
-        let _ = writeln!(out, "const SHARP_RUNS: usize = {};", self.runs.len());
+        let (runs, offers) = (self.runs.len(), self.gives.len());
+        let _ = writeln!(
+            out,
+            "const SHARP_RUNS: usize = {};\n#[allow(dead_code)]\nconst SHARP_OFFERS: usize = {offers};",
+            runs + offers
+        );
         out.push_str(include_str!("csharp/rows.rs"));
         out.push_str("#[allow(dead_code, unused)]\nmod sharp {\nuse super::*;\n");
         for part in self.parts {
@@ -223,7 +230,7 @@ impl World<'_> {
             out.push_str("pub ");
             self.rust_run(&mut out, index, name, run);
         }
-        out.push_str("extern \"C\" fn sharp_get(world: *mut ::std::ffi::c_void, part: u32, entity: u64, out: *mut ::std::ffi::c_void) -> i32 {\n    if part == u32::MAX - 1 { return sharp_host::asked(world, out, |world, text| sharp_rule(world, entity, text)) }\n    let world = sharp_host::world(world);\n    if part == u32::MAX { return sharp_heard(world, entity) }\n    let Some(entity) = ::thrust_play::ecs::Entity::from_bits(entity) else { return 0 };\n    match part {\n");
+        out.push_str("pub extern \"C\" fn sharp_get(world: *mut ::std::ffi::c_void, part: u32, entity: u64, out: *mut ::std::ffi::c_void) -> i32 {\n    if part == u32::MAX - 1 { return sharp_host::asked(world, out, |world, text| sharp_rule(world, entity, text)) }\n    let world = sharp_host::world(world);\n    if part == u32::MAX { return sharp_heard(world, entity) }\n    let Some(entity) = ::thrust_play::ecs::Entity::from_bits(entity) else { return 0 };\n    match part {\n");
         let own = || self.parts.iter().enumerate().filter(|(_, part)| !part.shared);
         for (index, part) in own() {
             let _ = writeln!(
@@ -450,10 +457,13 @@ impl World<'_> {
         for (index, (_, run)) in self.runs.iter().enumerate() {
             self.sharp_run(&mut out, index, run);
         }
+        for (place, (_, give, at)) in self.gives.iter().enumerate() {
+            sharp_give(&mut out, self.runs.len() + place, give, at);
+        }
         out.push_str(
             "[System.Runtime.InteropServices.UnmanagedCallersOnly] public static void Table(nint* table) {\n",
         );
-        for index in 0..self.runs.len() {
+        for index in 0..self.runs.len() + self.gives.len() {
             let _ = writeln!(
                 out,
                 "table[{index}] = (nint)(delegate* unmanaged<Call*, void>)&Run{index};"
@@ -462,6 +472,34 @@ impl World<'_> {
         out.push_str("}\n}\n}\n");
         out
     }
+}
+
+fn sharp_give(out: &mut String, index: usize, give: &Give, at: &str) {
+    let mut given = Vec::new();
+    if give.me {
+        given.push("game.Me(new Entity((ulong)call->Counts[1]))".to_owned());
+    }
+    for (place, kind) in give.inputs.iter().enumerate() {
+        let own = format!("given[{place}]");
+        given.push(match kind {
+            Told::Float => format!("Number({own})"),
+            Told::Int(kind) => format!("({kind})Number({own})"),
+            Told::Flag => format!("Flag({own})"),
+            Told::Text | Told::Words => own,
+            Told::Spot => format!("Spot({own})"),
+            Told::List => format!("List({own})"),
+        });
+    }
+    let call = format!("{}({})", give.call, given.join(", "));
+    let call = if give.output.is_some() {
+        format!("Reply({call})")
+    } else {
+        call
+    };
+    let _ = writeln!(
+        out,
+        "[System.Runtime.InteropServices.UnmanagedCallersOnly] static void Run{index}(Call* call) {{ try {{ var game = Begin(call); var given = Given(call); {call}; }} catch (Exception error) {{ Fail(call, error, {at:?}); }} End(call); }}"
+    );
 }
 
 impl Run {

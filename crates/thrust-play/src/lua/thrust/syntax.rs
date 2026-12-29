@@ -109,6 +109,7 @@ pub struct Value {
     pub name: String,
     pub start: Option<Expr>,
     pub shared: bool,
+    pub given: bool,
     pub line: usize,
 }
 

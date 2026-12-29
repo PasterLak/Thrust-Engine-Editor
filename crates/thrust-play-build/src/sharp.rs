@@ -1,3 +1,4 @@
+use crate::gives::{Give, of_sharp};
 use crate::shapes::{Choice, Field, Kind, Part, Value, pieces, snake, value};
 
 #[derive(Clone, PartialEq, Debug)]
@@ -30,6 +31,7 @@ pub struct Sheet {
     pub parts: Vec<Part>,
     pub choices: Vec<Choice>,
     pub runs: Vec<Run>,
+    pub gives: Vec<Give>,
 }
 
 const TAKEN: &[&str] = &[
@@ -335,6 +337,52 @@ impl Reader<'_> {
         })
     }
 
+    fn is_method(&self, from: usize) -> bool {
+        let stop = self.mask[from..].find(['(', '{', ';', '=']);
+        stop.is_some_and(|stop| self.mask[from + stop..].starts_with('('))
+    }
+
+    fn give(&self, at: usize, from: usize) -> Result<Give, Trouble> {
+        let wrong = || {
+            let text = "write `public static float Name(Me me, float value)` after [Shared]; it takes and gives float, int, bool, string, Vector3 and string[]";
+            self.trouble(at, text)
+        };
+        let open = from + self.mask[from..].find('(').ok_or_else(wrong)?;
+        let head: Vec<_> = self.mask[from..open].split_whitespace().collect();
+        let [.., output, name] = head[..] else {
+            return Err(wrong());
+        };
+        if !head.contains(&"static") || !head.contains(&"public") {
+            return Err(wrong());
+        }
+        let list = pieces(&self.mask[open + 1..self.close(open)]);
+        let kinds: Vec<_> = list
+            .iter()
+            .filter_map(|own| own.split_whitespace().next())
+            .collect();
+        let me = kinds.first() == Some(&"Me");
+        let inputs = kinds[usize::from(me)..].iter().map(|kind| of_sharp(kind));
+        let inputs: Option<Vec<_>> = inputs.collect();
+        let output = if output == "void" {
+            None
+        } else {
+            Some(of_sharp(output).ok_or_else(wrong)?)
+        };
+        Ok(Give {
+            name: snake(name),
+            call: self.full(at, name),
+            me,
+            names: list
+                .iter()
+                .skip(usize::from(me))
+                .filter_map(|own| Some(snake(own.split_whitespace().nth(1)?)))
+                .collect(),
+            inputs: inputs.ok_or_else(wrong)?,
+            output,
+            line: self.line(from + self.mask[from..].len() - self.mask[from..].trim_start().len()),
+        })
+    }
+
     fn choices(&self) -> Result<Vec<Choice>, Trouble> {
         let mut found = Vec::new();
         for (at, _) in self.mask.match_indices("public enum ") {
@@ -412,6 +460,20 @@ pub fn choices(text: &str) -> Result<Vec<Choice>, Trouble> {
     Reader { text, mask }.choices()
 }
 
+pub fn gives(text: &str) -> Result<Vec<Give>, Trouble> {
+    let reader = Reader {
+        text,
+        mask: mask(text),
+    };
+    let mut found = Vec::new();
+    for (at, end, marks) in reader.marks() {
+        if pieces(&marks).contains(&"Shared") && reader.is_method(end) {
+            found.push(reader.give(at, end)?);
+        }
+    }
+    Ok(found)
+}
+
 pub fn read(text: &str, choices: &[Choice]) -> Result<Sheet, Trouble> {
     let reader = Reader {
         text,
@@ -425,6 +487,8 @@ pub fn read(text: &str, choices: &[Choice]) -> Result<Sheet, Trouble> {
         let list = pieces(&marks);
         if list.contains(&"Run") {
             sheet.runs.push(reader.run(at, end, &marks)?);
+        } else if list.contains(&"Shared") && reader.is_method(end) {
+            sheet.gives.push(reader.give(at, end)?);
         } else if list.contains(&"Part") || list.contains(&"Shared") {
             let part = reader.part(end, list.contains(&"Shared"), choices)?;
             sheet.parts.push(part);

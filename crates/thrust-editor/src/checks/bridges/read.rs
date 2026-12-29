@@ -244,7 +244,7 @@ pub(super) fn in_text(own: &Token, text: &str, call: &str, place: usize) -> Opti
         ("send", 0) => (Kind::Message, true),
         ("hear" | "heard", 0) => (Kind::Message, false),
         ("get" | "set" | "is_on", 0) => (Kind::Path, false),
-        ("go_to_scene", 0) => (Kind::Scene, false),
+        ("go_to_scene" | "load_scene", 0) => (Kind::Scene, false),
         ("think", 0) => (Kind::Mind, false),
         ("is_doing", 0) => (Kind::Deed, false),
         ("touch" | "apart", 0) => (Kind::Thing, false),
@@ -253,6 +253,11 @@ pub(super) fn in_text(own: &Token, text: &str, call: &str, place: usize) -> Opti
             let wants = command.inputs.get(place)?.wants;
             (wants == Wants::Who).then_some((Kind::Thing, false))?
         }
+    };
+    let text = if kind == Kind::Scene {
+        thrust_play::name_of_scene(text)
+    } else {
+        text
     };
     (!text.is_empty()).then(|| Met {
         makes,
@@ -367,7 +372,7 @@ fn thrust(part: &str, lines: &[&str], inks: &[Vec<Piece>]) -> Mets {
                 }
             } else if shared.contains(token.text) && next != ":" {
                 token.met(Kind::Shared, token.text)
-            } else if depth == 0 && at == 0 && next == "=" {
+            } else if depth == 0 && next == "=" && (at == 0 || at == 1 && last == "given") {
                 Met {
                     of: part.to_owned(),
                     makes: true,

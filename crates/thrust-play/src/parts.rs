@@ -367,21 +367,37 @@ resource!(Touches {
     ended: Vec::new()
 });
 
+pub fn name_of_scene(name: &str) -> &str {
+    match name.strip_suffix(".scene.json") {
+        Some(file) => file.strip_prefix("scenes/").unwrap_or(file),
+        None => name,
+    }
+}
+
 pub struct Level {
     pub name: String,
     pub next: String,
     pub quit: bool,
     pub title: String,
+    pub along: String,
+    pub given: String,
 }
 resource!(Level {
     name: String::new(),
     next: String::new(),
     quit: false,
     title: String::new(),
+    along: String::new(),
+    given: String::new(),
 });
 
 impl Level {
     pub fn go(&mut self, name: &str) {
-        name.clone_into(&mut self.next);
+        self.go_with(name, "");
+    }
+
+    pub fn go_with(&mut self, name: &str, data: &str) {
+        name_of_scene(name).clone_into(&mut self.next);
+        data.clone_into(&mut self.along);
     }
 }

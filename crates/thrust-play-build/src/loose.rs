@@ -106,7 +106,7 @@ fn sheets(files: &[(&Path, &str, bool)]) -> Result<Vec<Option<Sheet>>, Mistake> 
 }
 
 pub fn read(files: &[(&Path, &str)]) -> Result<Loose, Mistake> {
-    let (found, wanted) = scan(files)?;
+    let (found, wanted) = scan(files, &[])?;
     let known: Vec<_> = found.shared.iter().map(|(name, _)| name.clone()).collect();
     for (index, wanted) in wanted.iter().enumerate() {
         if let Some(trouble) = told::missing(wanted, &known) {
@@ -118,7 +118,7 @@ pub fn read(files: &[(&Path, &str)]) -> Result<Loose, Mistake> {
 
 type Wanted = Vec<(String, usize)>;
 
-pub fn scan(files: &[(&Path, &str)]) -> Result<(Loose, Vec<Wanted>), Mistake> {
+pub fn scan(files: &[(&Path, &str)], others: &[(&Path, &str)]) -> Result<(Loose, Vec<Wanted>), Mistake> {
     let mut pages: Vec<Page> = Vec::new();
     let mut shared: Vec<Variable> = Vec::new();
     let (mut spoken, mut tales) = (Vec::new(), Vec::new());
@@ -128,7 +128,9 @@ pub fn scan(files: &[(&Path, &str)]) -> Result<(Loose, Vec<Wanted>), Mistake> {
         tales.push(tale.map_err(|trouble| (index, trouble.line as u32, trouble.text))?);
     }
     let paths = files.iter().map(|(path, _)| *path);
-    if let Some((index, trouble)) = told::lost_call(&paths.zip(&tales).collect::<Vec<_>>()) {
+    if let Some((index, trouble)) =
+        told::lost_call(&paths.zip(&tales).collect::<Vec<_>>(), &told::outer(others))
+    {
         return Err((index, trouble.line as u32, trouble.text));
     }
     let own: Vec<_> = files

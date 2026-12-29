@@ -124,7 +124,9 @@ stop_film
 film_time > number
 send message:text with:any? to:who?
 random low high > number
-go_to_scene name:text
+load_scene name:text with:any?
+go_to_scene name:text with:any?
+scene_data > record
 restart
 copy who:who?
 remove
@@ -227,6 +229,8 @@ limit value low high > number = blocks.limit
 mix one other share > number = blocks.mix
 closer now goal step > number = blocks.closer
 pick list:any > any = blocks.pick
+to_json value:any > text = blocks.to_json
+from_json words:text > any = blocks.from_json
 sin degrees > number = kit.sin
 cos degrees > number = kit.cos
 ";
@@ -260,7 +264,7 @@ pub const PROPERTIES: [(&str, Kind, bool); 11] = [
     ("flat", Kind::Flag, false),
 ];
 
-pub const LATER: [&str; 51] = [
+pub const LATER: [&str; 55] = [
     "is_on",
     "pull_ahead",
     "throw_ahead",
@@ -308,10 +312,14 @@ pub const LATER: [&str; 51] = [
     "game_speed",
     "remember_text",
     "recall_text",
+    "load_scene",
+    "scene_data",
     "limit",
     "mix",
     "closer",
     "pick",
+    "to_json",
+    "from_json",
 ];
 
 pub const PAUSES: [&str; 6] = ["wait", "wait_until", "glide", "turn_slowly", "tell", "ask"];
@@ -347,6 +355,7 @@ fn kind(word: &str) -> Kind {
         "vector" => Kind::Vector,
         "thing" => Kind::Thing,
         "any" => Kind::Any,
+        "record" => Kind::Record,
         _ => Kind::Nothing,
     }
 }

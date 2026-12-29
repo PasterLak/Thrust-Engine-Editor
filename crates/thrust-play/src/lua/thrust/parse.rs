@@ -15,7 +15,7 @@ pub(super) const COMPARES: [(&str, &str); 8] = [
     (">=", ">="),
 ];
 const CHANGES: [(&str, &str); 4] = [("+=", "+"), ("-=", "-"), ("*=", "*"), ("/=", "/")];
-const TOPS: [&str; 4] = ["when", "every", "function", "shared"];
+const TOPS: [&str; 5] = ["when", "every", "function", "shared", "given"];
 const STARTS: [&str; 9] = [
     "talk", "choose", "if", "repeat", "for", "while", "forever", "return", "stop",
 ];
@@ -160,9 +160,14 @@ impl Reader {
                     name,
                     start,
                     shared: true,
+                    given: false,
                     line,
                 });
-            } else if self.now().sort == Sort::Name && self.after(1).text == "=" && !self.after(1).first {
+            } else if self.now().sort == Sort::Name && self.after(1).text == "=" && !self.after(1).first
+                || self.is_given()
+            {
+                let given = self.is_given();
+                self.at += usize::from(given);
                 let name = self.now().text.clone();
                 self.at += 2;
                 let start = Some(self.value()?);
@@ -170,6 +175,7 @@ impl Reader {
                     name,
                     start,
                     shared: false,
+                    given,
                     line,
                 });
             } else {
@@ -177,6 +183,16 @@ impl Reader {
             }
         }
         Ok(page)
+    }
+
+    fn is_given(&self) -> bool {
+        let [name, sign] = [self.after(1), self.after(2)];
+        let one_line = !name.first && !sign.first;
+        self.now().text == "given"
+            && self.now().sort == Sort::Name
+            && one_line
+            && name.sort == Sort::Name
+            && sign.text == "="
     }
 
     fn lost<T>(&self) -> Read<T> {

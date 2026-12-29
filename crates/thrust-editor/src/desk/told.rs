@@ -228,13 +228,29 @@ mod tests {
         );
         let found = words(&at_end("x = Land.ne"), &commons);
         assert_eq!((found.len(), &found[0].detail[..]), (1, "near(a, b)"));
+        for (file, text) in [
+            (
+                "scripts/own_way.rs",
+                "pub fn near_to(me: &mut Me, far: f32) -> f32 { far }\n",
+            ),
+            (
+                "scripts/OwnWay.cs",
+                "public static class A { [Shared] public static float NearTo(Me me, float far) => far; }",
+            ),
+        ] {
+            let found = words(
+                &at_end("x = OwnWay.ne"),
+                &crate::checks::deeds::commons(file, text),
+            );
+            assert_eq!((found.len(), &found[0].detail[..]), (1, "near_to(far)"), "{file}");
+        }
         assert!(names("when ch").contains(&"changes".to_owned()));
     }
 
     #[test]
     fn commands_events_and_own_names_are_offered() {
         assert!(names("gli").contains(&"glide".to_owned()));
-        assert_eq!(names("when to"), ["touch", "touches"]);
+        assert_eq!(names("when tou"), ["touch", "touches"]);
         assert!(names("when ").contains(&"start".to_owned()));
         assert_eq!(names("every s"), ["step"]);
         assert!(names("bag.a").contains(&"add".to_owned()));
