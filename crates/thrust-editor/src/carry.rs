@@ -1,7 +1,7 @@
 use crate::library::Cargo;
 use crate::work::{Act, Aim, Mood, Work};
 use serde_json::json;
-use thrust_ui::{Held, Rect, Theme, Ui, with_alpha};
+use thrust_ui::{Cursor, Held, Icon, Rect, Theme, Ui, with_alpha};
 
 pub fn start(ui: &Ui, work: &mut Work, held: Held, cargo: impl FnOnce() -> (Cargo, String)) {
     if held.down && ui.travelled() && work.cargo.is_none() {
@@ -31,13 +31,25 @@ pub fn finish(ui: &mut Ui, work: &mut Work) {
         return;
     }
     let [x, y] = ui.pointer.at;
-    let wide = ui.draw.width(name, Theme::SMALL) + 20.0;
-    let place = Rect::new(x + 12.0, y + 8.0, wide, 24.0);
+    let plus = if aimed && !thrust_ui::drops::CURSORS {
+        18.0
+    } else {
+        0.0
+    };
+    if aimed {
+        ui.cursor = Cursor::Plus;
+    }
+    let wide = ui.draw.width(name, Theme::SMALL) + 20.0 + plus;
+    let mut place = Rect::new(x + 12.0, y + 8.0, wide, 24.0);
     let ink = if aimed { Theme::accent() } else { Theme::hover() };
     let was = ui.draw.lift(true);
     ui.draw.push_clip(ui.screen);
     ui.draw.fill(place, 12.0, with_alpha(Theme::panel(), 235));
     ui.draw.frame(place, 12.0, 1.0, ink);
+    if plus > 0.0 {
+        let sign = place.take_left(plus + 6.0);
+        ui.icon(Icon::Plus, sign.center(), 14.0, Theme::accent());
+    }
     ui.draw.label(place, name, Theme::SMALL, Theme::text(), 0.5);
     ui.draw.pop_clip();
     ui.draw.lift(was);

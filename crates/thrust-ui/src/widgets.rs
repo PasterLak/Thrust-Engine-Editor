@@ -1,3 +1,4 @@
+use crate::cursor::Cursor;
 use crate::icons::Icon;
 use crate::rect::Rect;
 use crate::theme::{Color, Theme, mix, with_alpha};
@@ -182,6 +183,11 @@ impl Ui {
     pub fn splitter(&mut self, name: impl Hash, rect: Rect) -> [f32; 2] {
         let held = self.touch(id(name), rect);
         if held.over || held.down {
+            self.cursor = if rect.h > rect.w {
+                Cursor::Wide
+            } else {
+                Cursor::High
+            };
             self.draw.fill(rect, 0.0, with_alpha(Theme::accent(), 150));
         }
         if held.down { held.moved } else { [0.0; 2] }
@@ -193,6 +199,8 @@ impl Ui {
             caret: text.chars().count(),
             text: text.to_owned(),
             all: !text.is_empty(),
+            past: Vec::new(),
+            ahead: Vec::new(),
         });
     }
 
@@ -217,6 +225,7 @@ impl Ui {
                 false
             };
             let letters = typing.text.chars().count();
+            let old = (typing.text.clone(), typing.caret);
             match stroke.typed {
                 Typed::Text(letter) if !letter.is_control() => {
                     clear(typing);
@@ -257,6 +266,21 @@ impl Ui {
                     typing.caret = if stroke.typed == Typed::Home { 0 } else { letters };
                     typing.all = false;
                 }
+                Typed::Shortcut(letter @ ('z' | 'y')) => {
+                    let back = letter == 'z' && !stroke.modifiers.shift;
+                    let (from, to) = if back {
+                        (&mut typing.past, &mut typing.ahead)
+                    } else {
+                        (&mut typing.ahead, &mut typing.past)
+                    };
+                    if let Some(next) = from.pop() {
+                        to.push(old);
+                        (typing.text, typing.caret) = next;
+                        typing.all = false;
+                        changed = true;
+                    }
+                    return false;
+                }
                 Typed::Shortcut('a') => typing.all = true,
                 Typed::Shortcut('c') => clipboard.put(&typing.text),
                 Typed::Shortcut('x') => {
@@ -275,12 +299,19 @@ impl Ui {
                 }
                 _ => return true,
             }
+            if typing.text != old.0 {
+                typing.past.push(old);
+                typing.ahead.clear();
+            }
             false
         });
         changed
     }
 
     fn draw_field(&mut self, rect: Rect, hint: &str) {
+        if self.over(rect) {
+            self.cursor = Cursor::Text;
+        }
         self.draw.fill(rect, Theme::RADIUS, Theme::field());
         self.draw.frame(rect, Theme::RADIUS, 1.0, Theme::accent());
         let Some(typing) = &self.typing else { return };
@@ -357,6 +388,9 @@ impl Ui {
         }
         let held = self.touch(own, rect);
         self.draw.fill(rect, Theme::RADIUS, Theme::field());
+        if held.over {
+            self.cursor = Cursor::Text;
+        }
         let glow = self.glow(own, held.over);
         let ink = mix(Theme::edge(), Theme::faint(), glow);
         self.draw.frame(rect, Theme::RADIUS, 1.0, ink);
@@ -394,6 +428,9 @@ impl Ui {
             }
         }
         let held = self.touch(own, rect);
+        if held.over || held.down {
+            self.cursor = Cursor::Wide;
+        }
         let glow = self.glow(own, held.over || held.down);
         self.draw
             .fill(rect, Theme::RADIUS, mix(Theme::field(), Theme::raised(), glow));

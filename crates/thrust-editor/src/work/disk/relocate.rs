@@ -199,6 +199,7 @@ impl Work {
         if after != before && self.stage.is_some() {
             self.start_stage();
         }
+        self.steps.fresh = Some(Trace::Moved(old.to_owned(), new.to_owned()));
         Ok(())
     }
 }

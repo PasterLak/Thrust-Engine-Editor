@@ -24,7 +24,7 @@ pub struct Thing {
 #[derive(Clone, Default)]
 struct Index(Arc<HashMap<u32, u32>>, bool);
 
-fn fresh_edition() -> u64 {
+pub fn fresh_edition() -> u64 {
     static LAST: AtomicU64 = AtomicU64::new(0);
     LAST.fetch_add(1, Ordering::Relaxed) + 1
 }
@@ -58,6 +58,7 @@ pub struct Note {
 struct Step {
     state: State,
     note: Note,
+    order: u64,
 }
 
 pub struct Document {
@@ -441,7 +442,12 @@ impl Document {
         let same = !merge.is_empty() && self.last.0 == merge && lasting;
         if !same {
             let note = note_of(&old, &self.state, &messages);
-            self.undo.push(Step { state: old, note });
+            let order = fresh_edition();
+            self.undo.push(Step {
+                state: old,
+                note,
+                order,
+            });
             if self.undo.len() > MOST_STEPS {
                 self.undo.remove(0);
             }
@@ -529,12 +535,16 @@ impl Document {
         } else {
             (&mut self.redo, &mut self.undo)
         };
-        let Some(Step { state, note }) = from.pop() else {
+        let Some(Step { state, note, order }) = from.pop() else {
             return Vec::new();
         };
         let old = std::mem::replace(&mut self.state, state);
         let messages = differences(&old, &self.state);
-        to.push(Step { state: old, note });
+        to.push(Step {
+            state: old,
+            note,
+            order,
+        });
         self.last.0.clear();
         self.changes += 1;
         self.edition = fresh_edition();
@@ -569,6 +579,10 @@ impl Document {
             .iter()
             .chain(self.redo.iter().rev())
             .map(|step| &step.note)
+    }
+
+    pub fn orders(&self) -> [Option<u64>; 2] {
+        [&self.undo, &self.redo].map(|steps| steps.last().map(|step| step.order))
     }
 
     pub fn place(&self) -> usize {

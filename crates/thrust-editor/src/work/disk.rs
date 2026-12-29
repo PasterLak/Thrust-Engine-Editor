@@ -1,5 +1,6 @@
 mod moves;
 mod relocate;
+mod steps;
 
 use super::swap::{Swap, moved};
 use super::*;
@@ -7,6 +8,8 @@ use crate::edits::merged;
 use crate::library::needs;
 use crate::project::{SCENE_END, file_name, scene_name, slug_of, valid_name};
 use std::path::Path;
+pub use steps::Steps;
+use steps::Trace;
 use thrust_core::Error;
 use thrust_play::places::is_closed;
 
@@ -184,6 +187,7 @@ impl Work {
     }
 
     pub(super) fn deed(&mut self, deed: Deed, spot: Spot) {
+        self.steps.fresh = None;
         let outcome = match deed {
             Deed::Name(name) => self.rename_spot(spot, name.trim()),
             Deed::Move(folder) => self.move_spot(spot, &folder),
@@ -231,6 +235,7 @@ impl Work {
                 Ok(())
             }
         };
+        self.steps.keep();
         if let Err(error) = outcome {
             self.tell(error.message, Mood::Bad);
         }
@@ -238,7 +243,7 @@ impl Work {
 
     pub(super) fn new_folder(&mut self, folder: &str, name: &str) {
         let path = inside(folder, name.trim());
-        let place = self.project.root.join(&path);
+        self.steps.fresh = None;
         let outcome = if folder.is_empty() && is_closed(name.trim()) {
             Err(Error::new("editor.name", self.t("folder.closed")))
         } else if !valid_name(name.trim()) {
@@ -247,18 +252,24 @@ impl Work {
                 format!("{name:?} cannot be a folder name"),
             ))
         } else {
-            std::fs::create_dir_all(place.parent().unwrap_or(&place))
-                .and_then(|()| std::fs::create_dir(&place))
-                .map_err(Error::wrap("editor.folder", place.display()))
+            self.make_folder(path)
         };
-        match outcome {
-            Ok(()) => {
-                self.folders.push(path);
-                self.folders.sort();
-                self.reveals.push((Pane::Drawer(Tab::Files), false));
-            }
-            Err(error) => self.tell(error.message, Mood::Bad),
+        self.steps.keep();
+        if let Err(error) = outcome {
+            self.tell(error.message, Mood::Bad);
         }
+    }
+
+    fn make_folder(&mut self, path: String) -> Result<()> {
+        let place = self.project.root.join(&path);
+        std::fs::create_dir_all(place.parent().unwrap_or(&place))
+            .and_then(|()| std::fs::create_dir(&place))
+            .map_err(Error::wrap("editor.folder", place.display()))?;
+        self.folders.push(path.clone());
+        self.folders.sort();
+        self.reveals.push((Pane::Drawer(Tab::Files), false));
+        self.steps.fresh = Some(Trace::Made(path));
+        Ok(())
     }
 
     fn twin(&mut self, spot: Spot) -> Result<()> {
@@ -352,6 +363,7 @@ impl Work {
             }
         }
         let needed = self.needed_by(&path);
+        self.steps.fresh = Some(Trace::Binned(spot.clone(), kept.clone()));
         self.binned.push((path, kept));
         let mut text = format!("{}: {}", self.t("folder.binned"), self.label_of(&spot));
         if let Some(who) = needed {
@@ -362,27 +374,31 @@ impl Work {
     }
 
     pub(super) fn restore(&mut self) {
-        let Some((path, kept)) = self.binned.pop() else {
-            return;
-        };
+        let place = self.binned.len().checked_sub(1);
+        if let Some(Err(error)) = place.map(|place| self.bring_back(place)) {
+            self.tell(error.message, Mood::Bad);
+        }
+    }
+
+    fn bring_back(&mut self, place: usize) -> Result<()> {
+        let (path, kept) = self.binned.remove(place);
         let aside = self.step_aside(&path);
         let done = aside.and_then(|aside| rename(&kept, &path).map(|()| aside));
         match done {
             Ok(aside) => self.binned.extend(aside),
             Err(error) => {
-                self.binned.push((path, kept));
-                return self.tell(error.message, Mood::Bad);
+                self.binned.insert(place, (path, kept));
+                return Err(error);
             }
         }
         if path.to_string_lossy().ends_with(SCENE_END) {
             let name = scene_name(&path);
             let light = kept.with_file_name(format!("{}.light", last(&name)));
-            if light.is_file()
-                && let Err(error) = rename(&light, &self.project.light_path(&name))
-            {
-                self.tell(error.message, Mood::Bad);
+            if light.is_file() {
+                rename(&light, &self.project.light_path(&name))?;
             }
         }
+        Ok(())
     }
 
     pub fn material_from(&mut self, path: &str) {

@@ -1,4 +1,5 @@
 use crate::clipboard::Clipboard;
+use crate::cursor::Cursor;
 use crate::draw::Draw;
 use crate::rect::Rect;
 use crate::theme::{Theme, with_alpha};
@@ -43,6 +44,8 @@ pub(crate) struct Typing {
     pub text: String,
     pub caret: usize,
     pub all: bool,
+    pub past: Vec<(String, usize)>,
+    pub ahead: Vec<(String, usize)>,
 }
 
 pub struct Ui {
@@ -50,6 +53,7 @@ pub struct Ui {
     pub screen: Rect,
     pub pointer: Pointer,
     pub clipboard: Clipboard,
+    pub cursor: Cursor,
     pub(crate) typing: Option<Typing>,
     pub covers: Vec<Rect>,
     pub(crate) sheets: HashMap<u64, Rect>,
@@ -77,6 +81,7 @@ impl Ui {
             screen: Rect::default(),
             pointer: Pointer::default(),
             clipboard: Clipboard::default(),
+            cursor: Cursor::Arrow,
             typing: None,
             covers: Vec::new(),
             sheets: HashMap::new(),
@@ -107,6 +112,7 @@ impl Ui {
         self.modal = self.next_modal.take();
         self.inside_modal = false;
         self.tip = None;
+        self.cursor = Cursor::Arrow;
         self.covers.clear();
         if self.pressed() {
             self.pressed_at = self.pointer.at;

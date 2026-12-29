@@ -3,7 +3,7 @@ use crate::work::Work;
 use serde_json::Value;
 use thrust_core::math::{Affine3A, Vec3};
 use thrust_play::SCREEN;
-use thrust_ui::{Icon, Rect, Theme, Ui, with_alpha};
+use thrust_ui::{Cursor, Icon, Rect, Theme, Ui, with_alpha};
 
 pub const KINDS: [&str; 7] = [
     "Square", "Circle", "Triangle", "polygon", "text", "tiles", "sparks",
@@ -42,7 +42,7 @@ fn frame_of_game(work: &Work) -> Option<(Vec3, f32)> {
     Some((middle, high.map_or(SCREEN, |high| high.max(0.1) as f32)))
 }
 
-pub fn navigate(ui: &Ui, work: &mut Work, rect: Rect, over: bool) {
+pub fn navigate(ui: &mut Ui, work: &mut Work, rect: Rect, over: bool) {
     if !over {
         return;
     }
@@ -51,6 +51,7 @@ pub fn navigate(ui: &Ui, work: &mut Work, rect: Rect, over: bool) {
     let at = ui.pointer.at;
     let movement = ui.movement();
     if (ui.pointer.right && !work.hushed || ui.pointer.middle) && movement != [0.0; 2] {
+        ui.cursor = Cursor::Move;
         let before = [at[0] - movement[0], at[1] - movement[1]];
         if let (Some(from), Some(to)) = (ground(before), ground(at)) {
             work.flight.from += from - to;

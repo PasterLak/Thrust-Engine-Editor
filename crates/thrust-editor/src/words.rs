@@ -2007,6 +2007,8 @@ const WORDS: &[(&str, &str, &str)] = &[
     ),
     ("folder.show", "Show in the file manager", "Показать в проводнике"),
     ("folder.back", "Bring back", "Вернуть"),
+    ("undo.file", "Undone", "Отменено"),
+    ("redo.file", "Done again", "Повторено"),
     (
         "folder.binned",
         "Deleted, right click brings it back",

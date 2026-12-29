@@ -19,7 +19,7 @@ use std::sync::mpsc::{Receiver, TryRecvError};
 use std::time::Duration;
 use thrust_core::{Error, Result};
 use thrust_platform::{Input, Key};
-use thrust_ui::{Gpu, Pointer, Theme, Typed, Ui};
+use thrust_ui::{Cursor, Gpu, Pointer, Stroke, Theme, Typed, Ui};
 
 const STILL: f64 = 0.5;
 const LAST_WAIT: Duration = Duration::from_secs(3);
@@ -73,6 +73,13 @@ struct Coming {
     asked: f64,
 }
 
+fn printed(mut stroke: Stroke) -> Stroke {
+    if let Typed::Shortcut(letter) = &mut stroke.typed {
+        *letter = thrust_ui::drops::letter(*letter);
+    }
+    stroke
+}
+
 impl Moment {
     pub fn read(input: &Input, size: [u32; 2], scale: f32, now: f64) -> Self {
         let place = |axis: usize| input.cursor[axis] * size[axis] as f32 / scale;
@@ -85,7 +92,7 @@ impl Moment {
                 middle: input.held(Key::MiddleClick),
                 scroll: input.scroll,
                 modifiers: input.modifiers,
-                typed: input.typed.clone(),
+                typed: input.typed.iter().copied().map(printed).collect(),
             },
             held: held.fold(0, |held, (_, bit)| held | 1 << bit),
             down: Vec::new(),
@@ -310,6 +317,10 @@ impl App {
             }
             Err(error) => self.start.trouble = Some(error.message),
         }
+    }
+
+    pub fn cursor(&self) -> Option<Cursor> {
+        (!self.captured()).then_some(self.ui.cursor)
     }
 
     pub fn captured(&self) -> bool {
@@ -738,6 +749,7 @@ impl App {
             Some(work) => {
                 let mut state = work.describe();
                 state["dock"] = self.home.dock.save();
+                state["cursor"] = self.ui.cursor.name().into();
                 state
             }
             None => json!({ "start": true, "trouble": self.start.trouble }),

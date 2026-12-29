@@ -1,5 +1,6 @@
 mod bake;
 mod clipboard;
+mod cursor;
 mod draw;
 pub mod drops;
 mod glow;
@@ -15,6 +16,7 @@ mod widgets;
 
 pub use bake::{Baked, Batch, HIGH as BAKED_HIGH, Tile, WIDE as BAKED_WIDE};
 pub use clipboard::Clipboard;
+pub use cursor::Cursor;
 pub use draw::{CELL, CELLS, Draw};
 pub use gpu::Gpu;
 pub use icons::Icon;

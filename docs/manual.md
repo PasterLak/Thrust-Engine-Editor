@@ -36,7 +36,9 @@ F1 shows all keys inside the editor.
 | Right click | actions for the thing; on a field name, its usual value or a graph |
 | Ctrl+S, Ctrl+G, Ctrl+, | save, snapping, editor settings |
 | Ctrl+=, Ctrl+-, Ctrl+0 | a bigger or smaller interface, the usual size |
-| Ctrl+Z, Ctrl+Y | undo, redo |
+| Ctrl+Z, Ctrl+Y | undo, redo: changes of the scene, and in Files a new folder, renaming, moving, deleting; while typing, the text of the field |
+
+On Windows the shortcuts follow the letters printed on the keys, so Ctrl+Z is the key with Z on a German keyboard too.
 
 Ctrl while dragging snaps, or the other way round when snapping is on. The steps are in the editor settings. The ball of axes in the corner of the view looks along the axis you click.
 
@@ -751,10 +753,10 @@ The Files window shows the folders of the project as they are on the disk. A new
 - When `scripts` becomes `code/brains`, new scripts go there from then on. The project remembers it under `places` in `thrust.json`; scenes, prefabs and exported games follow.
 - Only the name of a folder the editor itself uses cannot be taken at the top of a project: `cache`, `code`, `dist`, `renders`, `saves`, `target` and the like. Checks and rules of the game do not change places, since both end with `.rules`.
 - `New file` asks for a name with its ending. `notes.txt`, `data.json` or any other ending makes an empty file in the open folder. `door.lua`, `.thrust`, `.blocks`, `.rs` and `.cs` make a script, `.glsl` a shader, `.scene.json` a scene, each with a first content and opened at once.
-- Drag a file or folder onto a folder, or onto the path above, to move it.
+- Drag a file or folder onto a folder, or onto the path above, to move it. A plus at the mouse shows that it will land there.
 - Renaming and moving keep the game whole: all scenes, prefabs and materials get the new name, also those in the undo history. Buttons and connections that lead to a renamed scene follow it, and so do animations, bars, texts and connections that use a value of a renamed Lua or block script. Scripts are not rewritten; the editor names those that still use the old name.
 - Files that a glTF model needs stay together: move or rename the whole folder of the model.
-- Deleted files go to `.thrust/bin` in the project. `Bring back` returns the last one until the editor is closed. A deleted material comes back with undo.
+- Deleted files go to `.thrust/bin` in the project. `Bring back` returns the last one until the editor is closed. Ctrl+Z takes back the last action with files, in turn with the changes of the scene.
 - Files dropped from Explorer or Finder land in the folder that is open.
 
 ## Search in the project

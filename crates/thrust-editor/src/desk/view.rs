@@ -7,7 +7,7 @@ use crate::builder::Problem;
 use crate::tongue::Tongue;
 use crate::words::{Language, find};
 use thrust_core::Result;
-use thrust_ui::{Color, Icon, Rect, Theme, Tone, Typed, Ui, id, mix, with_alpha};
+use thrust_ui::{Color, Cursor, Icon, Rect, Theme, Tone, Typed, Ui, id, mix, with_alpha};
 
 const GUTTER: f32 = 52.0;
 
@@ -497,6 +497,10 @@ pub fn show(
         let still = !ui.pointer.down && !ui.blocked() && ui.over(rest) && desk.peek.is_none();
         still.then(|| under(ui, page, &paper)).flatten()
     });
+    if !peeking && spot.is_none() && ui.over(rest) {
+        let link = ui.pointer.modifiers.control && place.is_some();
+        ui.cursor = if link { Cursor::Hand } else { Cursor::Text };
+    }
     desk.aim_at(place, ui.now());
     let Some(page) = desk.pages.get_mut(desk.shown) else {
         return Ok(None);

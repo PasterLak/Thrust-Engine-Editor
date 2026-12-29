@@ -1,7 +1,7 @@
 use crate::checks::{Finding, Place};
 use crate::work::{Act, Work};
 use std::collections::VecDeque;
-use thrust_ui::{Color, Icon, Rect, Theme, Tone, Ui, id};
+use thrust_ui::{Color, Cursor, Icon, Rect, Theme, Tone, Ui, id};
 
 const ROW: f32 = 21.0;
 const SIZE: f32 = 13.0;
@@ -224,7 +224,11 @@ fn finding(ui: &mut Ui, work: &mut Work, index: usize, mut place: Rect) -> Optio
         let tail_place = place.take_right(wide);
         ui.draw
             .label(tail_place, &tail, Theme::SMALL, Theme::accent(), 1.0);
-        if held.clicked && tail_place.contains(ui.pointer.at) {
+        let linked = held.over && tail_place.contains(ui.pointer.at);
+        if linked {
+            ui.cursor = Cursor::Hand;
+        }
+        if held.clicked && linked {
             return Some(Act::OpenFile(work.project.root.join(file), *line));
         }
     }

@@ -52,7 +52,9 @@ impl Work {
                     std::fs::copy(&from, &to).map_err(Error::wrap("editor.rename", from.display()))?;
                     self.material_places.insert(new.clone(), place);
                 }
-                self.replace(&Swap::Material(old, new))
+                self.replace(&Swap::Material(old.clone(), new.clone()))?;
+                self.steps.fresh = Some(Trace::Material(old, new));
+                Ok(())
             }
             Spot::Script(path) => self.rename_script(&path, name),
             Spot::Prefab(path) => {
@@ -91,22 +93,27 @@ impl Work {
         } else {
             slug_of(name)
         };
-        let goal = path.with_file_name(format!("{new}.{}", tongue.end()));
+        self.carry_script(path, &path.with_file_name(format!("{new}.{}", tongue.end())))
+    }
+
+    pub(super) fn carry_script(&mut self, path: &Path, goal: &Path) -> Result<()> {
+        let tongue = Tongue::of(path);
         if tongue != Tongue::Shader && !tongue.is_text() {
             self.stop();
         }
         self.calm()?;
-        rename(path, &goal)?;
+        rename(path, goal)?;
         for page in self.desk.pages.iter_mut().filter(|page| page.path == path) {
-            page.path.clone_from(&goal);
+            goal.clone_into(&mut page.path);
         }
         if tongue == Tongue::Shader {
-            self.replace(&Swap::Shader(stem(path), new))?;
+            self.replace(&Swap::Shader(stem(path), stem(goal)))?;
         } else if tongue.is_named_by_file() {
             let part = |path: &Path| thrust_play_build::blocks::part_name(&stem(path));
             self.renamed = true;
-            self.replace(&Swap::Part(part(path), part(&goal)))?;
+            self.replace(&Swap::Part(part(path), part(goal)))?;
         }
+        self.steps.fresh = Some(Trace::Script(path.to_owned(), goal.to_owned()));
         Ok(())
     }
 

@@ -3,7 +3,7 @@ use crate::view::{Lens, along, degrees, matrix as matrix_from, on_plane};
 use crate::work::{Work, local_of, triple};
 use std::f32::consts::FRAC_PI_2;
 use thrust_core::math::{Affine3A, Mat3, Quat, Vec3};
-use thrust_ui::{Theme, Ui, with_alpha};
+use thrust_ui::{Cursor, Theme, Ui, with_alpha};
 
 const ARROW: f32 = 92.0;
 const ARC: f32 = 62.0;
@@ -281,6 +281,9 @@ pub fn show(ui: &mut Ui, work: &mut Work, lens: &Lens, usable: bool) -> bool {
         None if usable => find(ui.pointer.at, work.flat, lens, center, unit, &faces),
         None => None,
     };
+    if found.is_some() {
+        ui.cursor = Cursor::Move;
+    }
     for (axis, way) in AXES.into_iter().enumerate() {
         let lit = |handle| found == Some(handle);
         let color = |handle| {

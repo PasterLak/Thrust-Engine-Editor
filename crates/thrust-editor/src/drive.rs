@@ -335,6 +335,12 @@ impl Driver {
         if let Some(path) = step.get("shot").and_then(Value::as_str) {
             self.shoot(path)?;
         }
+        if let Some(wanted) = step.get("cursor").and_then(Value::as_str) {
+            let shown = self.app.ui.cursor.name();
+            if shown != wanted {
+                return Err(failed(format!("the cursor is `{shown}`, not `{wanted}`")));
+            }
+        }
         self.pointer.middle = false;
         self.pointer.right = false;
         self.pointer.down = false;
@@ -388,7 +394,7 @@ impl Driver {
         let Some((name, value)) = step.as_object().and_then(|step| {
             step.iter().find(|(name, _)| {
                 ![
-                    "seconds", "right", "middle", "with", "nth", "after", "aside", "on", "begins",
+                    "seconds", "right", "middle", "with", "nth", "after", "aside", "on", "begins", "cursor",
                 ]
                 .contains(&name.as_str())
             })
@@ -509,7 +515,7 @@ impl Driver {
             "click" => self.click(step)?,
             "drag" => self.drag(step)?,
             "point" => {
-                self.pointer.at = numbers::<2>(Some(value)).unwrap_or(self.pointer.at);
+                self.pointer.at = self.place(Some(value)).unwrap_or(self.pointer.at);
                 self.frames(2)?;
             }
             "pane" => {

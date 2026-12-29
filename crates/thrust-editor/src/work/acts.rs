@@ -44,14 +44,8 @@ impl Work {
                 self.captured = false;
                 self.say(json!({ "do": "time", "mode": "rewind", "to": step }));
             }
-            Act::Undo => {
-                let messages = self.document.undo();
-                self.commit(messages);
-            }
-            Act::Redo => {
-                let messages = self.document.redo();
-                self.commit(messages);
-            }
+            Act::Undo => self.travel(true),
+            Act::Redo => self.travel(false),
             Act::Delete if chosen => self.delete(),
             Act::Duplicate => self.duplicate(),
             Act::Copy => self.copy(),

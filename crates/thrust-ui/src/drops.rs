@@ -1,4 +1,7 @@
+use crate::cursor::Cursor;
 use std::path::PathBuf;
+
+pub const CURSORS: bool = cfg!(windows);
 
 pub struct Dropped {
     pub files: Vec<PathBuf>,
@@ -13,21 +16,53 @@ pub fn poll() -> Option<Dropped> {
     system::poll()
 }
 
+pub fn show(cursor: Option<Cursor>) {
+    #[cfg(windows)]
+    system::show(cursor);
+    #[cfg(not(windows))]
+    let _ = cursor;
+}
+
+pub fn letter(key: char) -> char {
+    #[cfg(windows)]
+    let key = system::letter(key);
+    key
+}
+
 #[cfg(windows)]
 #[allow(unsafe_code)]
 mod system {
-    use super::Dropped;
+    use super::{Cursor, Dropped};
     use std::ffi::{OsString, c_void};
     use std::os::windows::ffi::OsStringExt;
     use std::path::PathBuf;
     use std::ptr::null_mut;
     use std::sync::Mutex;
+    use std::sync::atomic::{AtomicIsize, Ordering};
 
     type Handle = *mut c_void;
     type Hook = unsafe extern "system" fn(Handle, u32, usize, isize, usize, usize) -> isize;
 
     const DROP: u32 = 0x0233;
     const ALL: u32 = u32::MAX;
+    const DRESS: u32 = 0x0020;
+    const INSIDE: isize = 1;
+    const COPY: usize = 3;
+    const KEY_OF_SCAN: u32 = 1;
+    const SCANS: [u8; 26] = [
+        0x1e, 0x30, 0x2e, 0x20, 0x12, 0x21, 0x22, 0x23, 0x17, 0x24, 0x25, 0x26, 0x32, 0x31, 0x18, 0x19, 0x10,
+        0x13, 0x1f, 0x14, 0x16, 0x2f, 0x11, 0x2d, 0x15, 0x2c,
+    ];
+
+    static WINDOW: AtomicIsize = AtomicIsize::new(0);
+    static CURSOR: AtomicIsize = AtomicIsize::new(0);
+
+    #[repr(C)]
+    #[derive(Default)]
+    struct Point {
+        x: i32,
+        y: i32,
+    }
 
     static WAITING: Mutex<Vec<Dropped>> = Mutex::new(Vec::new());
 
@@ -39,11 +74,19 @@ mod system {
             data: isize,
         ) -> i32;
         fn IsWindowVisible(window: Handle) -> i32;
+        fn LoadCursorW(program: Handle, name: usize) -> Handle;
+        fn SetCursor(cursor: Handle) -> Handle;
+        fn GetCapture() -> Handle;
+        fn GetCursorPos(point: *mut Point) -> i32;
+        fn WindowFromPoint(point: Point) -> Handle;
+        fn GetKeyboardLayout(thread: u32) -> Handle;
+        fn MapVirtualKeyExW(code: u32, kind: u32, layout: Handle) -> u32;
     }
 
     #[link(name = "kernel32")]
     unsafe extern "system" {
         fn GetCurrentThreadId() -> u32;
+        fn GetModuleHandleW(name: *const u16) -> Handle;
     }
 
     #[link(name = "ole32")]
@@ -73,6 +116,11 @@ mod system {
         _id: usize,
         _data: usize,
     ) -> isize {
+        let cursor = CURSOR.load(Ordering::Relaxed);
+        if message == DRESS && second & 0xffff == INSIDE && cursor != 0 {
+            unsafe { SetCursor(cursor as Handle) };
+            return 1;
+        }
         if message != DROP {
             return unsafe { DefSubclassProc(window, message, first, second) };
         }
@@ -111,8 +159,58 @@ mod system {
         unsafe {
             RevokeDragDrop(window);
             DragAcceptFiles(window, 1);
+            WINDOW.store(window as isize, Ordering::Relaxed);
             SetWindowSubclass(window, hook, 1, 0);
         }
+    }
+
+    fn load(cursor: Cursor) -> Handle {
+        let name = match cursor {
+            Cursor::Arrow => 32512,
+            Cursor::Text => 32513,
+            Cursor::Wide => 32644,
+            Cursor::High => 32645,
+            Cursor::Move => 32646,
+            Cursor::Hand => 32649,
+            Cursor::Plus => {
+                let library: Vec<u16> = "ole32.dll\0".encode_utf16().collect();
+                return unsafe { LoadCursorW(GetModuleHandleW(library.as_ptr()), COPY) };
+            }
+        };
+        unsafe { LoadCursorW(null_mut(), name) }
+    }
+
+    fn is_under_mouse() -> bool {
+        let window = WINDOW.load(Ordering::Relaxed) as Handle;
+        let mut point = Point::default();
+        unsafe {
+            GetCursorPos(&raw mut point);
+            !window.is_null() && (GetCapture() == window || WindowFromPoint(point) == window)
+        }
+    }
+
+    pub fn show(cursor: Option<Cursor>) {
+        let own = cursor.filter(|cursor| *cursor != Cursor::Arrow).map(load);
+        let own = own.unwrap_or(null_mut());
+        let before = CURSOR.swap(own as isize, Ordering::Relaxed);
+        if let Some(cursor) = cursor
+            && before != own as isize
+            && is_under_mouse()
+        {
+            unsafe { SetCursor(load(cursor)) };
+        }
+    }
+
+    fn letter_in(key: char, layout: Handle) -> char {
+        let index = (key as usize).wrapping_sub('a' as usize);
+        let Some(scan) = SCANS.get(index) else { return key };
+        let code = unsafe { MapVirtualKeyExW(u32::from(*scan), KEY_OF_SCAN, layout) };
+        let own = char::from_u32(code).filter(char::is_ascii_uppercase);
+        own.map_or(key, |own| own.to_ascii_lowercase())
+    }
+
+    pub fn letter(key: char) -> char {
+        letter_in(key, unsafe { GetKeyboardLayout(0) })
     }
 
     pub fn attach() {
@@ -146,6 +244,41 @@ mod system {
             ) -> Handle;
             fn SendMessageW(window: Handle, message: u32, first: usize, second: isize) -> isize;
             fn DestroyWindow(window: Handle) -> i32;
+            fn GetCursor() -> Handle;
+            fn GetKeyboardLayoutList(room: i32, layouts: *mut Handle) -> i32;
+        }
+
+        #[test]
+        fn a_shortcut_follows_the_letter_printed_on_the_key() {
+            const GERMAN: usize = 0x07;
+            const ENGLISH: usize = 0x09;
+            const RUSSIAN: usize = 0x19;
+            let mut layouts = [null_mut(); 16];
+            let count = unsafe { GetKeyboardLayoutList(16, layouts.as_mut_ptr()) };
+            for layout in &layouts[..count as usize] {
+                let own = "zyc".chars().map(|key| letter_in(key, *layout));
+                let own: String = own.collect();
+                match (*layout as usize >> 16) & 0x3ff {
+                    GERMAN => assert_eq!(own, "yzc"),
+                    ENGLISH | RUSSIAN => assert_eq!(own, "zyc"),
+                    _ => {}
+                }
+            }
+        }
+
+        #[test]
+        fn every_cursor_is_there() {
+            for cursor in [
+                Cursor::Arrow,
+                Cursor::Hand,
+                Cursor::Text,
+                Cursor::Wide,
+                Cursor::High,
+                Cursor::Move,
+                Cursor::Plus,
+            ] {
+                assert!(!load(cursor).is_null(), "{cursor:?}");
+            }
         }
 
         #[link(name = "kernel32")]
@@ -182,6 +315,12 @@ mod system {
                 let place = drop.cast::<u8>().add(HEAD).cast::<u16>();
                 names.as_ptr().copy_to_nonoverlapping(place, names.len());
                 SendMessageW(window, DROP, drop as usize, 0);
+                show(Some(Cursor::Plus));
+                assert_eq!(SendMessageW(window, DRESS, 0, INSIDE), 1);
+                assert_eq!(GetCursor(), load(Cursor::Plus));
+                show(Some(Cursor::Arrow));
+                SendMessageW(window, DRESS, 0, INSIDE);
+                assert_ne!(GetCursor(), load(Cursor::Plus));
                 DestroyWindow(window);
             }
             let dropped = poll().unwrap();

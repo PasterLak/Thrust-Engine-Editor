@@ -174,6 +174,7 @@ impl Host for Editor {
             self.app.paint(gpu, size)?;
             gpu.present(size)?;
         }
+        drops::show(self.app.cursor());
         let title = self.app.title();
         if title != self.title {
             window.set_title(&title);

@@ -1357,6 +1357,8 @@ pub const WORDS: &[(&str, &str)] = &[
     ("folder.outside", "In anderem Programm öffnen"),
     ("folder.show", "Im Dateimanager zeigen"),
     ("folder.back", "Zurückholen"),
+    ("undo.file", "Rückgängig gemacht"),
+    ("redo.file", "Wiederholt"),
     ("folder.binned", "Gelöscht, Rechtsklick holt es zurück"),
     ("folder.itself", "Ein Ordner kann nicht in sich selbst liegen"),
     (

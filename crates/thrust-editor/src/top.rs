@@ -83,8 +83,6 @@ pub fn bar(ui: &mut Ui, work: &mut Work, rect: Rect) {
         work.menu = Some(menu::scenes(work, [place.x, place.bottom() + 5.0]));
     }
     rest.take_left(10.0);
-    let place = work.document.place();
-    let count = work.document.notes().count();
     let saved = if work.unsaved() {
         "state.unsaved"
     } else {
@@ -95,13 +93,13 @@ pub fn bar(ui: &mut Ui, work: &mut Work, rect: Rect) {
         (
             Icon::Undo,
             Act::Undo,
-            place > 0,
+            work.can_travel(true),
             format!("{}  Ctrl+Z", work.t("act.undo")),
         ),
         (
             Icon::Redo,
             Act::Redo,
-            place < count,
+            work.can_travel(false),
             format!("{}  Ctrl+Y", work.t("act.redo")),
         ),
         (Icon::Save, Act::Save, work.unsaved(), saved),

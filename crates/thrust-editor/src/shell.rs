@@ -8,7 +8,7 @@ use crate::work::{Act, Mood, Work};
 use link::Link;
 use screen::{BOLD, Cell, FAINT, Ink, Screen, TURNED, UNDER};
 use std::path::{Path, PathBuf};
-use thrust_ui::{Color, Icon, Rect, Theme, Tone, Typed, Ui, id, mix, with_alpha};
+use thrust_ui::{Color, Cursor, Icon, Rect, Theme, Tone, Typed, Ui, id, mix, with_alpha};
 
 const SIZE: f32 = 13.0;
 const ROW: f32 = 17.0;
@@ -431,6 +431,9 @@ pub fn show(ui: &mut Ui, work: &mut Work, mut inner: Rect) {
         }
     }
     let held = ui.touch(id("shell"), inner);
+    if held.over {
+        ui.cursor = Cursor::Text;
+    }
     if shell.screen.is_whole() && ui.over(inner) && ui.pointer.scroll != 0.0 {
         let key: &[u8] = if ui.pointer.scroll > 0.0 {
             b"\x1bOA"
