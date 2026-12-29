@@ -319,8 +319,8 @@ impl Trier {
         done.is_ok_and(|(found, ..)| found.iter().any(|own| own.key == key))
     }
 
-    fn shorten(&mut self, mut moves: Vec<Move>, key: &str) -> (Vec<Move>, bool) {
-        if !self.happens(&moves, key) {
+    fn shorten(&mut self, mut moves: Vec<Move>, wanted: &str) -> (Vec<Move>, bool) {
+        if !self.happens(&moves, wanted) {
             return (moves, false);
         }
         let begun = Instant::now();
@@ -331,13 +331,22 @@ impl Trier {
                 let end = (at + size).min(moves.len());
                 let mut fewer = moves.clone();
                 fewer.drain(at..end);
-                if self.happens(&fewer, key) {
+                if self.happens(&fewer, wanted) {
                     moves = fewer;
                 } else {
                     at = end;
                 }
             }
             size = if size == 1 { 0 } else { size.div_ceil(2) };
+        }
+        for at in 0..moves.len() {
+            for key in (0..moves[at].keys.len()).rev() {
+                let mut fewer = moves.clone();
+                fewer[at].keys.remove(key);
+                if begun.elapsed() < SHORTEN && self.happens(&fewer, wanted) {
+                    moves = fewer;
+                }
+            }
         }
         (moves, true)
     }
