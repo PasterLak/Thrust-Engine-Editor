@@ -1,7 +1,7 @@
 shows = "goal"
 of = ""
-shared loot = 0
-shared won = false
+shared loot
+shared won
 
 every step {
     thief = thing("Player")

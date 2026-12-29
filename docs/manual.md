@@ -800,6 +800,19 @@ A right click on a name, then **Show the code**, opens a small window with the f
 - For a command of the engine the editor says what values it takes. When a name comes from the scene, it says so.
 - The same menu goes to the code, looks for the name in the whole project, cuts, copies, pastes, comments out and repeats lines.
 
+### Words from other languages
+
+![Who else uses the values of a script](pictures/bridges.jpg)
+
+A game is written in several small languages, and a word can be born in one and used in another. The code window shows it in ThrustScript, Lua, minds and rules:
+
+- A shared value is green in each of them, at its birth and wherever it is used.
+- Pointing at a word from elsewhere shows where it comes from: *shared, begins in thief.thrust:10*, *value of Guard, guard.thrust:7*, *message, sent in thief.thrust:22*. This also works for paths in quotes such as `get("Player.Thief.steps")`, for `thing("Player").hidden`, and for facts that rules read from a script, such as `knight_house(X, H)`.
+- **F12** and **Show the code** go there. On the birth itself they lead to those who use it.
+- A quiet line behind a value, a function, a rule, a mind or a message names the others: *used by 3: guard.mind, board.thrust, dog.mind*, *heard by 2: ...*. A click opens the list, or goes there if there is only one place. Behind `shared coins` without a value it says where the value begins. The line is left out where the window is too narrow.
+
+Messages come from `send`, buttons, the timeline and *When... then...*. In C# and Rust the editor does not look for them, but a word in quotes there counts as an answer.
+
 ### Hints for Rust
 
 ![Hints](pictures/hints.jpg)
@@ -1144,7 +1157,7 @@ Three rules carry the whole language: a command always has brackets, `when` and 
 | | |
 | --- | --- |
 | Values of the thing | `speed = 5` at the top of the file. They are seen and changed in the properties: numbers, texts, `true`, `false`, `vec(1, 2, 3)`, lists |
-| Values of the whole game | `shared coins = 0` in one file, `shared coins` in every other one that uses it. They are the shared variables of blocks and Lua |
+| Values of the whole game | `shared coins = 0` in one file, `shared coins` in every other one that uses it. The file with the value owns it. If a second file repeats the same value, the editor makes a remark, another value is a mistake; the game runs all the same. They are the shared variables of blocks and Lua |
 | Values of an event | a name that is first set inside of an event belongs to it, also while the event waits |
 | Texts | `"Coins: {coins}"`, a plain bracket is `\{` |
 | Lists | `bag = ["key", "map"]`, `bag[1]` is the first, `bag.count`, `bag.add("coin")`, `bag.remove("key")`, `bag.remove_at(2)`, `bag.clear()` |
@@ -1433,6 +1446,8 @@ The rules in `rules/` are known to checks as well, but what scripts tell while t
 
 The editor brings a few checks along: a file that a thing needs is gone, a signal leads to a scene that is not there, a field names a thing that is not there, nobody uses a file. `quiet(X).` or `quiet('assets/old.png').` keeps them silent about one thing or file. When you delete a file that is still needed, the message says by whom.
 
+It also looks at the words that go from one language to another: a shared value with two different first values (a mistake) or with the same value written twice (a remark), a message that nobody hears or nobody sends (a remark), and a word in a mind that nobody has (a mistake). Each of them names its file and line. Blocks have to repeat the first value of a shared variable, so only a different one is told there. If a script makes up the name of a message while the game runs, the remarks about the other side are left out.
+
 A file named only by a path that a script puts together out of pieces counts as unused. Check before deleting it.
 
 Without a window, for example on a build server: `thrust-editor --check <folder of the project>` prints everything and ends with an error if there are mistakes. It also reads the scripts (ThrustScript, Lua, blocks), minds and rules and names a mistake with its file and line. Scripts in C# and Rust are checked only by a build, a note says so. The folder `checks` is not part of an exported game.
@@ -1514,13 +1529,13 @@ A mind says what a character does next. **New mind** in the menu of scripts make
 
 ```
 mind guard {
-    when health < 20 until health > 80 { flee }
+    when Guard.health < 20 until Guard.health > 80 { flee }
     when near(player, 6) { say("Stop!", 1) follow(player, 2) }
 
     walk_to(gate)
     wait 2
     choose {
-        want 100 - food { walk_to(kitchen) eat }
+        want 100 - Guard.food { walk_to(kitchen) eat }
         want 10 { say("All quiet") }
     }
 }
@@ -1529,7 +1544,7 @@ mind guard {
 - The `when` lines are asked from top to bottom in every step. The first true one runs and interrupts what stands lower. If none is true, the other lines run one after the other, then the mind begins again.
 - `until` keeps a character at it until the second condition is true, so that it does not change its mind at every step.
 - `choose` takes the `want` with the highest number and stays with it until it is done. There are also `repeat 3 { }` and `if … { } else { }`. `//` starts a note.
-- A single word such as `health` is a value of a script or part of this thing, or a shared value. `Player.Hero.health` is one of another thing. A name in brackets is a thing: `player` is any thing called Player, the nearest one counts. A name with spaces is written `big_player` or `"Big Player"`.
+- A value is written with its owner before the dot: `Guard.health` is one of the script or part `Guard` of this thing, `shared.won` a shared value, `Player.Hero.health` one of another thing. A single word such as `health` or `won` still works; pointing at it shows the clearer form. A name in brackets is a thing: `player` is any thing called Player, the nearest one counts. A name with spaces is written `big_player` or `"Big Player"`.
 - Where ThrustScript and minds mean the same, they may be written the same: `when mood = 2`, `mood = 2`, `wait(2)`. `mood == 2`, `set(mood, 2)` and `wait 2` stay right too.
 - `sees(player, 6)` is true when the player is at most 6 away and nothing solid stands on the straight line between the two. Walls, crates and tile maps are in the way. Triggers are not, nor are those who walk themselves: things with **Finds its way**, **Behaviour** or a character controller. Without a number any distance counts. `sees(player, 6, 90)` looks only ahead, 45 degrees to each side of where `forward()` would go; without an angle it looks all around. ThrustScript, Lua and blocks know the same question. C# asks `game.Sees(self, "Player", 6, 90)`. Rust takes `eyes: Res<Sight>` and asks `eyes.sees((guard, place.position), (player, other.position), 6.0)`, without an angle.
 
@@ -1553,7 +1568,7 @@ Every other word is a deed of your own. The scripts of the thing do it and say w
 ![The line that Gustav is at right now](pictures/mind_line.jpg)
 
 - While the game runs, choose a character and open its mind: the line it is at has a green mark.
-- A deed that no script knows would keep its character waiting forever. So the editor marks the line, *chase? no script knows this deed: chsae*, as soon as a thing uses the mind. The button beside it makes the function in the script that does the other deeds of this mind. `--check` and the tools for AI agents tell the same.
+- A deed that no script knows would keep its character waiting forever. So the editor marks the line, *chase? no script knows this deed: chsae*, as soon as a thing uses the mind. The button beside it makes the function in the script that does the other deeds of this mind. A value that nobody has is marked the same way: *shared.won? nobody has this value: shared.wno*. `--check` and the tools for AI agents tell the same.
 - `F12` or Ctrl+click on a deed opens the function that does it, `Shift+F12` goes back.
 
 - What belongs to rules is blue in the code of every language, what belongs to minds is pink: the files, the commands such as `know` or `is_doing`, facts in quotes, the blocks, and each function that a mind calls. In a mind questions to rules are blue and deeds of your scripts pink.
@@ -1572,7 +1587,7 @@ Every other word is a deed of your own. The scripts of the thing do it and say w
 | In the game | What minds are good at |
 | --- | --- |
 | A guard walks his round, hears a noise, sees you, calls the other one, loses you and searches | The order of the `when` lines is the character. What stands higher interrupts, and afterwards he goes on by himself |
-| Out of breath he stops, although you stand before him, until he is fit again | `when breath < 5 until breath > 70` |
+| Out of breath he stops, although you stand before him, until he is fit again | `when Guard.breath < 5 until Guard.breath > 70` |
 | Berta needs tea, sweeps or naps, whatever she wants most, and repairs the fuse you switched off | `choose` compares numbers which her script lets grow |
 | The dog barks at steps, but a sausage comes first | One line higher or lower, and it is another dog |
 | Both guards think with the same file | A mind belongs to nobody, routes are values of the thing |

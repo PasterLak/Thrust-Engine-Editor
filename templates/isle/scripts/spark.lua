@@ -3,7 +3,7 @@ local Spark = part {
     home = 0,
 }
 
-shared { sparks = 0, needed = 6, lives = 3 }
+shared { sparks = 0, needed = 6 }
 
 function Spark:start()
     self.home = self.y

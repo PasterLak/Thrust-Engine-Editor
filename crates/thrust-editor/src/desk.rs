@@ -1,3 +1,4 @@
+mod bridge;
 mod deeds;
 mod float;
 pub mod ink;
@@ -38,6 +39,7 @@ pub struct Page {
     returns: bool,
     painted: (u64, Vec<Vec<Piece>>),
     names: ink::links::Names,
+    bridged: bridge::Bridged,
     touched: f64,
     scroll: f32,
     follow: bool,
@@ -115,6 +117,7 @@ impl Page {
             locked: false,
             painted: (0, Vec::new()),
             names: ink::links::Names::new(),
+            bridged: bridge::Bridged::default(),
             touched: 0.0,
             scroll: 0.0,
             follow: true,
@@ -234,10 +237,9 @@ impl Page {
     fn paint(&mut self) {
         if self.painted.0 != self.text.edition {
             let lines = (0..self.text.lines()).map(|line| self.text.line(line));
-            self.painted = (
-                self.text.edition,
-                ink::paint_known(lines, Tongue::of(&self.path), &self.names),
-            );
+            let mut painted = ink::paint_known(lines, Tongue::of(&self.path), &self.names);
+            self.bridged.tint(Tongue::of(&self.path), &mut painted);
+            self.painted = (self.text.edition, painted);
         }
     }
 
@@ -399,6 +401,7 @@ impl Desk {
             "file": page.map(Page::name),
             "peek": self.peek.as_ref().map(peek::Peek::describe),
             "marks": page.map(|page| page.names.len()),
+            "tails": page.map(|page| page.bridged.describe()),
             "running": self.thoughts.running.as_ref().map(|(_, line)| line),
         })
     }

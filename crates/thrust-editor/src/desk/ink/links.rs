@@ -40,6 +40,20 @@ const THOUGHTS: [&str; 12] = [
     "DeedFailed",
 ];
 
+pub fn recolor(pieces: &mut Vec<Piece>, from: usize, to: usize, ink: Ink) {
+    let mut out = Vec::with_capacity(pieces.len() + 2);
+    for (start, end, old) in pieces.drain(..) {
+        let (left, right) = (start.max(from), end.min(to));
+        if left >= right {
+            out.push((start, end, old));
+            continue;
+        }
+        let parts = [(start, left, old), (left, right, ink), (right, end, old)];
+        out.extend(parts.into_iter().filter(|(start, end, _)| start < end));
+    }
+    *pieces = out;
+}
+
 fn closed(line: &str, pieces: &[Piece], from: usize) -> usize {
     let mut depth = 0;
     for (index, (start, end, ink)) in pieces.iter().enumerate().skip(from) {

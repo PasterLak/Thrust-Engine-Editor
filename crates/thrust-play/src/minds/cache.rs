@@ -8,6 +8,8 @@ use thrust_core::math::Vec3;
 use thrust_ecs::{Entity, World};
 use thrust_reflect::Registry;
 
+const SHARED: &str = "shared";
+
 #[derive(Clone, Copy)]
 enum Owner {
     Part(usize),
@@ -113,6 +115,13 @@ impl Cache {
         })
     }
 
+    fn world<'r>(&mut self, registry: &'r Registry, name: &str) -> Option<Goal<'r>> {
+        self.owners(registry, name).iter().find_map(|owner| match owner {
+            Owner::World(at) => registry.resources().get(*at).map(Goal::World),
+            Owner::Part(_) => None,
+        })
+    }
+
     pub fn goal<'r, 'p>(
         &mut self,
         registry: &'r Registry,
@@ -125,17 +134,18 @@ impl Cache {
         if let Some(goal) = self.part(registry, me, me.own, first) {
             return Some((goal, rest));
         }
+        if first == SHARED
+            && let Some(goal) = self.world(registry, "Everyone")
+        {
+            return Some((goal, rest));
+        }
         if let Some((second, last)) = rest.split_once('.')
             && let Some((entity, _)) = self.nearest(me, first)
         {
             return Some((self.part(registry, me, entity, second)?, last));
         }
-        let world = self.owners(registry, first).iter().find_map(|owner| match owner {
-            Owner::World(at) => registry.resources().get(*at),
-            Owner::Part(_) => None,
-        });
-        if let Some(kind) = world {
-            return Some((Goal::World(kind), rest));
+        if let Some(goal) = self.world(registry, first) {
+            return Some((goal, rest));
         }
         Some((self.owner(registry, me, first)?, path))
     }

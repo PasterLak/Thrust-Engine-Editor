@@ -10,9 +10,9 @@ finds_gap = false
 thought = ""
 needs = ""
 looks = 0
-shared dark = false
-shared won = false
-shared loudness = 0
+shared dark
+shared won
+shared loudness
 
 every step {
     reach = 3.6

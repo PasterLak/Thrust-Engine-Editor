@@ -1,5 +1,6 @@
 use super::view::Paper;
 use super::{Desk, Page};
+use crate::builder::Problem;
 use crate::checks::deeds::{Deeds, Doubt, made};
 use crate::signs::MINDS;
 use crate::tongue::Tongue;
@@ -11,10 +12,11 @@ use thrust_ui::{Icon, Rect, Theme, Ui, with_alpha};
 #[derive(Default)]
 pub struct Thoughts {
     pub deeds: Deeds,
+    pub round: u64,
     pub running: Option<(PathBuf, u32)>,
 }
 
-fn short(desk: &Desk, page: &Page) -> Option<String> {
+pub(super) fn short(desk: &Desk, page: &Page) -> Option<String> {
     let own = page.path.strip_prefix(&desk.root).ok()?;
     Some(own.to_string_lossy().replace('\\', "/"))
 }
@@ -112,12 +114,13 @@ impl Desk {
 pub(super) enum Aim {
     Make(Doubt),
     Caller(PathBuf, u32, u32),
+    Tail(usize),
 }
 
 pub(super) struct Button {
-    rect: Rect,
-    text: String,
-    aim: Aim,
+    pub rect: Rect,
+    pub text: String,
+    pub aim: Aim,
 }
 
 impl Desk {
@@ -129,11 +132,13 @@ impl Desk {
             page.names = names;
             page.repaint();
         }
+        self.meet_bridges();
     }
 
     pub(super) fn follow(&mut self, aim: Aim, now: f64) -> Result<()> {
         match aim {
             Aim::Make(doubt) => self.make_deed(&doubt, now),
+            Aim::Tail(index) => self.follow_tail(index),
             Aim::Caller(path, line, from) => {
                 let here = self.pages.get(self.shown).map(|page| (page.path.clone(), from));
                 self.save()?;
@@ -145,7 +150,13 @@ impl Desk {
     }
 }
 
-pub(super) fn buttons(ui: &mut Ui, desk: &Desk, paper: &Paper, language: Language) -> Vec<Button> {
+pub(super) fn buttons(
+    ui: &mut Ui,
+    desk: &Desk,
+    paper: &Paper,
+    problems: &[Problem],
+    language: Language,
+) -> Vec<Button> {
     let Some(page) = desk.pages.get(desk.shown) else {
         return Vec::new();
     };
@@ -165,6 +176,7 @@ pub(super) fn buttons(ui: &mut Ui, desk: &Desk, paper: &Paper, language: Languag
         }
     }
     found.extend(marks(desk, page, paper, language));
+    found.extend(super::bridge::buttons(ui, page, paper, problems, language));
     found
 }
 
@@ -219,6 +231,11 @@ pub(super) fn paint(ui: &mut Ui, desk: &Desk, paper: &Paper, buttons: &[Button])
     }
     for Button { rect, text, aim } in buttons {
         let over = ui.over(*rect);
+        if matches!(aim, Aim::Tail(_)) {
+            let ink = if over { Theme::text() } else { Theme::faint() };
+            ui.draw.label(*rect, text, Theme::SMALL, ink, 0.0);
+            continue;
+        }
         if matches!(aim, Aim::Caller(..)) {
             let ink = if over { Theme::text() } else { Theme::tint(MINDS) };
             ui.icon(Icon::Spark, rect.center(), 11.0, ink);

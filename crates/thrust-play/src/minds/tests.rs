@@ -122,6 +122,34 @@ fn mistakes_are_told_once() {
     );
 }
 
+struct Everyone {
+    won: bool,
+    coins: f32,
+}
+crate::resource!(Everyone {
+    won: false,
+    coins: 2.0,
+});
+
+#[test]
+fn a_foreign_value_is_written_with_its_owner() {
+    let (mut world, mut registry, [guard, ..], mut minds) = stage();
+    registry.resource::<Everyone>();
+    world.insert_resource(Everyone::default());
+    minds.names_changed();
+    minds.take(&["mind guard {
+        when shared.coins > 4 and Hero.health > 50 { shared.won = true Hero.health = 7 }
+        when coins > 1 and coins < 5 { set(shared.coins, coins + 3) }
+    }"]);
+    for _ in 0..6 {
+        minds.think(&mut world, &registry).unwrap();
+    }
+    let all = world.resource::<Everyone>().unwrap();
+    assert!(all.won && all.coins == 5.0);
+    assert_eq!(world.get::<Hero>(guard).unwrap().health, 7.0);
+    assert!(!said(&world).iter().any(|line| line.contains("minds.error")));
+}
+
 #[test]
 fn formulas_keep_values_equal() {
     let (mut world, registry, [guard, player, _], mut minds) = stage();

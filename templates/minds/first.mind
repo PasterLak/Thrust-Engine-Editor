@@ -2,7 +2,7 @@
 
 mind guard {
     // Asked from top to bottom in every step. The first that is true runs, and what stands higher interrupts.
-    when health < 20 until health > 80 {
+    when Guard.health < 20 until Guard.health > 80 {
         flee
     }
     when near(player, 6) {
@@ -19,7 +19,8 @@ mind guard {
     }
 }
 
-// health is a value of a script of this thing. Player.Hero.health is a value of another one.
+// Guard.health is a value of the script guard of this thing. Player.Hero.health is a value of another thing,
+// shared.won a value of the whole game.
 // Questions: near(name, 6)  sees(name, 6)  distance(name)  touches(name)  count(name)  heard(message)  random(1, 6)
 //            and everything from rules: can_open(me, red_door)
 // Deeds:     walk_to(name)  follow(name, speed)  say("words", seconds)  send(message)  act(run)

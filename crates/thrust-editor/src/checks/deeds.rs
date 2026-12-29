@@ -1,3 +1,4 @@
+use super::bridges::{Bridges, Sources};
 use super::{Finding, Place};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::Path;
@@ -31,6 +32,7 @@ pub struct Deeds {
     wanted: Vec<(String, Wanted)>,
     callers: HashMap<String, BTreeMap<String, Vec<(String, u32)>>>,
     broken: BTreeSet<String>,
+    pub bridges: Bridges,
 }
 
 fn texts(root: &Path, kind: &str, ends: &[&str]) -> Vec<(String, String)> {
@@ -43,6 +45,25 @@ fn texts(root: &Path, kind: &str, ends: &[&str]) -> Vec<(String, String)> {
         Some((name, text))
     };
     files.filter_map(read).collect()
+}
+
+fn scenes(root: &Path) -> Vec<(String, String, String)> {
+    let places = Places::of(root);
+    let named = |file: &str, scene: bool| {
+        let path = root.join(file);
+        if scene {
+            places.scene_name(&path)
+        } else {
+            String::new()
+        }
+    };
+    let all = [("scenes", true), ("prefabs", false)].into_iter();
+    let all = all.flat_map(|(kind, scene)| {
+        let files = texts(root, kind, &[]).into_iter();
+        files.map(move |(file, text)| (scene, file, text))
+    });
+    all.map(|(scene, file, text)| (named(&file, scene), file, text))
+        .collect()
 }
 
 fn is_word(letter: char) -> bool {
@@ -72,22 +93,33 @@ fn quoted(line: &str) -> impl Iterator<Item = &str> {
 impl Deeds {
     pub fn read(root: &Path, last: &Self) -> Self {
         let mut own = Self::default();
-        for (file, text) in texts(root, "minds", &[".mind"]) {
+        let minds = texts(root, "minds", &[".mind"]);
+        for (file, text) in &minds {
             if let Some(deeds) = own_deeds(text.trim_start_matches('\u{feff}')) {
                 own.wanted
                     .extend(deeds.into_iter().map(|deed| (file.clone(), deed)));
             } else {
-                let old = last.wanted.iter().filter(|(known, _)| *known == file);
+                let old = last.wanted.iter().filter(|(known, _)| known == file);
                 own.wanted.extend(old.cloned());
-                own.broken.insert(file);
+                own.broken.insert(file.clone());
             }
         }
+        let scripts = texts(root, "scripts", &[]);
+        let blocks = texts(root, "assets", &[".block"]);
+        let mut rules = texts(root, "rules", &[]);
+        rules.extend(texts(root, "checks", &[]));
+        let scenes = scenes(root);
+        own.bridges = Bridges::read(&Sources {
+            scripts: &scripts,
+            blocks: &blocks,
+            minds: &minds,
+            rules: &rules,
+            scenes: &scenes,
+        });
         if own.wanted.is_empty() {
             return own;
         }
         let asked: BTreeSet<String> = own.wanted.iter().map(|(_, deed)| deed.deed.clone()).collect();
-        let scripts = texts(root, "scripts", &[]);
-        let blocks = texts(root, "assets", &[".block"]);
         for (file, text) in scripts.iter().chain(&blocks) {
             let told = TOLD.iter().any(|end| file.ends_with(end));
             for (index, line) in text.lines().enumerate() {
@@ -106,22 +138,19 @@ impl Deeds {
                 }
             }
         }
-        own.doubt(root);
+        own.doubt(&scripts, &scenes);
         own.call();
         own
     }
 
-    fn doubt(&mut self, root: &Path) {
+    fn doubt(&mut self, scripts: &[(String, String)], scenes: &[(String, String, String)]) {
         let lost = |deed: &Wanted| !self.origins.contains_key(&deed.deed);
         if !self.wanted.iter().any(|(_, deed)| lost(deed)) {
             return;
         }
-        let mut thinkers = String::new();
-        for folder in ["scenes", "prefabs", "scripts"] {
-            for (_, text) in texts(root, folder, &[]) {
-                thinkers.push_str(&text);
-            }
-        }
+        let scenes = scenes.iter().map(|(.., text)| text.as_str());
+        let scripts = scripts.iter().map(|(_, text)| text.as_str());
+        let thinkers: String = scenes.chain(scripts).collect();
         let used = |mind: &str| thinkers.contains(&format!("\"{mind}\""));
         let known = || {
             let told = self
@@ -208,7 +237,7 @@ impl Deeds {
     }
 
     pub fn findings(&self) -> impl Iterator<Item = Finding> + '_ {
-        self.doubts.iter().map(|doubt| Finding {
+        let doubts = self.doubts.iter().map(|doubt| Finding {
             severe: true,
             who: format!("{}:{}", doubt.file, doubt.line),
             text: "check.deed".to_owned(),
@@ -216,7 +245,8 @@ impl Deeds {
             why: String::new(),
             rule: Some((doubt.file.clone(), doubt.line)),
             place: Place::File(doubt.file.clone()),
-        })
+        });
+        doubts.chain(self.bridges.findings())
     }
 }
 

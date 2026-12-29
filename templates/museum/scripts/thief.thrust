@@ -6,9 +6,9 @@ sausages = 3
 caught = 0
 offer = ""
 shared loot = 0
-shared dark = false
+shared dark
 shared won = false
-shared loudness = 0
+shared loudness
 
 when start {
     loot = 0

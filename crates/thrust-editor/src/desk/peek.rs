@@ -76,7 +76,6 @@ impl Desk {
     }
 
     pub(super) fn search_root(&mut self, look: bool) -> Result<()> {
-        self.peek = None;
         let Some((word, from)) = self.word_here() else {
             return Ok(());
         };
@@ -87,7 +86,7 @@ impl Desk {
         let asked = Asked {
             root: self.root.clone(),
             path: page.path.clone(),
-            word: word.clone(),
+            word,
             before: page.text.text[page.text.start(line)..from].to_owned(),
             pages: self
                 .pages
@@ -95,11 +94,23 @@ impl Desk {
                 .map(|page| (page.path.clone(), page.text.text.clone()))
                 .collect(),
         };
-        let here = (page.path.clone(), line as u32 + 1);
+        self.search_with(look, move || find(&asked))
+    }
+
+    pub(super) fn search_with(
+        &mut self,
+        look: bool,
+        work: impl FnOnce() -> Vec<Root> + Send + 'static,
+    ) -> Result<()> {
+        self.peek = None;
+        let (Some((word, from)), Some(page)) = (self.word_here(), self.pages.get(self.shown)) else {
+            return Ok(());
+        };
+        let here = (page.path.clone(), page.text.line_of(from) as u32 + 1);
         let (tell, answer) = channel();
         thread::Builder::new()
             .name("roots".into())
-            .spawn(move || tell.send(find(&asked)))
+            .spawn(move || tell.send(work()))
             .map_err(Error::wrap("editor.thread", "roots"))?;
         self.search = Some(Search {
             word,
@@ -161,7 +172,7 @@ impl Desk {
         Ok(true)
     }
 
-    fn go_from(&mut self, here: (std::path::PathBuf, u32), root: &Root) -> Result<()> {
+    pub(super) fn go_from(&mut self, here: (std::path::PathBuf, u32), root: &Root) -> Result<()> {
         self.save()?;
         self.open(&root.path, root.line)?;
         self.thought.past.push(here);
