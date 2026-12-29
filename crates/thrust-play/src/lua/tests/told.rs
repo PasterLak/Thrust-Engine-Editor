@@ -234,3 +234,47 @@ fn a_script_reaches_its_neighbours_on_the_same_thing() {
     let own = world.entities().next().unwrap();
     assert_eq!(world.get::<Hero>(own).unwrap().speed, 1.75);
 }
+
+#[test]
+fn a_shared_function_of_another_file_works_for_who_calls_it() {
+    let tools = File {
+        name: "my_tools",
+        show: "scripts/my_tools.thrust",
+        path: "",
+        text: "shared coins\nshared function half(value) { return value / 2 }\n\
+               shared function jump(far) {\n    x += half(far)\n    coins += 1\n    return x\n}\n",
+        shape: "",
+    };
+    let text = "speed = 2\nseen = \"\"\naim = vec(0, 0, 0)\nshared coins = 0\n\
+                when start {\n    speed = MyTools.jump(8)\n    MyTools.jump(2)\n    seen = \"{x} {coins}\"\n}\n";
+    let hero = File {
+        text,
+        ..kit("").files[0]
+    };
+    let kit = Box::leak(Box::new(Kit {
+        files: Box::leak(Box::new([hero, tools])),
+        types,
+        copies: &[copy::<Hero>],
+        live: false,
+    }));
+    let mut world = world_with(1);
+    let start = first(&mut world);
+    let from = world.get::<Place>(start).unwrap().position.x;
+    let seen = play(&mut world, kit, 1);
+    assert_eq!(seen[0], (from + 4.0, format!("{} 2", from + 5.0)));
+}
+
+#[test]
+fn a_shared_function_keeps_away_from_values_of_one_thing() {
+    let wrong = |text: &str| crate::lua::thrust::speak(text).unwrap_err().text;
+    let own = "speed = 1\nfunction go() { x += 1 }\n";
+    for (body, told) in [
+        ("return speed", "`speed` belongs to one thing"),
+        ("speed = 2", "`speed` belongs to one thing"),
+        ("go()", "`go` belongs to one thing"),
+        ("wait(1)", "cannot wait"),
+    ] {
+        let text = wrong(&format!("{own}shared function f() {{\n    {body}\n}}"));
+        assert!(text.contains(told), "{body}: {text}");
+    }
+}

@@ -6,6 +6,7 @@ names = [""]
 sex = "female"
 age = 0
 span = 3
+full_size = 0.75
 grown_at = 0.4
 hunger = 30
 appetite = 100
@@ -33,18 +34,18 @@ mother = ""
 father = ""
 generation = 1
 killed_by = ""
+hidden = false
 closest = 99
-shared births
 shared pace
 shared year_length
-shared last_death
 
 every step {
     years = (1 per second) * pace / year_length
     age += years
     hunger += appetite * years * (0.5 + Legs.speed * Legs.speed / 5)
     fed = hunger < 45
-    size = 50 + 50 * min(1, age / grown_at)
+    if hidden and not is_doing("hide_away") { hidden = false }
+    size = full_size * (0.5 + 0.5 * min(1, age / grown_at))
     if not adult and age >= grown_at {
         adult = true
         if adult_mind != "" { think(adult_mind) }
@@ -67,8 +68,7 @@ every 0.2 {
 }
 
 function die(reason) {
-    last_death = "{name}: {reason}"
-    send("death")
+    thing("Valley").news = "{name}: {reason}"
     forget(parent(_, me))
     forget(married(me, _))
     forget(married(_, me))
@@ -84,7 +84,6 @@ function give_birth() {
 
 // The copy of a mother becomes the child of two parents.
 when copied {
-    births += 1
     mother = name
     father = mate
     set("Name.text", new_name())
@@ -100,6 +99,7 @@ when copied {
     adult = false
     mate = ""
     killed_by = ""
+    hidden = false
     sex = "male"
     if random(0, 1) < 0.5 { sex = "female" }
     x += random(-0.5, 0.5)
@@ -113,11 +113,14 @@ function inherit(own, others, change) {
     return max(0.2, (own + others) / 2 + random(-1, 1) * change)
 }
 
+// Names are how the rules know somebody, so everybody needs their own.
 function new_name() {
-    if names[1] = "" { return "{called} {births}" }
-    chosen = names[floor(random(1, names.count + 0.99))]
-    if count_of(chosen) > 0 { return "{chosen} {births}" }
-    return chosen
+    first = called
+    if names[1] != "" { first = names[floor(random(1, names.count + 0.99))] }
+    if names[1] != "" and count_of(first) = 0 { return first }
+    number = floor(random(2, 1000))
+    while count_of("{first} {number}") > 0 { number += 1 }
+    return "{first} {number}"
 }
 
 function go(place_x, place_y, hurry) {
@@ -140,6 +143,14 @@ function wander() {
 }
 
 function rest() { }
+
+// Under the ground nobody finds a rabbit. But there is no grass either.
+function hide_away() {
+    hole = nearest_fact(shelter(me, Which))
+    if hole = "" { return true }
+    go_to_one(hole, 1.35)
+    hidden = distance_to(hole) < 0.4
+}
 
 function flee() {
     away_x = 0

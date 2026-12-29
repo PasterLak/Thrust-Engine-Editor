@@ -1,16 +1,19 @@
 use super::Me;
 use crate::{Name, is_meant, split_reference};
-use std::cell::{Cell, OnceCell};
+use std::sync::OnceLock;
+use std::sync::atomic::{AtomicU8, Ordering};
 use thrust_core::QuickMap;
-use thrust_ecs::{Entity, World};
+use thrust_ecs::{Changed, Entity, QueryState, Resource, World};
 
 const SEARCHES: u8 = 3;
 
 #[derive(Default)]
-pub(crate) struct Names {
-    asked: Cell<u8>,
-    known: OnceCell<QuickMap<String, Vec<Entity>>>,
+struct Names {
+    asked: AtomicU8,
+    known: OnceLock<QuickMap<String, Vec<Entity>>>,
+    news: Option<QueryState<Entity, Changed<Name>>>,
 }
+impl Resource for Names {}
 
 fn without_number(name: &str) -> Option<&str> {
     let (stem, number) = name.rsplit_once(' ')?;
@@ -39,21 +42,43 @@ fn read(world: &World) -> QuickMap<String, Vec<Entity>> {
 
 impl Names {
     fn find(&self, world: &World, name: &str) -> Option<&[Entity]> {
-        if self.known.get().is_none() {
-            self.asked.set(self.asked.get().saturating_add(1));
-            if self.asked.get() <= SEARCHES {
-                return None;
-            }
+        if self.known.get().is_none() && self.asked.load(Ordering::Relaxed) < SEARCHES {
+            self.asked.fetch_add(1, Ordering::Relaxed);
+            return None;
         }
         let list = self.known.get_or_init(|| read(world)).get(name);
         Some(list.map_or(&[], Vec::as_slice))
     }
 }
 
+pub(super) fn look(world: &mut World) {
+    let mut own = world.remove_resource::<Names>().unwrap_or_default();
+    if own.news.is_none() {
+        own.news = QueryState::new(world).ok();
+    }
+    let news = own.news.as_mut().map(|news| match news.on(world) {
+        Ok(found) => found.iter().next().is_some(),
+        Err(_) => true,
+    });
+    if news != Some(false) {
+        forget(&mut own);
+    }
+    if news.is_none() {
+        own.news = None;
+    }
+    world.insert_resource(own);
+}
+
+fn forget(own: &mut Names) {
+    own.known = OnceLock::new();
+    own.asked = AtomicU8::new(0);
+}
+
 impl Me<'_> {
     pub(super) fn all_meant<'a>(&'a self, name: &'a str) -> impl Iterator<Item = Entity> + 'a {
         let by_id = split_reference(name).1.is_some();
-        let known = (!by_id).then(|| self.names.find(self.world, name)).flatten();
+        let known = self.world.resource::<Names>().filter(|_| !by_id);
+        let known = known.and_then(|known| known.find(self.world, name));
         let all = known.is_none().then(|| self.world.entities());
         let known = known.unwrap_or_default().iter().copied();
         known
@@ -63,7 +88,9 @@ impl Me<'_> {
     }
 
     pub(crate) fn forget_names(&mut self) {
-        self.names = Names::default();
+        if let Some(mut own) = self.world.resource_mut::<Names>() {
+            forget(&mut own);
+        }
     }
 }
 
@@ -92,11 +119,51 @@ mod tests {
             for _ in 0..4 {
                 ask(&me, name);
             }
-            assert!(me.names.known.get().is_some());
+            assert!(me.world.resource::<Names>().unwrap().known.get().is_some());
             assert_eq!(ask(&me, name), searched, "{name}");
         }
         assert_eq!(ask(&me, "Fox").len(), 3);
         me.world.despawn(ask(&me, "Fox")[0]);
         assert_eq!(ask(&me, "Fox").len(), 2);
+    }
+
+    #[test]
+    fn a_new_or_changed_name_is_found_in_the_next_turn() {
+        let mut world = World::new(WorldLimits::default());
+        let own = world.spawn((Name { text: "Me".into() },)).unwrap();
+        let fox = world.spawn((Name { text: "Fox".into() },)).unwrap();
+        let count = |world: &mut World, name: &str| {
+            let me = Me::outside(world, own);
+            (0..6).map(|_| me.all_meant(name).count()).max().unwrap()
+        };
+        assert_eq!(count(&mut world, "Fox"), 1);
+        assert_eq!(count(&mut world, "Fox"), 1);
+        assert!(world.resource::<Names>().unwrap().known.get().is_some());
+        world.spawn((Name { text: "Fox".into() },)).unwrap();
+        assert_eq!(count(&mut world, "Fox"), 2);
+        world.get_mut::<Name>(fox).unwrap().text = "Wolf".into();
+        assert_eq!((count(&mut world, "Fox"), count(&mut world, "Wolf")), (1, 1));
+    }
+
+    #[test]
+    #[ignore]
+    fn a_name_among_ten_thousand() {
+        let mut world = World::new(WorldLimits::default());
+        let own = world.spawn((Name { text: "Me".into() },)).unwrap();
+        for index in 0..10_000 {
+            let text = format!("Tree {index}");
+            world.spawn((Name { text },)).unwrap();
+        }
+        world
+            .spawn((Name {
+                text: "Valley".into(),
+            },))
+            .unwrap();
+        let start = std::time::Instant::now();
+        for _ in 0..1000 {
+            let me = Me::outside(&mut world, own);
+            assert_eq!(me.all_meant("Valley").count(), 1);
+        }
+        println!("{:?} a question", start.elapsed() / 1000);
     }
 }

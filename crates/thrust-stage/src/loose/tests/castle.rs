@@ -80,18 +80,23 @@ fn castle(name: &str) -> (PathBuf, Session) {
     open("castle", name)
 }
 
+fn copied(from: &Path, to: &Path) {
+    std::fs::create_dir_all(to).unwrap();
+    for file in std::fs::read_dir(from).into_iter().flatten().flatten() {
+        let goal = to.join(file.file_name());
+        if file.path().is_dir() {
+            copied(&file.path(), &goal);
+        } else {
+            std::fs::copy(file.path(), goal).unwrap();
+        }
+    }
+}
+
 pub fn open(game: &str, name: &str) -> (PathBuf, Session) {
     let from = template(game);
     let root = project(name, &[]);
     for folder in ["scripts", "rules", "minds"] {
-        std::fs::create_dir_all(root.join(folder)).unwrap();
-        for file in std::fs::read_dir(from.join(folder))
-            .into_iter()
-            .flatten()
-            .flatten()
-        {
-            std::fs::copy(file.path(), root.join(folder).join(file.file_name())).unwrap();
-        }
+        copied(&from.join(folder), &root.join(folder));
     }
     let scene = std::fs::read_to_string(from.join("scenes/main.scene.json")).unwrap();
     let mut session = Session::live(Path::new(""), &root).unwrap();

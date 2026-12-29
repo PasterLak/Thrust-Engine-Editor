@@ -129,7 +129,9 @@ impl Machine {
         lua.load(KIT).set_name("=thrust").call::<()>(&tools)?;
         let (mut broken, mut woven) = (Vec::new(), Vec::new());
         for (file, text) in files.iter().zip(texts) {
-            let place: Table = tools.get::<Function>("place")?.call(file.name)?;
+            let place: Table = tools
+                .get::<Function>("place")?
+                .call((file.name, thrust::key(file.name)))?;
             let told = if is_thrust(file) {
                 thrust::speak(text).map(|own| own.lua)
             } else {

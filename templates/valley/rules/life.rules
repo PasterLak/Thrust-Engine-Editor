@@ -17,7 +17,9 @@ kind(X, grass) :- meadow(X).
 hunts(A, B) :- eats(A, B), not spared(A, B).
 danger(X, Y) :- near(X, Y), kind(X, A), kind(Y, B), hunts(B, A), living_adult(Y).
 danger(X, Y) :- near(X, Y), kind(X, A), kind(Y, B), fears(A, B).
-meal(X, Y) :- near(X, Y), kind(X, A), kind(Y, B), hunts(A, B), not bare(Y).
+danger(X, Y) :- near(X, Y), kind(X, _), thunder(Y), not meadow(X).
+meal(X, Y) :- near(X, Y), kind(X, A), kind(Y, B), hunts(A, B), not bare(Y), not living_hidden(Y).
+shelter(X, Hole) :- near(X, Hole), burrow(Hole), kind(X, rabbit).
 bare(X) :- meadow(X), not meadow_green(X).
 
 % 3. FAMILIES. Whoever is born tells parent(Mother, Child) and parent(Father, Child).
@@ -26,5 +28,8 @@ suits(X, Y) :- near(X, Y), kind(X, Kind), kind(Y, Kind), living_sex(X, A), livin
 may_pair(X, Y) :- suits(X, Y), ready(X), ready(Y), not person(X).
 may_pair(X, Y) :- near(X, Y), couple(X, Y), may_have_child(X).
 
-% 4. THE WILL OF THE KEEPER. Laws are given on the panel, and everything above obeys at once.
+% 4. THE HAND OF THE KEEPER.
+at_hand(X) :- near(X, Y), hand(Y), living(X).
+
+% 5. THE WILL OF THE KEEPER. Laws are given on the panel, and everything above obeys at once.
 spared(person, rabbit) :- law(spare_rabbits).

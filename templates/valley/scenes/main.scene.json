@@ -30,7 +30,7 @@
     },
     "Place": {
      "position": [
-      0,
+      5.35,
       0,
       10
      ],
@@ -46,7 +46,7 @@
      ]
     },
     "Camera": {
-     "height": 18
+     "height": 24
     }
    }
   },
@@ -55,12 +55,289 @@
    "parent": 0,
    "parts": {
     "Name": {
+     "text": "Ground"
+    },
+    "Place": {
+     "position": [
+      -17.5,
+      11.5,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Tiles": {
+     "picture": "pictures/tiles.png",
+     "columns": 8,
+     "rows": 1,
+     "map": "000100000000011000034010177777777777\n000011101000001111034010077777777777\n100000000110100001034000077777777777\n000000011000010001134001077777777777\n000110000010010000034001077777777777\n010000000001001100034000177777777777\n101101100000000000034000077777777777\n001100000000000010034000077777777777\n000010010100000000034100177777777777\n010000000000100100034000077777777777\n001111110000001000034111010001111000\n001016666666666666034066666666600010\n110106666666666666134166666666610001\n000000001110000001034100000100001001\n000010001010000001034101010000010000\n111001010100010001034010001000010010\n000011000000010001034010555555500001\n001010000000100100134000555555511000\n000101000010010000034001555555510101\n100000100100101100034100555555501000\n010010010001000000034000100100000000\n010010010001001000034000001010010000\n001000000001001101034101100010100000\n010000000100001010034000000100100001"
+    }
+   }
+  },
+  {
+   "id": 3,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Burrow 1"
+    },
+    "Place": {
+     "position": [
+      6,
+      7.5,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1.1,
+      1.1,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/burrow.png",
+     "columns": 1,
+     "rows": 1,
+     "frames": 1,
+     "layer": 2,
+     "pace": 0
+    },
+    "Burrow": {}
+   }
+  },
+  {
+   "id": 4,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Burrow 2"
+    },
+    "Place": {
+     "position": [
+      13.5,
+      5.5,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1.1,
+      1.1,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/burrow.png",
+     "columns": 1,
+     "rows": 1,
+     "frames": 1,
+     "layer": 2,
+     "pace": 0
+    },
+    "Burrow": {}
+   }
+  },
+  {
+   "id": 5,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Burrow 3"
+    },
+    "Place": {
+     "position": [
+      6,
+      3,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1.1,
+      1.1,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/burrow.png",
+     "columns": 1,
+     "rows": 1,
+     "frames": 1,
+     "layer": 2,
+     "pace": 0
+    },
+    "Burrow": {}
+   }
+  },
+  {
+   "id": 6,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Burrow 4"
+    },
+    "Place": {
+     "position": [
+      14.5,
+      -2.5,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1.1,
+      1.1,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/burrow.png",
+     "columns": 1,
+     "rows": 1,
+     "frames": 1,
+     "layer": 2,
+     "pace": 0
+    },
+    "Burrow": {}
+   }
+  },
+  {
+   "id": 7,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Burrow 5"
+    },
+    "Place": {
+     "position": [
+      5,
+      -7,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1.1,
+      1.1,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/burrow.png",
+     "columns": 1,
+     "rows": 1,
+     "frames": 1,
+     "layer": 2,
+     "pace": 0
+    },
+    "Burrow": {}
+   }
+  },
+  {
+   "id": 8,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Burrow 6"
+    },
+    "Place": {
+     "position": [
+      -4,
+      2.2,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1.1,
+      1.1,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/burrow.png",
+     "columns": 1,
+     "rows": 1,
+     "frames": 1,
+     "layer": 2,
+     "pace": 0
+    },
+    "Burrow": {}
+   }
+  },
+  {
+   "id": 9,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Burrow 7"
+    },
+    "Place": {
+     "position": [
+      -14,
+      -1.8,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1.1,
+      1.1,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/burrow.png",
+     "columns": 1,
+     "rows": 1,
+     "frames": 1,
+     "layer": 2,
+     "pace": 0
+    },
+    "Burrow": {}
+   }
+  },
+  {
+   "id": 10,
+   "parent": 0,
+   "parts": {
+    "Name": {
      "text": "Valley"
     },
     "Place": {
      "position": [
       0,
-      40,
+      60,
       0
      ],
      "rotation": [
@@ -78,7 +355,960 @@
    }
   },
   {
-   "id": 3,
+   "id": 11,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Bridge"
+    },
+    "Place": {
+     "position": [
+      2,
+      0,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      3.3,
+      1.27,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/bridge.png",
+     "columns": 2,
+     "rows": 1,
+     "frames": 2,
+     "layer": 2,
+     "pace": 0
+    },
+    "Bridge": {}
+   }
+  },
+  {
+   "id": 12,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Dock"
+    },
+    "Place": {
+     "position": [
+      0.7,
+      -6,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      2.2,
+      0.8,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/pier.png",
+     "columns": 1,
+     "rows": 1,
+     "frames": 1,
+     "layer": 2,
+     "pace": 0
+    }
+   }
+  },
+  {
+   "id": 13,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Tree 2"
+    },
+    "Place": {
+     "position": [
+      6.58,
+      10.24,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1.6,
+      1.6,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/tree.png",
+     "columns": 1,
+     "rows": 1,
+     "frames": 1,
+     "layer": 7,
+     "pace": 0
+    }
+   }
+  },
+  {
+   "id": 14,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Tree 3"
+    },
+    "Place": {
+     "position": [
+      11.56,
+      10.03,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1.6,
+      1.6,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/tree.png",
+     "columns": 1,
+     "rows": 1,
+     "frames": 1,
+     "layer": 7,
+     "pace": 0
+    }
+   }
+  },
+  {
+   "id": 15,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Tree 4"
+    },
+    "Place": {
+     "position": [
+      10.8,
+      8.72,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1.6,
+      1.6,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/tree.png",
+     "columns": 1,
+     "rows": 1,
+     "frames": 1,
+     "layer": 5,
+     "pace": 0
+    }
+   }
+  },
+  {
+   "id": 16,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Tree 7"
+    },
+    "Place": {
+     "position": [
+      11.01,
+      10.18,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1.6,
+      1.6,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/tree.png",
+     "columns": 1,
+     "rows": 1,
+     "frames": 1,
+     "layer": 7,
+     "pace": 0
+    }
+   }
+  },
+  {
+   "id": 17,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Tree 8"
+    },
+    "Place": {
+     "position": [
+      9.89,
+      10.41,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1.6,
+      1.6,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/tree.png",
+     "columns": 1,
+     "rows": 1,
+     "frames": 1,
+     "layer": 7,
+     "pace": 0
+    }
+   }
+  },
+  {
+   "id": 18,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Tree 9"
+    },
+    "Place": {
+     "position": [
+      14.4,
+      6.01,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1.6,
+      1.6,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/tree.png",
+     "columns": 1,
+     "rows": 1,
+     "frames": 1,
+     "layer": 5,
+     "pace": 0
+    }
+   }
+  },
+  {
+   "id": 19,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Tree 10"
+    },
+    "Place": {
+     "position": [
+      14.3,
+      4.3,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1.6,
+      1.6,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/tree.png",
+     "columns": 1,
+     "rows": 1,
+     "frames": 1,
+     "layer": 5,
+     "pace": 0
+    }
+   }
+  },
+  {
+   "id": 20,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Tree 11"
+    },
+    "Place": {
+     "position": [
+      14.12,
+      7.52,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1.6,
+      1.6,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/tree.png",
+     "columns": 1,
+     "rows": 1,
+     "frames": 1,
+     "layer": 5,
+     "pace": 0
+    }
+   }
+  },
+  {
+   "id": 21,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Tree 12"
+    },
+    "Place": {
+     "position": [
+      11.04,
+      9.59,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1.6,
+      1.6,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/tree.png",
+     "columns": 1,
+     "rows": 1,
+     "frames": 1,
+     "layer": 7,
+     "pace": 0
+    }
+   }
+  },
+  {
+   "id": 22,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Tree 14"
+    },
+    "Place": {
+     "position": [
+      9.5,
+      3.38,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1.6,
+      1.6,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/tree.png",
+     "columns": 1,
+     "rows": 1,
+     "frames": 1,
+     "layer": 5,
+     "pace": 0
+    }
+   }
+  },
+  {
+   "id": 23,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Tree 16"
+    },
+    "Place": {
+     "position": [
+      15.57,
+      10.39,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1.6,
+      1.6,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/tree.png",
+     "columns": 1,
+     "rows": 1,
+     "frames": 1,
+     "layer": 7,
+     "pace": 0
+    }
+   }
+  },
+  {
+   "id": 24,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Tree 19"
+    },
+    "Place": {
+     "position": [
+      12.92,
+      5.36,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1.6,
+      1.6,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/tree.png",
+     "columns": 1,
+     "rows": 1,
+     "frames": 1,
+     "layer": 5,
+     "pace": 0
+    }
+   }
+  },
+  {
+   "id": 25,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Tree 21"
+    },
+    "Place": {
+     "position": [
+      14.94,
+      9.51,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1.6,
+      1.6,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/tree.png",
+     "columns": 1,
+     "rows": 1,
+     "frames": 1,
+     "layer": 7,
+     "pace": 0
+    }
+   }
+  },
+  {
+   "id": 26,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Tree 23"
+    },
+    "Place": {
+     "position": [
+      9.11,
+      10.61,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1.6,
+      1.6,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/tree.png",
+     "columns": 1,
+     "rows": 1,
+     "frames": 1,
+     "layer": 7,
+     "pace": 0
+    }
+   }
+  },
+  {
+   "id": 27,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Tree 24"
+    },
+    "Place": {
+     "position": [
+      14.96,
+      10.77,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1.6,
+      1.6,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/tree.png",
+     "columns": 1,
+     "rows": 1,
+     "frames": 1,
+     "layer": 7,
+     "pace": 0
+    }
+   }
+  },
+  {
+   "id": 28,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Tree 27"
+    },
+    "Place": {
+     "position": [
+      15.83,
+      9.79,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1.6,
+      1.6,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/tree.png",
+     "columns": 1,
+     "rows": 1,
+     "frames": 1,
+     "layer": 7,
+     "pace": 0
+    }
+   }
+  },
+  {
+   "id": 29,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Tree 33"
+    },
+    "Place": {
+     "position": [
+      15.73,
+      5.32,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1.6,
+      1.6,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/tree.png",
+     "columns": 1,
+     "rows": 1,
+     "frames": 1,
+     "layer": 5,
+     "pace": 0
+    }
+   }
+  },
+  {
+   "id": 30,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Tree 34"
+    },
+    "Place": {
+     "position": [
+      15.52,
+      10.39,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1.6,
+      1.6,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/tree.png",
+     "columns": 1,
+     "rows": 1,
+     "frames": 1,
+     "layer": 7,
+     "pace": 0
+    }
+   }
+  },
+  {
+   "id": 31,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Tree 50"
+    },
+    "Place": {
+     "position": [
+      -15.8,
+      8.6,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1.6,
+      1.6,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/tree.png",
+     "columns": 1,
+     "rows": 1,
+     "frames": 1,
+     "layer": 5,
+     "pace": 0
+    }
+   }
+  },
+  {
+   "id": 32,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Tree 51"
+    },
+    "Place": {
+     "position": [
+      -11,
+      9.2,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1.6,
+      1.6,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/tree.png",
+     "columns": 1,
+     "rows": 1,
+     "frames": 1,
+     "layer": 5,
+     "pace": 0
+    }
+   }
+  },
+  {
+   "id": 33,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Tree 52"
+    },
+    "Place": {
+     "position": [
+      -2,
+      8.8,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1.6,
+      1.6,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/tree.png",
+     "columns": 1,
+     "rows": 1,
+     "frames": 1,
+     "layer": 5,
+     "pace": 0
+    }
+   }
+  },
+  {
+   "id": 34,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Tree 53"
+    },
+    "Place": {
+     "position": [
+      -15.6,
+      -8.4,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1.6,
+      1.6,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/tree.png",
+     "columns": 1,
+     "rows": 1,
+     "frames": 1,
+     "layer": 5,
+     "pace": 0
+    }
+   }
+  },
+  {
+   "id": 35,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Tree 54"
+    },
+    "Place": {
+     "position": [
+      -2.2,
+      -8.6,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1.6,
+      1.6,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/tree.png",
+     "columns": 1,
+     "rows": 1,
+     "frames": 1,
+     "layer": 5,
+     "pace": 0
+    }
+   }
+  },
+  {
+   "id": 36,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Tree 55"
+    },
+    "Place": {
+     "position": [
+      5,
+      -9,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1.6,
+      1.6,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/tree.png",
+     "columns": 1,
+     "rows": 1,
+     "frames": 1,
+     "layer": 5,
+     "pace": 0
+    }
+   }
+  },
+  {
+   "id": 37,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Tree 56"
+    },
+    "Place": {
+     "position": [
+      14.8,
+      -8.6,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1.6,
+      1.6,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/tree.png",
+     "columns": 1,
+     "rows": 1,
+     "frames": 1,
+     "layer": 5,
+     "pace": 0
+    }
+   }
+  },
+  {
+   "id": 38,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Tree 57"
+    },
+    "Place": {
+     "position": [
+      -6.5,
+      9.4,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1.6,
+      1.6,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/tree.png",
+     "columns": 1,
+     "rows": 1,
+     "frames": 1,
+     "layer": 5,
+     "pace": 0
+    }
+   }
+  },
+  {
+   "id": 39,
    "parent": 0,
    "parts": {
     "Name": {
@@ -104,7 +1334,7 @@
    }
   },
   {
-   "id": 4,
+   "id": 40,
    "parent": 0,
    "parts": {
     "Name": {
@@ -112,7 +1342,7 @@
     },
     "Place": {
      "position": [
-      0.4,
+      0.2,
       0,
       0
      ],
@@ -130,7 +1360,7 @@
    }
   },
   {
-   "id": 5,
+   "id": 41,
    "parent": 0,
    "parts": {
     "Name": {
@@ -138,7 +1368,7 @@
     },
     "Place": {
      "position": [
-      3.6,
+      3.8,
       0,
       0
      ],
@@ -156,7 +1386,7 @@
    }
   },
   {
-   "id": 6,
+   "id": 42,
    "parent": 0,
    "parts": {
     "Name": {
@@ -182,7 +1412,7 @@
    }
   },
   {
-   "id": 7,
+   "id": 43,
    "parent": 0,
    "parts": {
     "Name": {
@@ -191,7 +1421,7 @@
     "Place": {
      "position": [
       9,
-      -5.5,
+      -3.4,
       0
      ],
      "rotation": [
@@ -208,7 +1438,7 @@
    }
   },
   {
-   "id": 8,
+   "id": 44,
    "parent": 0,
    "parts": {
     "Name": {
@@ -234,7 +1464,7 @@
    }
   },
   {
-   "id": 9,
+   "id": 45,
    "parent": 0,
    "parts": {
     "Name": {
@@ -252,25 +1482,24 @@
       0
      ],
      "scale": [
-      1,
-      1,
+      2.2,
+      2.2,
       1
      ]
     },
     "Sprite": {
-     "figure": "Square",
-     "color": [
-      0.6,
-      0.4,
-      0.25
-     ],
-     "layer": 1
+     "picture": "pictures/house.png",
+     "columns": 1,
+     "rows": 1,
+     "frames": 1,
+     "layer": 3,
+     "pace": 0
     },
     "House": {}
    }
   },
   {
-   "id": 10,
+   "id": 46,
    "parent": 0,
    "parts": {
     "Name": {
@@ -288,25 +1517,24 @@
       0
      ],
      "scale": [
-      1,
-      1,
+      2.2,
+      2.2,
       1
      ]
     },
     "Sprite": {
-     "figure": "Square",
-     "color": [
-      0.6,
-      0.4,
-      0.25
-     ],
-     "layer": 1
+     "picture": "pictures/house.png",
+     "columns": 1,
+     "rows": 1,
+     "frames": 1,
+     "layer": 3,
+     "pace": 0
     },
     "House": {}
    }
   },
   {
-   "id": 11,
+   "id": 47,
    "parent": 0,
    "parts": {
     "Name": {
@@ -324,25 +1552,24 @@
       0
      ],
      "scale": [
-      1,
-      1,
+      2.2,
+      2.2,
       1
      ]
     },
     "Sprite": {
-     "figure": "Square",
-     "color": [
-      0.6,
-      0.4,
-      0.25
-     ],
-     "layer": 1
+     "picture": "pictures/house.png",
+     "columns": 1,
+     "rows": 1,
+     "frames": 1,
+     "layer": 3,
+     "pace": 0
     },
     "House": {}
    }
   },
   {
-   "id": 12,
+   "id": 48,
    "parent": 0,
    "parts": {
     "Name": {
@@ -360,25 +1587,24 @@
       0
      ],
      "scale": [
-      1,
-      1,
+      2.2,
+      2.2,
       1
      ]
     },
     "Sprite": {
-     "figure": "Square",
-     "color": [
-      0.6,
-      0.4,
-      0.25
-     ],
-     "layer": 1
+     "picture": "pictures/house.png",
+     "columns": 1,
+     "rows": 1,
+     "frames": 1,
+     "layer": 3,
+     "pace": 0
     },
     "House": {}
    }
   },
   {
-   "id": 13,
+   "id": 49,
    "parent": 0,
    "parts": {
     "Name": {
@@ -396,25 +1622,24 @@
       0
      ],
      "scale": [
-      1,
-      1,
+      2.2,
+      2.2,
       1
      ]
     },
     "Sprite": {
-     "figure": "Square",
-     "color": [
-      0.6,
-      0.4,
-      0.25
-     ],
-     "layer": 1
+     "picture": "pictures/house.png",
+     "columns": 1,
+     "rows": 1,
+     "frames": 1,
+     "layer": 3,
+     "pace": 0
     },
     "House": {}
    }
   },
   {
-   "id": 14,
+   "id": 50,
    "parent": 0,
    "parts": {
     "Name": {
@@ -432,25 +1657,24 @@
       0
      ],
      "scale": [
-      1,
-      1,
+      2.2,
+      2.2,
       1
      ]
     },
     "Sprite": {
-     "figure": "Square",
-     "color": [
-      0.6,
-      0.4,
-      0.25
-     ],
-     "layer": 1
+     "picture": "pictures/house.png",
+     "columns": 1,
+     "rows": 1,
+     "frames": 1,
+     "layer": 3,
+     "pace": 0
     },
     "House": {}
    }
   },
   {
-   "id": 15,
+   "id": 51,
    "parent": 0,
    "parts": {
     "Name": {
@@ -458,8 +1682,8 @@
     },
     "Place": {
      "position": [
-      -14.5,
-      -2.2,
+      -14.87,
+      -2.32,
       0
      ],
      "rotation": [
@@ -468,247 +1692,18 @@
       0
      ],
      "scale": [
-      1,
-      1,
+      1.2,
+      1.2,
       1
      ]
     },
     "Sprite": {
-     "figure": "Circle",
-     "color": [
-      0.3,
-      0.7,
-      0.25
-     ],
-     "layer": 0
-    },
-    "Meadow": {
-     "amount": 64
-    }
-   }
-  },
-  {
-   "id": 16,
-   "parent": 0,
-   "parts": {
-    "Name": {
-     "text": "Grass 2"
-    },
-    "Place": {
-     "position": [
-      -14.98,
-      -0.14,
-      0
-     ],
-     "rotation": [
-      0,
-      0,
-      0
-     ],
-     "scale": [
-      1,
-      1,
-      1
-     ]
-    },
-    "Sprite": {
-     "figure": "Circle",
-     "color": [
-      0.3,
-      0.7,
-      0.25
-     ],
-     "layer": 0
-    },
-    "Meadow": {
-     "amount": 56
-    }
-   }
-  },
-  {
-   "id": 17,
-   "parent": 0,
-   "parts": {
-    "Name": {
-     "text": "Grass 3"
-    },
-    "Place": {
-     "position": [
-      -15.4,
-      7.29,
-      0
-     ],
-     "rotation": [
-      0,
-      0,
-      0
-     ],
-     "scale": [
-      1,
-      1,
-      1
-     ]
-    },
-    "Sprite": {
-     "figure": "Circle",
-     "color": [
-      0.3,
-      0.7,
-      0.25
-     ],
-     "layer": 0
-    },
-    "Meadow": {
-     "amount": 73
-    }
-   }
-  },
-  {
-   "id": 18,
-   "parent": 0,
-   "parts": {
-    "Name": {
-     "text": "Grass 4"
-    },
-    "Place": {
-     "position": [
-      -13.0,
-      -7.39,
-      0
-     ],
-     "rotation": [
-      0,
-      0,
-      0
-     ],
-     "scale": [
-      1,
-      1,
-      1
-     ]
-    },
-    "Sprite": {
-     "figure": "Circle",
-     "color": [
-      0.3,
-      0.7,
-      0.25
-     ],
-     "layer": 0
-    },
-    "Meadow": {
-     "amount": 82
-    }
-   }
-  },
-  {
-   "id": 19,
-   "parent": 0,
-   "parts": {
-    "Name": {
-     "text": "Grass 5"
-    },
-    "Place": {
-     "position": [
-      -11.97,
-      -2.18,
-      0
-     ],
-     "rotation": [
-      0,
-      0,
-      0
-     ],
-     "scale": [
-      1,
-      1,
-      1
-     ]
-    },
-    "Sprite": {
-     "figure": "Circle",
-     "color": [
-      0.3,
-      0.7,
-      0.25
-     ],
-     "layer": 0
-    },
-    "Meadow": {
-     "amount": 69
-    }
-   }
-  },
-  {
-   "id": 20,
-   "parent": 0,
-   "parts": {
-    "Name": {
-     "text": "Grass 6"
-    },
-    "Place": {
-     "position": [
-      -13.09,
-      -0.21,
-      0
-     ],
-     "rotation": [
-      0,
-      0,
-      0
-     ],
-     "scale": [
-      1,
-      1,
-      1
-     ]
-    },
-    "Sprite": {
-     "figure": "Circle",
-     "color": [
-      0.3,
-      0.7,
-      0.25
-     ],
-     "layer": 0
-    },
-    "Meadow": {
-     "amount": 69
-    }
-   }
-  },
-  {
-   "id": 21,
-   "parent": 0,
-   "parts": {
-    "Name": {
-     "text": "Grass 7"
-    },
-    "Place": {
-     "position": [
-      -10.53,
-      7.23,
-      0
-     ],
-     "rotation": [
-      0,
-      0,
-      0
-     ],
-     "scale": [
-      1,
-      1,
-      1
-     ]
-    },
-    "Sprite": {
-     "figure": "Circle",
-     "color": [
-      0.3,
-      0.7,
-      0.25
-     ],
-     "layer": 0
+     "picture": "pictures/grass.png",
+     "columns": 4,
+     "rows": 1,
+     "frames": 4,
+     "layer": 1,
+     "pace": 0
     },
     "Meadow": {
      "amount": 89
@@ -716,16 +1711,16 @@
    }
   },
   {
-   "id": 22,
+   "id": 52,
    "parent": 0,
    "parts": {
     "Name": {
-     "text": "Grass 8"
+     "text": "Grass 2"
     },
     "Place": {
      "position": [
-      -7.07,
-      -7.88,
+      -15.35,
+      5.43,
       0
      ],
      "rotation": [
@@ -734,36 +1729,35 @@
       0
      ],
      "scale": [
-      1,
-      1,
+      1.2,
+      1.2,
       1
      ]
     },
     "Sprite": {
-     "figure": "Circle",
-     "color": [
-      0.3,
-      0.7,
-      0.25
-     ],
-     "layer": 0
+     "picture": "pictures/grass.png",
+     "columns": 4,
+     "rows": 1,
+     "frames": 4,
+     "layer": 1,
+     "pace": 0
     },
     "Meadow": {
-     "amount": 68
+     "amount": 91
     }
    }
   },
   {
-   "id": 23,
+   "id": 53,
    "parent": 0,
    "parts": {
     "Name": {
-     "text": "Grass 9"
+     "text": "Grass 3"
     },
     "Place": {
      "position": [
-      -7.55,
-      -5.46,
+      -11.93,
+      -2.7,
       0
      ],
      "rotation": [
@@ -772,36 +1766,35 @@
       0
      ],
      "scale": [
-      1,
-      1,
+      1.2,
+      1.2,
       1
      ]
     },
     "Sprite": {
-     "figure": "Circle",
-     "color": [
-      0.3,
-      0.7,
-      0.25
-     ],
-     "layer": 0
+     "picture": "pictures/grass.png",
+     "columns": 4,
+     "rows": 1,
+     "frames": 4,
+     "layer": 1,
+     "pace": 0
     },
     "Meadow": {
-     "amount": 68
+     "amount": 92
     }
    }
   },
   {
-   "id": 24,
+   "id": 54,
    "parent": 0,
    "parts": {
     "Name": {
-     "text": "Grass 10"
+     "text": "Grass 4"
     },
     "Place": {
      "position": [
-      -7.75,
-      0.47,
+      -12.31,
+      2.99,
       0
      ],
      "rotation": [
@@ -810,378 +1803,35 @@
       0
      ],
      "scale": [
-      1,
-      1,
+      1.2,
+      1.2,
       1
      ]
     },
     "Sprite": {
-     "figure": "Circle",
-     "color": [
-      0.3,
-      0.7,
-      0.25
-     ],
-     "layer": 0
+     "picture": "pictures/grass.png",
+     "columns": 4,
+     "rows": 1,
+     "frames": 4,
+     "layer": 1,
+     "pace": 0
     },
     "Meadow": {
-     "amount": 76
+     "amount": 51
     }
    }
   },
   {
-   "id": 25,
+   "id": 55,
    "parent": 0,
    "parts": {
     "Name": {
-     "text": "Grass 11"
+     "text": "Grass 5"
     },
     "Place": {
      "position": [
-      -7.07,
-      2.87,
-      0
-     ],
-     "rotation": [
-      0,
-      0,
-      0
-     ],
-     "scale": [
-      1,
-      1,
-      1
-     ]
-    },
-    "Sprite": {
-     "figure": "Circle",
-     "color": [
-      0.3,
-      0.7,
-      0.25
-     ],
-     "layer": 0
-    },
-    "Meadow": {
-     "amount": 54
-    }
-   }
-  },
-  {
-   "id": 26,
-   "parent": 0,
-   "parts": {
-    "Name": {
-     "text": "Grass 12"
-    },
-    "Place": {
-     "position": [
-      -7.94,
-      7.38,
-      0
-     ],
-     "rotation": [
-      0,
-      0,
-      0
-     ],
-     "scale": [
-      1,
-      1,
-      1
-     ]
-    },
-    "Sprite": {
-     "figure": "Circle",
-     "color": [
-      0.3,
-      0.7,
-      0.25
-     ],
-     "layer": 0
-    },
-    "Meadow": {
-     "amount": 71
-    }
-   }
-  },
-  {
-   "id": 27,
-   "parent": 0,
-   "parts": {
-    "Name": {
-     "text": "Grass 13"
-    },
-    "Place": {
-     "position": [
-      -4.91,
-      -7.64,
-      0
-     ],
-     "rotation": [
-      0,
-      0,
-      0
-     ],
-     "scale": [
-      1,
-      1,
-      1
-     ]
-    },
-    "Sprite": {
-     "figure": "Circle",
-     "color": [
-      0.3,
-      0.7,
-      0.25
-     ],
-     "layer": 0
-    },
-    "Meadow": {
-     "amount": 73
-    }
-   }
-  },
-  {
-   "id": 28,
-   "parent": 0,
-   "parts": {
-    "Name": {
-     "text": "Grass 14"
-    },
-    "Place": {
-     "position": [
-      -4.4,
-      7.12,
-      0
-     ],
-     "rotation": [
-      0,
-      0,
-      0
-     ],
-     "scale": [
-      1,
-      1,
-      1
-     ]
-    },
-    "Sprite": {
-     "figure": "Circle",
-     "color": [
-      0.3,
-      0.7,
-      0.25
-     ],
-     "layer": 0
-    },
-    "Meadow": {
-     "amount": 76
-    }
-   }
-  },
-  {
-   "id": 29,
-   "parent": 0,
-   "parts": {
-    "Name": {
-     "text": "Grass 15"
-    },
-    "Place": {
-     "position": [
-      -2.8,
-      2.53,
-      0
-     ],
-     "rotation": [
-      0,
-      0,
-      0
-     ],
-     "scale": [
-      1,
-      1,
-      1
-     ]
-    },
-    "Sprite": {
-     "figure": "Circle",
-     "color": [
-      0.3,
-      0.7,
-      0.25
-     ],
-     "layer": 0
-    },
-    "Meadow": {
-     "amount": 76
-    }
-   }
-  },
-  {
-   "id": 30,
-   "parent": 0,
-   "parts": {
-    "Name": {
-     "text": "Grass 16"
-    },
-    "Place": {
-     "position": [
-      -1.99,
-      7.57,
-      0
-     ],
-     "rotation": [
-      0,
-      0,
-      0
-     ],
-     "scale": [
-      1,
-      1,
-      1
-     ]
-    },
-    "Sprite": {
-     "figure": "Circle",
-     "color": [
-      0.3,
-      0.7,
-      0.25
-     ],
-     "layer": 0
-    },
-    "Meadow": {
-     "amount": 75
-    }
-   }
-  },
-  {
-   "id": 31,
-   "parent": 0,
-   "parts": {
-    "Name": {
-     "text": "Grass 17"
-    },
-    "Place": {
-     "position": [
-      -0.24,
-      4.97,
-      0
-     ],
-     "rotation": [
-      0,
-      0,
-      0
-     ],
-     "scale": [
-      1,
-      1,
-      1
-     ]
-    },
-    "Sprite": {
-     "figure": "Circle",
-     "color": [
-      0.3,
-      0.7,
-      0.25
-     ],
-     "layer": 0
-    },
-    "Meadow": {
-     "amount": 70
-    }
-   }
-  },
-  {
-   "id": 32,
-   "parent": 0,
-   "parts": {
-    "Name": {
-     "text": "Grass 18"
-    },
-    "Place": {
-     "position": [
-      0.38,
-      7.53,
-      0
-     ],
-     "rotation": [
-      0,
-      0,
-      0
-     ],
-     "scale": [
-      1,
-      1,
-      1
-     ]
-    },
-    "Sprite": {
-     "figure": "Circle",
-     "color": [
-      0.3,
-      0.7,
-      0.25
-     ],
-     "layer": 0
-    },
-    "Meadow": {
-     "amount": 93
-    }
-   }
-  },
-  {
-   "id": 33,
-   "parent": 0,
-   "parts": {
-    "Name": {
-     "text": "Grass 19"
-    },
-    "Place": {
-     "position": [
-      5.23,
-      -7.54,
-      0
-     ],
-     "rotation": [
-      0,
-      0,
-      0
-     ],
-     "scale": [
-      1,
-      1,
-      1
-     ]
-    },
-    "Sprite": {
-     "figure": "Circle",
-     "color": [
-      0.3,
-      0.7,
-      0.25
-     ],
-     "layer": 0
-    },
-    "Meadow": {
-     "amount": 80
-    }
-   }
-  },
-  {
-   "id": 34,
-   "parent": 0,
-   "parts": {
-    "Name": {
-     "text": "Grass 20"
-    },
-    "Place": {
-     "position": [
+      -12.19,
       5.3,
-      -4.57,
       0
      ],
      "rotation": [
@@ -1190,36 +1840,35 @@
       0
      ],
      "scale": [
-      1,
-      1,
+      1.2,
+      1.2,
       1
      ]
     },
     "Sprite": {
-     "figure": "Circle",
-     "color": [
-      0.3,
-      0.7,
-      0.25
-     ],
-     "layer": 0
+     "picture": "pictures/grass.png",
+     "columns": 4,
+     "rows": 1,
+     "frames": 4,
+     "layer": 1,
+     "pace": 0
     },
     "Meadow": {
-     "amount": 63
+     "amount": 66
     }
    }
   },
   {
-   "id": 35,
+   "id": 56,
    "parent": 0,
    "parts": {
     "Name": {
-     "text": "Grass 21"
+     "text": "Grass 6"
     },
     "Place": {
      "position": [
-      5.36,
-      -2.79,
+      -9.45,
+      -2.05,
       0
      ],
      "rotation": [
@@ -1228,36 +1877,35 @@
       0
      ],
      "scale": [
-      1,
-      1,
+      1.2,
+      1.2,
       1
      ]
     },
     "Sprite": {
-     "figure": "Circle",
-     "color": [
-      0.3,
-      0.7,
-      0.25
-     ],
-     "layer": 0
+     "picture": "pictures/grass.png",
+     "columns": 4,
+     "rows": 1,
+     "frames": 4,
+     "layer": 1,
+     "pace": 0
     },
     "Meadow": {
-     "amount": 60
+     "amount": 53
     }
    }
   },
   {
-   "id": 36,
+   "id": 57,
    "parent": 0,
    "parts": {
     "Name": {
-     "text": "Grass 22"
+     "text": "Grass 7"
     },
     "Place": {
      "position": [
-      4.42,
-      0.38,
+      -9.49,
+      2.67,
       0
      ],
      "rotation": [
@@ -1266,95 +1914,18 @@
       0
      ],
      "scale": [
-      1,
-      1,
+      1.2,
+      1.2,
       1
      ]
     },
     "Sprite": {
-     "figure": "Circle",
-     "color": [
-      0.3,
-      0.7,
-      0.25
-     ],
-     "layer": 0
-    },
-    "Meadow": {
-     "amount": 57
-    }
-   }
-  },
-  {
-   "id": 37,
-   "parent": 0,
-   "parts": {
-    "Name": {
-     "text": "Grass 23"
-    },
-    "Place": {
-     "position": [
-      4.87,
-      2.77,
-      0
-     ],
-     "rotation": [
-      0,
-      0,
-      0
-     ],
-     "scale": [
-      1,
-      1,
-      1
-     ]
-    },
-    "Sprite": {
-     "figure": "Circle",
-     "color": [
-      0.3,
-      0.7,
-      0.25
-     ],
-     "layer": 0
-    },
-    "Meadow": {
-     "amount": 74
-    }
-   }
-  },
-  {
-   "id": 38,
-   "parent": 0,
-   "parts": {
-    "Name": {
-     "text": "Grass 24"
-    },
-    "Place": {
-     "position": [
-      5.45,
-      5.05,
-      0
-     ],
-     "rotation": [
-      0,
-      0,
-      0
-     ],
-     "scale": [
-      1,
-      1,
-      1
-     ]
-    },
-    "Sprite": {
-     "figure": "Circle",
-     "color": [
-      0.3,
-      0.7,
-      0.25
-     ],
-     "layer": 0
+     "picture": "pictures/grass.png",
+     "columns": 4,
+     "rows": 1,
+     "frames": 4,
+     "layer": 1,
+     "pace": 0
     },
     "Meadow": {
      "amount": 62
@@ -1362,16 +1933,16 @@
    }
   },
   {
-   "id": 39,
+   "id": 58,
    "parent": 0,
    "parts": {
     "Name": {
-     "text": "Grass 25"
+     "text": "Grass 8"
     },
     "Place": {
      "position": [
-      4.59,
-      7.61,
+      -9.64,
+      4.89,
       0
      ],
      "rotation": [
@@ -1380,35 +1951,219 @@
       0
      ],
      "scale": [
-      1,
-      1,
+      1.2,
+      1.2,
       1
      ]
     },
     "Sprite": {
-     "figure": "Circle",
-     "color": [
-      0.3,
-      0.7,
-      0.25
-     ],
-     "layer": 0
+     "picture": "pictures/grass.png",
+     "columns": 4,
+     "rows": 1,
+     "frames": 4,
+     "layer": 1,
+     "pace": 0
     },
     "Meadow": {
-     "amount": 85
+     "amount": 81
     }
    }
   },
   {
-   "id": 40,
+   "id": 59,
    "parent": 0,
    "parts": {
     "Name": {
-     "text": "Grass 26"
+     "text": "Grass 9"
     },
     "Place": {
      "position": [
-      6.94,
+      -9.95,
+      7.36,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1.2,
+      1.2,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/grass.png",
+     "columns": 4,
+     "rows": 1,
+     "frames": 4,
+     "layer": 1,
+     "pace": 0
+    },
+    "Meadow": {
+     "amount": 52
+    }
+   }
+  },
+  {
+   "id": 60,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 10"
+    },
+    "Place": {
+     "position": [
+      -7.84,
+      -5.26,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1.2,
+      1.2,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/grass.png",
+     "columns": 4,
+     "rows": 1,
+     "frames": 4,
+     "layer": 1,
+     "pace": 0
+    },
+    "Meadow": {
+     "amount": 62
+    }
+   }
+  },
+  {
+   "id": 61,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 11"
+    },
+    "Place": {
+     "position": [
+      -4.95,
+      -7.06,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1.2,
+      1.2,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/grass.png",
+     "columns": 4,
+     "rows": 1,
+     "frames": 4,
+     "layer": 1,
+     "pace": 0
+    },
+    "Meadow": {
+     "amount": 75
+    }
+   }
+  },
+  {
+   "id": 62,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 12"
+    },
+    "Place": {
+     "position": [
+      -5.4,
+      -4.5,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1.2,
+      1.2,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/grass.png",
+     "columns": 4,
+     "rows": 1,
+     "frames": 4,
+     "layer": 1,
+     "pace": 0
+    },
+    "Meadow": {
+     "amount": 72
+    }
+   }
+  },
+  {
+   "id": 63,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 13"
+    },
+    "Place": {
+     "position": [
+      -5.25,
+      5.06,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1.2,
+      1.2,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/grass.png",
+     "columns": 4,
+     "rows": 1,
+     "frames": 4,
+     "layer": 1,
+     "pace": 0
+    },
+    "Meadow": {
+     "amount": 80
+    }
+   }
+  },
+  {
+   "id": 64,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 14"
+    },
+    "Place": {
+     "position": [
+      -2.82,
       -2.41,
       0
      ],
@@ -1418,57 +2173,18 @@
       0
      ],
      "scale": [
-      1,
-      1,
+      1.2,
+      1.2,
       1
      ]
     },
     "Sprite": {
-     "figure": "Circle",
-     "color": [
-      0.3,
-      0.7,
-      0.25
-     ],
-     "layer": 0
-    },
-    "Meadow": {
-     "amount": 81
-    }
-   }
-  },
-  {
-   "id": 41,
-   "parent": 0,
-   "parts": {
-    "Name": {
-     "text": "Grass 27"
-    },
-    "Place": {
-     "position": [
-      7.57,
-      -0.24,
-      0
-     ],
-     "rotation": [
-      0,
-      0,
-      0
-     ],
-     "scale": [
-      1,
-      1,
-      1
-     ]
-    },
-    "Sprite": {
-     "figure": "Circle",
-     "color": [
-      0.3,
-      0.7,
-      0.25
-     ],
-     "layer": 0
+     "picture": "pictures/grass.png",
+     "columns": 4,
+     "rows": 1,
+     "frames": 4,
+     "layer": 1,
+     "pace": 0
     },
     "Meadow": {
      "amount": 58
@@ -1476,16 +2192,16 @@
    }
   },
   {
-   "id": 42,
+   "id": 65,
    "parent": 0,
    "parts": {
     "Name": {
-     "text": "Grass 28"
+     "text": "Grass 15"
     },
     "Place": {
      "position": [
-      6.95,
-      2.08,
+      -2.58,
+      2.31,
       0
      ],
      "rotation": [
@@ -1494,36 +2210,35 @@
       0
      ],
      "scale": [
-      1,
-      1,
+      1.2,
+      1.2,
       1
      ]
     },
     "Sprite": {
-     "figure": "Circle",
-     "color": [
-      0.3,
-      0.7,
-      0.25
-     ],
-     "layer": 0
+     "picture": "pictures/grass.png",
+     "columns": 4,
+     "rows": 1,
+     "frames": 4,
+     "layer": 1,
+     "pace": 0
     },
     "Meadow": {
-     "amount": 83
+     "amount": 60
     }
    }
   },
   {
-   "id": 43,
+   "id": 66,
    "parent": 0,
    "parts": {
     "Name": {
-     "text": "Grass 29"
+     "text": "Grass 16"
     },
     "Place": {
      "position": [
-      7.99,
-      4.8,
+      -2.22,
+      5.43,
       0
      ],
      "rotation": [
@@ -1532,36 +2247,35 @@
       0
      ],
      "scale": [
-      1,
-      1,
+      1.2,
+      1.2,
       1
      ]
     },
     "Sprite": {
-     "figure": "Circle",
-     "color": [
-      0.3,
-      0.7,
-      0.25
-     ],
-     "layer": 0
+     "picture": "pictures/grass.png",
+     "columns": 4,
+     "rows": 1,
+     "frames": 4,
+     "layer": 1,
+     "pace": 0
     },
     "Meadow": {
-     "amount": 72
+     "amount": 92
     }
    }
   },
   {
-   "id": 44,
+   "id": 67,
    "parent": 0,
    "parts": {
     "Name": {
-     "text": "Grass 30"
+     "text": "Grass 17"
     },
     "Place": {
      "position": [
-      7.89,
-      7.09,
+      -0.2,
+      -7.46,
       0
      ],
      "rotation": [
@@ -1570,491 +2284,34 @@
       0
      ],
      "scale": [
-      1,
-      1,
+      1.2,
+      1.2,
       1
      ]
     },
     "Sprite": {
-     "figure": "Circle",
-     "color": [
-      0.3,
-      0.7,
-      0.25
-     ],
-     "layer": 0
+     "picture": "pictures/grass.png",
+     "columns": 4,
+     "rows": 1,
+     "frames": 4,
+     "layer": 1,
+     "pace": 0
     },
     "Meadow": {
-     "amount": 84
+     "amount": 73
     }
    }
   },
   {
-   "id": 45,
+   "id": 68,
    "parent": 0,
    "parts": {
     "Name": {
-     "text": "Grass 31"
+     "text": "Grass 18"
     },
     "Place": {
      "position": [
-      10.31,
-      -2.14,
-      0
-     ],
-     "rotation": [
-      0,
-      0,
-      0
-     ],
-     "scale": [
-      1,
-      1,
-      1
-     ]
-    },
-    "Sprite": {
-     "figure": "Circle",
-     "color": [
-      0.3,
-      0.7,
-      0.25
-     ],
-     "layer": 0
-    },
-    "Meadow": {
-     "amount": 75
-    }
-   }
-  },
-  {
-   "id": 46,
-   "parent": 0,
-   "parts": {
-    "Name": {
-     "text": "Grass 32"
-    },
-    "Place": {
-     "position": [
-      9.51,
-      -0.39,
-      0
-     ],
-     "rotation": [
-      0,
-      0,
-      0
-     ],
-     "scale": [
-      1,
-      1,
-      1
-     ]
-    },
-    "Sprite": {
-     "figure": "Circle",
-     "color": [
-      0.3,
-      0.7,
-      0.25
-     ],
-     "layer": 0
-    },
-    "Meadow": {
-     "amount": 89
-    }
-   }
-  },
-  {
-   "id": 47,
-   "parent": 0,
-   "parts": {
-    "Name": {
-     "text": "Grass 33"
-    },
-    "Place": {
-     "position": [
-      10.36,
-      2.37,
-      0
-     ],
-     "rotation": [
-      0,
-      0,
-      0
-     ],
-     "scale": [
-      1,
-      1,
-      1
-     ]
-    },
-    "Sprite": {
-     "figure": "Circle",
-     "color": [
-      0.3,
-      0.7,
-      0.25
-     ],
-     "layer": 0
-    },
-    "Meadow": {
-     "amount": 77
-    }
-   }
-  },
-  {
-   "id": 48,
-   "parent": 0,
-   "parts": {
-    "Name": {
-     "text": "Grass 34"
-    },
-    "Place": {
-     "position": [
-      9.9,
-      5.21,
-      0
-     ],
-     "rotation": [
-      0,
-      0,
-      0
-     ],
-     "scale": [
-      1,
-      1,
-      1
-     ]
-    },
-    "Sprite": {
-     "figure": "Circle",
-     "color": [
-      0.3,
-      0.7,
-      0.25
-     ],
-     "layer": 0
-    },
-    "Meadow": {
-     "amount": 78
-    }
-   }
-  },
-  {
-   "id": 49,
-   "parent": 0,
-   "parts": {
-    "Name": {
-     "text": "Grass 35"
-    },
-    "Place": {
-     "position": [
-      9.48,
-      7.88,
-      0
-     ],
-     "rotation": [
-      0,
-      0,
-      0
-     ],
-     "scale": [
-      1,
-      1,
-      1
-     ]
-    },
-    "Sprite": {
-     "figure": "Circle",
-     "color": [
-      0.3,
-      0.7,
-      0.25
-     ],
-     "layer": 0
-    },
-    "Meadow": {
-     "amount": 62
-    }
-   }
-  },
-  {
-   "id": 50,
-   "parent": 0,
-   "parts": {
-    "Name": {
-     "text": "Grass 36"
-    },
-    "Place": {
-     "position": [
-      12.66,
-      -7.07,
-      0
-     ],
-     "rotation": [
-      0,
-      0,
-      0
-     ],
-     "scale": [
-      1,
-      1,
-      1
-     ]
-    },
-    "Sprite": {
-     "figure": "Circle",
-     "color": [
-      0.3,
-      0.7,
-      0.25
-     ],
-     "layer": 0
-    },
-    "Meadow": {
-     "amount": 80
-    }
-   }
-  },
-  {
-   "id": 51,
-   "parent": 0,
-   "parts": {
-    "Name": {
-     "text": "Grass 37"
-    },
-    "Place": {
-     "position": [
-      12.1,
-      -2.13,
-      0
-     ],
-     "rotation": [
-      0,
-      0,
-      0
-     ],
-     "scale": [
-      1,
-      1,
-      1
-     ]
-    },
-    "Sprite": {
-     "figure": "Circle",
-     "color": [
-      0.3,
-      0.7,
-      0.25
-     ],
-     "layer": 0
-    },
-    "Meadow": {
-     "amount": 61
-    }
-   }
-  },
-  {
-   "id": 52,
-   "parent": 0,
-   "parts": {
-    "Name": {
-     "text": "Grass 38"
-    },
-    "Place": {
-     "position": [
-      12.75,
-      -0.17,
-      0
-     ],
-     "rotation": [
-      0,
-      0,
-      0
-     ],
-     "scale": [
-      1,
-      1,
-      1
-     ]
-    },
-    "Sprite": {
-     "figure": "Circle",
-     "color": [
-      0.3,
-      0.7,
-      0.25
-     ],
-     "layer": 0
-    },
-    "Meadow": {
-     "amount": 71
-    }
-   }
-  },
-  {
-   "id": 53,
-   "parent": 0,
-   "parts": {
-    "Name": {
-     "text": "Grass 39"
-    },
-    "Place": {
-     "position": [
-      12.21,
-      2.97,
-      0
-     ],
-     "rotation": [
-      0,
-      0,
-      0
-     ],
-     "scale": [
-      1,
-      1,
-      1
-     ]
-    },
-    "Sprite": {
-     "figure": "Circle",
-     "color": [
-      0.3,
-      0.7,
-      0.25
-     ],
-     "layer": 0
-    },
-    "Meadow": {
-     "amount": 50
-    }
-   }
-  },
-  {
-   "id": 54,
-   "parent": 0,
-   "parts": {
-    "Name": {
-     "text": "Grass 40"
-    },
-    "Place": {
-     "position": [
-      12.75,
-      4.51,
-      0
-     ],
-     "rotation": [
-      0,
-      0,
-      0
-     ],
-     "scale": [
-      1,
-      1,
-      1
-     ]
-    },
-    "Sprite": {
-     "figure": "Circle",
-     "color": [
-      0.3,
-      0.7,
-      0.25
-     ],
-     "layer": 0
-    },
-    "Meadow": {
-     "amount": 69
-    }
-   }
-  },
-  {
-   "id": 55,
-   "parent": 0,
-   "parts": {
-    "Name": {
-     "text": "Grass 41"
-    },
-    "Place": {
-     "position": [
-      12.05,
-      7.11,
-      0
-     ],
-     "rotation": [
-      0,
-      0,
-      0
-     ],
-     "scale": [
-      1,
-      1,
-      1
-     ]
-    },
-    "Sprite": {
-     "figure": "Circle",
-     "color": [
-      0.3,
-      0.7,
-      0.25
-     ],
-     "layer": 0
-    },
-    "Meadow": {
-     "amount": 95
-    }
-   }
-  },
-  {
-   "id": 56,
-   "parent": 0,
-   "parts": {
-    "Name": {
-     "text": "Grass 42"
-    },
-    "Place": {
-     "position": [
-      15.12,
-      -7.47,
-      0
-     ],
-     "rotation": [
-      0,
-      0,
-      0
-     ],
-     "scale": [
-      1,
-      1,
-      1
-     ]
-    },
-    "Sprite": {
-     "figure": "Circle",
-     "color": [
-      0.3,
-      0.7,
-      0.25
-     ],
-     "layer": 0
-    },
-    "Meadow": {
-     "amount": 83
-    }
-   }
-  },
-  {
-   "id": 57,
-   "parent": 0,
-   "parts": {
-    "Name": {
-     "text": "Grass 43"
-    },
-    "Place": {
-     "position": [
-      14.69,
+      0.08,
       -4.65,
       0
      ],
@@ -2064,19 +2321,55 @@
       0
      ],
      "scale": [
-      1,
-      1,
+      1.2,
+      1.2,
       1
      ]
     },
     "Sprite": {
-     "figure": "Circle",
-     "color": [
-      0.3,
-      0.7,
-      0.25
+     "picture": "pictures/grass.png",
+     "columns": 4,
+     "rows": 1,
+     "frames": 4,
+     "layer": 1,
+     "pace": 0
+    },
+    "Meadow": {
+     "amount": 57
+    }
+   }
+  },
+  {
+   "id": 69,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 19"
+    },
+    "Place": {
+     "position": [
+      -0.43,
+      2.84,
+      0
      ],
-     "layer": 0
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1.2,
+      1.2,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/grass.png",
+     "columns": 4,
+     "rows": 1,
+     "frames": 4,
+     "layer": 1,
+     "pace": 0
     },
     "Meadow": {
      "amount": 72
@@ -2084,16 +2377,16 @@
    }
   },
   {
-   "id": 58,
+   "id": 70,
    "parent": 0,
    "parts": {
     "Name": {
-     "text": "Grass 44"
+     "text": "Grass 20"
     },
     "Place": {
      "position": [
-      14.68,
-      -2.82,
+      4.4,
+      -7.47,
       0
      ],
      "rotation": [
@@ -2102,36 +2395,35 @@
       0
      ],
      "scale": [
-      1,
-      1,
+      1.2,
+      1.2,
       1
      ]
     },
     "Sprite": {
-     "figure": "Circle",
-     "color": [
-      0.3,
-      0.7,
-      0.25
-     ],
-     "layer": 0
+     "picture": "pictures/grass.png",
+     "columns": 4,
+     "rows": 1,
+     "frames": 4,
+     "layer": 1,
+     "pace": 0
     },
     "Meadow": {
-     "amount": 90
+     "amount": 73
     }
    }
   },
   {
-   "id": 59,
+   "id": 71,
    "parent": 0,
    "parts": {
     "Name": {
-     "text": "Grass 45"
+     "text": "Grass 21"
     },
     "Place": {
      "position": [
-      14.4,
-      -0.45,
+      4.49,
+      -5.07,
       0
      ],
      "rotation": [
@@ -2140,36 +2432,35 @@
       0
      ],
      "scale": [
-      1,
-      1,
+      1.2,
+      1.2,
       1
      ]
     },
     "Sprite": {
-     "figure": "Circle",
-     "color": [
-      0.3,
-      0.7,
-      0.25
-     ],
-     "layer": 0
+     "picture": "pictures/grass.png",
+     "columns": 4,
+     "rows": 1,
+     "frames": 4,
+     "layer": 1,
+     "pace": 0
     },
     "Meadow": {
-     "amount": 70
+     "amount": 55
     }
    }
   },
   {
-   "id": 60,
+   "id": 72,
    "parent": 0,
    "parts": {
     "Name": {
-     "text": "Grass 46"
+     "text": "Grass 22"
     },
     "Place": {
      "position": [
-      15.05,
-      2.91,
+      5.36,
+      -2.21,
       0
      ],
      "rotation": [
@@ -2178,36 +2469,35 @@
       0
      ],
      "scale": [
-      1,
-      1,
+      1.2,
+      1.2,
       1
      ]
     },
     "Sprite": {
-     "figure": "Circle",
-     "color": [
-      0.3,
-      0.7,
-      0.25
-     ],
-     "layer": 0
+     "picture": "pictures/grass.png",
+     "columns": 4,
+     "rows": 1,
+     "frames": 4,
+     "layer": 1,
+     "pace": 0
     },
     "Meadow": {
-     "amount": 86
+     "amount": 52
     }
    }
   },
   {
-   "id": 61,
+   "id": 73,
    "parent": 0,
    "parts": {
     "Name": {
-     "text": "Grass 47"
+     "text": "Grass 23"
     },
     "Place": {
      "position": [
-      14.77,
-      5.37,
+      5.55,
+      2.82,
       0
      ],
      "rotation": [
@@ -2216,36 +2506,35 @@
       0
      ],
      "scale": [
-      1,
-      1,
+      1.2,
+      1.2,
       1
      ]
     },
     "Sprite": {
-     "figure": "Circle",
-     "color": [
-      0.3,
-      0.7,
-      0.25
-     ],
-     "layer": 0
+     "picture": "pictures/grass.png",
+     "columns": 4,
+     "rows": 1,
+     "frames": 4,
+     "layer": 1,
+     "pace": 0
     },
     "Meadow": {
-     "amount": 78
+     "amount": 62
     }
    }
   },
   {
-   "id": 62,
+   "id": 74,
    "parent": 0,
    "parts": {
     "Name": {
-     "text": "Grass 48"
+     "text": "Grass 24"
     },
     "Place": {
      "position": [
-      15.14,
-      7.44,
+      5.26,
+      5.25,
       0
      ],
      "rotation": [
@@ -2254,19 +2543,314 @@
       0
      ],
      "scale": [
-      1,
-      1,
+      1.2,
+      1.2,
       1
      ]
     },
     "Sprite": {
-     "figure": "Circle",
-     "color": [
-      0.3,
-      0.7,
-      0.25
+     "picture": "pictures/grass.png",
+     "columns": 4,
+     "rows": 1,
+     "frames": 4,
+     "layer": 1,
+     "pace": 0
+    },
+    "Meadow": {
+     "amount": 55
+    }
+   }
+  },
+  {
+   "id": 75,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 25"
+    },
+    "Place": {
+     "position": [
+      5.6,
+      7.01,
+      0
      ],
-     "layer": 0
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1.2,
+      1.2,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/grass.png",
+     "columns": 4,
+     "rows": 1,
+     "frames": 4,
+     "layer": 1,
+     "pace": 0
+    },
+    "Meadow": {
+     "amount": 50
+    }
+   }
+  },
+  {
+   "id": 76,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 26"
+    },
+    "Place": {
+     "position": [
+      7.53,
+      -2.66,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1.2,
+      1.2,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/grass.png",
+     "columns": 4,
+     "rows": 1,
+     "frames": 4,
+     "layer": 1,
+     "pace": 0
+    },
+    "Meadow": {
+     "amount": 60
+    }
+   }
+  },
+  {
+   "id": 77,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 27"
+    },
+    "Place": {
+     "position": [
+      7.56,
+      2.69,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1.2,
+      1.2,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/grass.png",
+     "columns": 4,
+     "rows": 1,
+     "frames": 4,
+     "layer": 1,
+     "pace": 0
+    },
+    "Meadow": {
+     "amount": 54
+    }
+   }
+  },
+  {
+   "id": 78,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 28"
+    },
+    "Place": {
+     "position": [
+      7.07,
+      5.46,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1.2,
+      1.2,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/grass.png",
+     "columns": 4,
+     "rows": 1,
+     "frames": 4,
+     "layer": 1,
+     "pace": 0
+    },
+    "Meadow": {
+     "amount": 56
+    }
+   }
+  },
+  {
+   "id": 79,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 29"
+    },
+    "Place": {
+     "position": [
+      8.06,
+      7.52,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1.2,
+      1.2,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/grass.png",
+     "columns": 4,
+     "rows": 1,
+     "frames": 4,
+     "layer": 1,
+     "pace": 0
+    },
+    "Meadow": {
+     "amount": 82
+    }
+   }
+  },
+  {
+   "id": 80,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 30"
+    },
+    "Place": {
+     "position": [
+      10.17,
+      -2.93,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1.2,
+      1.2,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/grass.png",
+     "columns": 4,
+     "rows": 1,
+     "frames": 4,
+     "layer": 1,
+     "pace": 0
+    },
+    "Meadow": {
+     "amount": 50
+    }
+   }
+  },
+  {
+   "id": 81,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 31"
+    },
+    "Place": {
+     "position": [
+      10.05,
+      2.42,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1.2,
+      1.2,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/grass.png",
+     "columns": 4,
+     "rows": 1,
+     "frames": 4,
+     "layer": 1,
+     "pace": 0
+    },
+    "Meadow": {
+     "amount": 69
+    }
+   }
+  },
+  {
+   "id": 82,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 32"
+    },
+    "Place": {
+     "position": [
+      10.11,
+      5.46,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1.2,
+      1.2,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/grass.png",
+     "columns": 4,
+     "rows": 1,
+     "frames": 4,
+     "layer": 1,
+     "pace": 0
     },
     "Meadow": {
      "amount": 59
@@ -2274,7 +2858,488 @@
    }
   },
   {
-   "id": 63,
+   "id": 83,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 33"
+    },
+    "Place": {
+     "position": [
+      10.03,
+      7.54,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1.2,
+      1.2,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/grass.png",
+     "columns": 4,
+     "rows": 1,
+     "frames": 4,
+     "layer": 1,
+     "pace": 0
+    },
+    "Meadow": {
+     "amount": 65
+    }
+   }
+  },
+  {
+   "id": 84,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 34"
+    },
+    "Place": {
+     "position": [
+      13.08,
+      -7.55,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1.2,
+      1.2,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/grass.png",
+     "columns": 4,
+     "rows": 1,
+     "frames": 4,
+     "layer": 1,
+     "pace": 0
+    },
+    "Meadow": {
+     "amount": 80
+    }
+   }
+  },
+  {
+   "id": 85,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 35"
+    },
+    "Place": {
+     "position": [
+      13.1,
+      -4.92,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1.2,
+      1.2,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/grass.png",
+     "columns": 4,
+     "rows": 1,
+     "frames": 4,
+     "layer": 1,
+     "pace": 0
+    },
+    "Meadow": {
+     "amount": 51
+    }
+   }
+  },
+  {
+   "id": 86,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 36"
+    },
+    "Place": {
+     "position": [
+      12.6,
+      -2.43,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1.2,
+      1.2,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/grass.png",
+     "columns": 4,
+     "rows": 1,
+     "frames": 4,
+     "layer": 1,
+     "pace": 0
+    },
+    "Meadow": {
+     "amount": 62
+    }
+   }
+  },
+  {
+   "id": 87,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 37"
+    },
+    "Place": {
+     "position": [
+      12.59,
+      2.6,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1.2,
+      1.2,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/grass.png",
+     "columns": 4,
+     "rows": 1,
+     "frames": 4,
+     "layer": 1,
+     "pace": 0
+    },
+    "Meadow": {
+     "amount": 94
+    }
+   }
+  },
+  {
+   "id": 88,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 38"
+    },
+    "Place": {
+     "position": [
+      12.44,
+      4.83,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1.2,
+      1.2,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/grass.png",
+     "columns": 4,
+     "rows": 1,
+     "frames": 4,
+     "layer": 1,
+     "pace": 0
+    },
+    "Meadow": {
+     "amount": 69
+    }
+   }
+  },
+  {
+   "id": 89,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 39"
+    },
+    "Place": {
+     "position": [
+      12.09,
+      7.96,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1.2,
+      1.2,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/grass.png",
+     "columns": 4,
+     "rows": 1,
+     "frames": 4,
+     "layer": 1,
+     "pace": 0
+    },
+    "Meadow": {
+     "amount": 70
+    }
+   }
+  },
+  {
+   "id": 90,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 40"
+    },
+    "Place": {
+     "position": [
+      15.25,
+      -7.47,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1.2,
+      1.2,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/grass.png",
+     "columns": 4,
+     "rows": 1,
+     "frames": 4,
+     "layer": 1,
+     "pace": 0
+    },
+    "Meadow": {
+     "amount": 89
+    }
+   }
+  },
+  {
+   "id": 91,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 41"
+    },
+    "Place": {
+     "position": [
+      14.75,
+      -5.13,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1.2,
+      1.2,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/grass.png",
+     "columns": 4,
+     "rows": 1,
+     "frames": 4,
+     "layer": 1,
+     "pace": 0
+    },
+    "Meadow": {
+     "amount": 92
+    }
+   }
+  },
+  {
+   "id": 92,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 42"
+    },
+    "Place": {
+     "position": [
+      14.6,
+      -2.9,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1.2,
+      1.2,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/grass.png",
+     "columns": 4,
+     "rows": 1,
+     "frames": 4,
+     "layer": 1,
+     "pace": 0
+    },
+    "Meadow": {
+     "amount": 64
+    }
+   }
+  },
+  {
+   "id": 93,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 43"
+    },
+    "Place": {
+     "position": [
+      15.4,
+      2.18,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1.2,
+      1.2,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/grass.png",
+     "columns": 4,
+     "rows": 1,
+     "frames": 4,
+     "layer": 1,
+     "pace": 0
+    },
+    "Meadow": {
+     "amount": 56
+    }
+   }
+  },
+  {
+   "id": 94,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 44"
+    },
+    "Place": {
+     "position": [
+      15.57,
+      4.81,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1.2,
+      1.2,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/grass.png",
+     "columns": 4,
+     "rows": 1,
+     "frames": 4,
+     "layer": 1,
+     "pace": 0
+    },
+    "Meadow": {
+     "amount": 83
+    }
+   }
+  },
+  {
+   "id": 95,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Grass 45"
+    },
+    "Place": {
+     "position": [
+      14.41,
+      7.87,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1.2,
+      1.2,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/grass.png",
+     "columns": 4,
+     "rows": 1,
+     "frames": 4,
+     "layer": 1,
+     "pace": 0
+    },
+    "Meadow": {
+     "amount": 50
+    }
+   }
+  },
+  {
+   "id": 96,
    "parent": 0,
    "parts": {
     "Name": {
@@ -2292,28 +3357,27 @@
       0
      ],
      "scale": [
-      1,
-      1,
+      1.2,
+      1.2,
       1
      ]
     },
     "Sprite": {
-     "figure": "Square",
-     "color": [
-      0.8,
-      0.7,
-      0.2
-     ],
-     "layer": 0
+     "picture": "pictures/wheat.png",
+     "columns": 4,
+     "rows": 1,
+     "frames": 4,
+     "layer": 1,
+     "pace": 0
     },
     "Meadow": {
-     "amount": 56,
+     "amount": 81,
      "crop": true
     }
    }
   },
   {
-   "id": 64,
+   "id": 97,
    "parent": 0,
    "parts": {
     "Name": {
@@ -2331,28 +3395,27 @@
       0
      ],
      "scale": [
-      1,
-      1,
+      1.2,
+      1.2,
       1
      ]
     },
     "Sprite": {
-     "figure": "Square",
-     "color": [
-      0.8,
-      0.7,
-      0.2
-     ],
-     "layer": 0
+     "picture": "pictures/wheat.png",
+     "columns": 4,
+     "rows": 1,
+     "frames": 4,
+     "layer": 1,
+     "pace": 0
     },
     "Meadow": {
-     "amount": 89,
+     "amount": 83,
      "crop": true
     }
    }
   },
   {
-   "id": 65,
+   "id": 98,
    "parent": 0,
    "parts": {
     "Name": {
@@ -2370,28 +3433,27 @@
       0
      ],
      "scale": [
-      1,
-      1,
+      1.2,
+      1.2,
       1
      ]
     },
     "Sprite": {
-     "figure": "Square",
-     "color": [
-      0.8,
-      0.7,
-      0.2
-     ],
-     "layer": 0
+     "picture": "pictures/wheat.png",
+     "columns": 4,
+     "rows": 1,
+     "frames": 4,
+     "layer": 1,
+     "pace": 0
     },
     "Meadow": {
-     "amount": 78,
+     "amount": 75,
      "crop": true
     }
    }
   },
   {
-   "id": 66,
+   "id": 99,
    "parent": 0,
    "parts": {
     "Name": {
@@ -2409,28 +3471,27 @@
       0
      ],
      "scale": [
-      1,
-      1,
+      1.2,
+      1.2,
       1
      ]
     },
     "Sprite": {
-     "figure": "Square",
-     "color": [
-      0.8,
-      0.7,
-      0.2
-     ],
-     "layer": 0
+     "picture": "pictures/wheat.png",
+     "columns": 4,
+     "rows": 1,
+     "frames": 4,
+     "layer": 1,
+     "pace": 0
     },
     "Meadow": {
-     "amount": 63,
+     "amount": 51,
      "crop": true
     }
    }
   },
   {
-   "id": 67,
+   "id": 100,
    "parent": 0,
    "parts": {
     "Name": {
@@ -2448,28 +3509,27 @@
       0
      ],
      "scale": [
-      1,
-      1,
+      1.2,
+      1.2,
       1
      ]
     },
     "Sprite": {
-     "figure": "Square",
-     "color": [
-      0.8,
-      0.7,
-      0.2
-     ],
-     "layer": 0
+     "picture": "pictures/wheat.png",
+     "columns": 4,
+     "rows": 1,
+     "frames": 4,
+     "layer": 1,
+     "pace": 0
     },
     "Meadow": {
-     "amount": 82,
+     "amount": 54,
      "crop": true
     }
    }
   },
   {
-   "id": 68,
+   "id": 101,
    "parent": 0,
    "parts": {
     "Name": {
@@ -2487,28 +3547,27 @@
       0
      ],
      "scale": [
-      1,
-      1,
+      1.2,
+      1.2,
       1
      ]
     },
     "Sprite": {
-     "figure": "Square",
-     "color": [
-      0.8,
-      0.7,
-      0.2
-     ],
-     "layer": 0
+     "picture": "pictures/wheat.png",
+     "columns": 4,
+     "rows": 1,
+     "frames": 4,
+     "layer": 1,
+     "pace": 0
     },
     "Meadow": {
-     "amount": 61,
+     "amount": 55,
      "crop": true
     }
    }
   },
   {
-   "id": 69,
+   "id": 102,
    "parent": 0,
    "parts": {
     "Name": {
@@ -2526,28 +3585,27 @@
       0
      ],
      "scale": [
-      1,
-      1,
+      1.2,
+      1.2,
       1
      ]
     },
     "Sprite": {
-     "figure": "Square",
-     "color": [
-      0.8,
-      0.7,
-      0.2
-     ],
-     "layer": 0
+     "picture": "pictures/wheat.png",
+     "columns": 4,
+     "rows": 1,
+     "frames": 4,
+     "layer": 1,
+     "pace": 0
     },
     "Meadow": {
-     "amount": 48,
+     "amount": 63,
      "crop": true
     }
    }
   },
   {
-   "id": 70,
+   "id": 103,
    "parent": 0,
    "parts": {
     "Name": {
@@ -2565,28 +3623,27 @@
       0
      ],
      "scale": [
-      1,
-      1,
+      1.2,
+      1.2,
       1
      ]
     },
     "Sprite": {
-     "figure": "Square",
-     "color": [
-      0.8,
-      0.7,
-      0.2
-     ],
-     "layer": 0
+     "picture": "pictures/wheat.png",
+     "columns": 4,
+     "rows": 1,
+     "frames": 4,
+     "layer": 1,
+     "pace": 0
     },
     "Meadow": {
-     "amount": 67,
+     "amount": 81,
      "crop": true
     }
    }
   },
   {
-   "id": 71,
+   "id": 104,
    "parent": 0,
    "parts": {
     "Name": {
@@ -2604,28 +3661,27 @@
       0
      ],
      "scale": [
-      1,
-      1,
+      1.2,
+      1.2,
       1
      ]
     },
     "Sprite": {
-     "figure": "Square",
-     "color": [
-      0.8,
-      0.7,
-      0.2
-     ],
-     "layer": 0
+     "picture": "pictures/wheat.png",
+     "columns": 4,
+     "rows": 1,
+     "frames": 4,
+     "layer": 1,
+     "pace": 0
     },
     "Meadow": {
-     "amount": 45,
+     "amount": 65,
      "crop": true
     }
    }
   },
   {
-   "id": 72,
+   "id": 105,
    "parent": 0,
    "parts": {
     "Name": {
@@ -2643,28 +3699,27 @@
       0
      ],
      "scale": [
-      1,
-      1,
+      1.2,
+      1.2,
       1
      ]
     },
     "Sprite": {
-     "figure": "Square",
-     "color": [
-      0.8,
-      0.7,
-      0.2
-     ],
-     "layer": 0
+     "picture": "pictures/wheat.png",
+     "columns": 4,
+     "rows": 1,
+     "frames": 4,
+     "layer": 1,
+     "pace": 0
     },
     "Meadow": {
-     "amount": 78,
+     "amount": 64,
      "crop": true
     }
    }
   },
   {
-   "id": 73,
+   "id": 106,
    "parent": 0,
    "parts": {
     "Name": {
@@ -2672,8 +3727,8 @@
     },
     "Place": {
      "position": [
-      5.58,
-      4.94,
+      6.66,
+      -0.94,
       0
      ],
      "rotation": [
@@ -2688,18 +3743,23 @@
      ]
     },
     "Sprite": {
-     "figure": "Circle",
-     "layer": 4
+     "picture": "pictures/rabbit.png",
+     "columns": 1,
+     "rows": 1,
+     "frames": 1,
+     "layer": 4,
+     "pace": 0
     },
     "Legs": {
-     "speed": 1.47
+     "speed": 1.69
     },
     "Living": {
      "species": "rabbit",
      "called": "Rabbit",
      "sex": "male",
-     "age": 1.65,
-     "sight": 2.05
+     "full_size": 0.75,
+     "age": 0.74,
+     "sight": 1.71
     },
     "Mind": {
      "plan": "rabbit"
@@ -2707,7 +3767,7 @@
    }
   },
   {
-   "id": 74,
+   "id": 107,
    "parent": 0,
    "parts": {
     "Name": {
@@ -2715,8 +3775,8 @@
     },
     "Place": {
      "position": [
-      10.34,
-      -2.39,
+      12.7,
+      -6.46,
       0
      ],
      "rotation": [
@@ -2731,18 +3791,23 @@
      ]
     },
     "Sprite": {
-     "figure": "Circle",
-     "layer": 4
+     "picture": "pictures/rabbit.png",
+     "columns": 1,
+     "rows": 1,
+     "frames": 1,
+     "layer": 4,
+     "pace": 0
     },
     "Legs": {
-     "speed": 1.65
+     "speed": 1.42
     },
     "Living": {
      "species": "rabbit",
      "called": "Rabbit",
      "sex": "female",
-     "age": 0.44,
-     "sight": 2.08
+     "full_size": 0.75,
+     "age": 0.31,
+     "sight": 2.79
     },
     "Mind": {
      "plan": "rabbit"
@@ -2750,7 +3815,7 @@
    }
   },
   {
-   "id": 75,
+   "id": 108,
    "parent": 0,
    "parts": {
     "Name": {
@@ -2758,8 +3823,8 @@
     },
     "Place": {
      "position": [
-      14.3,
-      -5.13,
+      8.78,
+      3.8,
       0
      ],
      "rotation": [
@@ -2774,782 +3839,12 @@
      ]
     },
     "Sprite": {
-     "figure": "Circle",
-     "layer": 4
-    },
-    "Legs": {
-     "speed": 1.66
-    },
-    "Living": {
-     "species": "rabbit",
-     "called": "Rabbit",
-     "sex": "male",
-     "age": 0.79,
-     "sight": 1.96
-    },
-    "Mind": {
-     "plan": "rabbit"
-    }
-   }
-  },
-  {
-   "id": 76,
-   "parent": 0,
-   "parts": {
-    "Name": {
-     "text": "Rabbit 4"
-    },
-    "Place": {
-     "position": [
-      4.25,
-      -7.68,
-      0
-     ],
-     "rotation": [
-      0,
-      0,
-      0
-     ],
-     "scale": [
-      1,
-      1,
-      1
-     ]
-    },
-    "Sprite": {
-     "figure": "Circle",
-     "layer": 4
-    },
-    "Legs": {
-     "speed": 1.78
-    },
-    "Living": {
-     "species": "rabbit",
-     "called": "Rabbit",
-     "sex": "female",
-     "age": 1.54,
-     "sight": 2.56
-    },
-    "Mind": {
-     "plan": "rabbit"
-    }
-   }
-  },
-  {
-   "id": 77,
-   "parent": 0,
-   "parts": {
-    "Name": {
-     "text": "Rabbit 5"
-    },
-    "Place": {
-     "position": [
-      12.88,
-      7.25,
-      0
-     ],
-     "rotation": [
-      0,
-      0,
-      0
-     ],
-     "scale": [
-      1,
-      1,
-      1
-     ]
-    },
-    "Sprite": {
-     "figure": "Circle",
-     "layer": 4
-    },
-    "Legs": {
-     "speed": 1.46
-    },
-    "Living": {
-     "species": "rabbit",
-     "called": "Rabbit",
-     "sex": "male",
-     "age": 1.18,
-     "sight": 2.19
-    },
-    "Mind": {
-     "plan": "rabbit"
-    }
-   }
-  },
-  {
-   "id": 78,
-   "parent": 0,
-   "parts": {
-    "Name": {
-     "text": "Rabbit 6"
-    },
-    "Place": {
-     "position": [
-      10.31,
-      7.01,
-      0
-     ],
-     "rotation": [
-      0,
-      0,
-      0
-     ],
-     "scale": [
-      1,
-      1,
-      1
-     ]
-    },
-    "Sprite": {
-     "figure": "Circle",
-     "layer": 4
-    },
-    "Legs": {
-     "speed": 1.7
-    },
-    "Living": {
-     "species": "rabbit",
-     "called": "Rabbit",
-     "sex": "female",
-     "age": 1.75,
-     "sight": 1.74
-    },
-    "Mind": {
-     "plan": "rabbit"
-    }
-   }
-  },
-  {
-   "id": 79,
-   "parent": 0,
-   "parts": {
-    "Name": {
-     "text": "Rabbit 7"
-    },
-    "Place": {
-     "position": [
-      11.17,
-      2.81,
-      0
-     ],
-     "rotation": [
-      0,
-      0,
-      0
-     ],
-     "scale": [
-      1,
-      1,
-      1
-     ]
-    },
-    "Sprite": {
-     "figure": "Circle",
-     "layer": 4
-    },
-    "Legs": {
-     "speed": 1.7
-    },
-    "Living": {
-     "species": "rabbit",
-     "called": "Rabbit",
-     "sex": "male",
-     "age": 1.23,
-     "sight": 2.6
-    },
-    "Mind": {
-     "plan": "rabbit"
-    }
-   }
-  },
-  {
-   "id": 80,
-   "parent": 0,
-   "parts": {
-    "Name": {
-     "text": "Rabbit 8"
-    },
-    "Place": {
-     "position": [
-      7.33,
-      6.85,
-      0
-     ],
-     "rotation": [
-      0,
-      0,
-      0
-     ],
-     "scale": [
-      1,
-      1,
-      1
-     ]
-    },
-    "Sprite": {
-     "figure": "Circle",
-     "layer": 4
-    },
-    "Legs": {
-     "speed": 1.56
-    },
-    "Living": {
-     "species": "rabbit",
-     "called": "Rabbit",
-     "sex": "female",
-     "age": 1.2,
-     "sight": 2.68
-    },
-    "Mind": {
-     "plan": "rabbit"
-    }
-   }
-  },
-  {
-   "id": 81,
-   "parent": 0,
-   "parts": {
-    "Name": {
-     "text": "Rabbit 9"
-    },
-    "Place": {
-     "position": [
-      11.74,
-      -3.05,
-      0
-     ],
-     "rotation": [
-      0,
-      0,
-      0
-     ],
-     "scale": [
-      1,
-      1,
-      1
-     ]
-    },
-    "Sprite": {
-     "figure": "Circle",
-     "layer": 4
-    },
-    "Legs": {
-     "speed": 1.49
-    },
-    "Living": {
-     "species": "rabbit",
-     "called": "Rabbit",
-     "sex": "male",
-     "age": 0.79,
-     "sight": 2.35
-    },
-    "Mind": {
-     "plan": "rabbit"
-    }
-   }
-  },
-  {
-   "id": 82,
-   "parent": 0,
-   "parts": {
-    "Name": {
-     "text": "Rabbit 10"
-    },
-    "Place": {
-     "position": [
-      14.96,
-      6.38,
-      0
-     ],
-     "rotation": [
-      0,
-      0,
-      0
-     ],
-     "scale": [
-      1,
-      1,
-      1
-     ]
-    },
-    "Sprite": {
-     "figure": "Circle",
-     "layer": 4
-    },
-    "Legs": {
-     "speed": 1.56
-    },
-    "Living": {
-     "species": "rabbit",
-     "called": "Rabbit",
-     "sex": "female",
-     "age": 0.9,
-     "sight": 2.58
-    },
-    "Mind": {
-     "plan": "rabbit"
-    }
-   }
-  },
-  {
-   "id": 83,
-   "parent": 0,
-   "parts": {
-    "Name": {
-     "text": "Rabbit 11"
-    },
-    "Place": {
-     "position": [
-      7.12,
-      -1.41,
-      0
-     ],
-     "rotation": [
-      0,
-      0,
-      0
-     ],
-     "scale": [
-      1,
-      1,
-      1
-     ]
-    },
-    "Sprite": {
-     "figure": "Circle",
-     "layer": 4
-    },
-    "Legs": {
-     "speed": 1.41
-    },
-    "Living": {
-     "species": "rabbit",
-     "called": "Rabbit",
-     "sex": "male",
-     "age": 0.58,
-     "sight": 2.25
-    },
-    "Mind": {
-     "plan": "rabbit"
-    }
-   }
-  },
-  {
-   "id": 84,
-   "parent": 0,
-   "parts": {
-    "Name": {
-     "text": "Rabbit 12"
-    },
-    "Place": {
-     "position": [
-      11.63,
-      1.84,
-      0
-     ],
-     "rotation": [
-      0,
-      0,
-      0
-     ],
-     "scale": [
-      1,
-      1,
-      1
-     ]
-    },
-    "Sprite": {
-     "figure": "Circle",
-     "layer": 4
-    },
-    "Legs": {
-     "speed": 1.55
-    },
-    "Living": {
-     "species": "rabbit",
-     "called": "Rabbit",
-     "sex": "female",
-     "age": 1.73,
-     "sight": 2.35
-    },
-    "Mind": {
-     "plan": "rabbit"
-    }
-   }
-  },
-  {
-   "id": 85,
-   "parent": 0,
-   "parts": {
-    "Name": {
-     "text": "Rabbit 13"
-    },
-    "Place": {
-     "position": [
-      5.72,
-      -6.92,
-      0
-     ],
-     "rotation": [
-      0,
-      0,
-      0
-     ],
-     "scale": [
-      1,
-      1,
-      1
-     ]
-    },
-    "Sprite": {
-     "figure": "Circle",
-     "layer": 4
-    },
-    "Legs": {
-     "speed": 1.79
-    },
-    "Living": {
-     "species": "rabbit",
-     "called": "Rabbit",
-     "sex": "male",
-     "age": 1.78,
-     "sight": 2.7
-    },
-    "Mind": {
-     "plan": "rabbit"
-    }
-   }
-  },
-  {
-   "id": 86,
-   "parent": 0,
-   "parts": {
-    "Name": {
-     "text": "Rabbit 14"
-    },
-    "Place": {
-     "position": [
-      10.64,
-      -3.0,
-      0
-     ],
-     "rotation": [
-      0,
-      0,
-      0
-     ],
-     "scale": [
-      1,
-      1,
-      1
-     ]
-    },
-    "Sprite": {
-     "figure": "Circle",
-     "layer": 4
-    },
-    "Legs": {
-     "speed": 1.44
-    },
-    "Living": {
-     "species": "rabbit",
-     "called": "Rabbit",
-     "sex": "female",
-     "age": 0.69,
-     "sight": 1.87
-    },
-    "Mind": {
-     "plan": "rabbit"
-    }
-   }
-  },
-  {
-   "id": 87,
-   "parent": 0,
-   "parts": {
-    "Name": {
-     "text": "Rabbit 15"
-    },
-    "Place": {
-     "position": [
-      14.21,
-      6.28,
-      0
-     ],
-     "rotation": [
-      0,
-      0,
-      0
-     ],
-     "scale": [
-      1,
-      1,
-      1
-     ]
-    },
-    "Sprite": {
-     "figure": "Circle",
-     "layer": 4
-    },
-    "Legs": {
-     "speed": 1.71
-    },
-    "Living": {
-     "species": "rabbit",
-     "called": "Rabbit",
-     "sex": "male",
-     "age": 0.52,
-     "sight": 1.89
-    },
-    "Mind": {
-     "plan": "rabbit"
-    }
-   }
-  },
-  {
-   "id": 88,
-   "parent": 0,
-   "parts": {
-    "Name": {
-     "text": "Rabbit 16"
-    },
-    "Place": {
-     "position": [
-      7.29,
-      7.17,
-      0
-     ],
-     "rotation": [
-      0,
-      0,
-      0
-     ],
-     "scale": [
-      1,
-      1,
-      1
-     ]
-    },
-    "Sprite": {
-     "figure": "Circle",
-     "layer": 4
-    },
-    "Legs": {
-     "speed": 1.47
-    },
-    "Living": {
-     "species": "rabbit",
-     "called": "Rabbit",
-     "sex": "female",
-     "age": 1.49,
-     "sight": 2.42
-    },
-    "Mind": {
-     "plan": "rabbit"
-    }
-   }
-  },
-  {
-   "id": 89,
-   "parent": 0,
-   "parts": {
-    "Name": {
-     "text": "Rabbit 17"
-    },
-    "Place": {
-     "position": [
-      10.02,
-      7.35,
-      0
-     ],
-     "rotation": [
-      0,
-      0,
-      0
-     ],
-     "scale": [
-      1,
-      1,
-      1
-     ]
-    },
-    "Sprite": {
-     "figure": "Circle",
-     "layer": 4
-    },
-    "Legs": {
-     "speed": 1.5
-    },
-    "Living": {
-     "species": "rabbit",
-     "called": "Rabbit",
-     "sex": "male",
-     "age": 1.09,
-     "sight": 1.79
-    },
-    "Mind": {
-     "plan": "rabbit"
-    }
-   }
-  },
-  {
-   "id": 90,
-   "parent": 0,
-   "parts": {
-    "Name": {
-     "text": "Rabbit 18"
-    },
-    "Place": {
-     "position": [
-      5.06,
-      -7.49,
-      0
-     ],
-     "rotation": [
-      0,
-      0,
-      0
-     ],
-     "scale": [
-      1,
-      1,
-      1
-     ]
-    },
-    "Sprite": {
-     "figure": "Circle",
-     "layer": 4
-    },
-    "Legs": {
-     "speed": 1.53
-    },
-    "Living": {
-     "species": "rabbit",
-     "called": "Rabbit",
-     "sex": "female",
-     "age": 0.48,
-     "sight": 1.67
-    },
-    "Mind": {
-     "plan": "rabbit"
-    }
-   }
-  },
-  {
-   "id": 91,
-   "parent": 0,
-   "parts": {
-    "Name": {
-     "text": "Rabbit 19"
-    },
-    "Place": {
-     "position": [
-      14.92,
-      -3.38,
-      0
-     ],
-     "rotation": [
-      0,
-      0,
-      0
-     ],
-     "scale": [
-      1,
-      1,
-      1
-     ]
-    },
-    "Sprite": {
-     "figure": "Circle",
-     "layer": 4
-    },
-    "Legs": {
-     "speed": 1.76
-    },
-    "Living": {
-     "species": "rabbit",
-     "called": "Rabbit",
-     "sex": "male",
-     "age": 1.35,
-     "sight": 2.48
-    },
-    "Mind": {
-     "plan": "rabbit"
-    }
-   }
-  },
-  {
-   "id": 92,
-   "parent": 0,
-   "parts": {
-    "Name": {
-     "text": "Rabbit 20"
-    },
-    "Place": {
-     "position": [
-      11.21,
-      7.24,
-      0
-     ],
-     "rotation": [
-      0,
-      0,
-      0
-     ],
-     "scale": [
-      1,
-      1,
-      1
-     ]
-    },
-    "Sprite": {
-     "figure": "Circle",
-     "layer": 4
-    },
-    "Legs": {
-     "speed": 1.75
-    },
-    "Living": {
-     "species": "rabbit",
-     "called": "Rabbit",
-     "sex": "female",
-     "age": 1.38,
-     "sight": 2.27
-    },
-    "Mind": {
-     "plan": "rabbit"
-    }
-   }
-  },
-  {
-   "id": 93,
-   "parent": 0,
-   "parts": {
-    "Name": {
-     "text": "Rabbit 21"
-    },
-    "Place": {
-     "position": [
-      11.63,
-      3.58,
-      0
-     ],
-     "rotation": [
-      0,
-      0,
-      0
-     ],
-     "scale": [
-      1,
-      1,
-      1
-     ]
-    },
-    "Sprite": {
-     "figure": "Circle",
-     "layer": 4
+     "picture": "pictures/rabbit.png",
+     "columns": 1,
+     "rows": 1,
+     "frames": 1,
+     "layer": 4,
+     "pace": 0
     },
     "Legs": {
      "speed": 1.62
@@ -3558,8 +3853,9 @@
      "species": "rabbit",
      "called": "Rabbit",
      "sex": "male",
-     "age": 1.05,
-     "sight": 1.79
+     "full_size": 0.75,
+     "age": 1.76,
+     "sight": 2.01
     },
     "Mind": {
      "plan": "rabbit"
@@ -3567,16 +3863,16 @@
    }
   },
   {
-   "id": 94,
+   "id": 109,
    "parent": 0,
    "parts": {
     "Name": {
-     "text": "Rabbit 22"
+     "text": "Rabbit 4"
     },
     "Place": {
      "position": [
-      13.29,
-      -0.25,
+      7.84,
+      2.91,
       0
      ],
      "rotation": [
@@ -3591,17 +3887,310 @@
      ]
     },
     "Sprite": {
-     "figure": "Circle",
-     "layer": 4
+     "picture": "pictures/rabbit.png",
+     "columns": 1,
+     "rows": 1,
+     "frames": 1,
+     "layer": 4,
+     "pace": 0
     },
     "Legs": {
-     "speed": 1.43
+     "speed": 1.4
     },
     "Living": {
      "species": "rabbit",
      "called": "Rabbit",
      "sex": "female",
-     "age": 0.55,
+     "full_size": 0.75,
+     "age": 0.85,
+     "sight": 2.51
+    },
+    "Mind": {
+     "plan": "rabbit"
+    }
+   }
+  },
+  {
+   "id": 110,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Rabbit 5"
+    },
+    "Place": {
+     "position": [
+      10.3,
+      -0.16,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/rabbit.png",
+     "columns": 1,
+     "rows": 1,
+     "frames": 1,
+     "layer": 4,
+     "pace": 0
+    },
+    "Legs": {
+     "speed": 1.77
+    },
+    "Living": {
+     "species": "rabbit",
+     "called": "Rabbit",
+     "sex": "male",
+     "full_size": 0.75,
+     "age": 0.95,
+     "sight": 2.48
+    },
+    "Mind": {
+     "plan": "rabbit"
+    }
+   }
+  },
+  {
+   "id": 111,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Rabbit 6"
+    },
+    "Place": {
+     "position": [
+      8.32,
+      -6.62,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/rabbit.png",
+     "columns": 1,
+     "rows": 1,
+     "frames": 1,
+     "layer": 4,
+     "pace": 0
+    },
+    "Legs": {
+     "speed": 1.56
+    },
+    "Living": {
+     "species": "rabbit",
+     "called": "Rabbit",
+     "sex": "female",
+     "full_size": 0.75,
+     "age": 0.62,
+     "sight": 1.63
+    },
+    "Mind": {
+     "plan": "rabbit"
+    }
+   }
+  },
+  {
+   "id": 112,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Rabbit 7"
+    },
+    "Place": {
+     "position": [
+      7.15,
+      -5.98,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/rabbit.png",
+     "columns": 1,
+     "rows": 1,
+     "frames": 1,
+     "layer": 4,
+     "pace": 0
+    },
+    "Legs": {
+     "speed": 1.58
+    },
+    "Living": {
+     "species": "rabbit",
+     "called": "Rabbit",
+     "sex": "male",
+     "full_size": 0.75,
+     "age": 1.41,
+     "sight": 2.51
+    },
+    "Mind": {
+     "plan": "rabbit"
+    }
+   }
+  },
+  {
+   "id": 113,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Rabbit 8"
+    },
+    "Place": {
+     "position": [
+      13.72,
+      -2.92,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/rabbit.png",
+     "columns": 1,
+     "rows": 1,
+     "frames": 1,
+     "layer": 4,
+     "pace": 0
+    },
+    "Legs": {
+     "speed": 1.67
+    },
+    "Living": {
+     "species": "rabbit",
+     "called": "Rabbit",
+     "sex": "female",
+     "full_size": 0.75,
+     "age": 1.63,
+     "sight": 2.08
+    },
+    "Mind": {
+     "plan": "rabbit"
+    }
+   }
+  },
+  {
+   "id": 114,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Rabbit 9"
+    },
+    "Place": {
+     "position": [
+      14.05,
+      -6.35,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/rabbit.png",
+     "columns": 1,
+     "rows": 1,
+     "frames": 1,
+     "layer": 4,
+     "pace": 0
+    },
+    "Legs": {
+     "speed": 1.77
+    },
+    "Living": {
+     "species": "rabbit",
+     "called": "Rabbit",
+     "sex": "male",
+     "full_size": 0.75,
+     "age": 1.62,
+     "sight": 2.78
+    },
+    "Mind": {
+     "plan": "rabbit"
+    }
+   }
+  },
+  {
+   "id": 115,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Rabbit 10"
+    },
+    "Place": {
+     "position": [
+      13.14,
+      3.37,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/rabbit.png",
+     "columns": 1,
+     "rows": 1,
+     "frames": 1,
+     "layer": 4,
+     "pace": 0
+    },
+    "Legs": {
+     "speed": 1.57
+    },
+    "Living": {
+     "species": "rabbit",
+     "called": "Rabbit",
+     "sex": "female",
+     "full_size": 0.75,
+     "age": 1.38,
      "sight": 2.65
     },
     "Mind": {
@@ -3610,16 +4199,16 @@
    }
   },
   {
-   "id": 95,
+   "id": 116,
    "parent": 0,
    "parts": {
     "Name": {
-     "text": "Rabbit 23"
+     "text": "Rabbit 11"
     },
     "Place": {
      "position": [
-      6.82,
-      -1.74,
+      10.33,
+      1.95,
       0
      ],
      "rotation": [
@@ -3634,18 +4223,23 @@
      ]
     },
     "Sprite": {
-     "figure": "Circle",
-     "layer": 4
+     "picture": "pictures/rabbit.png",
+     "columns": 1,
+     "rows": 1,
+     "frames": 1,
+     "layer": 4,
+     "pace": 0
     },
     "Legs": {
-     "speed": 1.67
+     "speed": 1.77
     },
     "Living": {
      "species": "rabbit",
      "called": "Rabbit",
      "sex": "male",
-     "age": 1.59,
-     "sight": 1.99
+     "full_size": 0.75,
+     "age": 0.73,
+     "sight": 2.0
     },
     "Mind": {
      "plan": "rabbit"
@@ -3653,16 +4247,16 @@
    }
   },
   {
-   "id": 96,
+   "id": 117,
    "parent": 0,
    "parts": {
     "Name": {
-     "text": "Rabbit 24"
+     "text": "Rabbit 12"
     },
     "Place": {
      "position": [
-      8.25,
-      -1.23,
+      4.39,
+      6.05,
       0
      ],
      "rotation": [
@@ -3677,18 +4271,23 @@
      ]
     },
     "Sprite": {
-     "figure": "Circle",
-     "layer": 4
+     "picture": "pictures/rabbit.png",
+     "columns": 1,
+     "rows": 1,
+     "frames": 1,
+     "layer": 4,
+     "pace": 0
     },
     "Legs": {
-     "speed": 1.41
+     "speed": 1.65
     },
     "Living": {
      "species": "rabbit",
      "called": "Rabbit",
      "sex": "female",
-     "age": 1.61,
-     "sight": 1.62
+     "full_size": 0.75,
+     "age": 1.31,
+     "sight": 1.89
     },
     "Mind": {
      "plan": "rabbit"
@@ -3696,16 +4295,16 @@
    }
   },
   {
-   "id": 97,
+   "id": 118,
    "parent": 0,
    "parts": {
     "Name": {
-     "text": "Fox 1"
+     "text": "Rabbit 13"
     },
     "Place": {
      "position": [
-      13.64,
-      1.07,
+      6.03,
+      -0.34,
       0
      ],
      "rotation": [
@@ -3720,41 +4319,231 @@
      ]
     },
     "Sprite": {
-     "figure": "Circle",
-     "layer": 4
+     "picture": "pictures/rabbit.png",
+     "columns": 1,
+     "rows": 1,
+     "frames": 1,
+     "layer": 4,
+     "pace": 0
     },
     "Legs": {
      "speed": 1.75
     },
     "Living": {
-     "species": "fox",
-     "called": "Fox",
+     "species": "rabbit",
+     "called": "Rabbit",
      "sex": "male",
-     "age": 2.7,
-     "span": 6,
-     "grown_at": 1,
-     "appetite": 110,
-     "meal_size": 40,
-     "litter": 2,
-     "expecting_for": 0.4,
-     "rest_after": 1,
-     "sight": 2.82
+     "full_size": 0.75,
+     "age": 0.83,
+     "sight": 2.11
     },
     "Mind": {
-     "plan": "fox"
+     "plan": "rabbit"
     }
    }
   },
   {
-   "id": 98,
+   "id": 119,
    "parent": 0,
    "parts": {
     "Name": {
-     "text": "Fox 2"
+     "text": "Rabbit 14"
     },
     "Place": {
      "position": [
-      7.09,
+      8.6,
+      5.51,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/rabbit.png",
+     "columns": 1,
+     "rows": 1,
+     "frames": 1,
+     "layer": 4,
+     "pace": 0
+    },
+    "Legs": {
+     "speed": 1.45
+    },
+    "Living": {
+     "species": "rabbit",
+     "called": "Rabbit",
+     "sex": "female",
+     "full_size": 0.75,
+     "age": 1.6,
+     "sight": 1.61
+    },
+    "Mind": {
+     "plan": "rabbit"
+    }
+   }
+  },
+  {
+   "id": 120,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Rabbit 15"
+    },
+    "Place": {
+     "position": [
+      11.69,
+      4.22,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/rabbit.png",
+     "columns": 1,
+     "rows": 1,
+     "frames": 1,
+     "layer": 4,
+     "pace": 0
+    },
+    "Legs": {
+     "speed": 1.59
+    },
+    "Living": {
+     "species": "rabbit",
+     "called": "Rabbit",
+     "sex": "male",
+     "full_size": 0.75,
+     "age": 1.41,
+     "sight": 1.94
+    },
+    "Mind": {
+     "plan": "rabbit"
+    }
+   }
+  },
+  {
+   "id": 121,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Rabbit 16"
+    },
+    "Place": {
+     "position": [
+      5.55,
+      -2.24,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/rabbit.png",
+     "columns": 1,
+     "rows": 1,
+     "frames": 1,
+     "layer": 4,
+     "pace": 0
+    },
+    "Legs": {
+     "speed": 1.51
+    },
+    "Living": {
+     "species": "rabbit",
+     "called": "Rabbit",
+     "sex": "female",
+     "full_size": 0.75,
+     "age": 1.38,
+     "sight": 2.28
+    },
+    "Mind": {
+     "plan": "rabbit"
+    }
+   }
+  },
+  {
+   "id": 122,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Rabbit 17"
+    },
+    "Place": {
+     "position": [
+      11.27,
+      7.61,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/rabbit.png",
+     "columns": 1,
+     "rows": 1,
+     "frames": 1,
+     "layer": 4,
+     "pace": 0
+    },
+    "Legs": {
+     "speed": 1.71
+    },
+    "Living": {
+     "species": "rabbit",
+     "called": "Rabbit",
+     "sex": "male",
+     "full_size": 0.75,
+     "age": 1.49,
+     "sight": 2.76
+    },
+    "Mind": {
+     "plan": "rabbit"
+    }
+   }
+  },
+  {
+   "id": 123,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Rabbit 18"
+    },
+    "Place": {
+     "position": [
+      14.22,
       3.87,
       0
      ],
@@ -3770,17 +4559,358 @@
      ]
     },
     "Sprite": {
-     "figure": "Circle",
-     "layer": 4
+     "picture": "pictures/rabbit.png",
+     "columns": 1,
+     "rows": 1,
+     "frames": 1,
+     "layer": 4,
+     "pace": 0
     },
     "Legs": {
-     "speed": 1.84
+     "speed": 1.54
+    },
+    "Living": {
+     "species": "rabbit",
+     "called": "Rabbit",
+     "sex": "female",
+     "full_size": 0.75,
+     "age": 1.06,
+     "sight": 2.51
+    },
+    "Mind": {
+     "plan": "rabbit"
+    }
+   }
+  },
+  {
+   "id": 124,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Rabbit 19"
+    },
+    "Place": {
+     "position": [
+      12.65,
+      6.4,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/rabbit.png",
+     "columns": 1,
+     "rows": 1,
+     "frames": 1,
+     "layer": 4,
+     "pace": 0
+    },
+    "Legs": {
+     "speed": 1.7
+    },
+    "Living": {
+     "species": "rabbit",
+     "called": "Rabbit",
+     "sex": "male",
+     "full_size": 0.75,
+     "age": 1.3,
+     "sight": 1.91
+    },
+    "Mind": {
+     "plan": "rabbit"
+    }
+   }
+  },
+  {
+   "id": 125,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Rabbit 20"
+    },
+    "Place": {
+     "position": [
+      10.84,
+      -5.01,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/rabbit.png",
+     "columns": 1,
+     "rows": 1,
+     "frames": 1,
+     "layer": 4,
+     "pace": 0
+    },
+    "Legs": {
+     "speed": 1.66
+    },
+    "Living": {
+     "species": "rabbit",
+     "called": "Rabbit",
+     "sex": "female",
+     "full_size": 0.75,
+     "age": 0.56,
+     "sight": 1.62
+    },
+    "Mind": {
+     "plan": "rabbit"
+    }
+   }
+  },
+  {
+   "id": 126,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Rabbit 21"
+    },
+    "Place": {
+     "position": [
+      14.51,
+      5.92,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/rabbit.png",
+     "columns": 1,
+     "rows": 1,
+     "frames": 1,
+     "layer": 4,
+     "pace": 0
+    },
+    "Legs": {
+     "speed": 1.52
+    },
+    "Living": {
+     "species": "rabbit",
+     "called": "Rabbit",
+     "sex": "male",
+     "full_size": 0.75,
+     "age": 0.37,
+     "sight": 2.58
+    },
+    "Mind": {
+     "plan": "rabbit"
+    }
+   }
+  },
+  {
+   "id": 127,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Rabbit 22"
+    },
+    "Place": {
+     "position": [
+      12.48,
+      -5.52,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/rabbit.png",
+     "columns": 1,
+     "rows": 1,
+     "frames": 1,
+     "layer": 4,
+     "pace": 0
+    },
+    "Legs": {
+     "speed": 1.73
+    },
+    "Living": {
+     "species": "rabbit",
+     "called": "Rabbit",
+     "sex": "female",
+     "full_size": 0.75,
+     "age": 1.56,
+     "sight": 2.29
+    },
+    "Mind": {
+     "plan": "rabbit"
+    }
+   }
+  },
+  {
+   "id": 128,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Rabbit 23"
+    },
+    "Place": {
+     "position": [
+      7.01,
+      -7.1,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/rabbit.png",
+     "columns": 1,
+     "rows": 1,
+     "frames": 1,
+     "layer": 4,
+     "pace": 0
+    },
+    "Legs": {
+     "speed": 1.43
+    },
+    "Living": {
+     "species": "rabbit",
+     "called": "Rabbit",
+     "sex": "male",
+     "full_size": 0.75,
+     "age": 0.96,
+     "sight": 2.47
+    },
+    "Mind": {
+     "plan": "rabbit"
+    }
+   }
+  },
+  {
+   "id": 129,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Rabbit 24"
+    },
+    "Place": {
+     "position": [
+      11.02,
+      -4.4,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/rabbit.png",
+     "columns": 1,
+     "rows": 1,
+     "frames": 1,
+     "layer": 4,
+     "pace": 0
+    },
+    "Legs": {
+     "speed": 1.72
+    },
+    "Living": {
+     "species": "rabbit",
+     "called": "Rabbit",
+     "sex": "female",
+     "full_size": 0.75,
+     "age": 0.39,
+     "sight": 2.34
+    },
+    "Mind": {
+     "plan": "rabbit"
+    }
+   }
+  },
+  {
+   "id": 130,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Fox 1"
+    },
+    "Place": {
+     "position": [
+      6.57,
+      0.04,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/fox.png",
+     "columns": 1,
+     "rows": 1,
+     "frames": 1,
+     "layer": 4,
+     "pace": 0
+    },
+    "Legs": {
+     "speed": 1.76
     },
     "Living": {
      "species": "fox",
      "called": "Fox",
-     "sex": "female",
-     "age": 2.44,
+     "sex": "male",
+     "full_size": 1.15,
+     "age": 2.59,
      "span": 6,
      "grown_at": 1,
      "appetite": 110,
@@ -3788,7 +4918,7 @@
      "litter": 2,
      "expecting_for": 0.4,
      "rest_after": 1,
-     "sight": 2.19
+     "sight": 2.22
     },
     "Mind": {
      "plan": "fox"
@@ -3796,7 +4926,62 @@
    }
   },
   {
-   "id": 99,
+   "id": 131,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Fox 2"
+    },
+    "Place": {
+     "position": [
+      5.13,
+      3.38,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/fox.png",
+     "columns": 1,
+     "rows": 1,
+     "frames": 1,
+     "layer": 4,
+     "pace": 0
+    },
+    "Legs": {
+     "speed": 1.8
+    },
+    "Living": {
+     "species": "fox",
+     "called": "Fox",
+     "sex": "female",
+     "full_size": 1.15,
+     "age": 2.15,
+     "span": 6,
+     "grown_at": 1,
+     "appetite": 110,
+     "meal_size": 40,
+     "litter": 2,
+     "expecting_for": 0.4,
+     "rest_after": 1,
+     "sight": 2.58
+    },
+    "Mind": {
+     "plan": "fox"
+    }
+   }
+  },
+  {
+   "id": 132,
    "parent": 0,
    "parts": {
     "Name": {
@@ -3804,8 +4989,8 @@
     },
     "Place": {
      "position": [
-      12.43,
-      6.98,
+      11.37,
+      6.41,
       0
      ],
      "rotation": [
@@ -3820,17 +5005,22 @@
      ]
     },
     "Sprite": {
-     "figure": "Circle",
-     "layer": 4
+     "picture": "pictures/fox.png",
+     "columns": 1,
+     "rows": 1,
+     "frames": 1,
+     "layer": 4,
+     "pace": 0
     },
     "Legs": {
-     "speed": 1.91
+     "speed": 1.8
     },
     "Living": {
      "species": "fox",
      "called": "Fox",
      "sex": "male",
-     "age": 2.84,
+     "full_size": 1.15,
+     "age": 2.27,
      "span": 6,
      "grown_at": 1,
      "appetite": 110,
@@ -3838,7 +5028,7 @@
      "litter": 2,
      "expecting_for": 0.4,
      "rest_after": 1,
-     "sight": 2.94
+     "sight": 2.12
     },
     "Mind": {
      "plan": "fox"
@@ -3846,7 +5036,7 @@
    }
   },
   {
-   "id": 100,
+   "id": 133,
    "parent": 0,
    "parts": {
     "Name": {
@@ -3854,8 +5044,8 @@
     },
     "Place": {
      "position": [
-      8.42,
-      5.93,
+      7.26,
+      0.67,
       0
      ],
      "rotation": [
@@ -3870,17 +5060,22 @@
      ]
     },
     "Sprite": {
-     "figure": "Circle",
-     "layer": 4
+     "picture": "pictures/fox.png",
+     "columns": 1,
+     "rows": 1,
+     "frames": 1,
+     "layer": 4,
+     "pace": 0
     },
     "Legs": {
-     "speed": 1.95
+     "speed": 1.96
     },
     "Living": {
      "species": "fox",
      "called": "Fox",
      "sex": "female",
-     "age": 2.17,
+     "full_size": 1.15,
+     "age": 1.68,
      "span": 6,
      "grown_at": 1,
      "appetite": 110,
@@ -3888,7 +5083,7 @@
      "litter": 2,
      "expecting_for": 0.4,
      "rest_after": 1,
-     "sight": 2.11
+     "sight": 2.71
     },
     "Mind": {
      "plan": "fox"
@@ -3896,7 +5091,7 @@
    }
   },
   {
-   "id": 101,
+   "id": 134,
    "parent": 0,
    "parts": {
     "Name": {
@@ -3904,8 +5099,8 @@
     },
     "Place": {
      "position": [
-      10.57,
-      6.38,
+      12.9,
+      2.69,
       0
      ],
      "rotation": [
@@ -3920,17 +5115,22 @@
      ]
     },
     "Sprite": {
-     "figure": "Circle",
-     "layer": 4
+     "picture": "pictures/fox.png",
+     "columns": 1,
+     "rows": 1,
+     "frames": 1,
+     "layer": 4,
+     "pace": 0
     },
     "Legs": {
-     "speed": 1.79
+     "speed": 1.76
     },
     "Living": {
      "species": "fox",
      "called": "Fox",
      "sex": "male",
-     "age": 2.29,
+     "full_size": 1.15,
+     "age": 1.5,
      "span": 6,
      "grown_at": 1,
      "appetite": 110,
@@ -3938,7 +5138,7 @@
      "litter": 2,
      "expecting_for": 0.4,
      "rest_after": 1,
-     "sight": 2.9
+     "sight": 2.49
     },
     "Mind": {
      "plan": "fox"
@@ -3946,7 +5146,7 @@
    }
   },
   {
-   "id": 102,
+   "id": 135,
    "parent": 0,
    "parts": {
     "Name": {
@@ -3954,8 +5154,8 @@
     },
     "Place": {
      "position": [
-      10.4,
-      0.26,
+      8.49,
+      0.49,
       0
      ],
      "rotation": [
@@ -3970,17 +5170,22 @@
      ]
     },
     "Sprite": {
-     "figure": "Circle",
-     "layer": 4
+     "picture": "pictures/fox.png",
+     "columns": 1,
+     "rows": 1,
+     "frames": 1,
+     "layer": 4,
+     "pace": 0
     },
     "Legs": {
-     "speed": 1.89
+     "speed": 1.96
     },
     "Living": {
      "species": "fox",
      "called": "Fox",
      "sex": "female",
-     "age": 1.51,
+     "full_size": 1.15,
+     "age": 2.28,
      "span": 6,
      "grown_at": 1,
      "appetite": 110,
@@ -3988,7 +5193,7 @@
      "litter": 2,
      "expecting_for": 0.4,
      "rest_after": 1,
-     "sight": 2.86
+     "sight": 2.87
     },
     "Mind": {
      "plan": "fox"
@@ -3996,7 +5201,7 @@
    }
   },
   {
-   "id": 103,
+   "id": 136,
    "parent": 0,
    "parts": {
     "Name": {
@@ -4004,8 +5209,8 @@
     },
     "Place": {
      "position": [
-      -12.39,
-      3.67,
+      -12.36,
+      5.34,
       0
      ],
      "rotation": [
@@ -4020,16 +5225,21 @@
      ]
     },
     "Sprite": {
-     "figure": "Circle",
-     "layer": 4
+     "picture": "pictures/woman.png",
+     "columns": 3,
+     "rows": 1,
+     "frames": 3,
+     "layer": 4,
+     "pace": 0
     },
     "Legs": {
-     "speed": 1.67
+     "speed": 1.63
     },
     "Living": {
      "species": "person",
      "called": "Person",
      "sex": "female",
+     "full_size": 1.2,
      "names": [
       "Ada",
       "Bruno",
@@ -4056,7 +5266,7 @@
       "Yara",
       "Zeno"
      ],
-     "age": 5.26,
+     "age": 4.58,
      "span": 20,
      "grown_at": 4,
      "appetite": 110,
@@ -4072,97 +5282,10 @@
     },
     "Person": {
      "home": "House 1",
-     "greed": 55.0,
-     "warmth": 75.0,
-     "curiosity": 48.0,
-     "honesty": 82.0,
-     "farming": 20,
-     "fishing": 20,
-     "hunting": 45
-    }
-   }
-  },
-  {
-   "id": 104,
-   "parent": 0,
-   "parts": {
-    "Name": {
-     "text": "Bruno"
-    },
-    "Place": {
-     "position": [
-      -12.03,
-      4.21,
-      0
-     ],
-     "rotation": [
-      0,
-      0,
-      0
-     ],
-     "scale": [
-      1,
-      1,
-      1
-     ]
-    },
-    "Sprite": {
-     "figure": "Circle",
-     "layer": 4
-    },
-    "Legs": {
-     "speed": 1.62
-    },
-    "Living": {
-     "species": "person",
-     "called": "Person",
-     "sex": "male",
-     "names": [
-      "Ada",
-      "Bruno",
-      "Clara",
-      "Emil",
-      "Frieda",
-      "Gustav",
-      "Hanna",
-      "Ivo",
-      "Jule",
-      "Karl",
-      "Lotte",
-      "Moritz",
-      "Nele",
-      "Otto",
-      "Paula",
-      "Quirin",
-      "Rosa",
-      "Samuel",
-      "Thea",
-      "Ulrich",
-      "Wanda",
-      "Xaver",
-      "Yara",
-      "Zeno"
-     ],
-     "age": 6.85,
-     "span": 20,
-     "grown_at": 4,
-     "appetite": 110,
-     "meal_size": 30,
-     "litter": 1,
-     "expecting_for": 0.7,
-     "rest_after": 1.5,
-     "child_mind": "child",
-     "adult_mind": "person"
-    },
-    "Mind": {
-     "plan": "person"
-    },
-    "Person": {
-     "home": "House 1",
-     "greed": 60.0,
-     "warmth": 69.0,
-     "curiosity": 58.0,
-     "honesty": 57.0,
+     "greed": 64.0,
+     "warmth": 78.0,
+     "curiosity": 66.0,
+     "honesty": 49.0,
      "farming": 45,
      "fishing": 20,
      "hunting": 20
@@ -4170,16 +5293,16 @@
    }
   },
   {
-   "id": 105,
+   "id": 137,
    "parent": 0,
    "parts": {
     "Name": {
-     "text": "Clara"
+     "text": "Bruno"
     },
     "Place": {
      "position": [
-      -8.65,
-      5.17,
+      -13.12,
+      5.39,
       0
      ],
      "rotation": [
@@ -4194,16 +5317,21 @@
      ]
     },
     "Sprite": {
-     "figure": "Circle",
-     "layer": 4
+     "picture": "pictures/man.png",
+     "columns": 3,
+     "rows": 1,
+     "frames": 3,
+     "layer": 4,
+     "pace": 0
     },
     "Legs": {
-     "speed": 1.78
+     "speed": 1.73
     },
     "Living": {
      "species": "person",
      "called": "Person",
-     "sex": "female",
+     "sex": "male",
+     "full_size": 1.2,
      "names": [
       "Ada",
       "Bruno",
@@ -4230,7 +5358,191 @@
       "Yara",
       "Zeno"
      ],
-     "age": 4.55,
+     "age": 7.42,
+     "span": 20,
+     "grown_at": 4,
+     "appetite": 110,
+     "meal_size": 30,
+     "litter": 1,
+     "expecting_for": 0.7,
+     "rest_after": 1.5,
+     "child_mind": "child",
+     "adult_mind": "person"
+    },
+    "Mind": {
+     "plan": "person"
+    },
+    "Person": {
+     "home": "House 1",
+     "greed": 58.0,
+     "warmth": 57.0,
+     "curiosity": 84.0,
+     "honesty": 53.0,
+     "farming": 45,
+     "fishing": 20,
+     "hunting": 20
+    }
+   }
+  },
+  {
+   "id": 138,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Clara"
+    },
+    "Place": {
+     "position": [
+      -8.24,
+      5.07,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/woman.png",
+     "columns": 3,
+     "rows": 1,
+     "frames": 3,
+     "layer": 4,
+     "pace": 0
+    },
+    "Legs": {
+     "speed": 1.88
+    },
+    "Living": {
+     "species": "person",
+     "called": "Person",
+     "sex": "female",
+     "full_size": 1.2,
+     "names": [
+      "Ada",
+      "Bruno",
+      "Clara",
+      "Emil",
+      "Frieda",
+      "Gustav",
+      "Hanna",
+      "Ivo",
+      "Jule",
+      "Karl",
+      "Lotte",
+      "Moritz",
+      "Nele",
+      "Otto",
+      "Paula",
+      "Quirin",
+      "Rosa",
+      "Samuel",
+      "Thea",
+      "Ulrich",
+      "Wanda",
+      "Xaver",
+      "Yara",
+      "Zeno"
+     ],
+     "age": 7.25,
+     "span": 20,
+     "grown_at": 4,
+     "appetite": 110,
+     "meal_size": 30,
+     "litter": 1,
+     "expecting_for": 0.7,
+     "rest_after": 1.5,
+     "child_mind": "child",
+     "adult_mind": "person"
+    },
+    "Mind": {
+     "plan": "person"
+    },
+    "Person": {
+     "home": "House 2",
+     "greed": 36.0,
+     "warmth": 21.0,
+     "curiosity": 42.0,
+     "honesty": 60.0,
+     "farming": 20,
+     "fishing": 45,
+     "hunting": 20
+    }
+   }
+  },
+  {
+   "id": 139,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Emil"
+    },
+    "Place": {
+     "position": [
+      -8.45,
+      5.82,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Sprite": {
+     "picture": "pictures/man.png",
+     "columns": 3,
+     "rows": 1,
+     "frames": 3,
+     "layer": 4,
+     "pace": 0
+    },
+    "Legs": {
+     "speed": 1.64
+    },
+    "Living": {
+     "species": "person",
+     "called": "Person",
+     "sex": "male",
+     "full_size": 1.2,
+     "names": [
+      "Ada",
+      "Bruno",
+      "Clara",
+      "Emil",
+      "Frieda",
+      "Gustav",
+      "Hanna",
+      "Ivo",
+      "Jule",
+      "Karl",
+      "Lotte",
+      "Moritz",
+      "Nele",
+      "Otto",
+      "Paula",
+      "Quirin",
+      "Rosa",
+      "Samuel",
+      "Thea",
+      "Ulrich",
+      "Wanda",
+      "Xaver",
+      "Yara",
+      "Zeno"
+     ],
+     "age": 4.74,
      "span": 20,
      "grown_at": 4,
      "appetite": 110,
@@ -4247,104 +5559,17 @@
     "Person": {
      "home": "House 2",
      "greed": 51.0,
-     "warmth": 78.0,
-     "curiosity": 67.0,
-     "honesty": 18.0,
-     "farming": 20,
-     "fishing": 45,
+     "warmth": 33.0,
+     "curiosity": 85.0,
+     "honesty": 28.0,
+     "farming": 45,
+     "fishing": 20,
      "hunting": 20
     }
    }
   },
   {
-   "id": 106,
-   "parent": 0,
-   "parts": {
-    "Name": {
-     "text": "Emil"
-    },
-    "Place": {
-     "position": [
-      -10.0,
-      6.19,
-      0
-     ],
-     "rotation": [
-      0,
-      0,
-      0
-     ],
-     "scale": [
-      1,
-      1,
-      1
-     ]
-    },
-    "Sprite": {
-     "figure": "Circle",
-     "layer": 4
-    },
-    "Legs": {
-     "speed": 1.79
-    },
-    "Living": {
-     "species": "person",
-     "called": "Person",
-     "sex": "male",
-     "names": [
-      "Ada",
-      "Bruno",
-      "Clara",
-      "Emil",
-      "Frieda",
-      "Gustav",
-      "Hanna",
-      "Ivo",
-      "Jule",
-      "Karl",
-      "Lotte",
-      "Moritz",
-      "Nele",
-      "Otto",
-      "Paula",
-      "Quirin",
-      "Rosa",
-      "Samuel",
-      "Thea",
-      "Ulrich",
-      "Wanda",
-      "Xaver",
-      "Yara",
-      "Zeno"
-     ],
-     "age": 6.49,
-     "span": 20,
-     "grown_at": 4,
-     "appetite": 110,
-     "meal_size": 30,
-     "litter": 1,
-     "expecting_for": 0.7,
-     "rest_after": 1.5,
-     "child_mind": "child",
-     "adult_mind": "person"
-    },
-    "Mind": {
-     "plan": "person"
-    },
-    "Person": {
-     "home": "House 2",
-     "greed": 27.0,
-     "warmth": 88.0,
-     "curiosity": 76.0,
-     "honesty": 56.0,
-     "farming": 20,
-     "fishing": 45,
-     "hunting": 20
-    }
-   }
-  },
-  {
-   "id": 107,
+   "id": 140,
    "parent": 0,
    "parts": {
     "Name": {
@@ -4352,8 +5577,8 @@
     },
     "Place": {
      "position": [
-      -5.57,
-      4.0,
+      -5.94,
+      4.51,
       0
      ],
      "rotation": [
@@ -4368,16 +5593,21 @@
      ]
     },
     "Sprite": {
-     "figure": "Circle",
-     "layer": 4
+     "picture": "pictures/woman.png",
+     "columns": 3,
+     "rows": 1,
+     "frames": 3,
+     "layer": 4,
+     "pace": 0
     },
     "Legs": {
-     "speed": 1.82
+     "speed": 1.8
     },
     "Living": {
      "species": "person",
      "called": "Person",
      "sex": "female",
+     "full_size": 1.2,
      "names": [
       "Ada",
       "Bruno",
@@ -4404,7 +5634,7 @@
       "Yara",
       "Zeno"
      ],
-     "age": 5.38,
+     "age": 6.59,
      "span": 20,
      "grown_at": 4,
      "appetite": 110,
@@ -4420,10 +5650,10 @@
     },
     "Person": {
      "home": "House 3",
-     "greed": 73.0,
-     "warmth": 88.0,
-     "curiosity": 11.0,
-     "honesty": 71.0,
+     "greed": 54.0,
+     "warmth": 25.0,
+     "curiosity": 69.0,
+     "honesty": 80.0,
      "farming": 45,
      "fishing": 20,
      "hunting": 20
@@ -4431,7 +5661,7 @@
    }
   },
   {
-   "id": 108,
+   "id": 141,
    "parent": 0,
    "parts": {
     "Name": {
@@ -4439,8 +5669,8 @@
     },
     "Place": {
      "position": [
-      -5.01,
-      3.63,
+      -4.38,
+      4.66,
       0
      ],
      "rotation": [
@@ -4455,16 +5685,21 @@
      ]
     },
     "Sprite": {
-     "figure": "Circle",
-     "layer": 4
+     "picture": "pictures/man.png",
+     "columns": 3,
+     "rows": 1,
+     "frames": 3,
+     "layer": 4,
+     "pace": 0
     },
     "Legs": {
-     "speed": 1.75
+     "speed": 1.68
     },
     "Living": {
      "species": "person",
      "called": "Person",
      "sex": "male",
+     "full_size": 1.2,
      "names": [
       "Ada",
       "Bruno",
@@ -4491,7 +5726,7 @@
       "Yara",
       "Zeno"
      ],
-     "age": 6.04,
+     "age": 7.64,
      "span": 20,
      "grown_at": 4,
      "appetite": 110,
@@ -4507,18 +5742,18 @@
     },
     "Person": {
      "home": "House 3",
-     "greed": 71.0,
-     "warmth": 64.0,
-     "curiosity": 42.0,
-     "honesty": 29.0,
-     "farming": 20,
-     "fishing": 45,
+     "greed": 37.0,
+     "warmth": 78.0,
+     "curiosity": 72.0,
+     "honesty": 30.0,
+     "farming": 45,
+     "fishing": 20,
      "hunting": 20
     }
    }
   },
   {
-   "id": 109,
+   "id": 142,
    "parent": 0,
    "parts": {
     "Name": {
@@ -4526,8 +5761,8 @@
     },
     "Place": {
      "position": [
-      -13.65,
-      -5.46,
+      -12.8,
+      -4.05,
       0
      ],
      "rotation": [
@@ -4542,16 +5777,21 @@
      ]
     },
     "Sprite": {
-     "figure": "Circle",
-     "layer": 4
+     "picture": "pictures/woman.png",
+     "columns": 3,
+     "rows": 1,
+     "frames": 3,
+     "layer": 4,
+     "pace": 0
     },
     "Legs": {
-     "speed": 1.87
+     "speed": 1.89
     },
     "Living": {
      "species": "person",
      "called": "Person",
      "sex": "female",
+     "full_size": 1.2,
      "names": [
       "Ada",
       "Bruno",
@@ -4578,7 +5818,7 @@
       "Yara",
       "Zeno"
      ],
-     "age": 7.73,
+     "age": 6.99,
      "span": 20,
      "grown_at": 4,
      "appetite": 110,
@@ -4594,18 +5834,18 @@
     },
     "Person": {
      "home": "House 4",
-     "greed": 61.0,
-     "warmth": 75.0,
-     "curiosity": 66.0,
-     "honesty": 50.0,
-     "farming": 20,
+     "greed": 26.0,
+     "warmth": 45.0,
+     "curiosity": 75.0,
+     "honesty": 74.0,
+     "farming": 45,
      "fishing": 20,
-     "hunting": 45
+     "hunting": 20
     }
    }
   },
   {
-   "id": 110,
+   "id": 143,
    "parent": 0,
    "parts": {
     "Name": {
@@ -4613,8 +5853,8 @@
     },
     "Place": {
      "position": [
-      -13.18,
-      -4.0,
+      -13.94,
+      -5.08,
       0
      ],
      "rotation": [
@@ -4629,16 +5869,21 @@
      ]
     },
     "Sprite": {
-     "figure": "Circle",
-     "layer": 4
+     "picture": "pictures/man.png",
+     "columns": 3,
+     "rows": 1,
+     "frames": 3,
+     "layer": 4,
+     "pace": 0
     },
     "Legs": {
-     "speed": 1.66
+     "speed": 1.82
     },
     "Living": {
      "species": "person",
      "called": "Person",
      "sex": "male",
+     "full_size": 1.2,
      "names": [
       "Ada",
       "Bruno",
@@ -4665,7 +5910,7 @@
       "Yara",
       "Zeno"
      ],
-     "age": 5.12,
+     "age": 5.86,
      "span": 20,
      "grown_at": 4,
      "appetite": 110,
@@ -4681,10 +5926,10 @@
     },
     "Person": {
      "home": "House 4",
-     "greed": 40.0,
-     "warmth": 84.0,
-     "curiosity": 86.0,
-     "honesty": 89.0,
+     "greed": 78.0,
+     "warmth": 32.0,
+     "curiosity": 71.0,
+     "honesty": 42.0,
      "farming": 20,
      "fishing": 45,
      "hunting": 20
@@ -4692,7 +5937,7 @@
    }
   },
   {
-   "id": 111,
+   "id": 144,
    "parent": 0,
    "parts": {
     "Name": {
@@ -4700,8 +5945,8 @@
     },
     "Place": {
      "position": [
-      -9.74,
-      -4.98,
+      -9.14,
+      -5.01,
       0
      ],
      "rotation": [
@@ -4716,16 +5961,21 @@
      ]
     },
     "Sprite": {
-     "figure": "Circle",
-     "layer": 4
+     "picture": "pictures/woman.png",
+     "columns": 3,
+     "rows": 1,
+     "frames": 3,
+     "layer": 4,
+     "pace": 0
     },
     "Legs": {
-     "speed": 1.63
+     "speed": 1.71
     },
     "Living": {
      "species": "person",
      "called": "Person",
      "sex": "female",
+     "full_size": 1.2,
      "names": [
       "Ada",
       "Bruno",
@@ -4752,7 +6002,7 @@
       "Yara",
       "Zeno"
      ],
-     "age": 7.95,
+     "age": 7.96,
      "span": 20,
      "grown_at": 4,
      "appetite": 110,
@@ -4768,18 +6018,18 @@
     },
     "Person": {
      "home": "House 5",
-     "greed": 22.0,
-     "warmth": 38.0,
-     "curiosity": 33.0,
-     "honesty": 88.0,
-     "farming": 45,
+     "greed": 39.0,
+     "warmth": 63.0,
+     "curiosity": 75.0,
+     "honesty": 61.0,
+     "farming": 20,
      "fishing": 20,
-     "hunting": 20
+     "hunting": 45
     }
    }
   },
   {
-   "id": 112,
+   "id": 145,
    "parent": 0,
    "parts": {
     "Name": {
@@ -4787,8 +6037,8 @@
     },
     "Place": {
      "position": [
-      -9.57,
-      -5.22,
+      -9.69,
+      -5.08,
       0
      ],
      "rotation": [
@@ -4803,16 +6053,21 @@
      ]
     },
     "Sprite": {
-     "figure": "Circle",
-     "layer": 4
+     "picture": "pictures/man.png",
+     "columns": 3,
+     "rows": 1,
+     "frames": 3,
+     "layer": 4,
+     "pace": 0
     },
     "Legs": {
-     "speed": 1.83
+     "speed": 1.68
     },
     "Living": {
      "species": "person",
      "called": "Person",
      "sex": "male",
+     "full_size": 1.2,
      "names": [
       "Ada",
       "Bruno",
@@ -4839,7 +6094,7 @@
       "Yara",
       "Zeno"
      ],
-     "age": 6.58,
+     "age": 5.75,
      "span": 20,
      "grown_at": 4,
      "appetite": 110,
@@ -4855,14 +6110,1419 @@
     },
     "Person": {
      "home": "House 5",
-     "greed": 57.0,
-     "warmth": 69.0,
-     "curiosity": 85.0,
-     "honesty": 35.0,
-     "farming": 45,
+     "greed": 66.0,
+     "warmth": 25.0,
+     "curiosity": 47.0,
+     "honesty": 37.0,
+     "farming": 20,
      "fishing": 20,
-     "hunting": 20
+     "hunting": 45
     }
+   }
+  },
+  {
+   "id": 146,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Panel"
+    },
+    "Place": {
+     "position": [
+      36.5,
+      0,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      40,
+      24,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Square",
+     "color": [
+      0.09,
+      0.1,
+      0.14
+     ],
+     "layer": 20
+    }
+   }
+  },
+  {
+   "id": 147,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Lower strip"
+    },
+    "Place": {
+     "position": [
+      -13.4,
+      -10.7,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      60,
+      2.7,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Square",
+     "color": [
+      0.09,
+      0.1,
+      0.14
+     ],
+     "layer": 20
+    }
+   }
+  },
+  {
+   "id": 148,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Interface"
+    },
+    "Place": {
+     "position": [
+      0,
+      0,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      17.7,
+      10,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Square",
+     "opacity": 0,
+     "on_screen": true,
+     "layer": 40
+    }
+   }
+  },
+  {
+   "id": 149,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Title"
+    },
+    "Place": {
+     "position": [
+      4.85,
+      4.65,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Text": {
+     "words": "THE LIVING VALLEY",
+     "size": 0.2,
+     "color": [
+      0.55,
+      0.6,
+      0.75
+     ],
+     "align": "Left",
+     "layer": 60,
+     "on_screen": true,
+     "line": 0
+    }
+   }
+  },
+  {
+   "id": 150,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Time"
+    },
+    "Place": {
+     "position": [
+      4.85,
+      4.25,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Text": {
+     "words": "",
+     "size": 0.3,
+     "color": [
+      1,
+      0.86,
+      0.45
+     ],
+     "align": "Left",
+     "layer": 60,
+     "on_screen": true,
+     "line": 0
+    },
+    "Board": {
+     "shows": "time"
+    }
+   }
+  },
+  {
+   "id": 151,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Goal"
+    },
+    "Place": {
+     "position": [
+      4.85,
+      3.85,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Text": {
+     "words": "",
+     "size": 0.2,
+     "color": [
+      0.86,
+      0.88,
+      0.94
+     ],
+     "align": "Left",
+     "layer": 60,
+     "on_screen": true,
+     "line": 0
+    },
+    "Board": {
+     "shows": "goal"
+    }
+   }
+  },
+  {
+   "id": 152,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Count of rabbits"
+    },
+    "Place": {
+     "position": [
+      4.85,
+      3.35,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Text": {
+     "words": "",
+     "size": 0.2,
+     "color": [
+      0.95,
+      0.93,
+      0.9
+     ],
+     "align": "Left",
+     "layer": 60,
+     "on_screen": true,
+     "line": 0
+    },
+    "Board": {
+     "shows": "rabbits"
+    }
+   }
+  },
+  {
+   "id": 153,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Count of foxes"
+    },
+    "Place": {
+     "position": [
+      4.85,
+      3.02,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Text": {
+     "words": "",
+     "size": 0.2,
+     "color": [
+      0.95,
+      0.55,
+      0.25
+     ],
+     "align": "Left",
+     "layer": 60,
+     "on_screen": true,
+     "line": 0
+    },
+    "Board": {
+     "shows": "foxes"
+    }
+   }
+  },
+  {
+   "id": 154,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Count of people"
+    },
+    "Place": {
+     "position": [
+      4.85,
+      2.69,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Text": {
+     "words": "",
+     "size": 0.2,
+     "color": [
+      0.45,
+      0.7,
+      1
+     ],
+     "align": "Left",
+     "layer": 60,
+     "on_screen": true,
+     "line": 0
+    },
+    "Board": {
+     "shows": "people"
+    }
+   }
+  },
+  {
+   "id": 155,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Chart ground"
+    },
+    "Place": {
+     "position": [
+      21.9,
+      3.35,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      9.8,
+      3.7,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Rounded",
+     "color": [
+      0.13,
+      0.14,
+      0.18
+     ],
+     "layer": 21
+    }
+   }
+  },
+  {
+   "id": 156,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Chart of rabbit"
+    },
+    "Place": {
+     "position": [
+      0,
+      70,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      0.2,
+      0.2,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "color": [
+      0.95,
+      0.93,
+      0.9
+     ],
+     "layer": 22
+    },
+    "Chart": {
+     "of": "rabbit"
+    }
+   }
+  },
+  {
+   "id": 157,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Chart of fox"
+    },
+    "Place": {
+     "position": [
+      0,
+      70,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      0.2,
+      0.2,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "color": [
+      0.95,
+      0.55,
+      0.25
+     ],
+     "layer": 22
+    },
+    "Chart": {
+     "of": "fox"
+    }
+   }
+  },
+  {
+   "id": 158,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Chart of person"
+    },
+    "Place": {
+     "position": [
+      0,
+      70,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      0.2,
+      0.2,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "color": [
+      0.45,
+      0.7,
+      1
+     ],
+     "layer": 22
+    },
+    "Chart": {
+     "of": "person"
+    }
+   }
+  },
+  {
+   "id": 159,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Who"
+    },
+    "Place": {
+     "position": [
+      4.85,
+      0.25,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Text": {
+     "words": "",
+     "size": 0.25,
+     "color": [
+      1,
+      0.86,
+      0.45
+     ],
+     "align": "Left",
+     "layer": 60,
+     "on_screen": true,
+     "line": 0
+    },
+    "Board": {
+     "shows": "who"
+    }
+   }
+  },
+  {
+   "id": 160,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Life"
+    },
+    "Place": {
+     "position": [
+      4.85,
+      -0.3,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Text": {
+     "words": "",
+     "size": 0.18,
+     "color": [
+      0.86,
+      0.88,
+      0.94
+     ],
+     "align": "Left",
+     "layer": 60,
+     "on_screen": true,
+     "line": 0
+    },
+    "Board": {
+     "shows": "life"
+    }
+   }
+  },
+  {
+   "id": 161,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Wishes"
+    },
+    "Place": {
+     "position": [
+      4.85,
+      -1.0,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Text": {
+     "words": "",
+     "size": 0.18,
+     "color": [
+      0.55,
+      0.6,
+      0.75
+     ],
+     "align": "Left",
+     "layer": 60,
+     "on_screen": true,
+     "line": 0
+    },
+    "Board": {
+     "shows": "wish"
+    }
+   }
+  },
+  {
+   "id": 162,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Why"
+    },
+    "Place": {
+     "position": [
+      4.85,
+      -2.0,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Text": {
+     "words": "",
+     "size": 0.15,
+     "color": [
+      0.6,
+      0.95,
+      0.75
+     ],
+     "align": "Left",
+     "layer": 60,
+     "on_screen": true,
+     "line": 0
+    },
+    "Board": {
+     "shows": "why"
+    }
+   }
+  },
+  {
+   "id": 163,
+   "parent": 148,
+   "parts": {
+    "Name": {
+     "text": "Law share"
+    },
+    "Place": {
+     "position": [
+      0.3831,
+      -0.34500000000000003,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      0.2232,
+      0.046,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Rounded",
+     "color": [
+      0.13,
+      0.14,
+      0.18
+     ],
+     "layer": 60,
+     "on_screen": true
+    },
+    "Press": {
+     "grow": 0.03
+    },
+    "Text": {
+     "words": "Law: share food with all",
+     "size": 0.19,
+     "align": "Left",
+     "layer": 61,
+     "on_screen": true,
+     "color": [
+      0.86,
+      0.88,
+      0.94
+     ]
+    },
+    "Toggle": {
+     "tick": "Switch",
+     "at_right": true
+    },
+    "Decree": {
+     "gives": "share"
+    }
+   }
+  },
+  {
+   "id": 164,
+   "parent": 148,
+   "parts": {
+    "Name": {
+     "text": "Law spare rabbits"
+    },
+    "Place": {
+     "position": [
+      0.3831,
+      -0.4,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      0.2232,
+      0.046,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Rounded",
+     "color": [
+      0.13,
+      0.14,
+      0.18
+     ],
+     "layer": 60,
+     "on_screen": true
+    },
+    "Press": {
+     "grow": 0.03
+    },
+    "Text": {
+     "words": "Law: people hunt no rabbits",
+     "size": 0.19,
+     "align": "Left",
+     "layer": 61,
+     "on_screen": true,
+     "color": [
+      0.86,
+      0.88,
+      0.94
+     ]
+    },
+    "Toggle": {
+     "tick": "Switch",
+     "at_right": true
+    },
+    "Decree": {
+     "gives": "spare_rabbits"
+    }
+   }
+  },
+  {
+   "id": 165,
+   "parent": 148,
+   "parts": {
+    "Name": {
+     "text": "Tool look"
+    },
+    "Place": {
+     "position": [
+      -0.452,
+      -0.445,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      0.0847,
+      0.05,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Rounded",
+     "color": [
+      0.13,
+      0.14,
+      0.18
+     ],
+     "layer": 60,
+     "on_screen": true
+    },
+    "Press": {
+     "grow": 0.05
+    },
+    "Text": {
+     "words": "Look",
+     "size": 0.2,
+     "layer": 61,
+     "on_screen": true,
+     "color": [
+      0.86,
+      0.88,
+      0.94
+     ]
+    },
+    "Toggle": {
+     "tick": "Whole",
+     "group": "Tool",
+     "value": "look",
+     "shows": "Hand.Hand.tool",
+     "on": true
+    },
+    "Tip": {
+     "words": "Click somebody to see what they want and why"
+    }
+   }
+  },
+  {
+   "id": 166,
+   "parent": 148,
+   "parts": {
+    "Name": {
+     "text": "Tool sow"
+    },
+    "Place": {
+     "position": [
+      -0.3605,
+      -0.445,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      0.0847,
+      0.05,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Rounded",
+     "color": [
+      0.13,
+      0.14,
+      0.18
+     ],
+     "layer": 60,
+     "on_screen": true
+    },
+    "Press": {
+     "grow": 0.05
+    },
+    "Text": {
+     "words": "Sow 12",
+     "size": 0.2,
+     "layer": 61,
+     "on_screen": true,
+     "color": [
+      0.86,
+      0.88,
+      0.94
+     ]
+    },
+    "Toggle": {
+     "tick": "Whole",
+     "group": "Tool",
+     "value": "sow",
+     "shows": "Hand.Hand.tool",
+     "on": false
+    },
+    "Tip": {
+     "words": "Grass springs up where you click"
+    }
+   }
+  },
+  {
+   "id": 167,
+   "parent": 148,
+   "parts": {
+    "Name": {
+     "text": "Tool feed"
+    },
+    "Place": {
+     "position": [
+      -0.2689,
+      -0.445,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      0.0847,
+      0.05,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Rounded",
+     "color": [
+      0.13,
+      0.14,
+      0.18
+     ],
+     "layer": 60,
+     "on_screen": true
+    },
+    "Press": {
+     "grow": 0.05
+    },
+    "Text": {
+     "words": "Feed 12",
+     "size": 0.2,
+     "layer": 61,
+     "on_screen": true,
+     "color": [
+      0.86,
+      0.88,
+      0.94
+     ]
+    },
+    "Toggle": {
+     "tick": "Whole",
+     "group": "Tool",
+     "value": "feed",
+     "shows": "Hand.Hand.tool",
+     "on": false
+    },
+    "Tip": {
+     "words": "The nearest creature is not hungry any more"
+    }
+   }
+  },
+  {
+   "id": 168,
+   "parent": 148,
+   "parts": {
+    "Name": {
+     "text": "Tool scare"
+    },
+    "Place": {
+     "position": [
+      -0.1774,
+      -0.445,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      0.0847,
+      0.05,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Rounded",
+     "color": [
+      0.13,
+      0.14,
+      0.18
+     ],
+     "layer": 60,
+     "on_screen": true
+    },
+    "Press": {
+     "grow": 0.05
+    },
+    "Text": {
+     "words": "Scare 15",
+     "size": 0.2,
+     "layer": 61,
+     "on_screen": true,
+     "color": [
+      0.86,
+      0.88,
+      0.94
+     ]
+    },
+    "Toggle": {
+     "tick": "Whole",
+     "group": "Tool",
+     "value": "scare",
+     "shows": "Hand.Hand.tool",
+     "on": false
+    },
+    "Tip": {
+     "words": "Thunder: everybody runs away"
+    }
+   }
+  },
+  {
+   "id": 169,
+   "parent": 148,
+   "parts": {
+    "Name": {
+     "text": "Tool build"
+    },
+    "Place": {
+     "position": [
+      -0.0859,
+      -0.445,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      0.0847,
+      0.05,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Rounded",
+     "color": [
+      0.13,
+      0.14,
+      0.18
+     ],
+     "layer": 60,
+     "on_screen": true
+    },
+    "Press": {
+     "grow": 0.05
+    },
+    "Text": {
+     "words": "Build 30",
+     "size": 0.2,
+     "layer": 61,
+     "on_screen": true,
+     "color": [
+      0.86,
+      0.88,
+      0.94
+     ]
+    },
+    "Toggle": {
+     "tick": "Whole",
+     "group": "Tool",
+     "value": "build",
+     "shows": "Hand.Hand.tool",
+     "on": false
+    },
+    "Tip": {
+     "words": "Helps to repair the bridge"
+    }
+   }
+  },
+  {
+   "id": 170,
+   "parent": 148,
+   "parts": {
+    "Name": {
+     "text": "Strength"
+    },
+    "Place": {
+     "position": [
+      0.0424,
+      -0.445,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      0.1073,
+      0.034,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Rounded",
+     "color": [
+      0.13,
+      0.14,
+      0.18
+     ],
+     "layer": 60,
+     "on_screen": true
+    },
+    "Bar": {
+     "value": 100,
+     "most": 100,
+     "shows": "Hand.Hand.strength",
+     "color": [
+      0.45,
+      0.75,
+      1
+     ]
+    },
+    "Tip": {
+     "words": "Your strength. It comes back with time."
+    }
+   }
+  },
+  {
+   "id": 171,
+   "parent": 148,
+   "parts": {
+    "Name": {
+     "text": "Speed 1x"
+    },
+    "Place": {
+     "position": [
+      0.1441,
+      -0.445,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      0.0339,
+      0.05,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Rounded",
+     "color": [
+      0.13,
+      0.14,
+      0.18
+     ],
+     "layer": 60,
+     "on_screen": true
+    },
+    "Press": {
+     "grow": 0.05
+    },
+    "Text": {
+     "words": "1x",
+     "size": 0.2,
+     "layer": 61,
+     "on_screen": true,
+     "color": [
+      0.86,
+      0.88,
+      0.94
+     ]
+    },
+    "Toggle": {
+     "tick": "Whole",
+     "group": "Speed",
+     "value": "1",
+     "shows": "pace",
+     "on": true
+    }
+   }
+  },
+  {
+   "id": 172,
+   "parent": 148,
+   "parts": {
+    "Name": {
+     "text": "Speed 2x"
+    },
+    "Place": {
+     "position": [
+      0.1825,
+      -0.445,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      0.0339,
+      0.05,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Rounded",
+     "color": [
+      0.13,
+      0.14,
+      0.18
+     ],
+     "layer": 60,
+     "on_screen": true
+    },
+    "Press": {
+     "grow": 0.05
+    },
+    "Text": {
+     "words": "2x",
+     "size": 0.2,
+     "layer": 61,
+     "on_screen": true,
+     "color": [
+      0.86,
+      0.88,
+      0.94
+     ]
+    },
+    "Toggle": {
+     "tick": "Whole",
+     "group": "Speed",
+     "value": "2",
+     "shows": "pace",
+     "on": false
+    }
+   }
+  },
+  {
+   "id": 173,
+   "parent": 148,
+   "parts": {
+    "Name": {
+     "text": "Speed 4x"
+    },
+    "Place": {
+     "position": [
+      0.2209,
+      -0.445,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      0.0339,
+      0.05,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Rounded",
+     "color": [
+      0.13,
+      0.14,
+      0.18
+     ],
+     "layer": 60,
+     "on_screen": true
+    },
+    "Press": {
+     "grow": 0.05
+    },
+    "Text": {
+     "words": "4x",
+     "size": 0.2,
+     "layer": 61,
+     "on_screen": true,
+     "color": [
+      0.86,
+      0.88,
+      0.94
+     ]
+    },
+    "Toggle": {
+     "tick": "Whole",
+     "group": "Speed",
+     "value": "4",
+     "shows": "pace",
+     "on": false
+    }
+   }
+  },
+  {
+   "id": 174,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Hand"
+    },
+    "Place": {
+     "position": [
+      0,
+      0,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "Hand": {}
+   }
+  },
+  {
+   "id": 175,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Thunder"
+    },
+    "Place": {
+     "position": [
+      0,
+      60,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      3,
+      3,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "color": [
+      1,
+      0.95,
+      0.5
+     ],
+     "opacity": 0.5,
+     "layer": 8
+    },
+    "Thunder": {}
+   }
+  },
+  {
+   "id": 176,
+   "parent": 0,
+   "parts": {
+    "Name": {
+     "text": "Mark"
+    },
+    "Place": {
+     "position": [
+      0,
+      60,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1.6,
+      1.6,
+      1
+     ]
+    },
+    "Sprite": {
+     "figure": "Circle",
+     "color": [
+      1,
+      0.9,
+      0.3
+     ],
+     "opacity": 0.35,
+     "layer": 3
+    },
+    "Mark": {}
    }
   }
  ]

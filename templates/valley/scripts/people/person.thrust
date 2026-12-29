@@ -24,20 +24,25 @@ wants_walk = 0
 goal = ""
 carried = 0
 done_work = 0
+dressed = ""
 shared pace
 shared year
 shared year_length
-shared bridge_whole
 
 function need(good) { return max(0.05, 1.5 - get("{home}.House.{good}") / 12) * (0.7 + greed / 150) }
 
 every 0.5 {
+    if dressed != Living.sex {
+        dressed = Living.sex
+        if dressed = "female" { set_picture("pictures/woman.png") } else { set_picture("pictures/man.png") }
+        set_frame(floor(random(0, 2.99)))
+    }
     if Living.adult {
         wants_grain = (30 + farming) * need("grain")
         wants_fish = (25 + fishing) * need("meat")
         wants_meat = (25 + hunting) * need("meat")
         if known(law(spare_rabbits)) { wants_meat = 0 }
-        if not bridge_whole and x < 2 {
+        if not thing("Bridge").whole and x < 2 {
             wants_grain = 0
             wants_meat = 0
         }
@@ -158,6 +163,14 @@ function hunt_rabbits() {
             thing(partner).carried = carried
             say("Half is yours, {partner}!", 2)
         }
+    }
+}
+
+// Many hands: who stands at the bridge with this goal builds, says the rule builds.
+function build() {
+    goal = "building"
+    if place = "West Bank" or place = "East Bank" or travel("West Bank") {
+        say("Heave!", 0.5)
     }
 }
 

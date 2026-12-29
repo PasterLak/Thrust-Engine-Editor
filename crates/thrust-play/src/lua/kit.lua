@@ -6,6 +6,7 @@ local mine, on = nil, function()
     return "this works only while the game runs"
 end
 base.kit = kit
+kit.common = tools.common
 
 function tools.hands(work, row)
     on, mine = work, row

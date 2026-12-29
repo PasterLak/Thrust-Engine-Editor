@@ -1,0 +1,10 @@
+// Everybody runs from thunder. That it is a danger, one line in rules/life.rules says.
+left = 0
+
+every step {
+    if left > 0 {
+        left -= 1 per second
+        see_through(100 - left * 25)
+        if left <= 0 { put(0, 60) }
+    }
+}

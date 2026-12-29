@@ -1,4 +1,5 @@
 mod check;
+mod common;
 mod event;
 mod friendly;
 pub mod known;
@@ -12,6 +13,7 @@ mod terms;
 mod value;
 pub mod words;
 
+pub use common::{Asked, key};
 pub use friendly::friendly;
 pub use near::{maybe, near};
 
@@ -24,6 +26,8 @@ pub const END: &str = "thrust";
 pub struct Spoken {
     pub lua: String,
     pub wanted: Vec<(String, usize)>,
+    pub asked: Vec<Asked>,
+    pub gives: Vec<(String, usize)>,
 }
 
 pub fn is_thrust(path: &Path) -> bool {

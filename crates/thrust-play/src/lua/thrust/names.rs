@@ -1,5 +1,6 @@
 use super::super::print::quoted;
 use super::super::tree::Read;
+use super::common::is_only_common;
 use super::known::{self, Kind, PAUSES, TAKEN};
 use super::near::maybe;
 use super::speak::{Speaker, each, joined, local};
@@ -60,7 +61,11 @@ impl<'p> Speaker<'p> {
             let list = if own.shared { &mut shared } else { &mut fields };
             list.push(format!("[{}] = {text}", quoted(&own.name)));
         }
-        let mut text = format!("local Own = part {{ {} }} __calm()", fields.join(", "));
+        let mut text = if is_only_common(page) {
+            "__calm()".to_owned()
+        } else {
+            format!("local Own = part {{ {} }} __calm()", fields.join(", "))
+        };
         if !shared.is_empty() {
             let _ = write!(text, " shared {{ {} }}", shared.join(", "));
         }
@@ -141,6 +146,7 @@ impl<'p> Speaker<'p> {
             match &own.what {
                 Do::Set(target, math, value) => {
                     let What::Name(name) = &target.what else { continue };
+                    self.is_free(name, own.line)?;
                     if self.is_known(name) {
                         continue;
                     }

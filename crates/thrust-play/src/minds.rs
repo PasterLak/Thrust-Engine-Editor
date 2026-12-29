@@ -2,6 +2,7 @@ mod actor;
 mod cache;
 #[cfg(test)]
 mod tests;
+mod uses;
 mod words;
 
 use crate::blocks::Me;
@@ -12,6 +13,7 @@ use thrust_core::{EventLog, QuickMap, QuickSet, Result};
 use thrust_ecs::{Entity, World};
 use thrust_minds::{Formula, LEVELS, Mind as Plan, State, read};
 use thrust_reflect::Registry;
+pub use uses::used;
 pub use words::{DEEDS, Lines, QUESTIONS, Wanted, own_deeds};
 
 pub struct Mind {
@@ -67,6 +69,10 @@ part!(Formulas { values: Vec::new() });
 
 pub fn check(texts: &[&str]) -> Option<rules::Wrong> {
     let mut known: QuickSet<String> = QuickSet::default();
+    let texts = match uses::woven(texts) {
+        Ok(texts) => texts,
+        Err(wrong) => return Some(wrong),
+    };
     for (file, text) in texts.iter().enumerate() {
         let found = match read(text) {
             Ok(found) => found,
@@ -105,6 +111,7 @@ fn link(text: &str) -> Result<(String, Formula)> {
 
 impl Minds {
     pub fn take(&mut self, texts: &[&str]) {
+        let texts = uses::woven(texts).unwrap_or_default();
         let minds = texts.iter().filter_map(|text| read(text).ok()).flatten();
         self.plans = minds.map(|mind| (mind.name.clone(), mind)).collect();
         self.told.clear();

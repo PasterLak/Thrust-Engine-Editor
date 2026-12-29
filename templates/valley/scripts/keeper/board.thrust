@@ -1,0 +1,52 @@
+// Every line of the panel says one thing. What it shows, its value `shows` tells.
+shows = "goal"
+shared year
+shared season
+
+every 0.1 {
+    valley = thing("Valley")
+    bridge = thing("Bridge")
+    chosen = thing("Hand").chosen
+    if shows = "time" { write("Year {floor(year) + 1}, {season}") }
+    if shows = "goal" {
+        if valley.over != "" { write("{valley.over}  R: again") }
+        else if not bridge.whole { write("The bridge is broken! {round(bridge.work)} %") }
+        else { write("Keep all three alive for 10 years") }
+    }
+    if shows = "rabbits" { write("Rabbits {valley.rabbits}   speed {round(valley.rabbit_speed * 100) / 100}") }
+    if shows = "foxes" { write("Foxes {valley.foxes}   speed {round(valley.fox_speed * 100) / 100}") }
+    if shows = "people" { write("People {valley.people}   {valley.news}") }
+    if chosen = "" or count_of(chosen) = 0 {
+        if shows = "who" { write("Click somebody") }
+        if shows = "life" or shows = "wish" or shows = "why" { write("") }
+    } else {
+        if shows = "who" { write(portrait(chosen)) }
+        if shows = "life" { write(life(chosen)) }
+        if shows = "wish" { write(wishes(chosen)) }
+        if shows = "why" { write(reason(chosen)) }
+    }
+}
+
+function portrait(one) { return "{one}, {thing(one).sex}, {round(thing(one).age * 10) / 10} years" }
+
+function life(one) {
+    about = "wants to {get("{one}.Mind.doing")}, hunger {round(thing(one).hunger)}"
+    if thing(one).mother != "" { about = "{about}\nchild of {thing(one).mother} and {thing(one).father}" }
+    return "{about}\nchildren {count_facts(parent(one, _))}, generation {thing(one).generation}"
+}
+
+function wishes(one) {
+    if not known(person(one)) { return "speed {round(thing(one).speed * 100) / 100}  sight {round(thing(one).sight * 100) / 100}  courage {round(thing(one).courage)}" }
+    return "farms {round(thing(one).farming)}  fishes {round(thing(one).fishing)}  hunts {round(thing(one).hunting)}\ngreed {round(thing(one).greed)}  warmth {round(thing(one).warmth)}  honesty {round(thing(one).honesty)}"
+}
+
+// The rules prove what matters most about somebody right now.
+function reason(one) {
+    if known(danger(one, _)) { return why(danger(one, _)) }
+    if known(distrusted(one, _)) { return why(distrusted(one, _)) }
+    if known(may_trade(one, _)) { return why(may_trade(one, _)) }
+    if known(may_borrow(one, _)) { return why(may_borrow(one, _)) }
+    if known(may_pair(one, _)) { return why(may_pair(one, _)) }
+    if known(meal(one, _)) { return why(meal(one, _)) }
+    return ""
+}

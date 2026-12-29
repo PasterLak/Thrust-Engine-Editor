@@ -245,7 +245,15 @@ impl Speaker<'_> {
             return trouble(line, format!("a value is missing, write {}", example()));
         }
         let texts = all.into_iter().flatten().map(|own| Ok(self.expr(own)?.0));
-        let texts: Vec<_> = texts.collect::<Read<_>>()?;
+        let mut texts: Vec<_> = texts.collect::<Read<_>>()?;
+        if self.functions.get(name).is_some_and(|own| own.shared) {
+            texts.insert(0, "self".into());
+            return Ok(format!("common.{}({})", function(name), texts.join(", ")));
+        }
+        if self.in_common {
+            let text = format!("`{name}` belongs to one thing, a shared function reaches only shared ones");
+            return trouble(line, text);
+        }
         Ok(format!("self:{}({})", function(name), texts.join(", ")))
     }
 
@@ -274,6 +282,12 @@ impl Speaker<'_> {
 
     pub(super) fn method(&self, from: &Expr, name: &str, given: &[Given]) -> Read<String> {
         let line = from.line;
+        if let What::Name(part) = &from.what
+            && part.starts_with(char::is_uppercase)
+            && !self.is_value(part)
+        {
+            return self.foreign(part, name, given, line);
+        }
         let (text, kind) = self.expr(from)?;
         let action = known::OF_THINGS.get(name);
         let value = known::OF_VALUES.get(name);

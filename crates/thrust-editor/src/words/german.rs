@@ -277,6 +277,11 @@ pub const WORDS: &[(&str, &str)] = &[
         "template.detective.hint",
         "Jedes Mal ein neuer Mord; Regeln (Datalog) finden, wer lügt, und beweisen die Tat",
     ),
+    ("template.valley", "Das lebendige Tal"),
+    (
+        "template.valley.hint",
+        "Tiere und Menschen leben, essen, lieben, handeln und verändern sich von Generation zu Generation. Alle Sprachen in einem Spiel",
+    ),
     ("template.museum", "Der leise Dieb"),
     (
         "template.museum.hint",

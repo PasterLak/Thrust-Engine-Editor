@@ -29,7 +29,13 @@ pub struct Wanted {
     pub line: usize,
 }
 
-pub fn own_deeds(text: &str) -> Option<Vec<Wanted>> {
+pub fn own_deeds(texts: &[&str]) -> Vec<Option<Vec<Wanted>>> {
+    let woven = super::uses::woven(texts);
+    let woven = woven.unwrap_or_else(|_| texts.iter().map(|text| (*text).into()).collect());
+    woven.iter().map(|text| deeds_of(text)).collect()
+}
+
+fn deeds_of(text: &str) -> Option<Vec<Wanted>> {
     let minds = read(text).ok()?;
     let mut found = Vec::new();
     for mind in &minds {
@@ -57,6 +63,7 @@ pub struct Lines {
 impl Lines {
     pub fn read(texts: &[&str]) -> Self {
         let mut plans = Vec::new();
+        let texts = super::uses::woven(texts).unwrap_or_default();
         for (file, text) in texts.iter().enumerate() {
             plans.extend(
                 read(text)

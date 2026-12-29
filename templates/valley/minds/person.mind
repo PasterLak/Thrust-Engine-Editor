@@ -7,6 +7,7 @@ mind person {
     when may_borrow(me, _) { borrow }
     when may_repay(me, _) and Person.honesty > 35 { repay }
     when may_trade(me, _) { trade }
+    when may_build(me, bridge) { build }
 
     choose {
         want Person.wants_grain { farm }

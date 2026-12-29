@@ -9,5 +9,5 @@ every step {
     amount = min(100, amount + (growth * 1.2 * pace per second))
     if amount > 30 { green = true }
     if amount < 8 { green = false }
-    size = 40 + amount * 0.6
+    set_frame(min(3, floor(amount / 25)))
 }

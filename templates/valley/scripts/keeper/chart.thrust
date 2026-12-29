@@ -1,0 +1,18 @@
+// Draws how many there are: every tenth of a year it leaves a copy of itself on the chart.
+of = "rabbit"
+kept = false
+next = 0
+shared year
+
+every 0.3 {
+    if not kept and year >= next and year < 10 {
+        next += 0.1
+        many = thing("Valley").people
+        if of = "rabbit" { many = thing("Valley").rabbits }
+        if of = "fox" { many = thing("Valley").foxes }
+        put(17.4 + year * 0.9, 1.75 + min(100, many) * 0.032)
+        copy()
+    }
+}
+
+when copied { kept = true }

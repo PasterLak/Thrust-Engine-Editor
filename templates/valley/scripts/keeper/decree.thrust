@@ -1,0 +1,6 @@
+// A switch on the panel gives a law or takes it back. A law is only a fact, the rules do the rest.
+gives = "share"
+
+every 0.2 {
+    if Toggle.on { know(law(gives)) } else { forget(law(gives)) }
+}

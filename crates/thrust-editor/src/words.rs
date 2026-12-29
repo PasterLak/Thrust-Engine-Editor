@@ -469,6 +469,12 @@ const WORDS: &[(&str, &str, &str)] = &[
         "A new murder each time; rules (Datalog) find who lies and prove who did it",
         "Каждый раз новое убийство; правила (Datalog) находят, кто лжёт, и доказывают вину",
     ),
+    ("template.valley", "The Living Valley", "Живая долина"),
+    (
+        "template.valley.hint",
+        "Animals and people live, eat, love, trade and change from generation to generation. All languages in one game",
+        "Звери и люди живут, едят, любят, торгуют и меняются из поколения в поколение. Все языки в одной игре",
+    ),
     ("template.museum", "The Quiet Thief", "Тихий вор"),
     (
         "template.museum.hint",

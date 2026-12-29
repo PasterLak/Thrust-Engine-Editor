@@ -1,0 +1,20 @@
+// The bridge joins the two banks. A storm breaks it, and then the rules know no road across.
+// Nobody else changes its values: builders only say that they build, and the bridge counts them.
+whole = true
+work = 0
+shared pace
+
+when hear("storm") {
+    whole = false
+    work = 0
+}
+
+when hear("keeper builds") { work += 50 }
+
+every step {
+    if whole { set_frame(0) } else {
+        set_frame(1)
+        work += count_facts(builds(_, me)) * (12 * pace per second)
+        if work >= 100 { whole = true }
+    }
+}

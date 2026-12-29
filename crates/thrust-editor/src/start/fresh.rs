@@ -19,7 +19,7 @@ const KINDS: [(Kind, Shelf, Shelf); 3] = [
     (
         Kind::Flat,
         &["flat", "side"],
-        &["jumper", "castle", "detective", "museum"],
+        &["jumper", "castle", "detective", "museum", "valley"],
     ),
     (Kind::Headset, &["bare", "vr"], &[]),
 ];

@@ -436,9 +436,17 @@ function tools.bind(work, get, set, time, delta, flat)
     call, now.time, now.delta, now.flat = work, time, delta, flat
 end
 
-function tools.place(name)
-    local held, file = {}, { name = name, shared = {}, whens = {}, works = {} }
+local commons = {}
+
+function tools.common(part, name)
+    local own = commons[part]
+    return own and own[name] or error(("no script has this shared function `%s`"):format(name), 3)
+end
+
+function tools.place(name, key)
+    local held, file = { common = {} }, { name = name, shared = {}, whens = {}, works = {} }
     files[name] = file
+    commons[key or name] = held.common
     return setmetatable({}, {
         __index = setmetatable(held, { __index = base }),
         __newindex = function(_, key, value)

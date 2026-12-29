@@ -160,7 +160,7 @@ fn is_built(name: &str) -> bool {
 
 fn mind(text: &str, lines: &[&str], inks: &[Vec<Piece>]) -> Mets {
     let keys = Tongue::Minds.keys();
-    let wanted = own_deeds(text);
+    let wanted = own_deeds(&[text]).pop().flatten();
     let whole = wanted.is_some();
     let deeds: BTreeSet<_> = wanted.into_iter().flatten().map(|own| own.deed).collect();
     let (mut found, mut calls) = (Mets::new(), Calls::default());
@@ -168,7 +168,12 @@ fn mind(text: &str, lines: &[&str], inks: &[Vec<Piece>]) -> Mets {
         let all = tokens(line, pieces, true);
         for (at, own) in all.iter().enumerate() {
             calls.step(&all, at, keys);
-            let made = if before(&all, at) == "mind" && own.is_word() {
+            let made = if before(&all, at) == "use" && own.is_word() && after(&all, at) != "(" {
+                calls.clear();
+                own.met(Kind::Mind, own.text)
+            } else if own.text == "use" && after(&all, at) != "(" {
+                continue;
+            } else if before(&all, at) == "mind" && own.is_word() {
                 calls.clear();
                 let mut made = own.met(Kind::Mind, own.text);
                 made.makes = true;

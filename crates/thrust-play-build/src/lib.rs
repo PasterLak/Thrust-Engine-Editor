@@ -468,6 +468,10 @@ pub fn scan(folder: &str) -> io::Result<()> {
                 return Err(fail(source, &trouble));
             }
         }
+        let paths = tables.iter().map(|source| source.path.as_path());
+        if let Some((index, trouble)) = told::lost_call(&paths.zip(&tales).collect::<Vec<_>>()) {
+            return Err(fail(&tables[index], &trouble));
+        }
         shared = everyone(first, &programs, !tables.is_empty(), &mut scripts)?;
         out.push_str(&shared);
         out.push_str(&block_scripts(&visual, &programs[..own], &mut scripts)?);
@@ -524,9 +528,8 @@ mod tests {
         let folders = ["../../templates", "../../tests/templates"];
         let folders = folders.map(|folder| Path::new(env!("CARGO_MANIFEST_DIR")).join(folder));
         for template in folders.iter().flat_map(|folder| fs::read_dir(folder).unwrap()) {
-            let scripts = fs::read_dir(template.unwrap().path().join("scripts"));
-            for file in scripts.into_iter().flatten() {
-                let text = fs::read_to_string(file.unwrap().path()).unwrap();
+            for file in folder::all(&template.unwrap().path()) {
+                let text = fs::read_to_string(file).unwrap();
                 assert!(
                     read("own", "", &text)
                         .parts

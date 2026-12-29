@@ -5,7 +5,7 @@
 leads(House, village, 4) :- house(House).
 leads(village, west_bank, 7).
 leads(west_bank, pier, 6).
-leads(west_bank, east_bank, 3) :- shared_bridge_whole(yes).
+leads(west_bank, east_bank, 3) :- bridge_whole(_).
 leads(east_bank, field, 7).
 leads(east_bank, forest, 9).
 road(A, B, Time) :- leads(A, B, Time).
@@ -62,3 +62,9 @@ team(X, Y) :- hunter(X), hunter(Y), near(X, Y), lives(X, A), lives(Y, B), not di
 
 % 8. THE HARVEST.
 ripe(X) :- meadow_crop(X), meadow_amount(X, N), N >= 60.
+
+% 9. BUILDING TOGETHER. The bridge serves everybody, so everybody may help.
+may_build(X, Bridge) :- bridge(Bridge), not bridge_whole(Bridge), grown(X).
+builds(X, Bridge) :- may_build(X, Bridge), person_goal(X, building), near(X, Bridge).
+
+distrusted(X, House) :- lives(X, Home), distrusts(House, Home).

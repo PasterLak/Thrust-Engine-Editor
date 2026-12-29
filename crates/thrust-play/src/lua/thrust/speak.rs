@@ -39,6 +39,9 @@ pub(super) struct Speaker<'p> {
     pub(super) shared: BTreeMap<&'p str, Kind>,
     pub(super) functions: BTreeMap<&'p str, &'p Own>,
     waiting: BTreeSet<&'p str>,
+    pub(super) hidden: BTreeSet<&'p str>,
+    pub(super) in_common: bool,
+    pub(super) asked: RefCell<Vec<super::Asked>>,
     pub(super) scope: Scope,
     out: String,
     line: usize,
@@ -159,6 +162,9 @@ pub fn speak(page: &Page) -> Read<Spoken> {
         shared: BTreeMap::new(),
         functions: BTreeMap::new(),
         waiting: waiting(page),
+        hidden: BTreeSet::new(),
+        in_common: false,
+        asked: RefCell::default(),
         scope: Scope::new(Place::Event, false),
         out: String::new(),
         line: 1,
@@ -167,15 +173,22 @@ pub fn speak(page: &Page) -> Read<Spoken> {
     speaker.values(page)?;
     let steps = page.events.iter().filter(|own| own.when == When::Step).count();
     for own in &page.functions {
-        speaker.own(own)?;
+        if own.shared {
+            speaker.common(own)?;
+        } else {
+            speaker.own(own)?;
+        }
     }
     for own in &page.events {
         speaker.event(own, steps == 1)?;
     }
     let wanted = page.values.iter().filter(|own| own.start.is_none());
+    let gives = page.functions.iter().filter(|own| own.shared);
     Ok(Spoken {
         lua: speaker.out,
         wanted: wanted.map(|own| (own.name.clone(), own.line)).collect(),
+        asked: speaker.asked.into_inner(),
+        gives: gives.map(|own| (own.name.clone(), own.inputs.len())).collect(),
     })
 }
 
@@ -246,6 +259,10 @@ impl<'p> Speaker<'p> {
     }
 
     fn own(&mut self, own: &'p Own) -> Read<()> {
+        self.written(own, &format!("function Own:{}", function(&own.name)), "")
+    }
+
+    pub(super) fn written(&mut self, own: &'p Own, head: &str, first: &str) -> Read<()> {
         let waits = self.waiting.contains(own.name.as_str());
         self.scope = Scope::new(Place::Function, waits);
         self.scope.gives = waits;
@@ -255,8 +272,10 @@ impl<'p> Speaker<'p> {
             }
             self.input(name, Kind::Any, own.line)?;
         }
-        let inputs: Vec<_> = own.inputs.iter().map(|name| local(name)).collect();
-        let head = format!("function Own:{}({})", function(&own.name), inputs.join(", "));
+        let inputs = own.inputs.iter().map(|name| local(name));
+        let me = (!first.is_empty()).then(|| first.to_owned());
+        let inputs: Vec<_> = me.into_iter().chain(inputs).collect();
+        let head = format!("{head}({})", inputs.join(", "));
         self.whole(own.line, &head, &own.body, "", "end")
     }
 

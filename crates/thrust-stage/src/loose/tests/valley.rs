@@ -1,6 +1,5 @@
 use super::castle::open;
 use super::*;
-use std::time::Instant;
 use thrust_core::EventLog;
 use thrust_play::Thing;
 
@@ -31,29 +30,34 @@ fn traits(session: &mut Session, kind: &str) -> (usize, [f64; 5]) {
 #[ignore]
 fn the_valley_over_many_years() {
     let _turn = TURN.lock().unwrap_or_else(PoisonError::into_inner);
-    let (root, mut own) = open("valley", "valley");
-    for half in 0..24 {
-        let start = Instant::now();
+    let tag = std::env::var("VALLEY").unwrap_or_else(|_| "valley".into());
+    let (root, mut own) = open(&tag, &tag.replace(['/', '.'], "_"));
+    let mut line = String::new();
+    for _ in 0..20 {
         steps(&mut own, 1800);
-        let took = start.elapsed().as_secs_f64() * 1000.0 / 1800.0;
-        print!("year {:.1}: {took:.2} ms a step", f64::from(half + 1) / 2.0);
-        for kind in ["rabbit", "fox", "person"] {
-            let (count, own) = traits(&mut own, kind);
-            print!("  {kind} {count} {own:.1?}");
-        }
-        let (world, _) = own.parts();
-        println!();
-        let known = world.resource::<thrust_play::rules::Rulebook>().unwrap().known.clone();
-        for name in ["married", "traded", "owes", "repaid", "cheated", "parent"] {
-            let count = known.iter().filter(|own| own.starts_with(name)).count();
-            print!(" {name} {count}");
-        }
-        println!();
-        let log = world.resource::<EventLog>().unwrap();
-        for event in log.since(0).take(3) {
-            println!("   {}", event.text);
+        let all = ["rabbit", "fox", "person"].map(|kind| traits(&mut own, kind));
+        line += &format!("{}/{}/{} ", all[0].0, all[1].0, all[2].0);
+        if all.iter().any(|kind| kind.0 == 0) {
+            break;
         }
     }
+    let speeds = ["rabbit", "fox"].map(|kind| traits(&mut own, kind).1[0]);
+    let (world, _) = own.parts();
+    let known = world
+        .resource::<thrust_play::rules::Rulebook>()
+        .unwrap()
+        .known
+        .clone();
+    for name in ["married", "traded", "owes", "repaid", "cheated"] {
+        let count = known.iter().filter(|own| own.starts_with(name)).count();
+        line += &format!("{name} {count} ");
+    }
+    let mut ends = std::collections::BTreeMap::new();
+    for own in known.iter().filter(|own| own.starts_with("died(")) {
+        let short: Vec<_> = own.split(',').take(2).collect();
+        *ends.entry(short.join(",")).or_insert(0) += 1;
+    }
+    println!("{tag}: {line} {speeds:.2?} {ends:?}");
     drop(std::fs::remove_dir_all(root));
 }
 
@@ -72,21 +76,49 @@ fn valley_watch() {
                 let (life, own) = (&parts["Living"], &parts["Person"]);
                 println!(
                     "{} age {} h {} {} | {} at {} carries {} | g {} f {} m {} l {} c {} w {}",
-                    parts["Name"]["text"], life["age"], life["hunger"], parts["Mind"]["doing"], own["home"], own["place"],
-                    own["carried"], own["wants_grain"], own["wants_fish"], own["wants_meat"], own["wants_love"],
-                    own["wants_child"], own["wants_walk"]
+                    parts["Name"]["text"],
+                    life["age"],
+                    life["hunger"],
+                    parts["Mind"]["doing"],
+                    own["home"],
+                    own["place"],
+                    own["carried"],
+                    own["wants_grain"],
+                    own["wants_fish"],
+                    own["wants_meat"],
+                    own["wants_love"],
+                    own["wants_child"],
+                    own["wants_walk"]
                 );
             }
             if !parts["House"].is_null() {
                 let own = &parts["House"];
-                print!("{} g{} m{} p{}  ", parts["Name"]["text"], own["grain"], own["meat"], own["people"]);
+                print!(
+                    "{} g{} m{} p{}  ",
+                    parts["Name"]["text"], own["grain"], own["meat"], own["people"]
+                );
             }
         }
-        for ask in ["has_food(X)", "lives(X, H)", "house_total(X, N)", "may_trade(X, H)", "deal(A, B, C, D)"] {
+        for ask in [
+            "at_hand(X)",
+            "hand(X)",
+            "near(hand, X)",
+            "house_total(X, N)",
+            "deal(A, B, C, D)",
+            "distrusts(A, B)",
+        ] {
             let mut book = world.resource_mut::<thrust_play::rules::Rulebook>().unwrap();
             println!("{ask}: {:?}", book.find(ask).unwrap());
         }
-        println!("{:?}", world.resource::<EventLog>().unwrap().since(0).map(|event| event.text.to_string()).collect::<Vec<_>>());
+        println!(
+            "{:?}",
+            world
+                .resource::<EventLog>()
+                .unwrap()
+                .since(0)
+                .map(|event| event.text.to_string())
+                .collect::<Vec<_>>()
+        );
     }
     drop(std::fs::remove_dir_all(root));
 }

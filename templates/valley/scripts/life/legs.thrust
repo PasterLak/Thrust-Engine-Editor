@@ -7,7 +7,6 @@ rush = 0
 there = true
 blocked = false
 shared pace
-shared bridge_whole
 
 every step {
     if rush > 0 {
@@ -17,7 +16,7 @@ every step {
         over_there = (x > 2) != (to_x > 2)
         on_bridge = abs(y) < 0.5 and abs(x - 2) < 1.5
         if over_there and not on_bridge {
-            blocked = not bridge_whole
+            blocked = not thing("Bridge").whole
             next_y = 0
             if x > 2 { next_x = 3.3 } else { next_x = 0.7 }
         }

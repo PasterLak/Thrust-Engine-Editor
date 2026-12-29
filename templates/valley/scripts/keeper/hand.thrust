@@ -1,0 +1,43 @@
+// The hand of the keeper: a click does what the chosen tool says. Every deed costs strength.
+// Whom the hand is near to, the rules know: at_hand(Creature).
+strength = 100
+tool = "look"
+chosen = ""
+shared pace
+shared year_length
+
+every step {
+    strength = min(100, strength + (60 * pace / year_length per second))
+    spot = mouse_at()
+    x = spot.x
+    y = spot.y
+}
+
+when key("mouse") {
+    if abs(x) < 16.5 and abs(y) < 9 {
+        if tool = "look" {
+            found = nearest_fact(at_hand(Who))
+            chosen = ""
+            if found != "" and distance_to(found) < 1 { chosen = found }
+        }
+        if tool = "sow" and pay(12) {
+            patch = nearest_fact(meadow(What))
+            thing(patch).amount = 100
+        }
+        if tool = "feed" and pay(12) {
+            found = nearest_fact(at_hand(Who))
+            if found != "" { thing(found).hunger = 0 }
+        }
+        if tool = "scare" and pay(15) {
+            thing("Thunder").put(x, y)
+            thing("Thunder").left = 2
+        }
+        if tool = "build" and not thing("Bridge").whole and pay(30) { send("keeper builds") }
+    }
+}
+
+function pay(much) {
+    if strength < much { return false }
+    strength -= much
+    return true
+}

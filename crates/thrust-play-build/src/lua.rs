@@ -1,4 +1,5 @@
 use crate::blocks::{self, Type, Variable};
+use crate::script::thrust;
 use crate::sharp::Trouble;
 use crate::told::tell;
 use mlua::{Function, HookTriggers, Lua, LuaOptions, StdLib, Table, Value};
@@ -241,7 +242,7 @@ pub fn read(files: &[(&str, &str)]) -> Result<Vec<Sheet>, Mistake> {
     let (lua, tools) = start().map_err(failed(0))?;
     for (index, (name, text)) in files.iter().enumerate() {
         let add = || -> mlua::Result<()> {
-            let place: Table = tools.get::<Function>("place")?.call(*name)?;
+            let place: Table = tools.get::<Function>("place")?.call((*name, thrust::key(name)))?;
             let chunk = lua.load(*text).set_name(format!("={name}"));
             let run = chunk.set_environment(place).into_function()?;
             tools.get::<Function>("add")?.call((*name, run))

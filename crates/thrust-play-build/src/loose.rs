@@ -127,6 +127,10 @@ pub fn scan(files: &[(&Path, &str)]) -> Result<(Loose, Vec<Wanted>), Mistake> {
         let tale = told::tell(path, text);
         tales.push(tale.map_err(|trouble| (index, trouble.line as u32, trouble.text))?);
     }
+    let paths = files.iter().map(|(path, _)| *path);
+    if let Some((index, trouble)) = told::lost_call(&paths.zip(&tales).collect::<Vec<_>>()) {
+        return Err((index, trouble.line as u32, trouble.text));
+    }
     let own: Vec<_> = files
         .iter()
         .zip(spoken.iter().zip(&tales))
@@ -188,6 +192,40 @@ mod tests {
     use std::path::PathBuf;
 
     #[test]
+    fn shared_functions_are_looked_up_in_all_files() {
+        let tools = "shared function mix(one, two) { return (one + two) / 2 }";
+        let told = |own: &str| {
+            let files = [
+                (Path::new("tools.thrust"), tools),
+                (Path::new("hero.thrust"), own),
+            ];
+            read(&files).map(|found| {
+                found
+                    .pages
+                    .iter()
+                    .map(|page| page.part.clone())
+                    .collect::<Vec<_>>()
+            })
+        };
+        let ask = |call: &str| format!("speed = 1\nwhen start {{\n    speed = {call}\n}}");
+        assert_eq!(told(&ask("Tools.mix(1, 2)")), Ok(vec![None, Some("Hero".into())]));
+        let wrong = |call: &str| told(&ask(call)).unwrap_err();
+        assert_eq!(
+            wrong("Tool.mix(1, 2)"),
+            (1, 3, "there is no script `Tool`".into())
+        );
+        assert_eq!(
+            wrong("Tools.mix(1)"),
+            (1, 3, "`Tools.mix` needs 2 values, not 1".into())
+        );
+        let (_, _, text) = wrong("Tools.mixx(1, 2)");
+        assert!(
+            text.starts_with("`Tools` has no shared function `mixx`") && text.contains("`mix`"),
+            "{text}"
+        );
+    }
+
+    #[test]
     fn the_scripts_of_every_template_are_right() {
         let folders = ["../../templates", "../../tests/templates"];
         let folders = folders.map(|folder| Path::new(env!("CARGO_MANIFEST_DIR")).join(folder));
@@ -196,12 +234,7 @@ mod tests {
             .flat_map(|folder| std::fs::read_dir(folder).unwrap());
         let mut checked = 0;
         for template in templates.flatten() {
-            let folder = template.path().join("scripts");
-            let files = std::fs::read_dir(folder).into_iter().flatten().flatten();
-            let files: Vec<PathBuf> = files
-                .map(|file| file.path())
-                .filter(|file| file.is_file())
-                .collect();
+            let files: Vec<PathBuf> = crate::folder::all(&template.path());
             if files.is_empty() || !files.iter().all(|file| runs(file)) {
                 continue;
             }

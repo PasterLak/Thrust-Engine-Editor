@@ -99,6 +99,7 @@ impl Speaker<'_> {
         if self.functions.contains_key(name.as_str()) || known::find(name).is_some() {
             return trouble(own.line, format!("a command needs brackets: {name}()"));
         }
+        self.is_free(name, own.line)?;
         if matches!(name.as_str(), "other" | "message") {
             let event = if name == "other" { "touch" } else { "hear" };
             let text = format!("`{name}` is known only inside when {event} {{ }}");

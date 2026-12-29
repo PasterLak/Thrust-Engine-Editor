@@ -1,0 +1,9 @@
+// A ring around the one the keeper looks at.
+
+every step {
+    chosen = thing("Hand").chosen
+    if chosen != "" and count_of(chosen) > 0 {
+        put(thing(chosen).x, thing(chosen).y)
+        show()
+    } else { hide() }
+}

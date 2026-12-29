@@ -94,8 +94,10 @@ impl Deeds {
     pub fn read(root: &Path, last: &Self) -> Self {
         let mut own = Self::default();
         let minds = texts(root, "minds", &[".mind"]);
-        for (file, text) in &minds {
-            if let Some(deeds) = own_deeds(text.trim_start_matches('\u{feff}')) {
+        let bare = minds.iter().map(|(_, text)| text.trim_start_matches('\u{feff}'));
+        let found = own_deeds(&bare.collect::<Vec<_>>());
+        for ((file, _), deeds) in minds.iter().zip(found) {
+            if let Some(deeds) = deeds {
                 own.wanted
                     .extend(deeds.into_iter().map(|deed| (file.clone(), deed)));
             } else {

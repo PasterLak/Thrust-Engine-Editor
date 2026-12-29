@@ -98,6 +98,7 @@ pub struct Own {
     pub name: String,
     pub inputs: Vec<String>,
     pub body: Body,
+    pub shared: bool,
     pub line: usize,
 }
 

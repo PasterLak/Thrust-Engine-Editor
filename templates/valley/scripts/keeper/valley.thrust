@@ -1,0 +1,67 @@
+// The time of the valley and its numbers.
+// Only what is one and the same for everybody is shared: time and season. This script alone changes them,
+// the others write `shared year` without a value and read. All other values belong to a thing: Valley.rabbits.
+shared pace = 1
+shared year_length = 60
+shared year = 0
+shared season = "spring"
+shared growth = 1
+rabbits = 24
+foxes = 6
+people = 10
+rabbit_speed = 1.6
+fox_speed = 1.85
+over = ""
+news = ""
+storm_at = 2.4
+goal_year = 10
+
+every step {
+    year += (1 per second) * pace / year_length
+}
+
+every 0.5 {
+    part_of_year = year - floor(year)
+    now = "winter"
+    growth = 0.4
+    if part_of_year < 0.25 {
+        now = "spring"
+        growth = 1.6
+    } else if part_of_year < 0.5 {
+        now = "summer"
+        growth = 1.2
+    } else if part_of_year < 0.75 {
+        now = "autumn"
+        growth = 0.9
+    }
+    season = now
+    if year > storm_at {
+        storm_at = year + random(2, 4)
+        send("storm")
+    }
+    count()
+    if over = "" {
+        if rabbits = 0 { over = "The rabbits are gone" }
+        else if foxes = 0 { over = "The foxes are gone" }
+        else if people = 0 { over = "The village is empty" }
+        else if year >= goal_year { over = "Ten years in balance!" }
+    }
+}
+
+function count() {
+    people = count_facts(kind(_, person))
+    rabbits = count_facts(kind(_, rabbit))
+    foxes = count_facts(kind(_, fox))
+    if rabbits > 0 { rabbit_speed = average("rabbit", rabbits) }
+    if foxes > 0 { fox_speed = average("fox", foxes) }
+}
+
+function average(species, many) {
+    sum = 0
+    for one in find_facts(kind(Who, species)) {
+        if count_of(one) > 0 { sum += thing(one).speed }
+    }
+    return sum / many
+}
+
+when key("R") { restart() }

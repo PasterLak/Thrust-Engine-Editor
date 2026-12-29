@@ -75,7 +75,6 @@ pub struct Me<'w> {
     pub delta: f32,
     pub time: f32,
     pub(crate) twins: Vec<Entity>,
-    pub(super) names: super::names::Names,
 }
 
 fn towards(from: Vec3, to: Vec3, step: f32) -> Vec3 {
@@ -98,6 +97,7 @@ impl<'w> Me<'w> {
         copies: &'static [CopyPart],
         [made, copied]: [bool; 2],
     ) -> Self {
+        super::names::look(world);
         let flat = world.resource::<Space>().is_some_and(|space| space.flat);
         let clock = world.resource::<Clock>();
         let (delta, time) = clock.map_or((0.0, 0.0), |clock| (clock.delta, clock.time));
@@ -112,7 +112,6 @@ impl<'w> Me<'w> {
             delta,
             time,
             twins: Vec::new(),
-            names: super::names::Names::default(),
         }
     }
 

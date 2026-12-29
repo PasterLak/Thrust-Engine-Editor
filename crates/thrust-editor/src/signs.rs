@@ -286,6 +286,7 @@ pub fn of_template(template: &str) -> Icon {
         "isle" => Icon::Lamp,
         "castle" => Icon::Check,
         "detective" => Icon::Person,
+        "valley" => Icon::Globe,
         "jumper" | "side" => Icon::Ball,
         _ => Icon::Spark,
     }

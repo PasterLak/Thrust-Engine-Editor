@@ -149,7 +149,10 @@ impl Reader {
             if self.is("when") || self.is("every") {
                 page.events.push(self.event()?);
             } else if self.eat("function") {
-                page.functions.push(self.own(line)?);
+                page.functions.push(self.own(line, false)?);
+            } else if self.is("shared") && self.after(1).text == "function" {
+                self.at += 2;
+                page.functions.push(self.own(line, true)?);
             } else if self.eat("shared") {
                 let name = self.name("a name")?;
                 let start = if self.eat("=") { Some(self.value()?) } else { None };
@@ -193,7 +196,7 @@ impl Reader {
         )
     }
 
-    fn own(&mut self, line: usize) -> Read<Own> {
+    fn own(&mut self, line: usize, shared: bool) -> Read<Own> {
         let name = self.name("the name of the function")?;
         self.need("(")?;
         let mut inputs = Vec::new();
@@ -209,6 +212,7 @@ impl Reader {
             name,
             inputs,
             body,
+            shared,
             line,
         })
     }
