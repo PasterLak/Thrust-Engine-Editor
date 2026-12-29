@@ -83,6 +83,7 @@ fn a_cloak_behind_its_own_gate_is_found_with_the_reason() {
     let found = whole(&game.0);
     let own = found.iter().find(|own| own.who == "Blue Cloak").unwrap();
     assert!(own.why.contains("not can_take(blue_cloak)"), "{}", own.why);
+    assert!(own.why.contains("not lets_through(blue_gate)"), "{}", own.why);
     assert!(matches!(&own.place, Place::Thing(scene, id) if scene == "main" && *id > 0));
     assert_eq!(own.rule.as_ref().unwrap().0, "checks/castle.rules");
 }

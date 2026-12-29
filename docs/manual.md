@@ -1270,7 +1270,7 @@ wrong(X, 'the player can never take it') :- key(X), not can_reach(X).
 hint(X, 'is this lamp meant to be off?') :- lamp(X), lamp_power(X, 0).
 ```
 
-`wrong(Thing, 'text')` is a mistake, `hint(Thing, 'text')` a remark. `wrong_about(Thing, 'text', Other)` and `hint_about(...)` name a second thing. All of them stand in **Output**, **Checks**, mistakes also under *Problems* and in the line at the bottom. A click selects the thing in the scene, opens another scene if it lies there, and unfolds the reason: first what is missing, then what is true. The name of the file on the right leads to the rule.
+`wrong(Thing, 'text')` is a mistake, `hint(Thing, 'text')` a remark. `wrong_about(Thing, 'text', Other)` and `hint_about(...)` name a second thing. All of them stand in **Output**, **Checks**, mistakes also under *Problems* and in the line at the bottom. A click selects the thing in the scene, opens another scene if it lies there, and unfolds the reason: first what is missing, followed from rule to rule down to the cause, then what is true. The rule that came closest stands first. The name of the file on the right leads to the rule.
 
 | Facts for checks | |
 | --- | --- |
