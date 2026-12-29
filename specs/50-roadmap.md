@@ -60,7 +60,7 @@ See the reports of `tools/drive.sh`. The list in `docs/manual.md` holds only wha
 | Minds: built out of blocks, the running line shown in the file, a question for a free line of sight, tile maps by sample from the menu and with fixed places | `thrust-play/src/minds`, `thrust-play/src/maps.rs`; `Pattern::grow` already takes fixed cells |
 | Lua: things as values and not only names, spawning from nothing, checked hints | `20-languages.md` |
 | C#: NativeAOT export, a project file for other editors, debugger | See `20-languages.md` |
-| First start of exported games: pictures and models are prepared on the player's machine | `AssetStore` knows a prepared file by the time its source was changed, which copying and unpacking may alter, and a pack has no way back to loose files. A pack that falls back to them, or a key without the time, would let the export prepare everything |
+| First start of games exported for another system: pictures and models are prepared on the player's machine | The export prepares and packs them by starting the game itself, which works only for the system of this PC. The cooked files do not depend on the system, so a stage of this PC could make the pack for the other one |
 | First start of exported games on Windows and macOS | On Linux with Mesa helper threads build the shaders (engine `specs/022-opengl.md`). Elsewhere the driver is asked to do it, which nobody has timed |
 | Panes as separate system windows, dropping files on Linux | `thrust-platform` has one window and no event for dropped files; on Windows and macOS the editor listens itself |
 | Scene editing for projects written in code | They have no scene file. Possible step: read and change parts of a running game through `thrust-agent` |
@@ -69,6 +69,22 @@ See the reports of `tools/drive.sh`. The list in `docs/manual.md` holds only wha
 | Glare around lamps in traced light, spots and panels, choosing lamp shadows | The engine draws glare only for `SceneDesc::lights`; the editor uses `lamps`, which can move without loading the scene again |
 | Code editor: renaming a name everywhere, checked hints for C# | `desk/mind.rs` speaks to rust-analyzer; C# needs a server of its own |
 | Sounds in the library; moves given to a dropped model by themselves | `library.rs` lists models and textures; `Actor` is added by hand |
-| Only the shaders a game needs, shorter first start with traced light | `Renderer` takes a smaller set of `MaterialFlags` only when `SceneDesc::room.materials` is 0, and the stage adds materials while it runs. The engine would have to accept new materials that stay within the flags it was built with |
+| Only the shaders a game needs, shorter first start with traced light | `Renderer` takes a smaller set of `MaterialFlags` only when `SceneDesc::room.materials` is 0, and the stage adds materials while it runs. See [the task for the engine](#task-for-the-engine-fewer-traced-shaders) |
 | Triangles and light by lamps in `Sheet` | The stage builds them from masks and cells |
 | File dialogs, waking the window from a thread | Missing in `thrust-platform` |
+
+## Task for the engine: fewer traced shaders
+
+The first traced start of a game compiles for about a minute, because the stage has to build the renderer for `MaterialFlags::ALL`.
+
+What stands in the way: `MaterialFlags::needs` in `thrust-scene/src/scene.rs` returns `ALL` as soon as `room.materials` is above 0, and `load_scene` in `thrust-render/src/renderer/population.rs` refuses a scene that needs more than `pipelines.features()`. Materials added later are checked already: `drawable` in `renderer/inhabitants.rs` returns `render.features` for flags the renderer was not built with.
+
+The change:
+
+1. `SceneRoom` gets `flags: Option<MaterialFlags>`, the flags that later materials may use. `None` means all of them, as today, so no caller changes.
+2. `MaterialFlags::needs` returns `ALL` only for `room.materials > 0` with `flags: None`. With `Some(flags)` it adds them to what the materials, meshes, ground and pages of the scene need.
+3. `Scene::windowed` in `loading.rs` keeps asking `needs`, so a room that allows `WINDOW` stays prepared for windows.
+
+Tests: a renderer built for a few flags loads a scene with room for materials; it takes a new material within these flags; it refuses one outside them with `render.features` and goes on drawing; `None` behaves as before.
+
+Then in this repository: `--pack-light` and `Rays::on_window` get the flags of all materials, models and prefabs of the project instead of `ALL`, `ROOM` passes the same flags, and a material outside them, which only a script can make, is drawn without its special flags and named in the log. Measure the first start with an empty driver cache before and after.

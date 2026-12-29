@@ -379,6 +379,9 @@ pub fn run(open: impl FnOnce(&Path) -> Result<Session>) -> Result<()> {
         }
         return Ok(());
     }
+    if std::env::args().any(|word| word == "--pack-all") {
+        return crate::ready::pack::make(&folder, open(&folder)?);
+    }
     if std::env::args().any(|word| word == "--pack-assets") {
         return crate::ready::make(&folder, open(&folder)?);
     }

@@ -103,7 +103,10 @@ pub const WORDS: &[(&str, &str)] = &[
     ("set.icon.hint", "icon.png in assets, quadratisch"),
     ("set.icon.none", "Dieses Bild gibt es in assets nicht"),
     ("set.icon.where", "Das Symbol kommt in Programme für Windows"),
-    ("set.ready", "Dateien vorbereiten"),
+    ("set.care", "Modelle und Texturen"),
+    ("set.care.packed", "Eine kleine Datei"),
+    ("set.care.ready", "Vorbereitet"),
+    ("set.care.plain", "Unverändert"),
     ("set.used", "Ungenutzte Dateien weglassen"),
     (
         "set.used.hint",

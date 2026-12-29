@@ -1,10 +1,14 @@
+pub mod pack;
+
 use crate::eye::Eye;
 use crate::screen::Screen;
 use crate::session::Session;
 use crate::settings::{read, scene};
 use serde_json::Value;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use std::time::{Duration, Instant, UNIX_EPOCH};
+use thrust_asset::AssetStore;
 use thrust_core::math::Vec3;
 use thrust_core::{Error, Result};
 use thrust_platform::{GlConfig, GlContext, GlFlavor};
@@ -61,7 +65,12 @@ fn settle(session: &mut Session, show: &mut Screen) -> Result<()> {
     Ok(())
 }
 
-pub fn make(folder: &Path, mut session: Session) -> Result<()> {
+pub fn make(folder: &Path, session: Session) -> Result<()> {
+    load(folder, session)?;
+    note_times(folder)
+}
+
+fn load(folder: &Path, mut session: Session) -> Result<Arc<AssetStore>> {
     let context = GlContext::offscreen(GlConfig {
         flavor: GlFlavor::Desktop,
         debug: false,
@@ -88,7 +97,7 @@ pub fn make(folder: &Path, mut session: Session) -> Result<()> {
     }
     show.fetch(&names);
     settle(&mut session, &mut show)?;
-    note_times(folder)
+    show.store()
 }
 
 fn note_times(folder: &Path) -> Result<()> {

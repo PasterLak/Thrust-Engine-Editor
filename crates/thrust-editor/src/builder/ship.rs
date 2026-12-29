@@ -105,15 +105,25 @@ impl Shop {
         if has_sharp(&self.root) {
             crate::sharp::pack(&place.join("dotnet"), kit.runtime().as_deref()).map_err(wrap())?;
         }
-        if data.join("cache").is_dir() {
-            std::fs::remove_dir_all(data.join("cache")).map_err(wrap())?;
-        }
-        if kit.is_own() && goods::Wish::read(&self.settings()).is_ready {
+        goods::clear(&data).map_err(wrap())?;
+        let care = goods::Wish::read(&self.settings()).care;
+        if kit.is_own() && care != goods::Care::Plain {
             let _ = self
                 .news
                 .send(News::Line(false, String::from("preparing the files of the game")));
-            if let Err(error) = goods::prepare(&own) {
-                let line = format!("warning: the first start will take longer: {}", error.message);
+            let done = if care == goods::Care::Packed {
+                goods::pack(&own, &self.root, &data)
+            } else {
+                goods::prepare(&own)
+            };
+            let lines = match done {
+                Ok(told) => told.lines().map(|line| format!("warning: {line}")).collect(),
+                Err(error) => vec![format!(
+                    "warning: the first start will take longer: {}",
+                    error.message
+                )],
+            };
+            for line in lines {
                 let _ = self.news.send(News::Line(false, line));
             }
         }

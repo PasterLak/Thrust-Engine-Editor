@@ -18,6 +18,7 @@ use thrust_gl::{Material, Room};
 use thrust_play::{Look, Shape};
 use thrust_video::Reel;
 
+pub const PACK: &str = "assets.pack";
 const GLANCE: u32 = 4;
 const MOST_THREADS: usize = 6;
 const MOST_TRIES: usize = 3;
@@ -204,7 +205,16 @@ fn load_shared(store: &AssetStore, assets: &Path, wanted: &Wanted) -> Result<Loa
 
 impl Loader {
     pub fn new(assets: &Path, cache: &Path) -> Result<Self> {
-        let store = Arc::new(AssetStore::folder(assets, cache));
+        let pack = assets.with_file_name(PACK);
+        let store = Arc::new(if pack.is_file() {
+            AssetStore::pack(&pack)?
+        } else {
+            AssetStore::folder(assets, cache)
+        });
+        Self::over(store, assets)
+    }
+
+    pub fn over(store: Arc<AssetStore>, assets: &Path) -> Result<Self> {
         let (orders, waiting) = channel::<Wanted>();
         let waiting = Arc::new(Mutex::new(waiting));
         let (deliver, done) = channel();

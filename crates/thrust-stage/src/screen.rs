@@ -202,6 +202,10 @@ impl Screen {
         self.gather() | std::mem::take(&mut self.stale)
     }
 
+    pub fn store(&mut self) -> Result<Arc<thrust_asset::AssetStore>> {
+        self.solid().map(|show| show.store())
+    }
+
     pub fn fetch(&mut self, models: &[String]) -> bool {
         self.solid.as_mut().is_none_or(|solid| solid.fetch(models))
     }

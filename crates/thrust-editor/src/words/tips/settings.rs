@@ -170,10 +170,10 @@ pub const TIPS: &[Tip] = &[
         "Größere Bilder werden auf so viele Pixel verkleinert. Spart Speicher. Wie es ist: unberührt.",
     ),
     (
-        "set.ready",
-        "The export prepares models and pictures, so the first start of the game is as fast as the next ones. The game takes more room. Only for the system of this PC.",
-        "Экспорт сразу готовит модели и картинки, и первый запуск игры такой же быстрый, как следующие. Игра занимает больше места. Только для системы этого компьютера.",
-        "Der Export bereitet Modelle und Bilder vor, so ist der erste Start so schnell wie die nächsten. Das Spiel braucht mehr Platz. Nur für das System dieses PCs.",
+        "set.care",
+        "One small file: the smallest game, but the export takes longer. Prepared: a fast export, but the game takes much more room. As they are: the game prepares them itself, so its first start is slow. The first two only for the system of this PC.",
+        "Один сжатый файл: игра меньше всего, но экспорт дольше. Подготовить: экспорт быстрее, но игра занимает гораздо больше места. Как есть: игра готовит их сама, и первый запуск медленный. Первые два — только для системы этого компьютера.",
+        "Eine kleine Datei: das kleinste Spiel, aber der Export dauert länger. Vorbereitet: ein schneller Export, aber das Spiel braucht viel mehr Platz. Unverändert: Das Spiel bereitet sie selbst vor, der erste Start ist langsam. Die ersten beiden nur für das System dieses PCs.",
     ),
     (
         "set.used",

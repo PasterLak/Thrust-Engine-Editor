@@ -99,7 +99,11 @@ pub fn load(store: &AssetStore, name: &str) -> Result<Model> {
     }
     let bytes = store.cooked(path, &format!("coarse {level} {COOK}"), |_| {
         Ok(write(&thin(&model, level)))
-    })?;
+    });
+    let bytes = match bytes {
+        Err(_) if store.is_pack() => return Ok(thin(&model, level)),
+        bytes => bytes?,
+    };
     let bare = Model {
         materials: model.materials.clone(),
         parts: model.parts.clone(),

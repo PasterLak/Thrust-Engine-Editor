@@ -7,9 +7,32 @@ use std::path::{Path, PathBuf};
 use thrust_play_build::blocks::packs;
 use thrust_wire::{number, text};
 
+const PACK: &str = "assets.pack";
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Care {
+    Packed,
+    Ready,
+    Plain,
+}
+
+impl Care {
+    pub const ALL: [(Self, &'static str); 3] = [
+        (Self::Packed, "packed"),
+        (Self::Ready, "ready"),
+        (Self::Plain, "plain"),
+    ];
+
+    pub fn read(own: &Value) -> Self {
+        let name = text(own, "files");
+        let known = Self::ALL.iter().find(|(_, own)| *own == name);
+        known.map_or(Self::Packed, |(care, _)| *care)
+    }
+}
+
 pub struct Wish {
     pub only_used: bool,
-    pub is_ready: bool,
+    pub care: Care,
     pub side: u32,
     pub icon: String,
 }
@@ -20,7 +43,7 @@ impl Wish {
         let own = settings.get("export").unwrap_or(&blank);
         Self {
             only_used: own.get("only_used").and_then(Value::as_bool) == Some(true),
-            is_ready: own.get("ready").and_then(Value::as_bool) != Some(false),
+            care: Care::read(own),
             side: number(own, "side") as u32,
             icon: text(own, "icon").to_owned(),
         }
@@ -48,9 +71,9 @@ pub fn files(folder: &Path, own: &str, found: &mut Vec<String>) -> Result<()> {
     Ok(())
 }
 
-fn words(root: &Path) -> Result<String> {
+fn words(root: &Path, folders: &[&str]) -> Result<String> {
     let mut all = String::new();
-    for folder in ["scenes", "materials", "prefabs", "scripts", "shaders"] {
+    for folder in folders {
         let mut own = Vec::new();
         files(&root.join(folder), "", &mut own)?;
         for name in own.into_iter().filter(|name| !name.ends_with(".light")) {
@@ -77,8 +100,16 @@ fn strewn(path: &Path) -> Option<String> {
     head.get("model")?.as_str().map(str::to_owned)
 }
 
+fn mask_of(path: &str) -> Option<String> {
+    let (stem, _) = path.rsplit_once('.').filter(|_| is_picture(path))?;
+    Some(format!("{stem}.alpha.png"))
+}
+
 pub fn used(root: &Path) -> Result<Vec<String>> {
-    let (mut all, words) = (Vec::new(), words(root)?);
+    let (mut all, words) = (
+        Vec::new(),
+        words(root, &["scenes", "materials", "prefabs", "scripts", "shaders"])?,
+    );
     let assets = root.join("assets");
     files(&assets, "", &mut all)?;
     let named = |path: &&String| {
@@ -104,12 +135,18 @@ pub fn used(root: &Path) -> Result<Vec<String>> {
             });
         }
     }
+    let masks: Vec<_> = keep.iter().filter_map(|path| mask_of(path)).collect();
+    keep.extend(masks);
     all.retain(|path| keep.contains(path));
     Ok(all)
 }
 
 fn side_of(settings: &Value, path: &str, most: u32) -> u32 {
-    let own = settings.get("imports").and_then(|imports| imports.get(path));
+    let imports = settings.get("imports").and_then(Value::as_object);
+    let own = imports.and_then(|imports| {
+        let masked = |(name, own): (&String, _)| (mask_of(name).as_deref() == Some(path)).then_some(own);
+        imports.get(path).or_else(|| imports.iter().find_map(masked))
+    });
     let own = own.map_or(0, |own| number(own, "side") as u32);
     match (own, most) {
         (0, most) => most,
@@ -163,19 +200,101 @@ pub fn deliver(root: &Path, data: &Path, settings: &Value) -> Result<()> {
         .map_err(|error| Error::other(error.message))
 }
 
-pub fn prepare(program: &Path) -> thrust_core::Result<()> {
+fn drop_packed(root: &Path, data: &Path) -> Result<()> {
+    let list = data.join("packed.txt");
+    let text = std::fs::read_to_string(&list)?;
+    std::fs::remove_file(&list)?;
+    let words = words(root, &["scenes", "prefabs", "scripts"])?;
+    let assets = data.join("assets");
+    let mut gone = HashSet::new();
+    for name in text.lines() {
+        if is_model(name) {
+            let folder = name
+                .rsplit_once('/')
+                .map_or(String::new(), |(folder, _)| format!("{folder}/"));
+            let needs = needs(&assets.join(name)).into_iter();
+            gone.extend(
+                needs
+                    .map(|need| format!("{folder}{need}"))
+                    .filter(|need| !is_picture(need)),
+            );
+            gone.insert(name.to_owned());
+        } else if !words.contains(name) {
+            gone.insert(name.to_owned());
+            gone.extend(mask_of(name));
+        }
+    }
+    for path in gone
+        .iter()
+        .map(|name| assets.join(name))
+        .filter(|path| path.is_file())
+    {
+        std::fs::remove_file(path)?;
+    }
+    if assets.is_dir() {
+        drop_empty(&assets)?;
+    }
+    Ok(())
+}
+
+fn drop_empty(folder: &Path) -> Result<()> {
+    for entry in std::fs::read_dir(folder)? {
+        let entry = entry?;
+        if entry.file_type()?.is_dir() {
+            drop_empty(&entry.path())?;
+        }
+    }
+    if std::fs::read_dir(folder)?.next().is_none() {
+        std::fs::remove_dir(folder)?;
+    }
+    Ok(())
+}
+
+fn drop_cache(data: &Path) -> Result<()> {
+    let cache = data.join("cache");
+    if cache.is_dir() {
+        std::fs::remove_dir_all(cache)?;
+    }
+    Ok(())
+}
+
+pub fn clear(data: &Path) -> Result<()> {
+    drop_cache(data)?;
+    for name in [PACK, "packed.txt"] {
+        if data.join(name).is_file() {
+            std::fs::remove_file(data.join(name))?;
+        }
+    }
+    Ok(())
+}
+
+pub fn pack(program: &Path, root: &Path, data: &Path) -> thrust_core::Result<String> {
+    let wrap = || thrust_core::Error::wrap::<Error>("editor.ready", data.display());
+    let told = order(program, "--pack-all").inspect_err(|_| {
+        let _ = clear(data);
+    })?;
+    drop_packed(root, data).map_err(wrap())?;
+    drop_cache(data).map_err(wrap())?;
+    Ok(told)
+}
+
+pub fn prepare(program: &Path) -> thrust_core::Result<String> {
+    order(program, "--pack-assets")
+}
+
+fn order(program: &Path, word: &str) -> thrust_core::Result<String> {
     let mut command = std::process::Command::new(program);
     command
-        .arg("--pack-assets")
+        .arg(word)
         .current_dir(program.parent().unwrap_or(Path::new(".")));
     let done = super::quiet(&mut command)
         .output()
         .map_err(thrust_core::Error::wrap("editor.ready", program.display()))?;
+    let text = String::from_utf8_lossy(&done.stderr).trim().to_owned();
     if done.status.success() {
-        return Ok(());
+        return Ok(text);
     }
-    let text = String::from_utf8_lossy(&done.stderr);
-    Err(thrust_core::Error::new("editor.ready", text.trim().to_owned()))
+    Err(thrust_core::Error::new("editor.ready", text))
 }
 
 pub fn icon(root: &Path, wish: &Wish, to: &Path) -> Result<Option<PathBuf>> {
@@ -228,7 +347,7 @@ mod tests {
             "local other = 'textures/wall.png' -- textures/old.png",
         );
         let picture = image::RgbImage::new(64, 32);
-        for name in ["wall", "old"] {
+        for name in ["wall", "wall.alpha", "old", "old.alpha"] {
             picture
                 .save(root.join(format!("assets/textures/{name}.png")))
                 .unwrap();
@@ -247,14 +366,33 @@ mod tests {
             [
                 "models/lamp/lamp.bin",
                 "models/lamp/lamp.gltf",
+                "textures/wall.alpha.png",
                 "textures/wall.png"
             ]
         );
-        let size = image::image_dimensions(data.join("assets/textures/wall.png")).unwrap();
-        assert_eq!(size, (16, 8));
+        for name in ["wall", "wall.alpha"] {
+            let size = image::image_dimensions(data.join(format!("assets/textures/{name}.png"))).unwrap();
+            assert_eq!(size, (16, 8));
+        }
         deliver(&root, &data, &Value::Null).unwrap();
         let size = image::image_dimensions(data.join("assets/textures/old.png")).unwrap();
         assert_eq!(size, (64, 32));
+        let list = "models/lamp/lamp.gltf\ntextures/wall.png\ntextures/old.png\n";
+        std::fs::write(data.join("packed.txt"), list).unwrap();
+        write("scenes/main.scene.json", r#"{ "picture": "textures/old.png" }"#);
+        write("scripts/a.lua", "");
+        drop_packed(&root, &data).unwrap();
+        let mut found = Vec::new();
+        files(&data.join("assets"), "", &mut found).unwrap();
+        found.sort();
+        assert_eq!(
+            found,
+            [
+                "models/lamp/notes.txt",
+                "textures/old.alpha.png",
+                "textures/old.png"
+            ]
+        );
         std::fs::remove_dir_all(root).unwrap();
     }
 }

@@ -588,8 +588,13 @@ Windows also exports for Linux, and Linux for Windows. A game with C# gets the .
 
 - A game for Linux needs glibc 2.28 or newer (Debian 10, Ubuntu 20.04, Fedora 29) and an OpenGL driver.
 - Windows files cannot carry the right to run. So an export from Windows for Linux also makes `dist/<game> linux.tar`: give this one to players.
-- Settings in the same window: start on the whole screen, an icon for the program, a largest side for all pictures, leaving out files nobody uses, and **Prepare the files**.
-- **Prepare the files** is on by default. The export opens every scene once without a window and stores the finished models and pictures in `data/cache`, so the first start of the game does not work on them. The game takes more room on the disk, for a large scene up to twice as much. It works for the system of this PC only; other exports prepare the files at their first start.
+- Settings in the same window: start on the whole screen, an icon for the program, a largest side for all pictures, leaving out files nobody uses, and **Models and textures**.
+- **Models and textures** says how they lie beside the game:
+  - `One small file`, the usual choice: the export prepares all models and pictures of `assets` and packs them into `data/assets.pack`. The files they were made from are left out, except pictures that scenes, prefabs or scripts name, sounds and skies. A village of 2.2 GB came down to 0.8 GB. The export takes a minute or two longer for so much.
+  - `Prepared`: the finished files lie in `data/cache` beside the originals. The export is faster, but the game takes up to twice the room of its files.
+  - `As they are`: the game prepares everything itself, so its first start is slow.
+- The first two work for the system of this PC only; other exports prepare the files at their first start. The project itself is never changed.
+- A line `warning:` with the name of a file in the output of the export means that this file could not be prepared.
 - The icon is any picture in `assets`. It is put only into programs for Windows that are exported on Windows.
 - A file counts as used when a scene, a material, a prefab or a script names its whole path in quotes. A path that a script puts together from pieces is not found: leave the switch off then.
 - Without a window: `thrust-editor --export linux <folder of the project>`. `--check <folder of the project>` runs its [checks](#checks-rules-about-your-own-project) first.
@@ -965,7 +970,7 @@ A Rust script can make sound itself, sample by sample: wind that follows the wea
 
 - `level.title = "..."` in a script writes the title of the game window. Empty, it stays the name of the game.
 - While a 3D game starts, its window shows the name, a bar and what it is doing, until all models and pictures of the first scene are there (20 seconds at most). With traced light the first start also prepares shaders and takes longest. Other words are set with `loading` in `thrust.json`: `{ "device": "...", "shaders": "...", "scene": "...", "light": "...", "of": "of", "color": "#E8B05C", "first": "only on the first start" }`. `of` stands between the numbers, `color` is the bar.
-- An exported game keeps the shapes of its models in memory only while it builds the picture. Two seconds after everything is there it lets them go and reads them again from `data/cache` when something needs them, such as a new thing from a script. In the editor they stay.
+- An exported game keeps the shapes of its models in memory only while it builds the picture. Two seconds after everything is there it lets them go and reads them again from `data/assets.pack` or `data/cache` when something needs them, such as a new thing from a script. In the editor they stay.
 - An exported game uses one graphics interface. With traced light Vulkan draws the scene and also the texts, buttons and pictures on it; OpenGL is opened only when the card cannot trace rays. In a 2D scene of such a game the light of lamps changes in small steps instead of smoothly.
 - On a graphics card without ray tracing the game uses ordinary light. `trouble` of the resource `GraphicsState` then says why, so a menu can show it.
 

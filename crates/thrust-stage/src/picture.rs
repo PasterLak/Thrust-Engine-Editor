@@ -349,6 +349,10 @@ impl Show {
         self.restless.is_some()
     }
 
+    pub fn store(&self) -> Arc<thrust_asset::AssetStore> {
+        self.loader.store.clone()
+    }
+
     pub fn is_loading(&self) -> bool {
         self.loader.is_busy()
     }

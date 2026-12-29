@@ -376,10 +376,17 @@ impl Driver {
     }
 
     fn step(&mut self, step: &Value) -> Result<()> {
+        let family = std::env::consts::FAMILY;
+        if step.get("on").is_some_and(|on| on != family) {
+            return Ok(());
+        }
         let now = self.begun.elapsed().as_secs_f64();
         let Some((name, value)) = step.as_object().and_then(|step| {
             step.iter().find(|(name, _)| {
-                !["seconds", "right", "middle", "with", "nth", "after", "aside"].contains(&name.as_str())
+                ![
+                    "seconds", "right", "middle", "with", "nth", "after", "aside", "on",
+                ]
+                .contains(&name.as_str())
             })
         }) else {
             return Ok(());
@@ -401,12 +408,7 @@ impl Driver {
                 self.wait_open()?;
             }
             "block" | "unblock" => {
-                let path = Path::new(word);
-                let mut rights = std::fs::metadata(path)
-                    .map_err(Error::wrap("drive", word))?
-                    .permissions();
-                rights.set_readonly(name == "block");
-                std::fs::set_permissions(path, rights).map_err(Error::wrap("drive", word))?;
+                rights(Path::new(word), name == "block").map_err(Error::wrap("drive", word))?;
             }
             "freeze" => {
                 let pid = self.work()?.stage.as_ref().map_or(0, crate::stage::Stage::pid);
@@ -603,6 +605,30 @@ impl Driver {
         });
         Ok(())
     }
+}
+
+fn rights(path: &Path, is_blocked: bool) -> std::io::Result<()> {
+    if cfg!(windows) {
+        let change = if is_blocked {
+            ["/deny", "*S-1-1-0:(WD,AD)"]
+        } else {
+            ["/remove:d", "*S-1-1-0"]
+        };
+        let done = std::process::Command::new("icacls")
+            .arg(path.to_string_lossy().replace('/', "\\"))
+            .args(change)
+            .output()?;
+        return if done.status.success() {
+            Ok(())
+        } else {
+            Err(std::io::Error::other(
+                String::from_utf8_lossy(&done.stderr).into_owned(),
+            ))
+        };
+    }
+    let mut rights = std::fs::metadata(path)?.permissions();
+    rights.set_readonly(is_blocked);
+    std::fs::set_permissions(path, rights)
 }
 
 pub fn run(script: &Path, size: [u32; 2], (font, mono): (&[u8], Option<&[u8]>)) -> Result<()> {

@@ -1,3 +1,4 @@
+use crate::builder::goods::Care;
 use crate::builder::has_sharp;
 use crate::kit::Kit;
 use crate::library::Cargo;
@@ -89,9 +90,10 @@ pub fn export(form: &mut Form, work: &mut Work) {
         work.set_export("only_used", json!(!on("only_used")));
     }
     form.note(work.t("set.used.hint"));
-    let ready = own.get("ready").and_then(Value::as_bool) != Some(false);
-    if form.toggle("set.ready", ready) {
-        work.set_export("ready", json!(!ready));
+    let cares = ["set.care.packed", "set.care.ready", "set.care.plain"].map(|key| work.t(key).to_owned());
+    let care = Care::ALL.iter().position(|(care, _)| *care == Care::read(&own));
+    if let Some(index) = form.choice("set.care", &cares, care.unwrap_or(0)) {
+        work.set_export("files", json!(Care::ALL[index].1));
     }
     let foot = form.rest.take_bottom(44.0);
     finish(form, work, foot);
