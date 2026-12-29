@@ -282,7 +282,7 @@ fn main() -> ExitCode {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
             eprintln!("{error}");
-            let orders = ["--drive", "--export", "--prepare", "--seal"];
+            let orders = ["--drive", "--check", "--export", "--prepare", "--seal"];
             if !std::env::args().any(|word| orders.contains(&word.as_str())) {
                 thrust_platform::show_error("Thrust Editor", &error.to_string());
             }

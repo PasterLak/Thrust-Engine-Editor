@@ -99,7 +99,7 @@ NativeAOT would remove the runtime from exports. It needs the ILCompiler package
 - A thread of its own gets the things of the open scene, half a second after the last change. It reads files, script defaults and the other scenes only when files have changed or another scene was opened.
 - One set of rules is made of `checks/common.rules` of the editor, `rules/` and `checks/` of the project, once per scene. If that cannot be read, `rules/` is left out, so a mistake there does not silence the checks. `facts.rs` gives only facts that some rule asks for.
 - `areas.rs` fills the space between solid tiles on a grid of half a unit. A solid thing ends an area and borders on those beside it, so whether a way is open is decided by rules.
-- `Rules::explain` tells only what is true. `absent.rs` reads the `not` parts from the text of the rule, because for a check they are the reason. It fills in names that stand on the left side of the rule.
+- `Rules::explain_whole` of the engine gives the reason. What is missing is shown first and followed through all rules, what is true only two steps deep, at most 40 lines. Only checks ask for it: `why` in a game still uses `explain`, so a game does no more work than before.
 - `files.rs` finds uses with the search of the export (`only_used`), and words in quotes in scripts.
 
 ## Minds as built

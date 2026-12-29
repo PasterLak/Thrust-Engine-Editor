@@ -1,4 +1,3 @@
-mod absent;
 mod areas;
 mod facts;
 mod files;
@@ -22,7 +21,9 @@ use thrust_wire::text;
 const COMMON: &str = include_str!("checks/common.rules");
 const PAUSE: f64 = 0.5;
 const MOST: usize = 200;
-const DEEPEST: usize = 2;
+const DEEPEST: usize = 3;
+const LONGEST: usize = 40;
+const NOT: &str = "not ";
 pub const FOLDER: &str = "checks";
 
 #[derive(Clone, PartialEq, Eq, Debug, Default)]
@@ -103,24 +104,46 @@ fn plain(text: String, rule: Option<(String, u32)>) -> Finding {
     }
 }
 
-fn told(reason: &Reason, texts: &Texts, depth: usize, out: &mut Vec<String>) {
-    let mut said = format!("{}{}", "  ".repeat(depth), reason.fact);
-    if let Some(line) = reason.line {
-        let (file, line) = texts.place(line);
-        let file = file.rsplit('/').next().unwrap_or_default();
-        if !file.is_empty() {
-            said.push_str(&format!("   {file}:{line}"));
+#[derive(Default)]
+struct Story {
+    lines: Vec<String>,
+    lacks: HashSet<String>,
+}
+
+impl Story {
+    fn tell(&mut self, reason: &Reason, texts: &Texts, depth: usize, proof: usize) {
+        if self.lines.len() == LONGEST {
+            return;
+        }
+        let mut said = format!("{}{}", "  ".repeat(depth), reason.fact);
+        if let Some(line) = reason.line {
+            let (file, line) = texts.place(line);
+            let file = file.rsplit('/').next().unwrap_or_default();
+            if !file.is_empty() {
+                said.push_str(&format!("   {file}:{line}"));
+            }
+        }
+        self.lines.push(said);
+        let lacks = reason.fact.starts_with(NOT);
+        if proof < DEEPEST && (!lacks || self.lacks.insert(reason.fact.clone())) {
+            self.tell_all(&reason.because, texts, depth + 1, proof);
         }
     }
-    out.push(said);
-    for own in reason.because.iter().filter(|_| depth < DEEPEST) {
-        told(own, texts, depth + 1, out);
+
+    fn tell_all(&mut self, reasons: &[Reason], texts: &Texts, depth: usize, proof: usize) {
+        let lacks = |own: &&Reason| own.fact.starts_with(NOT);
+        let (missing, known): (Vec<_>, Vec<_>) = reasons.iter().partition(lacks);
+        for own in missing {
+            self.tell(own, texts, depth, 0);
+        }
+        for own in known {
+            self.tell(own, texts, depth, proof + 1);
+        }
     }
 }
 
 fn findings(book: &mut Book, texts: &Texts) -> Vec<Finding> {
     let mut found = Vec::new();
-    let whole = texts.whole();
     for (name, wide, severe) in [
         ("wrong", 2, true),
         ("wrong_about", 3, true),
@@ -139,18 +162,16 @@ fn findings(book: &mut Book, texts: &Texts) -> Vec<Finding> {
                     value => book.rules.text_of(*value).unwrap_or_default().to_owned(),
                 })
                 .collect();
-            let Some(reason) = book.rules.explain(relation, &row) else {
+            let Some(reason) = book.rules.explain_whole(relation, &row) else {
                 continue;
             };
             let (file, line) = reason.line.map_or(("", 0), |line| texts.place(line));
             if file.starts_with("rules/") {
                 continue;
             }
-            let mut why = absent::absent(&whole, reason.line.unwrap_or_default(), &words);
-            for own in &reason.because {
-                told(own, texts, 0, &mut why);
-            }
-            let why = why.join("\n");
+            let mut story = Story::default();
+            story.tell_all(&reason.because, texts, 0, 0);
+            let why = story.lines.join("\n");
             let title = |word: &String| book.titles.get(word).unwrap_or(word).clone();
             found.push(Finding {
                 severe,
