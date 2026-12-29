@@ -295,3 +295,44 @@ fn a_talk_offers_answers_and_a_waiting_function_gives_a_value_back() {
     wrong("when start {\n say(ask([\"a\"]))\n}", 2, "answer = ask(");
     wrong("when start {\n ask([\"a\"])\n}", 2, "nobody uses the answer");
 }
+
+#[test]
+fn own_names_win_over_later_commands() {
+    has(
+        "sees = false\nevery step {\n if sees { hide() }\n}",
+        "if self.sees then",
+    );
+    has("known = 1\nwhen start { known = 2 }", "self.known = 2");
+    has(
+        "function sees(a) { return a }\nwhen start { print(sees(1)) }",
+        "self:sees(1)",
+    );
+    has(
+        "ask = 1\nwhen start {\n choose {\n  \"Yes\" { ask = 2 }\n }\n}",
+        "kit.pick(self",
+    );
+    let script = "sees = 1\nwhen start {\n if sees(\"Player\") { hide() }\n}";
+    wrong(script, 3, "`sees` is a value of this script");
+    let script = "is_true = 1\nwhen start {\n if known(open(me)) { hide() }\n}";
+    wrong(script, 3, "`is_true` is a value of this script");
+    let script = "function is_true() { return 1 }\nwhen start {\n if known(open(me)) { hide() }\n}";
+    wrong(script, 3, "`is_true` is a function of this script");
+    wrong("turn = 1", 1, "`turn` is a command");
+    wrong("function tell(a) { }", 1, "there is a command `tell` already");
+}
+
+#[test]
+fn new_commands_leave_the_names_of_old_games_alone() {
+    use super::known::{LATER, OF_THINGS, is_reserved};
+    let reserved = commands().filter(|command| is_reserved(command.name)).count();
+    assert_eq!(
+        reserved, 108,
+        "add a new command to LATER in known.rs and to `late` in prelude.lua"
+    );
+    let prelude = include_str!("../prelude.lua");
+    let late = prelude.split("local late = {}").nth(1).unwrap();
+    let late: Vec<_> = late.split("]]").next().unwrap().split_whitespace().collect();
+    for name in LATER.iter().filter(|name| OF_THINGS.contains_key(*name)) {
+        assert!(late.contains(name), "{name} is missing in `late` of prelude.lua");
+    }
+}

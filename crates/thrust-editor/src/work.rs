@@ -10,6 +10,7 @@ mod opening;
 mod pace;
 mod packs;
 mod rules;
+pub use rules::wrong;
 mod safe;
 mod scene;
 mod shades;

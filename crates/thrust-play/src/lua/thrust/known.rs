@@ -236,6 +236,38 @@ pub const PROPERTIES: [(&str, Kind, bool); 11] = [
     ("flat", Kind::Flag, false),
 ];
 
+pub const LATER: [&str; 29] = [
+    "set_turn",
+    "turn_all",
+    "rotation_of",
+    "way_to",
+    "spin_body",
+    "mouse_on",
+    "keys_way",
+    "glide",
+    "turn_slowly",
+    "know",
+    "forget",
+    "change_fact",
+    "is_true",
+    "find_fact",
+    "find_facts",
+    "count_facts",
+    "why",
+    "think",
+    "doing",
+    "is_doing",
+    "deed_word",
+    "deed_done",
+    "deed_failed",
+    "grow_map",
+    "sees",
+    "tell",
+    "ask",
+    "talking",
+    "known",
+];
+
 pub const PAUSES: [&str; 6] = ["wait", "wait_until", "glide", "turn_slowly", "tell", "ask"];
 
 pub const MOUSE: [&str; 6] = [
@@ -323,6 +355,10 @@ pub fn commands() -> impl Iterator<Item = &'static Command> {
 pub fn find(name: &str) -> Option<&'static Command> {
     let all = [&OF_THINGS, &OF_FACTS, &OF_TOOLS, &OF_TIME];
     all.into_iter().find_map(|own| own.get(name))
+}
+
+pub fn is_reserved(name: &str) -> bool {
+    find(name).is_some() && !LATER.contains(&name)
 }
 
 pub fn property(name: &str) -> Option<(Kind, bool)> {

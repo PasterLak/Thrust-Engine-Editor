@@ -7,6 +7,7 @@ mod ship;
 
 use crate::sdk;
 use crate::tongue::Tongue;
+pub use quick::mistakes;
 use quick::{Known, Swap};
 use serde_json::Value;
 pub use ship::export;

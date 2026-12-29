@@ -130,6 +130,26 @@ impl Speaker<'_> {
             || self.shared.contains_key(name)
     }
 
+    fn reachable(&self, command: &Command, line: usize) -> Read<()> {
+        let name = command.name;
+        let own = known::OF_THINGS.contains_key(name) || known::OF_FACTS.contains_key(name);
+        if own && self.fields.contains_key(command.lua) {
+            let text = format!(
+                "`{}` is a value of this script, give it another name to use the command {name}()",
+                command.lua
+            );
+            return trouble(line, text);
+        }
+        if own && self.functions.contains_key(command.lua) {
+            let text = format!(
+                "`{}` is a function of this script, give it another name to use the command {name}()",
+                command.lua
+            );
+            return trouble(line, text);
+        }
+        Ok(())
+    }
+
     fn unknown<T>(&self, line: usize, name: &str) -> Read<T> {
         let own = self.functions.keys().copied();
         let hint = maybe(name, own.chain(known::commands().map(|command| command.name)));
@@ -143,6 +163,7 @@ impl Speaker<'_> {
 
     pub(super) fn question(&self, line: usize, given: &[Given]) -> Read<String> {
         let command = &known::OF_THINGS["ask"];
+        self.reachable(command, line)?;
         let list = self.inputs(command, given, line)?;
         match given.first().map_or(Kind::Any, |own| self.kind(&own.value)) {
             Kind::List | Kind::Things | Kind::Any => Ok(format!("kit.ask(self, {list})")),
@@ -164,6 +185,7 @@ impl Speaker<'_> {
         let Some(command) = known::find(name) else {
             return self.unknown(line, name);
         };
+        self.reachable(command, line)?;
         if PAUSES.contains(&name) && !alone {
             let more = if name == "ask" {
                 ": answer = ask([\"yes\", \"no\"])"

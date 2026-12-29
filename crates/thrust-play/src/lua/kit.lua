@@ -252,7 +252,7 @@ function kit.gave()
 end
 
 function kit.ask(own, list)
-    local place = own:ask(listed(list))
+    local place = methods.ask(own, listed(list))
     if place then
         return place > 0 and opened(list[place]) or ""
     end
@@ -265,7 +265,7 @@ function kit.pick(own, list, fits)
             shown[#shown + 1], places[#places + 1] = item, place
         end
     end
-    local place = own:ask(shown)
+    local place = methods.ask(own, shown)
     return place and (places[place] or 0)
 end
 

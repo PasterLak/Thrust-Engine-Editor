@@ -1,6 +1,6 @@
 use super::super::print::quoted;
 use super::super::tree::Read;
-use super::known::{self, Kind, TAKEN};
+use super::known::{self, Kind, PAUSES, TAKEN};
 use super::near::maybe;
 use super::speak::{Speaker, each, joined, local};
 use super::syntax::{Body, Do, Expr, Page, Said, Value, What};
@@ -20,7 +20,7 @@ impl<'p> Speaker<'p> {
                 let text = format!("every thing has `{name}` already, change it inside when start {{ }}");
                 return trouble(line, text);
             }
-            if known::OF_THINGS.contains_key(name) || known::OF_FACTS.contains_key(name) {
+            if known::OF_THINGS.contains_key(name) && known::is_reserved(name) {
                 return trouble(line, format!("`{name}` is a command, choose another name"));
             }
             if own.shared && name.chars().any(char::is_uppercase) {
@@ -36,7 +36,7 @@ impl<'p> Speaker<'p> {
         for own in &page.functions {
             let (name, line) = (own.name.as_str(), own.line);
             free(name, line, "function")?;
-            if known::find(name).is_some() {
+            if known::is_reserved(name) || PAUSES.contains(&name) {
                 return trouble(
                     line,
                     format!("there is a command `{name}` already, choose another name"),

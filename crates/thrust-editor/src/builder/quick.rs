@@ -24,6 +24,14 @@ pub fn loose(root: &Path) -> Vec<Problem> {
     known.and_then(|known| known.code.err()).into_iter().collect()
 }
 
+pub fn mistakes(root: &Path) -> Vec<Problem> {
+    if sdk::is_loose(root) {
+        return loose(root);
+    }
+    let known = Known::read(root, false);
+    known.and_then(|known| known.code.err()).into_iter().collect()
+}
+
 fn problem(wrong: packs::Wrong) -> Problem {
     Problem {
         severe: true,

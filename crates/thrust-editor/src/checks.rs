@@ -1,5 +1,6 @@
 mod areas;
 pub mod ask;
+mod code;
 pub mod deeds;
 mod facts;
 mod files;
@@ -336,7 +337,9 @@ pub fn whole(root: &Path) -> Vec<Finding> {
         let found = checked(root, &scene, &kept.defaults, &kept.files);
         kept.scenes.insert(String::new(), found);
     }
-    kept.all()
+    let mut found = code::findings(root);
+    found.extend(kept.all());
+    found
 }
 
 pub fn report(root: &Path) -> (String, bool) {
@@ -350,6 +353,7 @@ pub fn report(root: &Path) -> (String, bool) {
         ));
         said.extend(finding.why.lines().map(|line| format!("         {line}")));
     }
+    said.extend(code::note(root));
     said.push(format!("{} findings\n", found.len()));
     let clean = !found.iter().any(|finding| finding.severe);
     (said.join("\n"), clean)

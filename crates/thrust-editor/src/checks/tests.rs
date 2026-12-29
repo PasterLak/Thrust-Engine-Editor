@@ -236,3 +236,25 @@ fn a_deed_that_no_script_knows_is_told_with_its_line() {
     .unwrap();
     assert_eq!(deeds::Deeds::read(&game.0, &deeds::Deeds::default()).doubts, []);
 }
+
+#[test]
+fn mistakes_in_scripts_minds_and_rules_are_found_with_their_line() {
+    let game = Game::new("castle", "code");
+    std::fs::write(game.0.join("scripts/bad.thrust"), "speed = 1\nturn = 2\n").unwrap();
+    std::fs::create_dir_all(game.0.join("minds")).unwrap();
+    std::fs::write(game.0.join("minds/bad.mind"), "mind bad {\n  when {\n}\n").unwrap();
+    std::fs::write(game.0.join("rules/bad.rules"), "% a note\nwet(X :- .\n").unwrap();
+    let said = game.said();
+    has(&said, "scripts/bad.thrust:2: `turn` is a command");
+    has(&said, "minds/bad.mind:2: ");
+    has(&said, "rules/bad.rules:2: ");
+    let (report, clean) = report(&game.0);
+    assert!(!clean && !report.contains("note"), "{report}");
+    std::fs::remove_file(game.0.join("scripts/bad.thrust")).unwrap();
+    std::fs::write(game.0.join("scripts/more.cs"), "class More { }").unwrap();
+    assert!(report_of(&game).contains("only by a build: scripts in C# or Rust: 1"));
+}
+
+fn report_of(game: &Game) -> String {
+    report(&game.0).0
+}

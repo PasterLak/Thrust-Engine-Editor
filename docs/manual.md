@@ -1124,6 +1124,7 @@ Three rules carry the whole language: a command always has brackets, `when` and 
 - An event that still waits is not started a second time. A door that is opening ignores further clicks.
 - `forever` never hangs the game, it goes on in the next step at the latest.
 - The commands and questions are [those of Lua](#lua) without `self:`, `glide` and `turn_slowly` among them. The values may be named, then their order does not matter: `glide(x: 5, y: 3, seconds: 2)`. `x`, `y`, `z`, `direction`, `size`, `words`, `value`, `name` and `time` are there without being written at the top.
+- Commands that joined the language later, like `sees`, `tell` or `known`, do not take names away: a value `sees = false` of your own keeps working and wins. The command `sees(...)` cannot be used in that script then, and the editor says so. With a function of your own it is the same, except for commands that wait.
 - More tools: `random(1, 6)`, `round`, `floor`, `ceil`, `abs`, `sqrt`, `min`, `max`, `sin` and `cos` in degrees, `length`, `text`, `number`, `print`.
 
 **Other things.** A thing can be held in a name like any other value:
@@ -1398,7 +1399,7 @@ The editor brings a few checks along: a file that a thing needs is gone, a signa
 
 A file named only by a path that a script puts together out of pieces counts as unused. Check before deleting it.
 
-Without a window, for example on a build server: `thrust-editor --check <folder of the project>` prints everything and ends with an error if there are mistakes. The folder `checks` is not part of an exported game.
+Without a window, for example on a build server: `thrust-editor --check <folder of the project>` prints everything and ends with an error if there are mistakes. It also reads the scripts (ThrustScript, Lua, blocks), minds and rules and names a mistake with its file and line. Scripts in C# and Rust are checked only by a build, a note says so. The folder `checks` is not part of an exported game.
 
 Both example games below have checks. In **Castle of Facts** `checks/castle.rules` proves that the castle can be won: every gate on the way opens, and no cloak lies behind the gate it is needed for. In **The Vane Case** `checks/case.rules` compares the names that `scripts/case.thrust` deals with the people, clues and rooms of the scene.
 
@@ -1408,7 +1409,7 @@ An agent that writes scenes, scripts and rules as text cannot see the scene. The
 
 | Command | Answer |
 | --- | --- |
-| `thrust-editor --check <folder>` | all findings of the [checks](#checks-rules-about-your-own-project) with reasons, and an error at the end if there are mistakes |
+| `thrust-editor --check <folder>` | mistakes in scripts, minds and rules, all findings of the [checks](#checks-rules-about-your-own-project) with reasons, and an error at the end if there are mistakes |
 | `thrust-editor --ask <folder> "gate(X), not can_reach(X)"` | every X for which that is true, with the reason, or *no* with what is missing |
 | `thrust-editor --facts <folder>` | the words that questions can use: kinds of facts with examples, and what follows from which rule |
 | `thrust-editor --facts <folder> "Blue Gate"` | everything known about a thing, a file or a kind of fact. For `assets/pictures/gate.png` that is who would miss it |

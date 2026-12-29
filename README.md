@@ -167,7 +167,7 @@ The editor holds nothing for export, so it stays small and a new game plays at o
 | --- | --- |
 | `cargo run --release -p thrust-editor -- <dir>` | open a project |
 | `thrust-editor --export linux <dir>` | export a game without opening a window; also `windows` and `macos` |
-| `thrust-editor --check <dir>` | run the checks of a project, ends with an error if there are mistakes |
+| `thrust-editor --check <dir>` | run the checks of a project and read its scripts, minds and rules, ends with an error if there are mistakes |
 | `thrust-editor --ask <dir> "gate(X), not can_reach(X)"` | ask a project a question, with the reason; also `--facts` and `--show` |
 | `thrust-editor --mcp <dir>` | the same as tools for AI agents |
 | `thrust-editor --agents <dir>` | let AI agents in an older project use these tools by themselves |
