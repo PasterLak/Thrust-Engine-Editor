@@ -38,6 +38,11 @@ may_pair(X, Y) :- near(X, Y), couple(X, Y), may_have_child(X).
 % Foxes that hunt side by side are a pack, nobody has to arrange it.
 pack(X, Y) :- near(X, Y), kind(X, fox), kind(Y, fox), on_the_hunt(X), on_the_hunt(Y).
 
+% These must never happen. The editor tells at once if a new rule or script breaks one of them.
+never hunts(A, A).
+never parent(X, X).
+never living_expecting(X), living_sex(X, male).
+
 % 4. THE HAND OF THE KEEPER.
 at_hand(X) :- near(X, Y), hand(Y), living(X).
 

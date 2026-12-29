@@ -1596,7 +1596,7 @@ The first finds an open door without a key, the second everything that is near t
 
 ### Playing at random
 
-**Play at random** in the menu *View* plays the open scene for 20 seconds, without a window and much faster than a person: random keys that the game uses, clicks on things, looks around. It finds errors of scripts, broken promises, limits and laws, and things whose place is no number any more. Every mistake appears in the [output](#output). For each one the editor looks for a short way that leads there. **Show again** in the same menu plays this way before your eyes and stops at the mistake, also after the project was closed.
+**Play at random** in the menu *View* plays the open scene for 20 seconds, without a window and much faster than a person: random keys that the game uses, clicks on things, looks around. Most games are short, every fourth goes on for up to six minutes. It finds errors of scripts, broken promises, limits and laws, and things whose place is no number any more. Every mistake appears in the [output](#output). For each one the editor looks for a short way that leads there. **Show again** in the same menu plays this way before your eyes and stops at the mistake, also after the project was closed.
 
 ![A mistake found at random, shown again](pictures/random_play.jpg)
 

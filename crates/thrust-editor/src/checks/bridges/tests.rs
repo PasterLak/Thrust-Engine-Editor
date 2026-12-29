@@ -221,6 +221,19 @@ fn facts_in_the_quotes_of_lua_lead_to_their_rules() {
 }
 
 #[test]
+fn laws_ask_for_facts_and_make_none() {
+    let lua = "local Door = part { house = \"red\" }\n";
+    let rules = "never door_house(X, blue), door(X).\nalways door(X) :- door_house(X, red).\n";
+    let own = game(
+        &[("scripts/door.lua", lua)],
+        &[],
+        &[("rules/a.rules", rules)],
+        &serde_json::Value::Null,
+    );
+    assert_eq!(said(&own), [""; 0]);
+}
+
+#[test]
 fn strangers_and_clashing_names_are_told() {
     let files = [
         (

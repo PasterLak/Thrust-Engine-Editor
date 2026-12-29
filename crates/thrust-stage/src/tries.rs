@@ -15,6 +15,8 @@ use thrust_wire::numbers;
 
 const SIZE: [u32; 2] = [1280, 720];
 const ROUND: u32 = 45 * 60;
+const LONG_ROUND: u32 = 8 * ROUND;
+const LONG_EVERY: u32 = 4;
 const SHORTEN: Duration = Duration::from_millis(2500);
 const MOST_FOUND: usize = 12;
 const MOST_KEYS: usize = 24;
@@ -149,6 +151,8 @@ pub(crate) struct Trier {
     name: String,
     keys: Vec<String>,
     dice: Dice,
+    longest: u32,
+    until: Option<Instant>,
 }
 
 enum Source<'m> {
@@ -257,7 +261,7 @@ impl Trier {
             .world
             .resource::<EventLog>()
             .map_or(0, |log| log.cursor());
-        for step in 0..ROUND {
+        for step in 0..self.longest {
             let own = match source {
                 Source::Known(_) => match replay.next() {
                     Some(own) => own,
@@ -305,13 +309,14 @@ impl Trier {
             if let Err(error) = done {
                 note(error.code, &error.message);
             }
+            let late = step % 60 == 59 && self.until.is_some_and(|until| Instant::now() >= until);
             let there = wanted.is_some_and(|wanted| found.iter().any(|own| own.key == wanted));
-            if ended || there || self.session.wants_out() {
+            if ended || there || late || self.session.wants_out() {
                 return Ok((found, moves, step + 1));
             }
             self.session.travel()?;
         }
-        Ok((found, moves, ROUND))
+        Ok((found, moves, self.longest))
     }
 
     fn happens(&mut self, moves: &[Move], key: &str) -> bool {
@@ -324,6 +329,7 @@ impl Trier {
             return (moves, false);
         }
         let begun = Instant::now();
+        self.until = Some(begun + SHORTEN);
         let mut size = moves.len().div_ceil(2);
         while size > 0 {
             let mut at = 0;
@@ -348,6 +354,7 @@ impl Trier {
                 }
             }
         }
+        self.until = None;
         (moves, true)
     }
 }
@@ -386,6 +393,8 @@ pub(crate) fn trier(root: &Path, library: &Path, file: &Path, seed: u64) -> Resu
         name: title.split('.').next().unwrap_or_default().to_owned(),
         keys,
         dice: Dice(seed),
+        longest: ROUND,
+        until: None,
     })
 }
 
@@ -393,8 +402,15 @@ pub(crate) fn search(own: &mut Trier, limit: Duration, mut tell: impl FnMut(&Val
     let begun = Instant::now();
     let (mut known, mut rounds, mut steps) = (HashSet::new(), 0, 0u64);
     while begun.elapsed() < limit && known.len() < MOST_FOUND {
-        let (found, moves, lasted) = own.round(&Source::Dice, None)?;
         rounds += 1;
+        own.longest = if rounds % LONG_EVERY == 0 {
+            LONG_ROUND
+        } else {
+            ROUND
+        };
+        own.until = Some(begun + limit);
+        let (found, moves, lasted) = own.round(&Source::Dice, None)?;
+        own.until = None;
         steps += u64::from(lasted);
         for one in found {
             if !known.insert(one.key.clone()) {

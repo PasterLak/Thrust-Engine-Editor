@@ -2,16 +2,17 @@
 home = "House 1"
 place = "Village"
 
-// Character, handed down from the parents.
-greed = 50
-warmth = 50
-curiosity = 50
-honesty = 70
+// Character, handed down from the parents. "in 0 to 100" makes a slider in the properties,
+// and the editor tells when a line leaves these limits.
+greed = 50 in 0 to 100
+warmth = 50 in 0 to 100
+curiosity = 50 in 0 to 100
+honesty = 70 in 0 to 100
 
 // Learned by doing, from 0 to 100.
-farming = 20
-fishing = 20
-hunting = 20
+farming = 20 in 0 to 100
+fishing = 20 in 0 to 100
+hunting = 20 in 0 to 100
 
 // How strong each wish is right now.
 wants_grain = 0
@@ -29,7 +30,8 @@ shared pace
 shared year
 shared year_length
 
-function need(good) { return max(0.05, 1.5 - get("{home}.House.{good}") / 12) * (0.7 + greed / 150) }
+// What stands behind needs and gives is a promise. The editor watches it, a finished game does not contain it.
+function need(good) gives result > 0 { return max(0.05, 1.5 - get("{home}.House.{good}") / 12) * (0.7 + greed / 150) }
 
 every 0.5 {
     if dressed != Living.sex {
@@ -67,7 +69,7 @@ when copied {
     honesty = drift(honesty)
 }
 
-function drift(nature) { return min(100, max(0, nature + random(-15, 15))) }
+function drift(nature) gives result >= 0 and result <= 100 { return min(100, max(0, nature + random(-15, 15))) }
 
 function head_for(one, hurry) {
     Legs.to_x = thing(one).x
@@ -86,7 +88,7 @@ function travel(target) {
 }
 
 // Work takes time, and practice makes it quicker.
-function work(skill) {
+function work(skill) needs skill >= 0 {
     done_work += (20 + skill) * pace / year_length * (1 per second)
     if done_work < 5 { return false }
     done_work = 0
@@ -104,7 +106,7 @@ function bring_home(good) {
     }
 }
 
-function get_more(house, good, much) { set("{house}.House.{good}", max(0, get("{house}.House.{good}") + much)) }
+function get_more(house, good, much) needs house != "" and (good = "grain" or good = "meat") { set("{house}.House.{good}", max(0, get("{house}.House.{good}") + much)) }
 
 // A deed that returns nothing goes on in the next step, true means done, false means impossible.
 function eat() {

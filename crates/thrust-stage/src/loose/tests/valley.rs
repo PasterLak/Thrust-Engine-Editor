@@ -56,6 +56,11 @@ fn the_valley_over_many_years() {
         let short: Vec<_> = own.split(',').take(2).collect();
         *ends.entry(short.join(",")).or_insert(0) += 1;
     }
+    let log = world.resource::<thrust_core::EventLog>().unwrap();
+    let broken = log
+        .since(0)
+        .filter(|event| event.code == thrust_play::lua::BROKEN);
+    broken.for_each(|event| println!("{}", event.text));
     println!("{tag}: {line} {speeds:.2?} {ends:?}");
     drop(std::fs::remove_dir_all(root));
 }

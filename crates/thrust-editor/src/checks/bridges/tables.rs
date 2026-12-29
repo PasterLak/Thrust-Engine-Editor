@@ -136,6 +136,10 @@ pub fn rules(lines: &[&str], inks: &[Vec<Piece>]) -> Mets {
                     continue;
                 }
                 "not" => continue,
+                "never" | "always" if head && !called => {
+                    head = false;
+                    continue;
+                }
                 _ if called && small => Met {
                     makes: head,
                     ..own.met(Kind::Fact, own.text)

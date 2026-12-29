@@ -8,7 +8,7 @@ age = 0
 span = 3
 full_size = 0.75
 grown_at = 0.4
-hunger = 30
+hunger = 30 in 0 to 100
 appetite = 100
 meal_size = 30
 litter = 3
@@ -46,7 +46,7 @@ shared year_length
 every step {
     years = (1 per second) * pace / year_length
     age += years
-    hunger += appetite * years * (0.5 + Legs.speed * Legs.speed / 5)
+    hunger = min(100, hunger + appetite * years * (0.5 + Legs.speed * Legs.speed / 5))
     fed = hunger < 45
     if hidden and not is_doing("hide_away") { hidden = false }
     size = full_size * (0.5 + 0.5 * min(1, age / grown_at))
@@ -133,7 +133,7 @@ when copied {
     if child_mind != "" { think(child_mind) }
 }
 
-function inherit(own, others, change) {
+function inherit(own, others, change) needs change > 0 gives result > 0 {
     return max(0.2, (own + others) / 2 + random(-1, 1) * change)
 }
 
@@ -232,7 +232,7 @@ function court() {
     }
 }
 
-function expect_from(one) {
+function expect_from(one) needs one != name {
     mate = thing(one).name
     mate_speed = thing(one).speed
     mate_sight = thing(one).sight

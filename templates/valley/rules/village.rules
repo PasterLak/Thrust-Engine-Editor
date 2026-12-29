@@ -66,4 +66,11 @@ ripe(X) :- meadow_crop(X), meadow_amount(X, N), N >= 60.
 may_build(X, Bridge) :- bridge(Bridge), not bridge_whole(Bridge), grown(X).
 builds(X, Bridge) :- may_build(X, Bridge), person_goal(X, building), near(X, Bridge).
 
+% 10. WHAT MUST NEVER HAPPEN. The editor watches these laws while the valley lives, and tells which facts broke one.
+never married(X, Y), married(X, Z), Y != Z.
+never married(X, Y), kin(X, Y).
+never married(X, _), person(X), not grown(X).
+never owes(House, House).
+always house(House) :- lives(_, House).
+
 distrusted(X, House) :- lives(X, Home), distrusts(House, Home).

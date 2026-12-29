@@ -2,9 +2,9 @@
 // belong to nobody, and any script calls them: Land.reachable(place, x).
 
 // The river flows at x = 2 and only the bridge crosses it. Who strolls stays on its own bank.
-shared function reachable(place, from) {
+shared function reachable(place, from) gives abs(result) <= 16 {
     if abs(place - 2) < 1.4 or (place > 2) != (from > 2) { return from }
     return min(15, max(-15, place))
 }
 
-shared function near_by(place, from) { return min(8, max(-8, place + random(-from, from))) }
+shared function near_by(place, from) needs from > 0 gives abs(result) <= 8 { return min(8, max(-8, place + random(-from, from))) }

@@ -1,6 +1,6 @@
 // The hand of the keeper: a click does what the chosen tool says. Every deed costs strength.
 // Whom the hand is near to, the rules know: at_hand(Creature).
-strength = 100
+strength = 100 in 0 to 100
 tool = "look"
 chosen = ""
 shared pace
@@ -36,7 +36,7 @@ when key("mouse") {
     }
 }
 
-function pay(much) {
+function pay(much) needs much > 0 {
     if strength < much { return false }
     strength -= much
     return true
