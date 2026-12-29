@@ -28,10 +28,10 @@ may_have_child(X) :- couple(X, _), living_sex(X, female), not living_expecting(X
 crowded(House) :- house_people(House, N), N >= 6.
 
 % 3. DEALS. Both sides must gain, otherwise there is no deal.
-spare(House, grain) :- house_grain(House, N), N >= 9.
-spare(House, meat) :- house_meat(House, N), N >= 9.
-lacks(House, grain) :- house_grain(House, N), N <= 5.
-lacks(House, meat) :- house_meat(House, N), N <= 5.
+spare(House, grain) :- house_grain(House, N), N >= 7.
+spare(House, meat) :- house_meat(House, N), N >= 7.
+lacks(House, grain) :- house_grain(House, N), N <= 6.
+lacks(House, meat) :- house_meat(House, N), N <= 6.
 deal(A, B, Mine, Yours) :- spare(A, Mine), lacks(B, Mine), spare(B, Yours), lacks(A, Yours), not distrusts(B, A),
     not distrusts(A, B).
 

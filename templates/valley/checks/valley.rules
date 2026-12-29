@@ -1,0 +1,15 @@
+% Is the valley whole? The editor asks this while you build, long before anybody starves.
+
+% Whoever lives needs legs and a mind.
+wrong(X, 'lives, but has no legs') :- living(X), not legs(X).
+wrong(X, 'lives, but nothing decides what it does') :- living(X), not mind(X).
+
+% Everybody in the village has a home that exists.
+wrong_about(X, 'lives in a house that is not there', House) :- person_home(X, House), not house(House).
+
+% The roads of rules/village.rules lead to places with these names.
+place(village). place(west_bank). place(east_bank). place(pier). place(field). place(forest).
+wrong(X, 'a road leads here, but the place is missing') :- place(X), not thing(X).
+
+% The rules know somebody by name, so two with one name are one for them.
+wrong(X, 'two things have this name') :- twice(X), living(X).

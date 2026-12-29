@@ -161,7 +161,7 @@ function hunt_rabbits() {
         if partner != "" and partner != name {
             carried = carried * 0.8
             thing(partner).carried = carried
-            say("Half is yours, {partner}!", 2)
+            say("Half is yours!", 1)
         }
     }
 }
@@ -176,9 +176,8 @@ function build() {
 
 function stroll() {
     if Legs.there {
-        Legs.to_x = min(15, max(-15, x + random(-3, 3)))
-        Legs.to_y = min(8, max(-8, y + random(-3, 3)))
-        if abs(Legs.to_x - 2) < 1.4 or (Legs.to_x > 2) != (x > 2) { Legs.to_x = x }
+        Legs.to_x = Land.reachable(x + random(-3, 3), x)
+        Legs.to_y = Land.near_by(y, 3)
         Legs.there = false
         if random(0, 1) < 0.3 { return true }
     }
@@ -194,7 +193,7 @@ function propose() {
         know(married(me, partner))
         home = emptiest_house()
         thing(partner).home = home
-        say("Will you marry me?", 2)
+        say("Marry me?", 1)
         return true
     }
 }
@@ -227,7 +226,7 @@ function borrow() {
         get_more(home, good, 5)
         thing(home).debt_since = year
         know(owes(home, lender))
-        say("I will pay it back.", 2)
+        say("I pay it back!", 1)
         return true
     }
 }
@@ -242,7 +241,7 @@ function repay() {
         get_more(lender, good, 5)
         forget(owes(home, lender))
         know(repaid(home, lender))
-        say("Here is what I owe you.", 2)
+        say("What I owe you", 1)
         return true
     }
 }
@@ -262,7 +261,7 @@ function trade() {
         get_more(other_house, theirs, -4)
         get_more(home, theirs, 4)
         know(traded(home, other_house))
-        say("My {mine} for your {theirs}!", 2)
+        say("{mine} for {theirs}!", 1)
         return true
     }
 }

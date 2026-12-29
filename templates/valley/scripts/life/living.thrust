@@ -36,6 +36,10 @@ generation = 1
 killed_by = ""
 hidden = false
 closest = 99
+// Who is fed this well lies down instead of walking about.
+lazy = 0
+// How long a warning keeps the eyes open.
+alert = 0
 shared pace
 shared year_length
 
@@ -65,10 +69,27 @@ every step {
 every 0.2 {
     closest = 99
     for foe in find_facts(danger(me, Who)) { closest = min(closest, distance_to(foe)) }
+    // Whoever has been warned notices a danger from farther away.
+    if alert > 0 {
+        alert -= 0.2
+        closest = closest / 1.3
+    }
+    if closest < sight and alert <= 0 {
+        alert = 2
+        send("warning", { of: species, x: x, y: y })
+    }
 }
 
+// Rabbits drum with their feet. The message brings along who drums and where.
+when hear("warning") {
+    if message.of = species and length(vec(message.x - x, message.y - y)) < 3 { alert = 2 }
+}
+
+// Foxes that hunt side by side share. The message goes to the partner alone.
+when hear("prey") { hunger = max(0, hunger - message.food) }
+
 function die(reason) {
-    thing("Valley").news = "{name}: {reason}"
+    send("news", { who: name, what: reason }, to: "Valley")
     forget(parent(_, me))
     forget(married(me, _))
     forget(married(_, me))
@@ -136,16 +157,14 @@ function go_to_one(one, hurry) { go(thing(one).x, thing(one).y, hurry) }
 
 // Deeds. The mind calls them in every step for as long as it wants them.
 function wander() {
+    if hunger < lazy { return }
     if Legs.rush = 0 and (Legs.there or random(0, 1) < 0.004) {
-        Legs.to_x = min(15.5, max(-15.5, x + random(-4, 4)))
-        Legs.to_y = min(8, max(-8, y + random(-4, 4)))
-        if abs(Legs.to_x - 2) < 1.4 or (Legs.to_x > 2) != (x > 2) { Legs.to_x = x }
+        Legs.to_x = Land.reachable(x + random(-4, 4), x)
+        Legs.to_y = Land.near_by(y, 4)
         Legs.there = false
     }
     Legs.rush = 0.5 + hunger / 200
 }
-
-function rest() { }
 
 // Under the ground nobody finds a rabbit. But there is no grass either.
 function hide_away() {
@@ -194,7 +213,11 @@ function hunt() {
         go_to_one(found, 1.5)
         if distance_to(found) < 0.35 {
             thing(found).killed_by = name
-            hunger = max(0, hunger - meal_size)
+            partner = nearest_fact(pack(me, Who))
+            if partner = "" { hunger = max(0, hunger - meal_size) } else {
+                hunger = max(0, hunger - meal_size * 0.7)
+                send("prey", { food: meal_size * 0.3 }, to: partner)
+            }
         }
     }
 }

@@ -15,7 +15,13 @@ every 0.1 {
     }
     if shows = "rabbits" { write("Rabbits {valley.rabbits}   speed {round(valley.rabbit_speed * 100) / 100}") }
     if shows = "foxes" { write("Foxes {valley.foxes}   speed {round(valley.fox_speed * 100) / 100}") }
-    if shows = "people" { write("People {valley.people}   {valley.news}") }
+    if shows = "people" {
+        write("People {valley.people}")
+        if valley.chronicle.count > 0 {
+            last = valley.chronicle[valley.chronicle.count]
+            write("People {valley.people}   {last.who}: {last.what}")
+        }
+    }
     if chosen = "" or count_of(chosen) = 0 {
         if shows = "who" { write("Click somebody") }
         if shows = "life" or shows = "wish" or shows = "why" { write("") }

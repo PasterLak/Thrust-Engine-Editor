@@ -3,7 +3,7 @@
 // Whom to ask, whom to trust and who may marry, rules/village.rules knows.
 
 mind person {
-    when has_food(me) and Living.hunger > 50 { eat }
+    use villager
     when may_borrow(me, _) { borrow }
     when may_repay(me, _) and Person.honesty > 35 { repay }
     when may_trade(me, _) { trade }

@@ -35,6 +35,9 @@ hunting_ground(X) :- meal(X, A), meal(X, B), A != B.
 lean(X) :- kind(X, fox), kind(Y, fox), near(X, Y), kind(Z, fox), near(X, Z), Y != Z.
 may_pair(X, Y) :- near(X, Y), couple(X, Y), may_have_child(X).
 
+% Foxes that hunt side by side are a pack, nobody has to arrange it.
+pack(X, Y) :- near(X, Y), kind(X, fox), kind(Y, fox), on_the_hunt(X), on_the_hunt(Y).
+
 % 4. THE HAND OF THE KEEPER.
 at_hand(X) :- near(X, Y), hand(Y), living(X).
 

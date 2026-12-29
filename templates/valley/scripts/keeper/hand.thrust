@@ -18,7 +18,7 @@ when key("mouse") {
         if tool = "look" {
             found = nearest_fact(at_hand(Who))
             chosen = ""
-            if found != "" and distance_to(found) < 1 { chosen = found }
+            if found != "" and distance_to(found) < 1.5 { chosen = found }
         }
         if tool = "sow" and pay(12) {
             patch = nearest_fact(meadow(What))

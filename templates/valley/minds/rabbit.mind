@@ -5,6 +5,5 @@ mind rabbit {
     when danger(me, _) and closest < sight and shelter(me, _) and hunger < 80 { hide_away }
     when danger(me, _) and closest < sight { flee }
     when hunger > 45 until hunger < 12 { graze }
-    when may_pair(me, _) { court }
-    wander
+    use animal
 }

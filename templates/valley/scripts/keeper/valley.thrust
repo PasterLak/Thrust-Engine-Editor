@@ -12,7 +12,8 @@ people = 10
 rabbit_speed = 1.6
 fox_speed = 1.85
 over = ""
-news = ""
+// What happened last, newest last. Every entry is a record.
+chronicle = []
 storm_at = 2.4
 goal_year = 10
 
@@ -62,6 +63,11 @@ function average(species, many) {
         if count_of(one) > 0 { sum += thing(one).speed }
     }
     return sum / many
+}
+
+when hear("news") {
+    chronicle.add({ year: floor(year) + 1, who: message.who, what: message.what })
+    if chronicle.count > 5 { chronicle.remove_at(1) }
 }
 
 // Two are too few to go on. In every season a stranger may join them.

@@ -1,6 +1,5 @@
 use super::castle::open;
 use super::*;
-use thrust_core::EventLog;
 use thrust_play::Thing;
 
 fn traits(session: &mut Session, kind: &str) -> (usize, [f64; 5]) {
@@ -62,63 +61,34 @@ fn the_valley_over_many_years() {
 }
 
 #[test]
-#[ignore]
-fn valley_watch() {
+fn the_valley_lives_and_its_bridge_is_built_again() {
     let _turn = TURN.lock().unwrap_or_else(PoisonError::into_inner);
-    let (root, mut own) = open("valley", "valley");
-    for _ in 0..3 {
-        steps(&mut own, 150);
+    let (root, mut own) = open("valley", "valley_lives");
+    steps(&mut own, 60);
+    let start = ["rabbit", "fox", "person"].map(|kind| traits(&mut own, kind).0);
+    assert_eq!(start, [24, 6, 10]);
+    let bridge = |own: &mut Session| {
         let (world, registry) = own.parts();
-        let all: Vec<_> = world.entities().collect();
-        for entity in all {
-            let parts = scene::parts_of(world, registry, entity);
-            if parts["Living"]["species"] == "person" {
-                let (life, own) = (&parts["Living"], &parts["Person"]);
-                println!(
-                    "{} age {} h {} {} | {} at {} carries {} | g {} f {} m {} l {} c {} w {}",
-                    parts["Name"]["text"],
-                    life["age"],
-                    life["hunger"],
-                    parts["Mind"]["doing"],
-                    own["home"],
-                    own["place"],
-                    own["carried"],
-                    own["wants_grain"],
-                    own["wants_fish"],
-                    own["wants_meat"],
-                    own["wants_love"],
-                    own["wants_child"],
-                    own["wants_walk"]
-                );
-            }
-            if !parts["House"].is_null() {
-                let own = &parts["House"];
-                print!(
-                    "{} g{} m{} p{}  ",
-                    parts["Name"]["text"], own["grain"], own["meat"], own["people"]
-                );
-            }
-        }
-        for ask in [
-            "at_hand(X)",
-            "hand(X)",
-            "near(hand, X)",
-            "house_total(X, N)",
-            "deal(A, B, C, D)",
-            "distrusts(A, B)",
-        ] {
-            let mut book = world.resource_mut::<thrust_play::rules::Rulebook>().unwrap();
-            println!("{ask}: {:?}", book.find(ask).unwrap());
-        }
-        println!(
-            "{:?}",
+        let is_bridge = |entity: &thrust_ecs::Entity| {
             world
-                .resource::<EventLog>()
-                .unwrap()
-                .since(0)
-                .map(|event| event.text.to_string())
-                .collect::<Vec<_>>()
-        );
-    }
+                .get::<thrust_play::Name>(*entity)
+                .is_some_and(|name| name.text == "Bridge")
+        };
+        let entity = world.entities().find(is_bridge).unwrap();
+        scene::parts_of(world, registry, entity)["Bridge"].take()
+    };
+    let send = |own: &mut Session, message: &str| {
+        let (world, _) = own.parts();
+        world.resource_mut::<thrust_play::Radio>().unwrap().send(message);
+        steps(own, 3);
+    };
+    send(&mut own, "storm");
+    assert_eq!(bridge(&mut own)["whole"], false);
+    send(&mut own, "keeper builds");
+    steps(&mut own, 240);
+    assert!(bridge(&mut own)["work"].as_f64().unwrap() > 50.0);
+    send(&mut own, "keeper builds");
+    steps(&mut own, 3);
+    assert_eq!(bridge(&mut own)["whole"], true);
     drop(std::fs::remove_dir_all(root));
 }

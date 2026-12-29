@@ -1,0 +1,10 @@
+// What everybody has to know about the land. No thing carries this script: its shared functions
+// belong to nobody, and any script calls them: Land.reachable(place, x).
+
+// The river flows at x = 2 and only the bridge crosses it. Who strolls stays on its own bank.
+shared function reachable(place, from) {
+    if abs(place - 2) < 1.4 or (place > 2) != (from > 2) { return from }
+    return min(15, max(-15, place))
+}
+
+shared function near_by(place, from) { return min(8, max(-8, place + random(-from, from))) }

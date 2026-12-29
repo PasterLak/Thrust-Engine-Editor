@@ -1,0 +1,5 @@
+// What big and small people have in common. It stands first in their minds: `use villager`.
+
+mind villager {
+    when has_food(me) and Living.hunger > 50 { eat }
+}

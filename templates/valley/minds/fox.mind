@@ -3,7 +3,5 @@
 mind fox {
     when danger(me, _) and closest < sight and hunger < courage { flee }
     when hunger > 40 until hunger < 15 { hunt }
-    when may_pair(me, _) { court }
-    when hunger < 25 { rest }
-    wander
+    use animal
 }

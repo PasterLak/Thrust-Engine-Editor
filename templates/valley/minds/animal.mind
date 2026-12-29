@@ -1,0 +1,6 @@
+// What every animal does when nothing else matters. Its own mind says `use animal` as its last line.
+
+mind animal {
+    when may_pair(me, _) { court }
+    wander
+}

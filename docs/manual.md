@@ -1160,17 +1160,21 @@ Three rules carry the whole language: a command always has brackets, `when` and 
 | Values of the whole game | `shared coins = 0` in one file, `shared coins` in every other one that uses it. The file with the value owns it. If a second file repeats the same value, the editor makes a remark, another value is a mistake; the game runs all the same. They are the shared variables of blocks and Lua |
 | Values of an event | a name that is first set inside of an event belongs to it, also while the event waits |
 | Texts | `"Coins: {coins}"`, a plain bracket is `\{` |
+| Records | `item = { name: "Sword", price: 10 }`: several values under one name, `item.price += 5`. A list may hold them: `bag.add({ name: "Bread", price: 2 })`, `bag[1].price` |
 | Lists | `bag = ["key", "map"]`, `bag[1]` is the first, `bag.count`, `bag.add("coin")`, `bag.remove("key")`, `bag.remove_at(2)`, `bag.clear()` |
-| Events | `when start`, `when copied`, `when click`, `when touch`, `when touch("Player")`, `when apart("Player")`, `when key("space")`, `when key("space", "released")`, `when mouse("pointed at")`, `when hear("open")`, or any question: `when health <= 0 { }` runs when it becomes true |
+| Events | `when start`, `when copied`, `when click`, `when touch`, `when touch("Player")`, `when apart("Player")`, `when key("space")`, `when key("space", "released")`, `when mouse("pointed at")`, `when hear("open")`, `when changes(health)`, or any question: `when health <= 0 { }` runs when it becomes true |
 | Again and again | `every step { }` in each step, `every 3 { }` every three seconds |
 | Choose | `if coins > 3 { } else if coins = 0 { } else { }`, `=  !=  <  >  <=  >=`, also `6 < hour < 20`, joined by `and`, `or`, `not` and `in`: `if other in ["Spikes", "Fire"] { }` |
 | Repeat | `repeat 3 { }`, `for n in 1 to 3 { }`, `for n in 3 down to 1 { }`, `for item in bag { }`, `while y < 5 { }`, `forever { }`. `break` leaves the loop, `stop` ends the event |
 | Time | `wait(2)`, `wait_until(grounded())`, `90 per second` is the same speed on every PC |
+| Shared functions | `shared function half(a) { return a / 2 }` in `scripts/tools.thrust` is called from any script: `Tools.half(6)` |
 | Own commands | `function heal(amount) { health += amount }`, `return` gives a value back, also after waiting: `answer = ask_name()` on a line of its own |
 | Talk | `tell("Hello!")`, `talk { "Yes." { } "No." { } }`, see [below](#talks-lessons-and-scenes) |
 | Notes | `// everything after two slashes` |
 
 - An event that still waits is not started a second time. A door that is opening ignores further clicks.
+- Records are saved with the game and shown in the properties. They hold numbers, texts, `true`, `false` and other records, but no lists. `for item in bag { item.price += 1 }` changes the entries of the list. In a loop that waits write `bag[place].price`.
+- A shared function has no values of its own and cannot wait. It works for the thing that calls it, so `x` is the place of the caller. A file with shared functions alone is not a part and needs no thing.
 - `forever` never hangs the game, it goes on in the next step at the latest.
 - The commands and questions are [those of Lua](#lua) without `self:`, `glide` and `turn_slowly` among them. The values may be named, then their order does not matter: `glide(x: 5, y: 3, seconds: 2)`. `x`, `y`, `z`, `direction`, `size`, `words`, `value`, `name` and `time` are there without being written at the top.
 - Commands that joined the language later, like `sees`, `tell` or `known`, do not take names away: a value `sees = false` of your own keeps working and wins. The command `sees(...)` cannot be used in that script then, and the editor says so. With a function of your own it is the same, except for commands that wait.
@@ -1188,6 +1192,23 @@ Three rules carry the whole language: a command always has brackets, `when` and 
 | `me` | this thing itself |
 
 `other.health -= 10` changes a value of its scripts, `other.x` its place, `other.remove()` gives it a command, and `if other = "Player"` compares its name.
+
+**Messages.** Whoever sends does not have to know who listens.
+
+```
+send("noise", { loud: 8, x: x, y: y })
+send("hit", { power: 5 }, to: enemy)
+
+when hear("noise") {
+    if length(vec(x - message.x, y - message.y)) < message.loud { say("Who is there?") }
+}
+```
+
+Everybody hears the first one, only `enemy` the second. `message` is the record that came along, a value it does not have is `nothing`. Two messages in one step run the event twice.
+
+**Who owns what.** A value belongs to one script. Better than changing the shared value of another script is a message to it, and the editor makes a remark where a script does it. It also tells when two values become the same fact for the rules, when a rule has the name of a fact that the scene gives by itself, and when a value hides a script of the same name.
+
+**Things for the whole game.** Give a thing the part **Stays in every scene**, for example the player or the music. It goes along to the next scene with everything inside it. If that scene has a lasting thing with the same name, the one that comes along takes its place.
 
 **Rules.** Facts are written as they are in [rules](#rules): `know(has_key(player, red_key))`, `if known(can_open(player, me)) { }`, `forget(...)`, `change_fact(...)`, `find_fact(...)`, `find_facts(...)`, `nearest_fact(meal(me, What))` for the nearest thing that fits, `count_facts(...)`, `why(...)`. Ways through [graphs](#graphs) have commands of their own. A word that is a value of the script is replaced by it, every other word stays as it is.
 
@@ -1566,6 +1587,8 @@ Every other word is a deed of your own. The scripts of the thing do it and say w
 | Rust | `mind.is_doing("flee")` of the part `Mind` | `mind.end(true)` |
 | C# | `game.IsDoing(self, "flee")`, `game.DeedWords(self)` | `game.DeedDone(self)`, `game.DeedFailed(self)` |
 
+**Minds inside minds.** `use animal` on a line of its own puts all lines of the mind `animal` in that place. So rabbit and fox share what every animal does, and their own lines above it come first. Circles and unknown names are told as mistakes.
+
 ### Help with minds
 
 ![The line that Gustav is at right now](pictures/mind_line.jpg)
@@ -1593,11 +1616,29 @@ Every other word is a deed of your own. The scripts of the thing do it and say w
 | Out of breath he stops, although you stand before him, until he is fit again | `when Guard.breath < 5 until Guard.breath > 70` |
 | Berta needs tea, sweeps or naps, whatever she wants most, and repairs the fuse you switched off | `choose` compares numbers which her script lets grow |
 | The dog barks at steps, but a sausage comes first | One line higher or lower, and it is another dog |
+| Every noise is one message, `send("noise", { loud: 8, x: x, y: y })` | Whoever hears it decides alone what it means |
 | Both guards think with the same file | A mind belongs to nobody, routes are values of the thing |
 
 Deeds such as `chase`, `patrol` or `sleep` are small functions in `scripts/guard.thrust`, `dog.thrust` and `cleaner.thrust`. They say how, the mind says when. A lantern shows how far its guard sees, walls and pillars stop it. Move the line with the sausage below the one with the steps while the game runs and save: the dog does its duty.
 
 Keys: arrows or WASD run, `Shift` sneaks without a sound, `E` takes a treasure or switches off the light, `Q` whistles, `F` drops a sausage, `R` starts again. The green doorway and the green curtains hide you, and what you brought there stays yours. With all three treasures go back to the doorway.
+
+### A game made of everything
+
+![A rabbit was clicked: the panel proves why it does what it does](pictures/valley.jpg)
+
+**The Living Valley** in the start window shows all three languages at work. Rabbits, foxes and people eat, age, find partners and hand down their speed, sight and courage. Nobody has a script of what will happen. Keep all three alive for ten years: click somebody to look, sow grass, feed, scare, help to build the bridge or give a law.
+
+| Language | What it does here | Look at |
+| --- | --- | --- |
+| Rules | say what is true: who eats whom, who is related, who trusts whom, who may lend. One new line in the food web is a meal for one and a danger for the other | `rules/life.rules`, `rules/village.rules` |
+| Minds | decide what matters most now. A rabbit asks three questions, a person weighs six wishes. `use animal` puts in what all animals have in common | `minds/rabbit.mind`, `minds/person.mind` |
+| ThrustScript | does it: walk, bite, work, hand down. Numbers that change in every step belong here | `scripts/life/living.thrust`, `scripts/people/person.thrust` |
+
+- Foxes that hunt side by side share their prey, rabbits warn each other, houses trade, lend and remember who cheated them.
+- The bridge is a link in a graph. A storm breaks it, and everybody finds out by themselves that no road leads to the field.
+- Click a creature: the panel shows the proof of the rules for what it is doing.
+- Try it: write `eats(fox, person).` into `rules/life.rules` while the game runs and save.
 
 ### Values that follow others
 

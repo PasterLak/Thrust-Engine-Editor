@@ -1,0 +1,51 @@
+[
+ {
+  "new": {
+   "folder": "@ROOT@",
+   "name": "Valley",
+   "template": "valley"
+  }
+ },
+ {
+  "wait": {
+   "at": "/pictures",
+   "above": 0
+  },
+  "seconds": 50
+ },
+ {
+  "act": "play"
+ },
+ {
+  "frames": 300
+ },
+ {
+  "expect": {
+   "at": "/problems",
+   "is": []
+  }
+ },
+ {
+  "write": {
+   "file": "@ROOT@/Valley/minds/animal.mind",
+   "swap": "    wander",
+   "text": "    wander // changed"
+  }
+ },
+ {
+  "frames": 60
+ },
+ {
+  "wait": {
+   "at": "/problems",
+   "is": []
+  },
+  "seconds": 10
+ },
+ {
+  "shot": "@ROOT@/valley.png"
+ },
+ {
+  "act": "stop"
+ }
+]
