@@ -124,7 +124,7 @@ impl Bench {
             }
             Deed::Note => {
                 let paint = program.notes.len() as u8 % map::PAINTS.len() as u8;
-                let mut canvas = Canvas::new(ui, [0.0; 2], 1.0).knowing(program);
+                let mut canvas = Canvas::new(ui, [0.0; 2], 1.0, self.language).knowing(program);
                 let graph = Graph::of(&mut canvas, program);
                 let note = map::around(&graph, &picked, paint).unwrap_or(Note {
                     place: [at[0], at[1], 320.0, 200.0],
@@ -144,12 +144,12 @@ impl Bench {
                 if let Some(node) = picked.first() {
                     let pin = Pin::Slot(*node, slot);
                     let place = [node[0] - 60.0, node[1] + row(slot)];
-                    self.ask = Some(Ask::wired(ui.pointer.at, pin, place, program));
+                    self.ask = Some(Ask::wired(ui.pointer.at, (pin, place), program, self.language));
                 }
                 false
             }
             Deed::Find => {
-                self.ask = Some(Ask::finder(ui.pointer.at, Spot::Free(at)));
+                self.ask = Some(Ask::finder(ui.pointer.at, Spot::Free(at), self.language));
                 false
             }
             _ => false,
@@ -166,7 +166,9 @@ impl Bench {
     ) -> Option<Seated> {
         let mut block = shelf::fresh(kind, program, known);
         shelf::ensure_variable(program, &mut block);
-        let [wide, _] = Canvas::new(ui, [0.0; 2], 1.0).knowing(program).own_size(&block);
+        let [wide, _] = Canvas::new(ui, [0.0; 2], 1.0, self.language)
+            .knowing(program)
+            .own_size(&block);
         let mut slots = block.kinds().enumerate();
         let kind = pin
             .and_then(|pin| links::get(program, pin.seat()))
@@ -223,7 +225,7 @@ impl Bench {
             }
             (Want::Strand(pin, at), Answer::Deed(deed)) => match deed {
                 Deed::Between => {
-                    self.ask = Some(Ask::between(place, pin.seat(), at));
+                    self.ask = Some(Ask::between(place, pin.seat(), at, self.language));
                     false
                 }
                 Deed::Straight => {

@@ -1,6 +1,7 @@
 use super::canvas::{Canvas, Socket, What, ink_of_block, kind_among};
 use super::shapes::{Shape, edge_of, shape_of};
 use super::tree::{Ref, Spot, Step, is_event, is_value};
+use crate::words::blocks as speech;
 use thrust_play_build::blocks::{Block, Fill, Form, Program};
 use thrust_ui::{Icon, Rect, Theme, mix, with_alpha};
 
@@ -23,7 +24,7 @@ impl Canvas<'_> {
         let mut high = 22.0f32;
         let mut pieces = 0;
         for index in 0..=block.slots.len() {
-            let words = block.piece(index);
+            let words = speech::piece(self.language, block, index);
             if index > 0 {
                 let [w, h] = match &block.slots[index - 1] {
                     Fill::Plain(text) => [self.literal_width(block.slot(index - 1), text), 22.0],
@@ -100,7 +101,7 @@ impl Canvas<'_> {
         let lean = if shape == Shape::Point { 5.0 } else { 0.0 };
         let mut pen = x + PAD + lean;
         for index in 0..=block.slots.len() {
-            let words = block.piece(index);
+            let words = speech::piece(self.language, block, index);
             if index > 0 {
                 let number = index - 1;
                 let slot = block.slot(number);
@@ -181,7 +182,7 @@ impl Canvas<'_> {
             for (name, part) in names.iter().skip(1).zip(parts.iter().skip(1)) {
                 let middle = (part.center()[1] - self.origin[1]) / self.zoom;
                 let white = self.tint(WHITE);
-                self.words(name, x + PAD, middle, white);
+                self.words(speech::name(self.language, name), x + PAD, middle, white);
             }
         }
         for (index, (arm, (top, high))) in block.arms.iter().zip(arms).enumerate() {

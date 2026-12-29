@@ -1,11 +1,13 @@
+pub mod blocks;
 mod german;
 pub mod tips;
 
 use std::collections::HashMap;
 use std::sync::LazyLock;
 
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
 pub enum Language {
+    #[default]
     English,
     Russian,
     German,

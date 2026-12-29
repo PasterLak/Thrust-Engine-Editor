@@ -72,6 +72,10 @@ fn sharp_deed(
         let seen = ::thrust_play::blocks::sees(world, entity, name, look);
         return Ok(u8::from(seen).to_string());
     }
+    if what == 13 {
+        let given: Vec<_> = rest.split('\u{1f}').collect();
+        return Ok(::thrust_play::blocks::talk_of(world, entity, given[0], &given[1..]));
+    }
     if what == 6 && world.get::<::thrust_play::Mind>(entity).is_none() {
         world.insert(entity, (::thrust_play::Mind::default(),))?;
     }

@@ -1,6 +1,7 @@
 use super::canvas::Canvas;
 use super::nodes::{Graph, links::Seated};
 use super::{Bench, Look};
+use crate::words::Language;
 use crate::work::Work;
 use thrust_play_build::blocks::Program;
 use thrust_ui::{Icon, Rect, Theme, Tone, Ui, with_alpha};
@@ -10,9 +11,10 @@ pub fn fitted(
     program: &Program,
     (nodes, picked): (bool, &[Seated]),
     rect: Rect,
+    language: Language,
 ) -> ([f32; 2], f32) {
     ui.draw.push_clip(Rect::new(rect.x, rect.y, 0.0, 0.0));
-    let mut canvas = Canvas::new(ui, [0.0; 2], 1.0).knowing(program);
+    let mut canvas = Canvas::new(ui, [0.0; 2], 1.0, language).knowing(program);
     let places: Vec<Rect> = if nodes {
         let graph = Graph::of(&mut canvas, program);
         let some = graph.cards.iter().any(|card| picked.contains(&card.at));

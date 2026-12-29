@@ -808,6 +808,10 @@ A script can be put together from blocks, without typing code. New script, then 
 
 ![A block script as nodes](pictures/nodes.jpg)
 
+- In the German editor the blocks speak German too: their words, keys and choices. The file stays the same, so a script can be opened in any language. The search finds a block by its German and its English words. In the Russian editor the blocks are English.
+
+![The same blocks in German](pictures/blocks_german.jpg)
+
 - Round slots take values and value blocks of any kind: numbers, text and yes/no turn into each other, so a program always compiles.
 - Every script is a part, given to things like any other. Its variables are fields in the properties. A variable with the globe is shared by all scripts of the game, in every language, and keeps its value in the next scene. Starting the same scene again resets it.
 - **Keys and mouse.** `when key … is …` and the yes/no block `key … is …?` know every key, mouse button and gamepad button, `any key`, and the actions of the project. The second choice is the state: pressed, released, held down or not held. `when I am …` and `am I …?` do the same for the mouse on a thing: clicked, clicked with the right button, held down, released, pointed at. A stack that waits for `held down` starts again only after it has ended.
@@ -1076,6 +1080,7 @@ public static class HoverScript
 - `game.Send("lit")` tells all scripts a message, `game.Heard("lit")` is true in the step in which one arrives.
 - Parts and enums of your own cannot take a name of the engine, such as `Car` or `Side`.
 - C# sees the simple parts of Rust scripts and Rust scripts see the C# ones: `crate::hover::Hover`.
+- `game.Say`, `game.Tell`, `game.Ask` and `game.Talk` let things speak, see [Talks in C#](#talks-in-c).
 - Keep the state in parts. A `static` field is not rewound, saved or carried into new code.
 - In the editor C# runs without optimization, so an exception names its exact line; an exported game is optimized.
 
@@ -1176,6 +1181,53 @@ when known(questioned(me)) {
 - In Lua `self:tell(words, who, seconds, done)` and `self:ask(list)` are asked in each step: `while not self:tell("Hello!") do wait() end`. `ask` gives the number of the answer, or `nil` as long as there is none.
 
 ![A talk made of blocks](pictures/block_talk.jpg)
+
+#### Talks in C#
+
+`game.Talk` runs a talk of many lines. A text field of the part remembers how far it went, so the talk is saved with the game and goes back with the timeline.
+
+```csharp
+[Part]
+public partial struct Guard
+{
+    public string Talk = "";
+    public int Paid;
+}
+
+public static class GuardScript
+{
+    [Run]
+    public static void Speak(ref Guard guard, in Controls controls, Entity self, Game game)
+    {
+        if (guard.Talk == "" && !(controls.Pressed(Button.Use) && game.Sees(self, "Player", 2))) return;
+        var talk = game.Talk(self, ref guard.Talk);
+        talk.Tell("The gate is closed.");
+        switch (talk.Ask("Here is a coin.", "Let me in!"))
+        {
+            case 1:
+                if (talk.Once()) guard.Paid++;
+                talk.Tell("Thank you. Come in.");
+                break;
+            case 2:
+                talk.Tell("No.", "Second guard");
+                break;
+        }
+        talk.End();
+    }
+}
+```
+
+| | |
+| --- | --- |
+| `talk.Tell("Hello!", name, seconds)` | says it and waits, true once it was read. Without a name it is the name of the thing |
+| `talk.TellUntil("Walk to the door.", done)` | stays until `done` is true, for lessons |
+| `talk.Ask("Yes.", "No.")` | the number of the answer from 1, or 0 as long as there is none |
+| `talk.Once()` | true one time, when the talk comes to this place: give, count, open |
+| `talk.End()` | belongs at the end, true in the step in which all was said. Then the talk can begin again |
+| `game.Say(self, "Hello!", 2)` | a bubble above the thing for 2 seconds, without the number for good |
+| `game.IsTalking(self)` | true while the player has to read or choose |
+
+The method runs in every step until `End`, so keep what should happen once behind `Once`. For a single line `game.Tell(self, "Hello!")` and `game.Ask(self, "Yes.", "No.")` work without a memory.
 
 **Mistakes** name the line, what is wrong and what to write instead:
 

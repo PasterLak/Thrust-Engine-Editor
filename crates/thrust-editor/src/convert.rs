@@ -151,7 +151,7 @@ pub fn show(ui: &mut Ui, work: &mut Work, mut rest: Rect) {
         let program = &turned.program;
         let (pan, zoom) = match own.sight {
             Some(sight) => sight,
-            None => fitted(ui, program, (false, &[]), rest),
+            None => fitted(ui, program, (false, &[]), rest, work.language),
         };
         let mut view = View { rest, pan, zoom };
         if ui.over(rest) && ui.pointer.scroll != 0.0 {
@@ -163,7 +163,7 @@ pub fn show(ui: &mut Ui, work: &mut Work, mut rest: Rect) {
         }
         ui.draw.push_clip(rest);
         dots(ui, rest, [view.pan, [view.zoom; 2]]);
-        draw_program(ui, program, &view);
+        draw_program(ui, program, &view, work.language);
         ui.draw.pop_clip();
         own.sight = Some((view.pan, view.zoom));
     }

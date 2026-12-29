@@ -1369,7 +1369,7 @@ pub const WORDS: &[(&str, &str)] = &[
     ("tip.number", "Eine Zahl. Passt in runde Löcher."),
     (
         "tip.flag",
-        "Ja oder nein. Passt in spitze Löcher, etwa nach „if“.",
+        "Ja oder nein. Passt in spitze Löcher, etwa nach „falls“.",
     ),
     ("tip.words", "Ein Text. Passt in eckige Löcher."),
     (
@@ -1387,7 +1387,7 @@ pub const WORDS: &[(&str, &str)] = &[
     ("tip.slot.color", "Klicken, um eine Farbe zu wählen."),
     (
         "tip.slot.message",
-        "Eine Nachricht. Blöcke „when I hear“ mit demselben Wort antworten.",
+        "Eine Nachricht. Blöcke „wenn ich … höre“ mit demselben Wort antworten.",
     ),
     ("tip.slot.own", "Der Name deines eigenen Blocks."),
     (

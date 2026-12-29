@@ -218,6 +218,35 @@ namespace Thrust
         public bool Sees(Entity thing, string name, float reach = 1e9f, float angle = 360) =>
             Bridge.Ask(12, FormattableString.Invariant($"{thing.Bits}\n{reach}\n{angle}\n{name}")) == "1";
 
+        static string Voice(Entity thing, string what, params string[] given) =>
+            Bridge.Ask(13, thing.Bits + "\n" + string.Join('\u001f', given.Select(one => (one ?? "").Replace('\u001f', ' ')).Prepend(what)));
+
+        static string Whole(float seconds) => seconds.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+        static string[] Telling(float seconds, string until, string words, string name) =>
+            name is null ? [Whole(seconds), until, words] : [Whole(seconds), until, words, name];
+
+        /// <summary>Shows the words in a bubble above the thing, for good or for some seconds.</summary>
+        public void Say(Entity thing, string words, float seconds = 0f) => Voice(thing, "say", Whole(seconds), words);
+
+        /// <summary>Shows the words in the window of talks. Ask in each step: true in the step in which they were read.</summary>
+        public bool Tell(Entity thing, string words, string name = null, float seconds = 0f) =>
+            Voice(thing, "tell", Telling(seconds, "", words, name)) == "1";
+
+        /// <summary>Shows the words until something is done. The player moves freely meanwhile.</summary>
+        public bool TellUntil(Entity thing, string words, bool done, string name = null) =>
+            Voice(thing, "tell", Telling(0f, done ? "1" : "0", words, name)) == "1";
+
+        /// <summary>Lets the player choose. Ask in each step: the number of the answer from 1, or 0 as long as there is none.</summary>
+        public int Ask(Entity thing, params string[] answers) =>
+            answers.Length == 0 ? 0 : int.Parse(Voice(thing, "ask", answers));
+
+        /// <summary>True while the player has to read or to choose.</summary>
+        public bool IsTalking(Entity thing) => Voice(thing, "talking") == "1";
+
+        /// <summary>A talk of many lines. The text remembers how far it went; it is empty before and after the talk.</summary>
+        public Talk Talk(Entity thing, ref string memory) => new(this, thing, ref memory);
+
         static unsafe void Write(uint order, string text)
         {
             var bytes = Encoding.UTF8.GetBytes(text ?? "");
@@ -233,6 +262,70 @@ namespace Thrust
         }
 
         public float Random(float low, float high) => low + (high - low) * Random();
+    }
+
+    public ref struct Talk
+    {
+        readonly Game game;
+        readonly Entity thing;
+        readonly ref string memory;
+        int line;
+        bool waits;
+
+        internal Talk(Game game, Entity thing, ref string memory)
+        {
+            (this.game, this.thing) = (game, thing);
+            this.memory = ref memory;
+            if (string.IsNullOrEmpty(memory)) memory = ":";
+        }
+
+        string Next()
+        {
+            line++;
+            var past = memory.Split(':');
+            return line < past.Length - 1 ? past[line] : null;
+        }
+
+        bool Keep(string answer)
+        {
+            waits = answer is null;
+            if (!waits) memory += answer + ":";
+            return !waits;
+        }
+
+        /// <summary>True from the step in which the words were read.</summary>
+        public bool Tell(string words, string name = null, float seconds = 0f)
+        {
+            if (waits) return false;
+            return Next() is not null || Keep(game.Tell(thing, words, name, seconds) ? "0" : null);
+        }
+
+        /// <summary>True from the step in which it is done. The player moves freely meanwhile.</summary>
+        public bool TellUntil(string words, bool done, string name = null)
+        {
+            if (waits) return false;
+            return Next() is not null || Keep(game.TellUntil(thing, words, done, name) ? "0" : null);
+        }
+
+        /// <summary>The number of the chosen answer from 1, or 0 as long as there is none.</summary>
+        public int Ask(params string[] answers)
+        {
+            if (waits) return 0;
+            if (Next() is string known) return int.Parse(known);
+            var chosen = game.Ask(thing, answers);
+            return Keep(chosen > 0 ? chosen.ToString() : null) ? chosen : 0;
+        }
+
+        /// <summary>True only one time, in the step in which the talk comes to this place.</summary>
+        public bool Once() => !waits && Next() is null && Keep("0");
+
+        /// <summary>Write it at the end: true in the step in which all was said. The talk can then begin again.</summary>
+        public bool End()
+        {
+            if (waits) return false;
+            memory = "";
+            return true;
+        }
     }
 
     [StructLayout(LayoutKind.Sequential)]

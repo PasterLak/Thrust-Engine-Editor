@@ -4,9 +4,9 @@ use super::stacks::{ELSE, EMPTY, FOOT};
 use super::tips;
 use super::tree::{Ref, free_block, free_name, lists, rename};
 use super::{Bench, Known, Look, Wish, ask};
-use crate::words::{Language, find};
+use crate::words::{Language, blocks as speech, find};
 use thrust_play_build::blocks::{
-    Block, Fill, Form, Group, Program, Slot, Type, Variable, all as all_kinds, inputs_of, packs, type_name,
+    Block, Fill, Form, Group, Program, Slot, Type, Variable, all as all_kinds, inputs_of, packs,
 };
 use thrust_ui::{Icon, Rect, Theme, Tone, Ui, id, with_alpha};
 
@@ -110,7 +110,7 @@ pub fn ensure_variable(program: &mut Program, block: &mut Block) {
     }
 }
 
-fn title(language: Language, group: Group) -> &'static str {
+pub fn title(language: Language, group: Group) -> &'static str {
     find(language, about(group)).map_or(group.title(), |words| words.split(':').next().unwrap_or(words))
 }
 
@@ -139,12 +139,11 @@ fn blank(program: &Program) -> Variable {
     }
 }
 
-fn lines(program: &Program, known: &Known, wanted: &str) -> Vec<Line> {
-    let wanted = wanted.to_lowercase();
+fn lines(program: &Program, known: &Known, wanted: &str, language: Language) -> Vec<Line> {
     let mut all = Vec::new();
     for group in Group::ALL {
         let kinds = all_kinds().filter(|kind| kind.group == group);
-        let fits = kinds.filter(|kind| ask::title(kind).to_lowercase().contains(&wanted));
+        let fits = kinds.filter(|kind| speech::fits(language, kind, wanted));
         let mut fits: Vec<_> = fits.collect();
         fits.sort_by_key(|kind| !kind.id.starts_with(packs::MARK));
         let blocks: Vec<_> = fits
@@ -204,7 +203,7 @@ fn variable(ui: &mut Ui, program: &mut Program, index: usize, place: Rect, langu
     if ui.button(
         ("var-kind", index),
         rest.take_left(92.0),
-        type_name(own.kind),
+        speech::kind(language, own.kind),
         Tone::Plain,
     ) {
         let now = kinds.iter().position(|kind| *kind == own.kind).unwrap_or(0);
@@ -252,7 +251,7 @@ impl Bench {
         let edge = Rect::new(strip.right() - 1.0, strip.y, 1.0, strip.h);
         ui.draw.fill(edge, 0.0, Theme::edge());
         let nodes = self.look == Look::Nodes;
-        let mut all = lines(program, known, &self.wanted);
+        let mut all = lines(program, known, &self.wanted, language);
         let t = |key: &'static str| find(language, key).unwrap_or(key);
         let seen = ui.scrolled("bench-shelf") + 4.0;
         let mut top = 0.0;
@@ -294,7 +293,7 @@ impl Bench {
                 {
                     ui.stop_typing();
                     self.wanted.clear();
-                    all = lines(program, known, "");
+                    all = lines(program, known, "", language);
                 }
                 let before = all
                     .iter()
@@ -366,7 +365,7 @@ impl Bench {
                         let glow = with_alpha(Theme::text(), 16);
                         ui.draw.fill(place.inset(-4.0, 0.0), 6.0, glow);
                     }
-                    let mut canvas = Canvas::new(ui, corner, SMALL).knowing(program);
+                    let mut canvas = Canvas::new(ui, corner, SMALL, language).knowing(program);
                     canvas.ground = Theme::panel();
                     if nodes {
                         canvas.loose(block);
@@ -375,7 +374,7 @@ impl Bench {
                     }
                     let tip = format!(
                         "{}\n{}\n{}",
-                        ask::title(block.is),
+                        speech::title(language, block.is),
                         t(tips::of_form(block.is.form)),
                         t("bench.take")
                     );

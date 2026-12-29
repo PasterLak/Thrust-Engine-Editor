@@ -1,5 +1,6 @@
 use super::shapes::{Shape, edge_of, shape_of_slot};
 use super::tree::{Ref, Spot};
+use crate::words::{Language, blocks as speech};
 use thrust_play_build::blocks::{Block, Fill, Form, Group, Kind, Program, Slot, Type, color};
 use thrust_ui::{Color, Icon, Rect, Theme, Ui, mix, with_alpha};
 
@@ -25,6 +26,7 @@ pub struct Canvas<'a> {
     pub ui: &'a mut Ui,
     pub origin: [f32; 2],
     pub zoom: f32,
+    pub language: Language,
     pub hits: Vec<(Rect, What)>,
     pub sockets: Vec<Socket>,
     pub chosen: Option<Ref>,
@@ -80,12 +82,12 @@ pub fn is_list(slot: Slot) -> bool {
     )
 }
 
-pub fn shown(slot: Slot, text: &str) -> String {
+pub fn shown(language: Language, slot: Slot, text: &str) -> String {
     let plain = match slot {
-        Slot::Flag if text.is_empty() => "yes?",
-        Slot::Inputs if text.is_empty() => "+ inputs",
-        _ if text.is_empty() && is_list(slot) => "choose",
-        _ => text,
+        Slot::Flag if text.is_empty() => speech::name(language, "yes?"),
+        Slot::Inputs if text.is_empty() => speech::name(language, "+ inputs"),
+        _ if text.is_empty() && is_list(slot) => speech::name(language, "choose"),
+        _ => speech::choice(language, slot, text),
     };
     let short = plain
         .rsplit('/')
@@ -100,11 +102,12 @@ pub fn shown(slot: Slot, text: &str) -> String {
 }
 
 impl<'a> Canvas<'a> {
-    pub fn new(ui: &'a mut Ui, origin: [f32; 2], zoom: f32) -> Self {
+    pub fn new(ui: &'a mut Ui, origin: [f32; 2], zoom: f32, language: Language) -> Self {
         Self {
             ui,
             origin,
             zoom,
+            language,
             hits: Vec::new(),
             sockets: Vec::new(),
             chosen: None,
@@ -195,7 +198,7 @@ impl<'a> Canvas<'a> {
             _ if is_list(slot) => 14.0,
             _ => 0.0,
         };
-        self.width(&shown(slot, text)).max(12.0) + 16.0 + arrow
+        self.width(&shown(self.language, slot, text)).max(12.0) + 16.0 + arrow
     }
 
     pub fn literal(&mut self, slot: Slot, text: &str, x: f32, middle: f32, group: Group) -> Rect {
@@ -222,7 +225,7 @@ impl<'a> Canvas<'a> {
         let empty = slot == Slot::Flag && text.is_empty();
         let lean = if slot == Slot::Flag { 7.0 } else { 0.0 };
         if !empty {
-            self.words(&shown(slot, text), x + 8.0 + lean, middle, ink);
+            self.words(&shown(self.language, slot, text), x + 8.0 + lean, middle, ink);
         }
         if list {
             let mark = if empty { wide * 0.5 } else { wide - 11.0 - lean };

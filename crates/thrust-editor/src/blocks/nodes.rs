@@ -8,6 +8,7 @@ pub mod place;
 use super::canvas::{Canvas, ink_of_block, ink_of_type, kind_among};
 use super::shapes::Shape;
 use super::tree::{is_event, is_value};
+use crate::words::{Language, blocks as speech};
 use links::{Pin, Seated};
 use std::collections::HashMap;
 use thrust_play_build::blocks::{Block, Fill, Form, Program};
@@ -61,26 +62,29 @@ pub struct Mood<'a> {
     pub lit: Option<Pin>,
 }
 
-fn title(block: &Block) -> String {
-    let words = block.is.words.split('%').map(str::trim);
-    let words: Vec<_> = words.filter(|piece| !piece.is_empty()).collect();
-    if words.is_empty() {
-        "value".into()
+fn title(language: Language, block: &Block) -> String {
+    if block.is.words.split('%').all(|piece| piece.trim().is_empty()) {
+        speech::name(language, "value").to_owned()
     } else {
-        words.join(" … ")
+        speech::title(language, block.is)
     }
 }
 
-fn label(block: &Block, slot: usize) -> &str {
-    let words = block.piece(slot);
-    if words.is_empty() { "value" } else { words }
+fn label(language: Language, block: &Block, slot: usize) -> &str {
+    let words = speech::piece(language, block, slot);
+    if words.is_empty() {
+        speech::name(language, "value")
+    } else {
+        words
+    }
 }
 
-fn arm_name(block: &Block, arm: usize) -> &'static str {
-    match (block.is.form, arm) {
+fn arm_name(language: Language, block: &Block, arm: usize) -> &'static str {
+    let name = match (block.is.form, arm) {
         (Form::Wrap(names), arm) if arm > 0 => names[arm],
         _ => "do",
-    }
+    };
+    speech::name(language, name)
 }
 
 fn row(line: usize) -> f32 {
@@ -291,7 +295,7 @@ pub fn tall(block: &Block) -> f32 {
 
 impl Canvas<'_> {
     pub fn own_size(&mut self, block: &Block) -> [f32; 2] {
-        let mut wide = self.width(&title(block)) + 58.0;
+        let mut wide = self.width(&title(self.language, block)) + 58.0;
         if block.seat.folded {
             return [wide.max(112.0), HEAD];
         }
@@ -300,7 +304,7 @@ impl Canvas<'_> {
                 Fill::Plain(text) => self.literal_width(slot, text),
                 Fill::Block(_) => 20.0,
             };
-            wide = wide.max(self.width(label(block, index)) + value + 44.0);
+            wide = wide.max(self.width(label(self.language, block, index)) + value + 44.0);
         }
         [wide.max(112.0), tall(block)]
     }
@@ -381,7 +385,7 @@ impl Canvas<'_> {
         };
         let thick = if picked { 2.5 } else { 1.0 };
         self.ui.draw.frame(rect, round, thick, edge);
-        self.words(&title(block), x + 15.0, y + HEAD * 0.5, [255; 4]);
+        self.words(&title(self.language, block), x + 15.0, y + HEAD * 0.5, [255; 4]);
         hits.push((rect, Hit::Node(at)));
         if !block.slots.is_empty() || !block.arms.is_empty() {
             let sign = if block.seat.folded {
@@ -398,7 +402,7 @@ impl Canvas<'_> {
         if !block.seat.folded {
             for (index, fill) in block.slots.iter().enumerate() {
                 let middle = y + row(index);
-                let name = label(block, index);
+                let name = label(self.language, block, index);
                 self.words(name, x + 14.0, middle, Theme::soft());
                 if let Fill::Plain(text) = fill {
                     let after = x + 14.0 + self.width(name) + 8.0;
@@ -407,7 +411,7 @@ impl Canvas<'_> {
                 }
             }
             for arm in 0..block.arms.len() {
-                let name = arm_name(block, arm);
+                let name = arm_name(self.language, block, arm);
                 let left = x + wide - 14.0 - self.width(name);
                 self.words(name, left, y + row(block.slots.len() + arm), Theme::text());
             }

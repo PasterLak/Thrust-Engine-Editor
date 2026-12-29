@@ -47,6 +47,14 @@ public static class WideScript
         if (game.Doing(self) == "") game.Think(self, "guard"); else game.DeedFailed(self);
         game.Log(game.GrowMap("00\n01", 4, 4, 1));
         if (game.Sees(self, "Player") || game.Sees(self, "Player", 6, 90)) game.Log("seen");
+        game.Say(self, "Hello", 2);
+        if (!game.IsTalking(self) && game.Tell(self, "Stop", "Guard")) game.Log("read");
+        if (game.TellUntil(self, "Walk", true) && game.Ask(self, "Yes", "No") == 1) game.Say(self, "Good");
+        var talk = game.Talk(self, ref wide.Word);
+        talk.Tell("Who are you?", seconds: 2);
+        if (talk.Ask("A friend.", "Nobody.") == 1 && talk.Once()) score.Points++;
+        talk.TellUntil("Go on.", score.Points > 3);
+        if (talk.End()) game.Log("over");
         if (game.CountFacts("has_key(Who, _)") > 3) game.Forget("has_key(_, _)");
     }
 

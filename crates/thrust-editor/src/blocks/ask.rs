@@ -2,6 +2,7 @@ use super::canvas::{ink_of_block, paint_of};
 use super::nodes::links::{self, Pin, Seated};
 use super::tree::{Ref, Spot, Step, lists};
 use super::{Bench, Known};
+use crate::words::{Language, blocks as speech};
 use thrust_play_build::blocks::{Block, Form, Kind, Program, Slot, all, inputs_of, packs};
 use thrust_ui::{Color, Icon, Rect, Theme, Typed, Ui, id, with_alpha};
 
@@ -77,6 +78,7 @@ pub enum Answer {
 
 pub struct Row {
     pub title: String,
+    pub also: String,
     pub ink: Option<Color>,
     pub icon: Option<Icon>,
     pub note: &'static str,
@@ -92,20 +94,6 @@ pub struct Ask {
     pub fresh: bool,
     pub chosen: Option<usize>,
     pub text: String,
-}
-
-pub fn title(kind: &Kind) -> String {
-    let words = kind
-        .words
-        .split('%')
-        .map(str::trim)
-        .filter(|word| !word.is_empty());
-    let words: Vec<_> = words.collect();
-    if words.is_empty() {
-        "variable".into()
-    } else {
-        words.join(" … ")
-    }
 }
 
 pub fn choices(slot: Slot, program: &Program, known: &Known) -> Vec<String> {
@@ -233,27 +221,35 @@ pub fn deeds_of(program: &Program, at: &Ref, slot: Option<usize>) -> Vec<Deed> {
     deeds
 }
 
-fn row_of(kind: &'static Kind) -> Row {
+fn row_of(language: Language, kind: &'static Kind) -> Row {
     Row {
-        title: title(kind),
+        title: speech::title(language, kind),
+        also: speech::title(Language::English, kind),
         ink: Some(ink_of_block(kind)),
         icon: None,
-        note: kind.group.title(),
+        note: super::shelf::title(language, kind.group),
         answer: Answer::Add(kind),
     }
 }
 
-pub fn value_menu(at: [f32; 2], spot: Spot) -> Ask {
-    Ask::finder(at, spot)
+pub fn value_menu(at: [f32; 2], spot: Spot, language: Language) -> Ask {
+    Ask::finder(at, spot, language)
 }
 
 impl Ask {
-    pub fn fill(at: [f32; 2], place: Ref, number: usize, slot: Slot, own: &str, rows: Vec<String>) -> Self {
+    pub fn fill(
+        at: [f32; 2],
+        (place, number): (Ref, usize),
+        (slot, own): (Slot, &str),
+        rows: Vec<String>,
+        language: Language,
+    ) -> Self {
         let rows = rows.into_iter().map(|text| Row {
             ink: matches!(slot, Slot::Color(_)).then(|| paint_of(&text)),
             icon: None,
             note: "",
-            title: text.clone(),
+            title: speech::choice(language, slot, &text).to_owned(),
+            also: text.clone(),
             answer: Answer::Fill(text),
         });
         let rows: Vec<_> = rows.collect();
@@ -269,18 +265,18 @@ impl Ask {
             exact,
             fresh: true,
             chosen: None,
-            text: own.to_owned(),
+            text: speech::choice(language, slot, own).to_owned(),
         }
     }
 
-    pub fn finder(at: [f32; 2], spot: Spot) -> Self {
+    pub fn finder(at: [f32; 2], spot: Spot, language: Language) -> Self {
         let fits = |kind: &&Kind| match (&spot, kind.form) {
             (Spot::Slot(..), form) => matches!(form, Form::Value(_)),
             (Spot::Before(at), Form::Event) => at.steps.is_empty() && at.index == 0,
             (Spot::Before(_), form) => !matches!(form, Form::Value(_)),
             (Spot::Free(_), _) => true,
         };
-        let rows = all().filter(fits).map(row_of).collect();
+        let rows = all().filter(fits).map(|kind| row_of(language, kind)).collect();
         Self {
             at,
             want: Want::Add(spot),
@@ -293,16 +289,21 @@ impl Ask {
         }
     }
 
-    fn kinds(at: [f32; 2], want: Want, fits: impl Fn(&Kind) -> bool, likes: impl Fn(&Kind) -> bool) -> Self {
+    fn kinds(
+        (at, want): ([f32; 2], Want),
+        fits: impl Fn(&Kind) -> bool,
+        likes: impl Fn(&Kind) -> bool,
+        language: Language,
+    ) -> Self {
         let mut found: Vec<_> = all().filter(|kind| fits(kind)).collect();
         found.sort_by_key(|kind| !likes(kind));
-        let mut ask = Self::finder(at, Spot::Free([0.0; 2]));
-        ask.rows = found.into_iter().map(row_of).collect();
+        let mut ask = Self::finder(at, Spot::Free([0.0; 2]), language);
+        ask.rows = found.into_iter().map(|kind| row_of(language, kind)).collect();
         ask.want = want;
         ask
     }
 
-    pub fn wired(at: [f32; 2], pin: Pin, place: [f32; 2], program: &Program) -> Self {
+    pub fn wired(at: [f32; 2], (pin, place): (Pin, [f32; 2]), program: &Program, language: Language) -> Self {
         let owner = links::get(program, pin.seat());
         let given = owner.and_then(super::tree::value_kind);
         let wanted = match pin {
@@ -326,16 +327,16 @@ impl Ask {
             }
             _ => true,
         };
-        Self::kinds(at, Want::Wire(pin, place), fits, likes)
+        Self::kinds((at, Want::Wire(pin, place)), fits, likes, language)
     }
 
-    pub fn between(at: [f32; 2], into: Seated, place: [f32; 2]) -> Self {
+    pub fn between(at: [f32; 2], into: Seated, place: [f32; 2], language: Language) -> Self {
         let fits = |kind: &Kind| matches!(kind.form, Form::Action | Form::Wrap(_));
-        Self::kinds(at, Want::Between(into, place), fits, |_| true)
+        Self::kinds((at, Want::Between(into, place)), fits, |_| true, language)
     }
 
     pub fn words(at: [f32; 2], want: Want, text: &str) -> Self {
-        let mut ask = Self::finder(at, Spot::Free([0.0; 2]));
+        let mut ask = Self::finder(at, Spot::Free([0.0; 2]), Language::English);
         ask.rows.clear();
         (ask.want, ask.chosen) = (want, None);
         text.clone_into(&mut ask.text);
@@ -352,6 +353,7 @@ impl Ask {
             let (key, icon, note) = deed.sign();
             Row {
                 title: word(key).to_owned(),
+                also: String::new(),
                 ink: None,
                 icon: Some(icon),
                 note,
@@ -375,8 +377,11 @@ impl Ask {
         let wanted = wanted.to_lowercase();
         let words: Vec<_> = wanted.split_whitespace().collect();
         let fits = |row: &Row| {
-            let title = row.title.to_lowercase();
-            words.iter().all(|word| title.contains(word))
+            let holds = |title: &str| {
+                let title = title.to_lowercase();
+                words.iter().all(|word| title.contains(word))
+            };
+            holds(&row.title) || holds(&row.also)
         };
         let changed = wanted != self.text.to_lowercase();
         (0..self.rows.len())
@@ -489,7 +494,9 @@ impl Bench {
         let answer = match picked {
             Some(index) => Some(ask.rows[index].answer.clone()),
             None if ask.typed && !ask.exact && (enter || away) && ask.want.fills() => {
-                Some(Answer::Fill(typed))
+                let exact = ask.rows.iter().find(|row| row.also == typed);
+                let named = exact.or_else(|| ask.rows.iter().find(|row| row.title == typed));
+                Some(named.map_or(Answer::Fill(typed), |row| row.answer.clone()))
             }
             None => None,
         };

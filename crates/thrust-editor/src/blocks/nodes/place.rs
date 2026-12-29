@@ -171,6 +171,7 @@ pub fn make_room(canvas: &mut Canvas, program: &mut Program, at: Seated) -> bool
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::words::Language;
     use thrust_play_build::blocks::{Stack, find};
     use thrust_ui::{Pointer, Ui};
 
@@ -188,7 +189,7 @@ mod tests {
     fn only_new_nodes_get_a_place_and_the_others_stay() {
         let mut ui = Ui::new(&thrust_platform::system_font().unwrap(), None).unwrap();
         ui.begin([800, 600], 1.0, Pointer::default(), 0.0);
-        let mut canvas = Canvas::new(&mut ui, [0.0; 2], 1.0);
+        let mut canvas = Canvas::new(&mut ui, [0.0; 2], 1.0, Language::English);
         let mut program = Program::default();
         let blocks = vec![block("when_start"), block("jump"), block("show")];
         program.stacks.push(Stack { at: [0.0; 2], blocks });

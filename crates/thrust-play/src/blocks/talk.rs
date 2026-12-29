@@ -1,7 +1,7 @@
 use super::Me;
 use crate::{Controls, Name, SCREEN, resource};
 use thrust_core::math::Vec2;
-use thrust_ecs::Entity;
+use thrust_ecs::{Entity, World};
 
 const FRESH: f32 = 0.25;
 const PACE: f32 = 45.0;
@@ -40,6 +40,29 @@ resource!(TalkState {
     free: false,
     point: Vec2::ZERO,
 });
+
+pub fn talk_of(world: &mut World, own: Entity, what: &str, given: &[&str]) -> String {
+    let mut me = Me::new(world, own, &[], [false; 2]);
+    let text = |place: usize| given.get(place).copied().unwrap_or_default();
+    let seconds = || text(0).parse::<f32>().unwrap_or_default();
+    match what {
+        "say" => {
+            let seconds = seconds();
+            me.say(text(1), (seconds > 0.0).then_some(seconds));
+            String::new()
+        }
+        "tell" => {
+            let until = (!text(1).is_empty()).then(|| text(1) == "1");
+            let done = me.tell(text(2), given.get(3).copied(), seconds(), until);
+            u8::from(done).to_string()
+        }
+        "ask" => {
+            let choices = given.iter().map(|own| (*own).to_owned()).collect();
+            me.ask(choices).unwrap_or(0).to_string()
+        }
+        _ => u8::from(me.talking()).to_string(),
+    }
+}
 
 impl TalkState {
     pub fn is_on(&self, time: f32) -> bool {

@@ -1,10 +1,11 @@
-use super::super::ask::{self, Ask};
+use super::super::ask::Ask;
 use super::super::canvas::{Canvas, plain};
 use super::super::tree::{self, is_event, is_value};
 use super::super::{Bench, Known, View, aim, running, tips};
 use super::links::{self, Pin, Refusal, Seated};
 use super::place::make_room;
 use super::{Card, Graph, HEAD, Hit, Mood, cuts, far_from, map, strand};
+use crate::words::blocks as speech;
 use crate::work::Work;
 use std::path::Path;
 use thrust_play_build::blocks::{Block, Form, Program, Stack};
@@ -154,7 +155,11 @@ fn tip(ui: &mut Ui, work: &Work, program: &Program, (place, hit): (Rect, Hit)) {
                 return;
             };
             let form = work.t(tips::of_form(block.is.form));
-            format!("{}\n{form}\n{}", ask::title(block.is), work.t("nodes.tip.node"))
+            format!(
+                "{}\n{form}\n{}",
+                speech::title(work.language, block.is),
+                work.t("nodes.tip.node")
+            )
         }
         Hit::Slot(at, slot) => {
             let Some(block) = links::get(program, at) else {
@@ -286,7 +291,7 @@ impl Bench {
     ) -> bool {
         let mut changed = false;
         if self.net.arranging || self.net.room {
-            let mut canvas = Canvas::new(ui, view.origin(), view.zoom).knowing(program);
+            let mut canvas = Canvas::new(ui, view.origin(), view.zoom, work.language).knowing(program);
             if std::mem::take(&mut self.net.arranging) {
                 super::place::arrange(&mut canvas, program, &self.net.picked);
                 (changed, self.homing) = (true, true);
@@ -308,7 +313,7 @@ impl Bench {
         {
             by = [own[0] - from[0], own[1] - from[1]];
             if !free {
-                let mut canvas = Canvas::new(ui, view.origin(), view.zoom).knowing(program);
+                let mut canvas = Canvas::new(ui, view.origin(), view.zoom, work.language).knowing(program);
                 by = snapped(&Graph::of(&mut canvas, program), &self.net.picked, grabbed, by);
             }
         }
@@ -318,7 +323,7 @@ impl Bench {
             self.preview(program, by, own)
         };
         let lit = running(work, path, &seen);
-        let mut canvas = Canvas::new(ui, view.origin(), view.zoom).knowing(&seen);
+        let mut canvas = Canvas::new(ui, view.origin(), view.zoom, work.language).knowing(&seen);
         canvas.running = lit;
         let mut hits = map::notes(&mut canvas, &seen, work.t("nodes.note"));
         let graph = Graph::of(&mut canvas, &seen);
@@ -501,7 +506,7 @@ impl Bench {
                     } else if let Some(old) = loose {
                         changed |= refusal.is_none() && links::unlink(program, old);
                     } else if hit.is_none_or(|hit| matches!(hit, Hit::Note(_))) && view.rest.contains(at) {
-                        self.ask = Some(Ask::wired(at, pin, own, program));
+                        self.ask = Some(Ask::wired(at, (pin, own), program, work.language));
                     }
                 }
                 Hold::Move(..) if travelled && by != [0.0; 2] => {

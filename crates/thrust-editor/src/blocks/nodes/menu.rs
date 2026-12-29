@@ -32,7 +32,13 @@ impl Bench {
                 {
                     let rows = ask::choices(slot, program, known);
                     let corner = [at[0] - 20.0, at[1] + 14.0];
-                    self.ask = Some(Ask::fill(corner, place, number, slot, text, rows));
+                    self.ask = Some(Ask::fill(
+                        corner,
+                        (place, number),
+                        (slot, text),
+                        rows,
+                        self.language,
+                    ));
                 }
             }
             Some(Hit::Node(node)) if doubled => self.net.picked = links::family(program, node),
@@ -41,7 +47,7 @@ impl Bench {
                 let text = program.notes[index].text.clone();
                 self.ask = Some(Ask::words(at, Want::Note(index), &text));
             }
-            None if doubled => self.ask = Some(Ask::finder(at, Spot::Free(own))),
+            None if doubled => self.ask = Some(Ask::finder(at, Spot::Free(own), self.language)),
             _ => {}
         }
         false

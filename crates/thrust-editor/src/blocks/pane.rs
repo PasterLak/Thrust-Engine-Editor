@@ -5,6 +5,7 @@ use super::tree::{self, Ref};
 use super::{Bench, Drag, Known, View, aim, deeds, running, tips};
 use crate::carry;
 use crate::library::Cargo;
+use crate::words::blocks as speech;
 use crate::work::Work;
 use std::path::Path;
 use thrust_play_build::blocks::{Program, Slot};
@@ -79,7 +80,7 @@ fn hover(canvas: &mut Canvas, program: &Program, (place, what): &(Rect, What), w
             }
             format!(
                 "{}\n{}",
-                ask::title(block.is),
+                speech::title(work.language, block.is),
                 work.t(tips::of_form(block.is.form))
             )
         }
@@ -103,19 +104,19 @@ impl Bench {
         let mut changed = false;
         let bench = self;
         if std::mem::take(&mut bench.tidying) {
-            let mut canvas = Canvas::new(ui, origin, zoom).knowing(program);
+            let mut canvas = Canvas::new(ui, origin, zoom, work.language).knowing(program);
             deeds::tidy(&mut canvas, program);
             (bench.homing, changed) = (true, true);
         }
         let aimed = bench.drag.as_ref().and_then(|drag| {
             ui.draw.push_clip(Rect::new(rest.x, rest.y, 0.0, 0.0));
-            let mut canvas = Canvas::new(ui, origin, zoom).knowing(program);
+            let mut canvas = Canvas::new(ui, origin, zoom, work.language).knowing(program);
             let aimed = aim::find(&mut canvas, program, drag, at);
             ui.draw.pop_clip();
             aimed.filter(|_| rest.contains(at))
         });
         let lit = running(work, path, program);
-        let mut canvas = Canvas::new(ui, origin, zoom).knowing(program);
+        let mut canvas = Canvas::new(ui, origin, zoom, work.language).knowing(program);
         canvas.chosen.clone_from(&bench.chosen);
         canvas.running = lit;
         let seen = aimed.as_ref().map_or(&*program, |aimed| &aimed.program);
@@ -176,17 +177,16 @@ impl Bench {
                         let rows = ask::choices(slot, program, known);
                         bench.ask = Some(Ask::fill(
                             [at[0] - 20.0, at[1] + 14.0],
-                            own.clone(),
-                            *number,
-                            slot,
-                            text,
+                            (own.clone(), *number),
+                            (slot, text),
                             rows,
+                            work.language,
                         ));
                     }
                     bench.chosen = Some(own.clone());
                 }
                 Some(What::Block(own)) => bench.chosen = Some(own.clone()),
-                Some(What::More(spot)) => bench.ask = Some(Ask::finder(at, spot.clone())),
+                Some(What::More(spot)) => bench.ask = Some(Ask::finder(at, spot.clone(), work.language)),
                 None => bench.chosen = None,
             }
         }

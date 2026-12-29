@@ -14,6 +14,7 @@ mod tree;
 
 use crate::convert::{Listing, listing};
 use crate::palette::{is_picture, is_sound};
+use crate::words::Language;
 use crate::work::Work;
 use ask::Ask;
 use canvas::{Canvas, What, kind_among};
@@ -53,6 +54,7 @@ struct Drag {
 #[derive(Default)]
 pub struct Bench {
     pub look: Look,
+    language: Language,
     sights: HashMap<(PathBuf, bool), ([f32; 2], f32)>,
     drag: Option<Drag>,
     pressed: Option<What>,
@@ -165,13 +167,14 @@ fn running(work: &Work, path: &Path, program: &Program) -> Vec<*const Block> {
     blocks.map(std::ptr::from_ref).collect()
 }
 
-pub fn draw_program(ui: &mut Ui, program: &Program, view: &View) {
-    let mut canvas = Canvas::new(ui, view.origin(), view.zoom).knowing(program);
+pub fn draw_program(ui: &mut Ui, program: &Program, view: &View, language: Language) {
+    let mut canvas = Canvas::new(ui, view.origin(), view.zoom, language).knowing(program);
     canvas.stacks(program);
 }
 
 pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect) {
     let mut bench = std::mem::take(&mut work.bench);
+    bench.language = work.language;
     let Some(page) = work.desk.page() else {
         work.bench = bench;
         return;
@@ -212,14 +215,14 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect) {
         let home = home || sight.is_none() || std::mem::take(&mut bench.homing);
         if nodes {
             let raw = program.clone();
-            let mut canvas = Canvas::new(ui, [0.0; 2], 1.0).knowing(&program);
+            let mut canvas = Canvas::new(ui, [0.0; 2], 1.0, work.language).knowing(&program);
             if nodes::place::settle(&mut canvas, &mut program) {
                 unsettled = Some(raw);
             }
         }
         let (mut pan, mut zoom) = sight.unwrap_or(([30.0, 30.0], 1.0));
         if home && !program.stacks.is_empty() {
-            (pan, zoom) = fitted(ui, &program, (nodes, &bench.net.picked), rest);
+            (pan, zoom) = fitted(ui, &program, (nodes, &bench.net.picked), rest, work.language);
         }
         let at = ui.pointer.at;
         let mut view = View { rest, pan, zoom };
@@ -287,7 +290,7 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect) {
             let was = ui.draw.lift(true);
             ui.draw.push_clip(ui.screen);
             let corner = [at[0] - drag.grip[0] * zoom, at[1] - drag.grip[1] * zoom];
-            let mut canvas = Canvas::new(ui, corner, zoom).knowing(&program);
+            let mut canvas = Canvas::new(ui, corner, zoom, work.language).knowing(&program);
             if !nodes {
                 let [wide, high] = canvas.extent(&drag.blocks);
                 let place = canvas.rect(0.0, 0.0, wide, high);

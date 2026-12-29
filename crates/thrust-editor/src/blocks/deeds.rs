@@ -171,17 +171,17 @@ impl Bench {
                 true
             }
             (Want::Block(at), Answer::Deed(Deed::Below)) => {
-                self.ask = Some(Ask::finder(place, Spot::Before(at.moved(1))));
+                self.ask = Some(Ask::finder(place, Spot::Before(at.moved(1)), self.language));
                 false
             }
             (Want::Block(at), Answer::Deed(Deed::Value(number))) => {
-                self.ask = Some(value_menu(place, Spot::Slot(at, number)));
+                self.ask = Some(value_menu(place, Spot::Slot(at, number), self.language));
                 false
             }
             (Want::Block(at), Answer::Deed(deed)) => self.deed(program, &at, deed),
             (Want::Ground(at), Answer::Deed(deed)) => {
                 match deed {
-                    Deed::Find => self.ask = Some(Ask::finder(place, Spot::Free(at))),
+                    Deed::Find => self.ask = Some(Ask::finder(place, Spot::Free(at), self.language)),
                     Deed::Paste if !self.copied.is_empty() => {
                         tree::put(program, &Spot::Free(at), self.copied.clone());
                         return true;
