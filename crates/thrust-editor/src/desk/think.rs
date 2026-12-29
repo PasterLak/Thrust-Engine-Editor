@@ -45,7 +45,7 @@ pub struct Thought {
     pub aim: Option<Aim>,
     pub call: Option<Call>,
     pool: Option<(PathBuf, usize, Vec<Word>)>,
-    past: Vec<(PathBuf, u32)>,
+    pub past: Vec<(PathBuf, u32)>,
     warm: bool,
 }
 
@@ -395,10 +395,14 @@ impl Desk {
         true
     }
 
-    pub fn go_to_origin(&mut self) {
+    pub fn go_to_origin(&mut self) -> Result<()> {
+        if self.is_minded() {
+            return self.go_to_deed();
+        }
         if let Some(caret) = self.pages.get(self.shown).map(|page| page.text.caret) {
             self.ask(Ask::Origin, caret);
         }
+        Ok(())
     }
 
     pub fn go_back(&mut self) -> Result<()> {

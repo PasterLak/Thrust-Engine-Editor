@@ -1,0 +1,286 @@
+use super::{Finding, Place};
+use crate::builder::goods;
+use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::path::Path;
+use thrust_play::minds::{DEEDS, Wanted, own_deeds};
+use thrust_play_build::script::thrust::near;
+
+const TOLD: [&str; 2] = [".thrust", ".lua"];
+
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct Origin {
+    pub file: String,
+    pub line: u32,
+    told: bool,
+}
+
+#[derive(Clone, PartialEq, Eq, Debug, Default)]
+pub struct Doubt {
+    pub file: String,
+    pub line: u32,
+    pub deed: String,
+    pub given: usize,
+    pub near: Option<String>,
+    pub script: Option<String>,
+}
+
+#[derive(Clone, Default)]
+pub struct Deeds {
+    pub doubts: Vec<Doubt>,
+    origins: HashMap<String, Vec<Origin>>,
+    wanted: Vec<(String, Wanted)>,
+    callers: HashMap<String, BTreeMap<String, Vec<(String, u32)>>>,
+    broken: BTreeSet<String>,
+}
+
+fn texts(root: &Path, folder: &str, ends: &[&str]) -> Vec<(String, String)> {
+    let mut names = Vec::new();
+    let _ = goods::files(&root.join(folder), "", &mut names);
+    names.sort();
+    names.retain(|name| ends.is_empty() || ends.iter().any(|end| name.ends_with(end)));
+    let read = |name: String| {
+        let name = format!("{folder}/{name}");
+        let text = std::fs::read_to_string(root.join(&name)).ok()?;
+        Some((name, text))
+    };
+    names.into_iter().filter_map(read).collect()
+}
+
+fn is_word(letter: char) -> bool {
+    letter.is_alphanumeric() || letter == '_'
+}
+
+pub fn made(line: &str) -> Option<&str> {
+    let line = line.trim_start();
+    let line = line.strip_prefix("local ").unwrap_or(line);
+    let whole = match line.strip_prefix("function ") {
+        Some(rest) => rest.split('(').next()?,
+        None => {
+            line.split_once('=')
+                .filter(|(_, rest)| rest.trim_start().starts_with("function"))?
+                .0
+        }
+    };
+    let name = whole.trim().rsplit([':', '.']).next()?;
+    (!name.is_empty() && name.chars().all(is_word)).then_some(name)
+}
+
+fn quoted(line: &str) -> impl Iterator<Item = &str> {
+    let pieces = line.split(['"', '\'']);
+    pieces.filter(|word| !word.is_empty() && word.chars().all(is_word))
+}
+
+impl Deeds {
+    pub fn read(root: &Path, last: &Self) -> Self {
+        let mut own = Self::default();
+        for (file, text) in texts(root, "minds", &[".mind"]) {
+            if let Some(deeds) = own_deeds(text.trim_start_matches('\u{feff}')) {
+                own.wanted
+                    .extend(deeds.into_iter().map(|deed| (file.clone(), deed)));
+            } else {
+                let old = last.wanted.iter().filter(|(known, _)| *known == file);
+                own.wanted.extend(old.cloned());
+                own.broken.insert(file);
+            }
+        }
+        if own.wanted.is_empty() {
+            return own;
+        }
+        let asked: BTreeSet<String> = own.wanted.iter().map(|(_, deed)| deed.deed.clone()).collect();
+        let scripts = texts(root, "scripts", &[]);
+        let blocks = texts(root, "assets", &[".block"]);
+        for (file, text) in scripts.iter().chain(&blocks) {
+            let told = TOLD.iter().any(|end| file.ends_with(end));
+            for (index, line) in text.lines().enumerate() {
+                let own_name = made(line).filter(|_| told);
+                let names = quoted(line).filter(|word| asked.contains(*word));
+                let names = own_name
+                    .map(|name| (name, true))
+                    .into_iter()
+                    .chain(names.map(|name| (name, false)));
+                for (name, told) in names {
+                    own.origins.entry(name.to_owned()).or_default().push(Origin {
+                        file: file.clone(),
+                        line: index as u32 + 1,
+                        told,
+                    });
+                }
+            }
+        }
+        own.doubt(root);
+        own.call();
+        own
+    }
+
+    fn doubt(&mut self, root: &Path) {
+        let lost = |deed: &Wanted| !self.origins.contains_key(&deed.deed);
+        if !self.wanted.iter().any(|(_, deed)| lost(deed)) {
+            return;
+        }
+        let mut thinkers = String::new();
+        for folder in ["scenes", "prefabs", "scripts"] {
+            for (_, text) in texts(root, folder, &[]) {
+                thinkers.push_str(&text);
+            }
+        }
+        let used = |mind: &str| thinkers.contains(&format!("\"{mind}\""));
+        let known = || {
+            let told = self
+                .origins
+                .iter()
+                .filter(|(_, all)| all.iter().any(|origin| origin.told));
+            told.map(|(name, _)| name.as_str())
+                .chain(DEEDS.iter().map(|(name, _)| *name))
+        };
+        let lost = self
+            .wanted
+            .iter()
+            .filter(|(file, deed)| lost(deed) && used(&deed.mind) && !self.broken.contains(file));
+        let doubts = lost.map(|(file, deed)| Doubt {
+            file: file.clone(),
+            line: deed.line as u32,
+            deed: deed.deed.clone(),
+            given: deed.given.len(),
+            near: near(&deed.deed, known()).map(str::to_owned),
+            script: self.home(file),
+        });
+        self.doubts = doubts.collect();
+    }
+
+    fn weights(&self, mind: &str) -> HashMap<&str, usize> {
+        let own = self.wanted.iter().filter(|(file, _)| file == mind);
+        let names: BTreeSet<_> = own.map(|(_, deed)| deed.deed.as_str()).collect();
+        let mut found = HashMap::new();
+        for origin in names.iter().filter_map(|name| self.origins.get(*name)).flatten() {
+            *found.entry(origin.file.as_str()).or_insert(0) += if origin.told { 2 } else { 1 };
+        }
+        found
+    }
+
+    fn home(&self, mind: &str) -> Option<String> {
+        let weights = self.weights(mind).into_iter();
+        let told = weights.filter(|(file, _)| TOLD.iter().any(|end| file.ends_with(end)));
+        let best = told.max_by_key(|(file, count)| (*count, std::cmp::Reverse(*file)));
+        best.map(|(file, _)| file.to_owned())
+    }
+
+    pub fn origin(&self, mind: &str, deed: &str) -> Option<&Origin> {
+        let wanted = |(file, own): &(String, Wanted)| file == mind && own.deed == deed;
+        if !self.wanted.iter().any(wanted) {
+            return None;
+        }
+        let weights = self.weights(mind);
+        let weight = |origin: &Origin| weights.get(origin.file.as_str()).copied().unwrap_or(0);
+        let all = self.origins.get(deed)?.iter();
+        all.max_by_key(|origin| {
+            (
+                origin.told,
+                weight(origin),
+                std::cmp::Reverse((&origin.file, origin.line)),
+            )
+        })
+    }
+
+    fn call(&mut self) {
+        let mut callers: HashMap<String, BTreeMap<String, Vec<(String, u32)>>> = HashMap::new();
+        for (mind, own) in &self.wanted {
+            let origin = self.origin(mind, &own.deed).filter(|origin| origin.told);
+            if let Some(origin) = origin {
+                let known = callers.entry(origin.file.clone()).or_default();
+                let known = known.entry(own.deed.clone()).or_default();
+                known.push((mind.clone(), own.line as u32));
+            }
+        }
+        self.callers = callers;
+    }
+
+    pub fn callers(&self, script: &str, deed: &str) -> &[(String, u32)] {
+        let known = self.callers.get(script).and_then(|known| known.get(deed));
+        known.map_or(&[], Vec::as_slice)
+    }
+
+    pub fn names(&self, file: &str) -> BTreeSet<String> {
+        if file.ends_with(".mind") {
+            let own = self.wanted.iter().filter(|(mind, _)| mind == file);
+            return own.map(|(_, deed)| deed.deed.clone()).collect();
+        }
+        let known = self.callers.get(file).into_iter();
+        known.flat_map(|known| known.keys().cloned()).collect()
+    }
+
+    pub fn findings(&self) -> impl Iterator<Item = Finding> + '_ {
+        self.doubts.iter().map(|doubt| Finding {
+            severe: true,
+            who: format!("{}:{}", doubt.file, doubt.line),
+            text: "check.deed".to_owned(),
+            about: doubt.about(),
+            why: String::new(),
+            rule: Some((doubt.file.clone(), doubt.line)),
+            place: Place::File(doubt.file.clone()),
+        })
+    }
+}
+
+impl Doubt {
+    pub fn about(&self) -> String {
+        match &self.near {
+            Some(near) => format!("{near}? {}", self.deed),
+            None => self.deed.clone(),
+        }
+    }
+
+    pub fn body(&self, text: &str) -> Option<String> {
+        let given: Vec<_> = (1..=self.given).map(|place| format!("word_{place}")).collect();
+        let head = format!("{}({})", self.deed, given.join(", "));
+        if self.script.as_deref()?.ends_with(".thrust") {
+            return Some(format!("function {head} {{\n    return true\n}}\n"));
+        }
+        let part = text.lines().find_map(|line| {
+            let (name, rest) = line.trim_start().strip_prefix("local ")?.split_once('=')?;
+            rest.trim_start()
+                .starts_with("part")
+                .then(|| name.trim().to_owned())
+        })?;
+        Some(format!("function {part}:{head}\n    return true\nend\n"))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn functions_are_found_in_both_languages() {
+        let lines = [
+            "function chase() {",
+            "function Guard:chase(delta)",
+            "  Guard.chase = function(self)",
+            "local function chase(a)",
+        ];
+        assert!(lines.iter().all(|line| made(line) == Some("chase")));
+        assert_eq!(made("chase()"), None);
+        assert_eq!(
+            quoted("if is_doing(\"flee\") or doing() == 'nap'").collect::<Vec<_>>(),
+            ["flee", "nap"]
+        );
+    }
+
+    #[test]
+    fn a_new_deed_fits_its_script() {
+        let mut doubt = Doubt {
+            deed: "nap".into(),
+            given: 1,
+            ..Doubt::default()
+        };
+        assert_eq!(doubt.body(""), None);
+        doubt.script = Some("scripts/a.thrust".into());
+        assert_eq!(
+            doubt.body("").unwrap(),
+            "function nap(word_1) {\n    return true\n}\n"
+        );
+        doubt.script = Some("scripts/a.lua".into());
+        let made = doubt.body("local Cat = part { a = 1 }\n").unwrap();
+        assert_eq!(made, "function Cat:nap(word_1)\n    return true\nend\n");
+        assert_eq!(doubt.body("x = 1"), None);
+    }
+}

@@ -1,4 +1,4 @@
-use super::canvas::{Canvas, Socket, What, ink_of, kind_among};
+use super::canvas::{Canvas, Socket, What, ink_of_block, kind_among};
 use super::shapes::{Shape, edge_of, shape_of};
 use super::tree::{Ref, Spot, Step, is_event, is_value};
 use thrust_play_build::blocks::{Block, Fill, Form, Program};
@@ -82,7 +82,7 @@ impl Canvas<'_> {
         let hat = if is_event(block) { HAT } else { 0.0 };
         let rect = self.rect(x, y + hat, wide, whole - hat);
         if hat > 0.0 {
-            let ink = self.tint(ink_of(block.is.group));
+            let ink = self.tint(ink_of_block(block.is));
             let cap = self.rect(x, y, 86.0, HAT * 2.6);
             self.ui.draw.fill(cap, 13.0 * self.zoom, ink);
         }
@@ -140,7 +140,7 @@ impl Canvas<'_> {
     }
 
     fn wrap(&mut self, block: &Block, [x, y]: [f32; 2], [wide, head, whole]: [f32; 3], at: &Ref) {
-        let ink = self.tint(ink_of(block.is.group));
+        let ink = self.tint(ink_of_block(block.is));
         let edge = edge_of(ink);
         let mut parts: Vec<Rect> = vec![self.rect(x, y, wide, head)];
         let mut line = y + head;
@@ -225,7 +225,7 @@ impl Canvas<'_> {
             y += high;
             let was = self.fade;
             self.fade |= self.is_ghost(&at);
-            above = Some(self.tint(ink_of(block.is.group)));
+            above = Some(self.tint(ink_of_block(block.is)));
             self.fade = was;
         }
         self.socket(x, y, 130.0, Spot::Before(first.moved(blocks.len())));

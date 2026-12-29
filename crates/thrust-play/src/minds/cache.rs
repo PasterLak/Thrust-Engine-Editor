@@ -140,7 +140,7 @@ impl Cache {
         Some((self.owner(registry, me, first)?, path))
     }
 
-    fn all(&mut self, me: &Me, name: &str) -> &[(Entity, Vec3)] {
+    pub fn all(&mut self, me: &Me, name: &str) -> &[(Entity, Vec3)] {
         let turn = self.turn;
         if self.named.get(name).is_none_or(|(seen, _)| *seen != turn) {
             let world: &World = me.world;

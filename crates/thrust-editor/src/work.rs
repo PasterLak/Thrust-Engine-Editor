@@ -5,6 +5,7 @@ mod disk;
 mod extra;
 mod files;
 mod link;
+mod minds;
 mod opening;
 mod pace;
 mod packs;
@@ -236,6 +237,7 @@ pub struct Work {
     pub focusing: bool,
     pub also: Vec<u32>,
     pub problems: Vec<Problem>,
+    lines: thrust_play::minds::Lines,
     pub terminal: Terminal,
     pub building: Building,
     pub flight: Flight,
@@ -442,6 +444,7 @@ impl Work {
             focusing: false,
             also: Vec::new(),
             problems: Vec::new(),
+            lines: thrust_play::minds::Lines::default(),
             terminal: Terminal::default(),
             building: Building {
                 since: now,
@@ -838,7 +841,7 @@ impl Work {
     pub fn describe(&self) -> Value {
         let scripts: Vec<_> = self.scripts.iter().map(|(path, _)| path).collect();
         let files = json!({
-            "folders": self.folders, "folder": self.folder, "scripts": scripts,
+            "folders": self.folders, "ends": self.prefs.ends, "folder": self.folder, "scripts": scripts,
             "notice": self.notice.as_ref().map(|(text, ..)| text),
         });
         let mut state = json!({

@@ -1,0 +1,51 @@
+use super::*;
+use thrust_play::minds::Lines;
+
+impl Work {
+    pub(super) fn meet_lines(&mut self) {
+        let read = |path: &PathBuf| std::fs::read_to_string(path).unwrap_or_default();
+        let texts: Vec<_> = self.minds.iter().map(read).collect();
+        let bare = texts.iter().map(|text| text.trim_start_matches('\u{feff}'));
+        self.lines = Lines::read(&bare.collect::<Vec<_>>());
+    }
+
+    pub(super) fn follow_mind(&mut self) {
+        let running = self.playing.then(|| self.running_line()).flatten();
+        self.desk.thoughts.running = running;
+    }
+
+    fn running_line(&self) -> Option<(PathBuf, u32)> {
+        let own = self.live_part(self.selection, "Mind")?;
+        let memory = own.get("memory")?.as_array()?;
+        let memory = memory
+            .iter()
+            .map(|value| value.as_u64().unwrap_or_default() as u32);
+        let (file, line) = self.lines.running(text(own, "plan"), memory.collect())?;
+        Some((self.minds.get(file)?.clone(), line as u32))
+    }
+
+    pub(super) fn meet_deeds(&mut self) {
+        if let Some(deeds) = self.checks.deeds.take() {
+            self.desk.thoughts.deeds = deeds;
+            self.show_doubts();
+        }
+    }
+
+    pub(super) fn show_doubts(&mut self) {
+        let deeds = &self.desk.thoughts.deeds;
+        let words = self.t("check.deed");
+        let made = deeds.doubts.iter().map(|doubt| Problem {
+            severe: true,
+            text: match &doubt.near {
+                Some(near) => format!("{near}? {words}: {}", doubt.deed),
+                None => format!("{words}: {}", doubt.deed),
+            },
+            detail: String::new(),
+            file: Some(self.project.root.join(&doubt.file)),
+            line: doubt.line,
+        });
+        let made: Vec<_> = made.collect();
+        self.problems.retain(|problem| !problem.text.contains(words));
+        self.problems.extend(made);
+    }
+}

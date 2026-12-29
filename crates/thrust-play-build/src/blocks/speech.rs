@@ -137,6 +137,7 @@ sayings! {
     "keys_way" "self:steer().x" [0 = "sideways"];
     "keys_way" "-self:steer().z" [0 = "forwards"];
     "distance" "self:distance_to({0})";
+    "sees" "self:sees({0}, {1}, {2})";
     "has_save" "self:has_save({0})";
     "recall" "self:recall({0})";
     "count" "self:count_of({0})";

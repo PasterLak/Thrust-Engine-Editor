@@ -1,8 +1,10 @@
+use super::deeds;
 use super::float::{SHOWN, about, call, offers};
 use super::ink::Ink;
 use super::mind::State;
 use super::{Desk, Drawing, Page};
 use crate::builder::Problem;
+use crate::tongue::Tongue;
 use crate::words::{Language, find};
 use thrust_core::Result;
 use thrust_ui::{Color, Icon, Rect, Theme, Tone, Typed, Ui, id, mix, with_alpha};
@@ -19,6 +21,8 @@ pub(super) fn color(ink: Ink) -> Color {
         Ink::Words => [140, 206, 122, 255],
         Ink::Note => [106, 114, 130, 255],
         Ink::Mark => [240, 120, 160, 255],
+        Ink::Rule => crate::signs::RULES,
+        Ink::Mind => crate::signs::MINDS,
     })
 }
 
@@ -85,8 +89,9 @@ fn tabs(ui: &mut Ui, desk: &mut Desk, mut head: Rect, language: Language) -> Res
         };
         ui.draw.fill(place, Theme::RADIUS, ground);
         let mark = inner.take_left(14.0);
-        let icon = crate::signs::of_script(&desk.pages[index].path);
-        ui.icon(icon, mark.center(), 12.0, Theme::accent());
+        let tongue = Tongue::of(&desk.pages[index].path);
+        let ink = Theme::tint(crate::signs::ink_of_tongue(tongue));
+        ui.icon(crate::signs::of_tongue(tongue), mark.center(), 14.0, ink);
         inner.take_left(6.0);
         ui.draw.label(inner, &name, 13.0, Theme::text(), 0.0);
         if changed && !held.over {
@@ -164,6 +169,18 @@ pub(super) struct Paper {
 }
 
 impl Paper {
+    pub fn right(&self) -> f32 {
+        self.rect.right()
+    }
+
+    pub fn holds(&self, own: Rect) -> bool {
+        own.y >= self.rect.y && own.bottom() <= self.rect.bottom()
+    }
+
+    pub fn whole(&self, line: usize, scroll: f32) -> Rect {
+        Rect::new(self.rect.x, self.y(line, scroll), self.rect.w, self.row)
+    }
+
     pub fn x(&self, column: usize) -> f32 {
         self.rect.x + GUTTER + column as f32 * self.cell - self.shift
     }
@@ -419,6 +436,7 @@ pub fn show(
     }
     let (focused, wanted) = (desk.focused, desk.wanted.clone());
     let wanted = if desk.seeking { wanted } else { String::new() };
+    desk.meet_names();
     let Some(page) = desk.pages.get_mut(desk.shown) else {
         return Ok(None);
     };
@@ -436,12 +454,19 @@ pub fn show(
         ui.scroll_to(&name, next);
     }
     page.scroll = ui.scroll(&name, rest, content);
-    if spot.is_none() && mouse(ui, page, &paper) {
+    let buttons = deeds::buttons(ui, desk, &paper, language);
+    let aimed = deeds::press(ui, &buttons).filter(|_| spot.is_none() && !ui.blocked());
+    let pressed = aimed.clone().filter(|_| ui.pressed());
+    let mut leaves = false;
+    let Some(page) = desk.pages.get_mut(desk.shown) else {
+        return Ok(None);
+    };
+    if spot.is_none() && aimed.is_none() && mouse(ui, page, &paper) {
         ui.stop_typing();
         desk.focused = true;
         desk.quiet_down();
         if ui.pointer.modifiers.control {
-            desk.go_to_origin();
+            leaves = true;
         }
     }
     let place = desk.pages.get(desk.shown).and_then(|page| {
@@ -454,7 +479,11 @@ pub fn show(
     };
     ui.draw.push_clip(rest);
     rows(ui, page, &paper, problems, &wanted, focused);
+    deeds::paint(ui, desk, &paper, &buttons);
     ui.draw.pop_clip();
+    let Some(page) = desk.pages.get(desk.shown) else {
+        return Ok(None);
+    };
     let state = if page.locked {
         "desk.locked"
     } else if page.is_changed() {
@@ -483,5 +512,10 @@ pub fn show(
     about(ui, desk, &paper);
     call(ui, desk, &paper);
     offers(ui, desk, &paper);
+    if let Some(aim) = pressed {
+        desk.follow(aim, ui.now())?;
+    } else if leaves {
+        desk.go_to_origin()?;
+    }
     Ok(None)
 }

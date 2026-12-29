@@ -1,4 +1,4 @@
-use super::canvas::{ink_of, paint_of};
+use super::canvas::{ink_of_block, paint_of};
 use super::nodes::links::{self, Pin, Seated};
 use super::tree::{Ref, Spot, Step, lists};
 use super::{Bench, Known};
@@ -236,7 +236,7 @@ pub fn deeds_of(program: &Program, at: &Ref, slot: Option<usize>) -> Vec<Deed> {
 fn row_of(kind: &'static Kind) -> Row {
     Row {
         title: title(kind),
-        ink: Some(ink_of(kind.group)),
+        ink: Some(ink_of_block(kind)),
         icon: None,
         note: kind.group.title(),
         answer: Answer::Add(kind),

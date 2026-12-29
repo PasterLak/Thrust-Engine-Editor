@@ -57,7 +57,7 @@ See the reports of `tools/drive.sh`. The list in `docs/manual.md` holds only wha
 | Windows programs exported from Linux started on Windows | Built and their imports checked, not run |
 | Rules: built out of blocks, a pane with all facts and their reasons, things with the same name told apart, an own reach for `near` | `thrust-play/src/rules/scene.rs`; `why` gives the reason as text |
 | Checks: areas for scenes in space and scenes without tiles | `thrust-editor/src/checks` |
-| Minds: built out of blocks, the running line shown in the file, a question for a free line of sight, tile maps by sample from the menu and with fixed places | `thrust-play/src/minds`, `thrust-play/src/maps.rs`; `Pattern::grow` already takes fixed cells |
+| Minds: built out of blocks, tile maps by sample from the menu and with fixed places | `thrust-play/src/minds`, `thrust-play/src/maps.rs`; `Pattern::grow` already takes fixed cells |
 | Lua: things as values and not only names, spawning from nothing, checked hints | `20-languages.md` |
 | C#: NativeAOT export, a project file for other editors, debugger | See `20-languages.md` |
 | First start of games exported for another system: pictures and models are prepared on the player's machine | The export prepares and packs them by starting the game itself, which works only for the system of this PC. The cooked files do not depend on the system, so a stage of this PC could make the pack for the other one |

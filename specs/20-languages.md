@@ -114,6 +114,11 @@ NativeAOT would remove the runtime from exports. It needs the ILCompiler package
 - `minds/*.mind` go the same way as rules: `thrust-stage/src/rules.rs` reads them, `thrust-minds` of the engine walks through them. `thrust-play/src/minds/actor.rs` answers questions and does the deeds of the engine.
 - Deeds of scripts cross no border between languages. The mind writes the name of the deed into the part `Mind`, a script sees it and writes the answer there. So a new language needs nothing but access to parts. Lua calls a function with the name of the deed on top of that.
 - A single word is looked up in the parts of the thing, those of scripts first. Which parts have such a field is found out once, after each reload anew. Things asked for by name are looked up once per step for all characters.
+- `sees` asks the bodies directly. `Physics::lend` puts them into the world as the resource `Sight` for rules, minds and scripts, `take_back` takes them out again before ways and physics, so `thrust-play` needs no physics. Before the first step of a scene nobody sees anything.
+- `checks/deeds.rs` compares the deeds of all minds with functions and words in quotes of all scripts, on the thread of the checks. Its answer also carries where each deed is done, for F12 and for the button that makes a missing one.
+- `desk/ink/links.rs` colours what belongs to rules and minds after the painter of each language is done, so no language needed new syntax. Names of deeds come from the same answer of the checks; while a mind does not parse, its last good deeds are kept.
+- Rust systems get no world, so `Sight` answers them from what bodies looked like when they were last read, at most 16 steps ago.
+- The running line needs nothing from the game: the editor reads `Mind.memory` of the chosen thing and asks `Mind::line` of the engine.
 - Order of a step: rules, minds, scripts, linked values, ways, physics.
 - `Formulas` uses the same formulas. A value is written only when it changes.
 - `cargo run --release -p thrust-play --example minds_cost`: 1000 characters 340 us a step, 1000 linked values that all change 1.4 ms, most of it for writing a field by its name.

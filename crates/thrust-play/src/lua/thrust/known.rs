@@ -126,6 +126,7 @@ remove
 camera_height height
 touches who:who > flag
 distance_to who:who > number
+sees who:who reach? angle? > flag
 count_of name:who > number
 mouse_at > vector
 clicked > flag

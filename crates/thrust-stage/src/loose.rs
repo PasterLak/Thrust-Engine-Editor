@@ -198,6 +198,7 @@ mod tests {
     mod detective;
     mod museum;
     mod paused;
+    mod sight;
     mod told;
 
     static TURN: Mutex<()> = Mutex::new(());

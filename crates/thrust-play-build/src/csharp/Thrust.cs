@@ -215,6 +215,9 @@ namespace Thrust
         public void DeedFailed(Entity thing) => Bridge.Ask(10, thing.Bits + "\n");
         public string GrowMap(string sample, int columns, int rows, int number) => Bridge.Ask(11, columns + "\n" + rows + "\n" + number + "\n" + sample);
 
+        public bool Sees(Entity thing, string name, float reach = 1e9f, float angle = 360) =>
+            Bridge.Ask(12, FormattableString.Invariant($"{thing.Bits}\n{reach}\n{angle}\n{name}")) == "1";
+
         static unsafe void Write(uint order, string text)
         {
             var bytes = Encoding.UTF8.GetBytes(text ?? "");

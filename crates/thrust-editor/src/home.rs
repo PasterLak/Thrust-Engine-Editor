@@ -29,6 +29,7 @@ pub struct Prefs {
     pub sort: String,
     pub turned: bool,
     pub list: bool,
+    pub ends: bool,
     pub card: f32,
 }
 
@@ -69,6 +70,7 @@ impl Prefs {
             sort: word("sort", "name"),
             turned: on("turned", false),
             list: on("list", false),
+            ends: on("ends", true),
             card: number("card", 1.0).clamp(0.5, 3.0),
             folded: saved
                 .get("folded")
@@ -86,7 +88,7 @@ impl Prefs {
             "scale": self.scale, "theme": self.theme, "accent": self.accent, "autosave": self.autosave, "code": self.code, "letters": self.letters,
             "blender": self.blender, "hints": self.hints, "runtime": self.runtime,
             "color": self.color, "colors": self.colors, "wheel": self.wheel, "folded": self.folded,
-            "sort": self.sort, "turned": self.turned, "list": self.list, "card": self.card,
+            "sort": self.sort, "turned": self.turned, "list": self.list, "ends": self.ends, "card": self.card,
         })
     }
 }

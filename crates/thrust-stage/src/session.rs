@@ -265,6 +265,19 @@ impl Session {
         thrust_play::play_signals(world, registry, STEP, clicks)
     }
 
+    fn decide(&mut self) -> Result<()> {
+        self.rules.step(&mut self.world, self.code.types())?;
+        #[cfg(feature = "live")]
+        self.laps.lap("rules");
+        self.run_scripts()?;
+        #[cfg(feature = "live")]
+        self.laps.lap("scripts");
+        self.rules.link(&mut self.world, self.code.types())?;
+        #[cfg(feature = "live")]
+        self.laps.lap("formulas");
+        Ok(())
+    }
+
     pub fn step(&mut self) -> Result<()> {
         if self.is_paused()? {
             return self.stand();
@@ -304,15 +317,10 @@ impl Session {
         thrust_play::play_tracks(world, registry, pace)?;
         #[cfg(feature = "live")]
         self.laps.lap("widgets");
-        self.rules.step(&mut self.world, self.code.types())?;
-        #[cfg(feature = "live")]
-        self.laps.lap("rules");
-        self.run_scripts()?;
-        #[cfg(feature = "live")]
-        self.laps.lap("scripts");
-        self.rules.link(&mut self.world, self.code.types())?;
-        #[cfg(feature = "live")]
-        self.laps.lap("formulas");
+        let lent = self.physics.lend(&mut self.world);
+        let decided = self.decide();
+        self.physics.take_back(&mut self.world, lent);
+        decided?;
         self.ways.step(&mut self.world, &self.physics, pace)?;
         #[cfg(feature = "live")]
         self.laps.lap("ways");

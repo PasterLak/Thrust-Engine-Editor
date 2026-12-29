@@ -12,7 +12,7 @@ mind guard {
         stand
     }
 
-    when sees {
+    when spots {
         note("A thief!")
         say("Stop, thief!", 1)
         chase
@@ -38,7 +38,7 @@ mind guard {
         say("Hm?", 1)
         walk_to(noise)
         look_around
-        set(curious, 0)
+        curious = 0
     }
 
     // Nothing special: these lines run one after the other, then the mind begins again.

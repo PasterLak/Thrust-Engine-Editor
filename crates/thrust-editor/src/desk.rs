@@ -1,3 +1,4 @@
+mod deeds;
 mod float;
 pub mod ink;
 mod mind;
@@ -34,6 +35,7 @@ pub struct Page {
     saved: String,
     returns: bool,
     painted: (u64, Vec<Vec<Piece>>),
+    names: ink::links::Names,
     touched: f64,
     scroll: f32,
     follow: bool,
@@ -64,6 +66,7 @@ pub struct Desk {
     pub hints: bool,
     pub drawn: Option<Drawing>,
     pub turning: Option<crate::convert::Preview>,
+    pub thoughts: deeds::Thoughts,
     thought: Thought,
     looked: f64,
     offer: Option<Offer>,
@@ -104,6 +107,7 @@ impl Page {
             returns,
             locked: false,
             painted: (0, Vec::new()),
+            names: ink::links::Names::new(),
             touched: 0.0,
             scroll: 0.0,
             follow: true,
@@ -216,10 +220,17 @@ impl Page {
         name.unwrap_or_default()
     }
 
+    fn repaint(&mut self) {
+        self.painted.0 = u64::MAX;
+    }
+
     fn paint(&mut self) {
         if self.painted.0 != self.text.edition {
             let lines = (0..self.text.lines()).map(|line| self.text.line(line));
-            self.painted = (self.text.edition, paint_all(lines, Tongue::of(&self.path)));
+            self.painted = (
+                self.text.edition,
+                ink::paint_known(lines, Tongue::of(&self.path), &self.names),
+            );
         }
     }
 
@@ -367,6 +378,8 @@ impl Desk {
             "about": self.thought.aim.as_ref().map(|aim| aim.about.as_str()),
             "call": self.thought.call.as_ref().map(|call| call.label.as_str()),
             "file": page.map(Page::name),
+            "marks": page.map(|page| page.names.len()),
+            "running": self.thoughts.running.as_ref().map(|(_, line)| line),
         })
     }
 
@@ -389,7 +402,7 @@ impl Desk {
         match typed {
             Typed::Escape if self.thought.call.is_some() => self.thought.call = None,
             Typed::Function(12) if shift => self.go_back()?,
-            Typed::Function(12) => self.go_to_origin(),
+            Typed::Function(12) => self.go_to_origin()?,
             Typed::Shortcut('l') if control => self.offer_all(),
             Typed::Escape if self.seeking => self.seeking = false,
             Typed::Escape => self.focused = false,

@@ -5,7 +5,7 @@ next_stop = 1
 breath = 100
 alarm = 0
 curious = 0
-sees = false
+spots = false
 finds_gap = false
 thought = ""
 needs = ""
@@ -14,38 +14,13 @@ shared dark = false
 shared won = false
 shared loudness = 0
 
-// The same walls as in the tile map: rows and columns of the museum.
-function wall(at_x, at_y) {
-    column = round(at_x)
-    row = round(6 - at_y)
-    if row = 5 { return not (column in [3, 4, 9, 10, 15, 16]) }
-    if row = 8 { return not (column in [4, 5, 13, 14]) }
-    if row < 5 and column in [6, 12] { return not (row in [2, 3]) }
-    if row > 8 and column = 9 { return row = 9 }
-    return false
-}
-
-function in_my_light(reach) {
-    if thing("Player").hidden or distance_to("Player") > reach { return false }
-    way_x = thing("Player").x - x
-    way_y = thing("Player").y - y
-    for n in 1 to 11 {
-        at_x = x + way_x * n / 12
-        at_y = y + way_y * n / 12
-        if wall(at_x, at_y) { return false }
-        for pillar in all("Pillar") {
-            if abs(pillar.x - at_x) < 0.45 and abs(pillar.y - at_y) < 0.45 { return false }
-        }
-    }
-    return true
-}
-
 every step {
     reach = 3.6
     if dark { reach = 2.2 }
     set("Lamp.reach", reach + 0.6)
-    sees = not won and in_my_light(reach)
-    if sees {
+    // sees looks along a straight line: walls and pillars are in the way.
+    spots = not won and not thing("Player").hidden and sees("Player", reach)
+    if spots {
         thing("Last Seen").put(thing("Player").x, thing("Player").y)
         if alarm < 7 { send("alarm") }
     }
@@ -55,7 +30,7 @@ every step {
     pace = 1.4
     if curious > 0 { pace = 2 }
     if alarm > 0 { pace = 2.5 }
-    if sees { pace = 3.3 }
+    if spots { pace = 3.3 }
     set("Walker.speed", pace)
     if is_doing("chase") { breath = max(0, breath - (20 per second)) }
     else { breath = min(100, breath + (12 per second)) }

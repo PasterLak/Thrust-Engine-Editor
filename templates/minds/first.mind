@@ -20,10 +20,10 @@ mind guard {
 }
 
 // health is a value of a script of this thing. Player.Hero.health is a value of another one.
-// Questions: near(name, 6)  distance(name)  touches(name)  count(name)  heard(message)  random(1, 6)
+// Questions: near(name, 6)  sees(name, 6)  distance(name)  touches(name)  count(name)  heard(message)  random(1, 6)
 //            and everything from rules: can_open(me, red_door)
 // Deeds:     walk_to(name)  follow(name, speed)  say("words", seconds)  send(message)  act(run)
-//            act_once(hit)  play_sound("bang.ogg")  set(speed, 3)  know(angry(me))  forget(angry(me))  remove()
+//            act_once(hit)  play_sound("bang.ogg")  speed = 3  know(angry(me))  forget(angry(me))  remove()
 // Every other word, such as flee, is a deed of your scripts:
 //   Lua     function Guard:flee(delta) ... return true when it is done ... end
 //   Blocks  the group Rules: am I doing flee, my deed is done

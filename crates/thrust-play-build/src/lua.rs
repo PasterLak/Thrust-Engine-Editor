@@ -267,6 +267,12 @@ pub fn actions() -> impl Iterator<Item = &'static str> {
     text.map_or("", |(words, _)| words).split_whitespace()
 }
 
+pub fn came_later(name: &str) -> bool {
+    let text = PRELUDE.rsplit_once("for name in ([[");
+    let text = text.and_then(|(_, rest)| rest.split_once("]]"));
+    text.is_some_and(|(words, _)| words.split_whitespace().any(|word| word == name))
+}
+
 pub fn module_of(path: &Path) -> String {
     let stem = path.file_stem().unwrap_or_default().to_string_lossy();
     crate::shapes::snake(&stem).replace(|letter: char| !letter.is_ascii_alphanumeric(), "_")

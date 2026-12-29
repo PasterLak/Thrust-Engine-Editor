@@ -64,6 +64,14 @@ fn sharp_deed(
     let entity = thing.parse().ok().and_then(::thrust_play::ecs::Entity::from_bits);
     let entity = entity.filter(|entity| world.contains(*entity));
     let entity = entity.ok_or_else(|| wrong("this thing is gone"))?;
+    if what == 12 {
+        let mut words = rest.splitn(3, '\n');
+        let mut number = || words.next().and_then(|word| word.parse::<f32>().ok()).unwrap_or_default();
+        let look = [number(), number()];
+        let name = words.next().unwrap_or_default();
+        let seen = ::thrust_play::blocks::sees(world, entity, name, look);
+        return Ok(u8::from(seen).to_string());
+    }
     if what == 6 && world.get::<::thrust_play::Mind>(entity).is_none() {
         world.insert(entity, (::thrust_play::Mind::default(),))?;
     }

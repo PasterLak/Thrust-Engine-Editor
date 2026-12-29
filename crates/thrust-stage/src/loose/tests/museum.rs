@@ -154,7 +154,7 @@ fn a_patient_thief_wins_with_keys_alone() {
         let last = way.len() - 1;
         let from = at(own, "Player");
         let hidden = number(own, "Player", "Thief.hidden") > 0.0;
-        let seen = ["Gustav", "Otto"].map(|name| number(own, name, "Guard.sees"));
+        let seen = ["Gustav", "Otto"].map(|name| number(own, name, "Guard.spots"));
         let now = number(own, "Player", "Thief.caught");
         if now > caught || seen.iter().any(|sees| *sees > 0.0) {
             (caught, place) = (now, 0);
