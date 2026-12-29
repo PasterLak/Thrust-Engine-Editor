@@ -59,6 +59,10 @@ See the reports of `tools/drive.sh`. The list in `docs/manual.md` holds only wha
 | Rules: built out of blocks, a pane with all facts and their reasons, things with the same name told apart, an own reach for `near` | `thrust-play/src/rules/scene.rs`; `why` gives the reason as text |
 | Checks: areas for scenes in space and scenes without tiles | `thrust-editor/src/checks` |
 | Minds: built out of blocks, tile maps by sample from the menu and with fixed places | `thrust-play/src/minds`, `thrust-play/src/maps.rs`; `Pattern::grow` already takes fixed cells |
+| Rules: `count(X, relation(X))` in a rule; today a script counts and tells a fact, or two things are named with `A != B` | The engine `thrust-rules` has no aggregates |
+| Minds: two deeds side by side, answers of a condition used in the deed (`when meal(me, What) { eat(What) }`) | `thrust-play/src/minds`, engine `thrust-minds` |
+| Minds and rules as pictures: moving nodes by dragging, reading very large files beside the interface thread (200 KB take 50 to 90 ms in a debug build) | `thrust-editor/src/desk/visual` |
+| C#: a method that takes a part with texts and changes the same text through a command that answers at once reads a freed text afterwards | `Words` in `thrust-play-build/src/csharp/rows.rs` points into the world, everything else is a copy |
 | Lua: things as values and not only names, spawning from nothing, checked hints | `20-languages.md` |
 | C#: NativeAOT export, a project file for other editors, debugger | See `20-languages.md` |
 | First start of games exported for another system: pictures and models are prepared on the player's machine | The export prepares and packs them by starting the game itself, which works only for the system of this PC. The cooked files do not depend on the system, so a stage of this PC could make the pack for the other one |

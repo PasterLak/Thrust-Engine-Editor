@@ -3,7 +3,7 @@ use super::value::{number, words};
 use super::{Done, Table};
 use crate::blocks::{Flow, Me, TURNS, moment};
 use mlua::{Function, IntoLua, Lua, MultiValue, Value, Variadic};
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::hash::{DefaultHasher, Hash, Hasher};
 
 struct Head {
@@ -11,6 +11,33 @@ struct Head {
     given: Vec<Value>,
     entry: u32,
     work: Value,
+}
+
+pub struct Row<'r> {
+    table: &'r Table,
+    given: Cell<bool>,
+    give: &'r dyn Fn() -> Done<()>,
+}
+
+impl<'r> Row<'r> {
+    pub fn new(table: &'r Table, give: &'r dyn Fn() -> Done<()>) -> Self {
+        Self {
+            table,
+            given: Cell::new(false),
+            give,
+        }
+    }
+
+    pub fn on(&self) -> Done<&'r Table> {
+        if !self.given.replace(true) {
+            (self.give)()?;
+        }
+        Ok(self.table)
+    }
+
+    pub fn is_given(&self) -> bool {
+        self.given.get()
+    }
 }
 
 #[derive(Default)]
@@ -22,10 +49,10 @@ pub struct Heads {
     pub mark: u32,
 }
 
-fn shown(value: Option<&Value>, usual: &str, row: &Table) -> Done<String> {
+fn shown(value: Option<&Value>, usual: &str, row: &Row) -> Done<String> {
     Ok(match value {
         None | Some(Value::Nil) => usual.to_owned(),
-        Some(Value::Function(work)) => words(&work.call::<Value>(row)?),
+        Some(Value::Function(work)) => words(&work.call::<Value>(row.on()?)?),
         Some(value) => words(value),
     })
 }
@@ -66,7 +93,7 @@ impl Heads {
         self.list.len()
     }
 
-    fn starts(head: &Head, flow: &mut Flow, me: &RefCell<Me>, row: &Table) -> Done<bool> {
+    fn starts(head: &Head, flow: &mut Flow, me: &RefCell<Me>, row: &Row) -> Done<bool> {
         let text = |place: usize, usual: &str| shown(head.given.get(place), usual, row);
         Ok(match head.what.as_str() {
             "start" => me.borrow().made,
@@ -93,7 +120,7 @@ impl Heads {
             }
             "changes" => {
                 let now = match head.given.first() {
-                    Some(Value::Function(work)) => kept(&work.call::<Value>(row)?)?,
+                    Some(Value::Function(work)) => kept(&work.call::<Value>(row.on()?)?)?,
                     _ => return Ok(false),
                 };
                 let now = if now.1.is_empty() {
@@ -106,7 +133,7 @@ impl Heads {
             }
             _ => match head.given.first() {
                 Some(Value::Function(work)) => {
-                    let now = truth(&work.call::<Value>(row)?);
+                    let now = truth(&work.call::<Value>(row.on()?)?);
                     flow.turned(now)
                 }
                 _ => false,
@@ -114,7 +141,7 @@ impl Heads {
         })
     }
 
-    pub fn run(&self, flows: &mut [Flow], me: &RefCell<Me>, row: &Table) -> Done<()> {
+    pub fn run(&self, flows: &mut [Flow], me: &RefCell<Me>, row: &Row) -> Done<()> {
         for (head, flow) in self.list.iter().zip(flows) {
             if me.borrow().gone {
                 return Ok(());
@@ -131,13 +158,13 @@ impl Heads {
         Ok(())
     }
 
-    fn follow(&self, head: &Head, flow: &mut Flow, me: &RefCell<Me>, row: &Table) -> Done<()> {
+    fn follow(&self, head: &Head, flow: &mut Flow, me: &RefCell<Me>, row: &Row) -> Done<()> {
         if matches!(head.what.as_str(), "meet" | "news" | "hear") {
             return self.greet(head, flow, me, row);
         }
         let begins = Self::starts(head, flow, me, row)? && !(self.calm && flow.at != 0);
         if let Value::Function(work) = &head.work {
-            return if begins { work.call(row) } else { Ok(()) };
+            return if begins { work.call(row.on()?) } else { Ok(()) };
         }
         if begins {
             flow.start();
@@ -146,7 +173,7 @@ impl Heads {
         self.advance(flow, me, row)
     }
 
-    fn greet(&self, head: &Head, flow: &mut Flow, me: &RefCell<Me>, row: &Table) -> Done<()> {
+    fn greet(&self, head: &Head, flow: &mut Flow, me: &RefCell<Me>, row: &Row) -> Done<()> {
         let guests: Vec<(f32, String)> = if head.what == "news" {
             let heard = me.borrow().all_heard();
             heard.iter().map(|text| (0.0, format!("{TEXT}{text}"))).collect()
@@ -173,7 +200,7 @@ impl Heads {
                 break;
             }
             if let Value::Function(work) = &head.work {
-                work.call::<()>((row, Given(number, text)))?;
+                work.call::<()>((row.on()?, Given(number, text)))?;
                 continue;
             }
             flow.start();
@@ -188,7 +215,7 @@ impl Heads {
         Ok(())
     }
 
-    fn advance(&self, flow: &mut Flow, me: &RefCell<Me>, row: &Table) -> Done<()> {
+    fn advance(&self, flow: &mut Flow, me: &RefCell<Me>, row: &Row) -> Done<()> {
         let delta = me.borrow().delta;
         let mut turns = 0;
         while flow.at != 0 && !me.borrow().gone {
@@ -212,7 +239,7 @@ impl Heads {
         Ok(())
     }
 
-    fn call(&self, work: usize, flow: &Flow, row: &Table) -> Done<MultiValue> {
+    fn call(&self, work: usize, flow: &Flow, row: &Row) -> Done<MultiValue> {
         let places = self.woven.places[work].iter();
         let given: Variadic<_> = places
             .map(|place| {
@@ -221,12 +248,12 @@ impl Heads {
             })
             .collect();
         match &self.works[work] {
-            Some(own) => own.call((row.clone(), given)),
+            Some(own) => own.call((row.on()?, given)),
             None => Ok(MultiValue::new()),
         }
     }
 
-    fn numbers<const N: usize>(&self, work: usize, flow: &Flow, row: &Table) -> Done<[f32; N]> {
+    fn numbers<const N: usize>(&self, work: usize, flow: &Flow, row: &Row) -> Done<[f32; N]> {
         let found = self.call(work, flow, row)?;
         let mut all = [0.0; N];
         for (place, own) in all.iter_mut().enumerate() {
@@ -235,7 +262,7 @@ impl Heads {
         Ok(all)
     }
 
-    fn step(&self, step: Step, flow: &mut Flow, own: (&RefCell<Me>, f32), row: &Table) -> Done<Then> {
+    fn step(&self, step: Step, flow: &mut Flow, own: (&RefCell<Me>, f32), row: &Row) -> Done<Then> {
         let (me, delta) = own;
         match step {
             Step::Clear(from, count) => {

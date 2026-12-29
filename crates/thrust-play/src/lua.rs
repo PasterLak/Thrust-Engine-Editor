@@ -17,7 +17,7 @@ pub use rows::{Rows, give, pull, push, take, width};
 
 use crate::blocks::{COPIED, CopyPart, Flow, MADE, Me, Memory, twin};
 use crate::{Name, Radio, Touches};
-use heads::Heads;
+use heads::{Heads, Row};
 use mlua::{Function, HookTriggers, IntoLua, IntoLuaMulti, LuaOptions, MultiValue, StdLib, VmState};
 use ops::{Desk, Roads};
 use rows::Bridge;
@@ -326,7 +326,7 @@ fn work<T: Script>(engine: &Engine, world: &mut World, mine: &[Entity]) -> Done<
         return Ok(None);
     };
     let hooks = Hooks::of(&own)?;
-    let mut bridge = Bridge::of::<T>(tools, file.name)?;
+    let bridge = RefCell::new(Bridge::of::<T>(tools, file.name)?);
     let heads = &heads[T::file()];
     let code = if heads.len() == 0 { RUNNING } else { heads.mark };
     let shared: Table = tools.get("shared")?;
@@ -409,7 +409,6 @@ fn work<T: Script>(engine: &Engine, world: &mut World, mine: &[Entity]) -> Done<
             if anew || copied {
                 flows = vec![Flow::default(); heads.len()];
             }
-            bridge.give(&*part, lua, &row)?;
             now.turn_to(entity, [begins, copied]);
             let clicked = hooks.click.is_some() && now.clicked();
             let touches = if hooks.touch.is_some() {
@@ -420,28 +419,39 @@ fn work<T: Script>(engine: &Engine, world: &mut World, mine: &[Entity]) -> Done<
             let delta = value::number(now.delta);
             drop(now);
             pieces.store(0, Ordering::Relaxed);
+            let give = || match me.borrow().world.get::<T>(entity) {
+                Some(part) => bridge.borrow_mut().give(part, lua, &row),
+                None => Ok(()),
+            };
+            let line = Row::new(&row, &give);
             let step = || -> Done<()> {
+                let hook = |work: &Option<Function>| match work {
+                    Some(work) => work.call::<()>(line.on()?),
+                    None => Ok(()),
+                };
                 if copied {
-                    call(hooks.copied.as_ref(), &row)?;
+                    hook(&hooks.copied)?;
                 } else if made {
-                    call(hooks.start.as_ref(), &row)?;
+                    hook(&hooks.start)?;
                 }
                 if hooks.message.is_some() {
                     for message in &heard {
-                        call(hooks.message.as_ref(), (&row, message.as_str()))?;
+                        call(hooks.message.as_ref(), (line.on()?, message.as_str()))?;
                     }
                 }
                 for (other, speed) in &touches {
                     call(
                         hooks.touch.as_ref(),
-                        (&row, other.as_str(), value::number(*speed)),
+                        (line.on()?, other.as_str(), value::number(*speed)),
                     )?;
                 }
                 if clicked {
-                    call(hooks.click.as_ref(), &row)?;
+                    hook(&hooks.click)?;
                 }
-                heads.run(&mut flows, &me, &row)?;
-                call(hooks.update.as_ref(), (&row, delta.clone()))?;
+                heads.run(&mut flows, &me, &line)?;
+                if hooks.update.is_some() {
+                    call(hooks.update.as_ref(), (line.on()?, delta.clone()))?;
+                }
                 let deed = {
                     let now = me.borrow();
                     let mind = now.world.get::<crate::Mind>(entity);
@@ -455,7 +465,7 @@ fn work<T: Script>(engine: &Engine, world: &mut World, mine: &[Entity]) -> Done<
                     return Ok(());
                 };
                 let mut all = MultiValue::new();
-                all.push_back(Value::Table(row.clone()));
+                all.push_back(Value::Table(line.on()?.clone()));
                 if !is_thrust(file) {
                     all.push_back(delta);
                 }
@@ -473,7 +483,9 @@ fn work<T: Script>(engine: &Engine, world: &mut World, mine: &[Entity]) -> Done<
             let mut kept = Ok(());
             let mut copies = Vec::new();
             if let Some(mut part) = now.world.get_mut::<T>(entity) {
-                kept = bridge.take(&mut *part, &row);
+                if line.is_given() {
+                    kept = bridge.borrow().take(&mut *part, &row);
+                }
                 part.memory().flows = flows;
                 for copy in twins {
                     let mut fresh = twin(&*part).map_err(mlua::Error::external)?;

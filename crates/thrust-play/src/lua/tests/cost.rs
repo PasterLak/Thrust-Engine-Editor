@@ -32,6 +32,17 @@ fn what_words_cost() {
     let whole = |line: &str| format!("every step {{\n{}}}", format!("    {line}\n").repeat(10));
     let empty = cost(&mut world, "every step {\n    a = 1\n}");
     println!("a thing with an almost empty step: {empty:.0} ns");
+    for body in [
+        "",
+        "when key(\"space\") { a = 1 }",
+        "when hear(\"go\") { a = 1 }",
+        "when speed < 0 { a = 1 }",
+        "when touch(\"Ball\") { a = 1 }",
+        "every 5 { a = 1 }",
+        "when changes(speed) { a = 1 }",
+    ] {
+        println!("{body}: {:.0} ns", cost(&mut world, body) - empty);
+    }
     for line in [
         "speed = speed + 1",
         "a = speed * 2 + 1",

@@ -264,7 +264,10 @@ end
 
 function math.random(low, high)
     if low == nil then
-        return near.see and near.see(0, 4) or ask("luck")
+        if near.see then
+            return near.see(0, 4)
+        end
+        return ask("luck")
     elseif high == nil then
         low, high = 1, low
     end
