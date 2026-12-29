@@ -80,6 +80,7 @@ pub fn function(name: &str) -> Work {
         "sine" => |_, given| Number(number(given, 0).to_radians().sin()),
         "cosine" => |_, given| Number(number(given, 0).to_radians().cos()),
         "round" => |_, given| Number(number(given, 0).round()),
+        "round up" => |_, given| Number(number(given, 0).ceil()),
         "round down" => |_, given| Number(number(given, 0).floor()),
         "without sign" => |_, given| Number(number(given, 0).abs()),
         _ => |_, given| Number(blocks::root(number(given, 0))),
@@ -530,6 +531,39 @@ pub fn work(id: &str) -> Option<Work> {
         "list_item" => |stand, given| Text(blocks::item(list(stand, given, 1), number(given, 0))),
         "list_count" => |stand, given| Number(list(stand, given, 0).len() as f32),
         "list_has" => |stand, given| Flag(blocks::holds(list(stand, given, 0), text(given, 1))),
+        "value_at" => |stand, given| Text(stand.me.value_at(text(given, 0))),
+        "is_on" => |stand, given| Flag(stand.me.is_on(text(given, 0))),
+        "put_value" => |stand, given| {
+            stand.me.put_value(text(given, 0), text(given, 1));
+            Nothing
+        },
+        "heard" => |stand, given| Flag(stand.me.heard(text(given, 0))),
+        "speed_z" => |stand, _| Number(stand.me.speed().z),
+        "push_deep" => |stand, given| {
+            stand.me.push_deep(number(given, 0));
+            Nothing
+        },
+        "body_near" => |stand, given| Number(stand.me.nearest_body(number(given, 0), "") as f32),
+        "body_ahead" => |stand, given| Number(stand.me.body_ahead(number(given, 0), "") as f32),
+        "pull_ahead" => |stand, given| {
+            stand.me.pull_ahead(number(given, 0), number(given, 1));
+            Nothing
+        },
+        "throw_ahead" => |stand, given| {
+            stand.me.throw_ahead(number(given, 0), number(given, 1));
+            Nothing
+        },
+        "act_loop" => |stand, given| {
+            stand.me.act_over(text(given, 0));
+            Nothing
+        },
+        "list_facts" => |stand, given| {
+            let found = stand.me.find_facts(text(given, 1));
+            on_list(stand, given, 0, |list| *list = found)
+        },
+        "doing" => |stand, _| Text(stand.me.doing()),
+        "smaller" => |_, given| Number(number(given, 0).min(number(given, 1))),
+        "larger" => |_, given| Number(number(given, 0).max(number(given, 1))),
         "given" => |stand, given| Number(stand.flow.given(number(given, 0) as usize)),
         _ => return None,
     })

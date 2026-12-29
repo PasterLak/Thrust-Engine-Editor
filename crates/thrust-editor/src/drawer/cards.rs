@@ -262,7 +262,10 @@ fn scripts(work: &Work, fits: impl Fn(&std::path::Path) -> bool) -> impl Iterato
     all.filter(move |(path, _)| fits(path)).map(|(path, part)| {
         let name = path.file_stem().unwrap_or_default().to_string_lossy();
         Card {
-            cargo: part.cloned().map(Cargo::Part),
+            cargo: match Tongue::of(path) {
+                Tongue::Minds => Some(Cargo::Mind(path.clone())),
+                _ => part.cloned().map(Cargo::Part),
+            },
             spot: Some(Spot::Script(path.clone())),
             tongue: Some(Tongue::of(path)),
             ..Card::new(

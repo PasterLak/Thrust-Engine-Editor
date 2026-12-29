@@ -5,12 +5,14 @@ mod bakery;
 mod chase;
 mod coarse;
 mod curtain;
+mod each;
 mod eye;
 mod films;
 mod finish;
 mod flat;
 mod flat_ways;
 mod footing;
+mod gadgets;
 #[cfg(feature = "vr")]
 mod headset;
 #[cfg(feature = "live")]

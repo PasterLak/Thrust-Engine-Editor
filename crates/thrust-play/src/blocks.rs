@@ -8,6 +8,7 @@ mod sight;
 mod talk;
 mod turns;
 mod ui;
+mod values;
 
 pub use me::Me;
 pub use sense::is_called;

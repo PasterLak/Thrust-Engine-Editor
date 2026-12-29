@@ -12,9 +12,11 @@ pub struct Group {
 }
 
 const INTERFACE: &[&[&str]] = &[
-    &["button", "slider", "field", "bar"],
-    &["label", "image", "panel"],
-    &["menu", "list", "grid", "corner"],
+    &["button", "switch", "checkbox", "radio", "choice", "dropdown"],
+    &["slider", "field", "hinted"],
+    &["label", "typing", "image", "panel", "notice"],
+    &["bar", "ring", "hearts", "corner"],
+    &["menu", "tabs", "list", "grid", "bag", "data"],
 ];
 const JOINTS: &[&[&str]] = &[&["door", "swing", "spring", "chain"]];
 
@@ -42,7 +44,10 @@ pub const GROUPS: [Group; 8] = [
         icon: Icon::Button,
         rows: INTERFACE,
         flat: INTERFACE,
-        parts: &["Text", "Press", "Bar", "Field", "Menu", "Rows", "Dock", "Style"],
+        parts: &[
+            "Text", "Press", "Toggle", "Choice", "Bar", "Field", "Menu", "Rows", "Each", "Dock", "Style",
+            "Feel", "Tip", "Drag", "Holder", "Appear",
+        ],
     },
     Group {
         name: "effects",
@@ -195,6 +200,7 @@ mod tests {
             let mut wanted: Vec<_> = solid.to_vec();
             wanted.extend(crate::gui::KINDS);
             wanted.extend(crate::lists::KINDS);
+            wanted.extend(crate::gadgets::KINDS);
             wanted.extend(["door", "swing", "spring", "chain"]);
             wanted.extend(["person", "car", "lamp", "camera", "sound", "empty", "text"]);
             if !flat {

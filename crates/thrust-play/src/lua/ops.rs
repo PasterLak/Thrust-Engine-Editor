@@ -86,6 +86,7 @@ impl<'r> Desk<'r> {
         match name {
             "get" => return self.get(lua, me, &given.text(0)?),
             "set" => self.set(me, &given.text(0)?, given.any(1))?,
+            "is_on" => return flag(me.is_on(&given.text(0)?)),
             "get_x" => return Ok(number(me.position().x)),
             "get_y" => return Ok(number(me.position().y)),
             "get_z" => return Ok(number(me.position().z)),
@@ -155,6 +156,8 @@ impl<'r> Desk<'r> {
             "body_ahead" => Ok(number(me.body_ahead(given.number(0)?, &given.text_or(1)) as f32)),
             "body_position" => me.body_position(id()?).map_or(Ok(Value::Nil), place),
             "pull_body" => flag(me.pull_body(id()?, given.way(1)?, given.number_or(2, 12.0)?)),
+            "throw_ahead" => flag(me.throw_ahead(given.number(0)?, given.number(1)?)),
+            "pull_ahead" => flag(me.pull_ahead(given.number(0)?, given.number(1)?)),
             "throw_body" => flag(me.throw_body(id()?, given.way(1)?)),
             "from_own" => place(me.from_own(given.spot()?)),
             "into_own" => place(me.into_own(given.spot()?)),

@@ -184,7 +184,10 @@ pub fn load(world: &mut World, registry: &Registry, scene: &Value) -> Result<Vec
 pub fn shared(world: &World, registry: &Registry, next: &Value) -> Vec<(&'static str, Value)> {
     let given = next.get("world");
     let own = registry.resources().iter().filter(|kind| {
-        (is_loose(kind.path) || kind.name == "Rulebook" || !kind.path.starts_with("thrust_play::"))
+        (is_loose(kind.path)
+            || kind.name == "Rulebook"
+            || kind.name == "Values"
+            || !kind.path.starts_with("thrust_play::"))
             && given.is_none_or(|given| given.get(kind.name).is_none())
     });
     own.filter_map(|kind| Some((kind.name, (kind.pick)(world, &[])?)))
@@ -343,12 +346,12 @@ mod tests {
         let next = json!({ "world": { "Weather": { "hour": 3.0 } } });
         let kept = shared(&world, &registry, &next);
         let names: Vec<_> = kept.iter().map(|(name, _)| *name).collect();
-        assert_eq!(names, ["Rulebook", "Score"]);
+        assert_eq!(names, ["Values", "Rulebook", "Score"]);
         load(&mut world, &registry, &next).unwrap();
         assert_eq!(world.resource::<Score>().unwrap().points, 0.0);
         share(&mut world, &registry, &kept).unwrap();
         assert_eq!(world.resource::<Score>().unwrap().points, 4.0);
-        let given = json!({ "world": { "Score": {}, "Rulebook": {} } });
+        let given = json!({ "world": { "Score": {}, "Rulebook": {}, "Values": {} } });
         assert!(shared(&world, &registry, &given).is_empty());
     }
 

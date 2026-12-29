@@ -973,11 +973,21 @@ World properties, `2D`: `2D scene` turns the scene flat, with a background color
 
 `Create`, `Interface` holds the pieces, for 2D scenes and over a 3D game. They need no code. In the game view (the camera button below the scene) a piece is picked with a click and dragged to its place, in steps of 0.1, with Ctrl 0.01. Adding a piece over a 3D scene switches to that view.
 
+![All pieces at work in a running game](pictures/pieces.jpg)
+
 | Piece | What it does |
 | --- | --- |
 | Button | tells all scripts a message; with `When… then…` it goes to a scene, opens or closes a menu, saves, loads, ends the game |
 | Bar | shows a number between `Least` and `Most`: health, loading |
 | Slider | a bar that can be dragged, with `Step`. `Changes` ties it to the volume of the game, of music or of effects |
+| Ring, Hearts | a bar with another `Shape`: a ring, a column, or separate pieces with any picture |
+| Switch, Checkbox | on or off. `Variable` keeps the state |
+| One of several | options of one `group`, only one of them is on. `Value of this option` goes into the variable |
+| Choice, Dropdown list | one word of several: turned with arrows, or picked from a list that opens |
+| Tabs | buttons above pages. `Opens the page` of a switch shows a thing only while the switch is on |
+| Bag | cells with the part `Holds things` and items with `Can be dragged`. `Kind` and `Takes the kinds` say what fits where |
+| List from data | a row for every item of `Of what`: a variable, a number, words with `;` between them, or a question to the rules such as `has(hero, What)`. The first thing inside is the pattern, `{item}` and `{number}` work in its texts, connections and conditions |
+| Typed text, Notice, Help mark | words that appear letter by letter and wrap, a panel that slides in, a hint under the mouse |
 | Text field | takes typed text. `Tell everyone` is sent with Enter |
 | Pause menu | shade, title, continue, save, load, volume, leave. Escape opens and closes it, the game stands still meanwhile |
 
@@ -989,6 +999,11 @@ World properties, `2D`: `2D scene` turns the scene flat, with a background color
 - `From the last to the first` in a `Menu` lets the keys go on at the other end of the list. A script chooses a button with `press.choose = true`; it is chosen as soon as it can be seen.
 - With two pieces or more on the screen, arrows and W A S D choose one, Enter or Space presses it, left and right move a slider. A gamepad does the same with its stick and buttons.
 - Blocks: `set my bar to %`, `my bar`, `my text`, `open menu %`, `close menu %`, `set the % of the game to % percent`, `end the game`. Scripts read `Bar.value`, `Bar.changed`, `Press.clicked`, `Field.done`.
+- More parts for any piece: `Look of states` (colours, pictures and sounds under the mouse, pressed, on, not available), `Hint`, `Appearing`. `Not available` in a `Button` switches a piece off.
+- Variables need no script. A name that nobody knows yet, such as `coins`, begins to exist with its first change by a switch, a choice, a slider or `Change a value`. Such values go along to the next scene.
+- `When… then…` also knows: its value changes, the mouse comes over it or leaves it, something is put into it, a condition becomes true. `Only if` adds a condition: `coins >= 10 and door = open`, `not Lamp.Toggle.on`, `my.Bar.value < 0.2`, `can_open(me, red_door)`. Values in braces work in what it does: `best = {coins}`.
+- Blocks reach every value of every thing: `value of %`, `is % on?`, `change % to %` with paths such as `Door.Place.position.y`, or `Bar.value` for the own part. Scripts do the same with `get`, `is_on` and `set`.
+- On wide screens a piece keeps to its side together with everything inside it.
 - `Is music` in a `Sound` puts it under the music volume, everything else is effects. Sounds are 16-bit WAV or OGG Vorbis.
 
 ### Sound made by a script
@@ -1307,7 +1322,7 @@ What `self` has besides its own values: `x`, `y`, `z`, `direction`, `size`, `wor
 | Move | `move(x, y, z)`, `put(x, y, z)` or `put("Door")`, `position()`, `forward(steps)`, `turn(degrees)`, `rotate(degrees, "x")`, `rotation_of("y")`, `set_turn("y", degrees)`, `turn_all(x, y, z)`, `way_to(name)`, `face(name)`, `look_at(name)`, `turn_towards(name, degrees)`, `follow(name, speed)`, `trail(name, softness)`, `walk_to(name)`, `stop_walking()`, `has_arrived()` |
 | Body | `velocity()`, `set_velocity(x, y, z)`, `push(x, y, z)`, `jump_up(speed)`, `grounded()`, `walk(speed)`, `run_and_jump(speed, jump)`, `hold_still(yes)`, `bounce()`, `stay_on_screen()` |
 | Player | `steer()` is the way of the keys, `holds("shift")`, `pressed("space")`, `released("K")`, `clicked()`, `mouse_on("held down")`, `mouse_at()`. Keys: `up`, `down`, `left`, `right`, `space`, `shift`, `E`, `enter`, `mouse`, `right mouse` |
-| Hands | `body_ahead(reach)` and `nearest_body(reach)` give the number of a free body in the way this thing looks or around it, 0 if there is none; a name as the second value leaves that thing out. `pull_body(number, vec(x, y, z), strength)` draws it to a place, `throw_body(number, vec(x, y, z))` gives it a speed, `body_position(number)` tells where it is. `from_own(0, 0, -2)` is the place two units in front of this thing, `into_own(x, y, z)` the way back. The script `grab.lua` of the starting scene `VR with a player` shows them |
+| Hands | `body_ahead(reach)` and `nearest_body(reach)` give the number of a free body in the way this thing looks or around it, 0 if there is none; a name as the second value leaves that thing out. `pull_body(number, vec(x, y, z), strength)` draws it to a place, `throw_body(number, vec(x, y, z))` gives it a speed, `body_position(number)` tells where it is. `from_own(0, 0, -2)` is the place two units in front of this thing, `into_own(x, y, z)` the way back. `pull_ahead(number, away)` and `throw_ahead(number, speed)` do it straight ahead. The script `grab.lua` of the starting scene `VR with a player` shows them |
 | Look | `paint(red, green, blue)`, `see_through(percent)`, `grow(percent)`, `hide()`, `show()`, `set_picture(file)`, `set_figure(name)`, `set_frame(number)`, `next_frame()`, `animate(first, last, pace)`, `mirror(yes)`, `set_layer(number)`, `set_sparks(rate)`, `burst(count)`, `write(words)`, `say(words, seconds)`, `camera_height(height)` |
 | Animation | `act(clip)`, `act_once(clip)`, `act_over(clip)`, `act_over_once(clip)`, `has_acted()`, `start_track()`, `stop_track()` |
 | Sound | `play_sound()` its own, `play_sound(file)`, `set_volume(percent)`, `stop_sounds()`, `tune("music", percent)` |
@@ -1495,7 +1510,7 @@ In a flat scene `steer()` gives up and down as `z`: `set_velocity(way.x * speed,
 
 ![What a character does next, as text](pictures/minds.jpg)
 
-A mind says what a character does next. **New mind** in the menu of scripts makes a file in `minds/`; give the thing the part **Behaviour** and write the name of the mind into *Thinks like*.
+A mind says what a character does next. **New mind** in the menu of scripts makes a file in `minds/`; then drag the file onto a thing, or give the thing the part **Behaviour** and choose in *Thinks like*. The list shows every mind with its file, the pen opens it at the right line, and a name that no file knows is red.
 
 ```
 mind guard {

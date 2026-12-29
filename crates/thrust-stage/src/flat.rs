@@ -1,5 +1,6 @@
 mod bars;
 mod bubbles;
+mod gadgets;
 mod gpu;
 mod letters;
 pub use letters::font_bytes;
@@ -30,8 +31,8 @@ use thrust_core::{Error, Result};
 use thrust_ecs::{Entity, World};
 use thrust_platform::GlContext;
 use thrust_play::{
-    Align, Answers, Backdrop, Bar, Clock, Field, Figure, Laid, Menu, Polygon, Press, Rows, SCREEN, Space,
-    Sparks, Speech, Sprite, Text, Tiles, Widget, anchored, inside_of,
+    Align, Answers, Backdrop, Bar, Choice, Clock, Field, Figure, Gauge, Laid, Menu, Polygon, Press, Rows,
+    SCREEN, Space, Sparks, Speech, Sprite, Text, Tiles, Tip, Toggle, Widget, inside_of, wrapped,
 };
 use thrust_scene::Canvas;
 
@@ -77,6 +78,7 @@ pub struct Flat {
     quads: Vec<Quad>,
     runs: usize,
     begun: std::time::Instant,
+    entries: gadgets::Entries,
     pub near: Option<Entity>,
     pub problems: Vec<String>,
 }
@@ -175,6 +177,7 @@ impl Flat {
             quads: Vec::new(),
             runs: 0,
             begun: std::time::Instant::now(),
+            entries: gadgets::Entries::default(),
             near: None,
             problems: Vec::new(),
         })
@@ -376,15 +379,13 @@ impl Flat {
         [middle, half]
     }
 
-    fn placed(&self, matrix: Affine3A, on_screen: bool, laid: bool, frame: &Frame) -> Affine3A {
+    fn placed(&self, matrix: Affine3A, on_screen: bool, aside: f32, frame: &Frame) -> Affine3A {
         if !on_screen {
             return matrix;
         }
         let (middle, scale) = frame.glass;
         let mut own = matrix;
-        if !laid && frame.game {
-            own.translation.x = anchored(own.translation.x, frame.half.x / scale);
-        }
+        own.translation.x += aside;
         Affine3A::from_translation(middle.extend(0.0)) * Affine3A::from_scale(Vec3::splat(scale)) * own
     }
 
@@ -438,6 +439,11 @@ impl Flat {
             path
         });
         closed.retain(|menu| !seen.contains(menu));
+        closed.extend(crate::gadgets::shut_pages(world, &seen)?);
+        let absent = crate::gadgets::patterns(world)?;
+        closed.extend(absent.iter().copied());
+        self.entries.begin(world)?;
+        let mut entries = std::mem::take(&mut self.entries);
         if !frame.only_screen {
             self.strands(world, places)?;
         }
@@ -447,7 +453,8 @@ impl Flat {
         for entity in entities {
             if !closed.is_empty() {
                 let path = crate::widgets::above(world, places, entity);
-                if path.iter().any(|parent| closed.contains(parent)) {
+                let is_page = closed.contains(&entity) && world.get::<Menu>(entity).is_none();
+                if is_page || path.iter().any(|parent| closed.contains(parent)) {
                     continue;
                 }
             }
@@ -458,6 +465,21 @@ impl Flat {
                 Some(Laid::Free) | None => (matrix_of(world, places, entity), false, 1.0),
             };
             let matrix = matrix * Affine3A::from_scale(Vec3::splat(press));
+            let aside = gadgets::aside(world, places, entity, (&matrix, is_laid), frame);
+            let manner = entries.manner(world, places, entity, (blink, frame), |own| {
+                let matrix = match laid.get(&own) {
+                    Some(Laid::At(matrix, _)) => *matrix,
+                    _ => matrix_of(world, places, own),
+                };
+                let sprite = world.get::<Sprite>(own).map(|own| own.on_screen);
+                let fixed = sprite.or(world.get::<Text>(own).map(|own| own.on_screen));
+                let is_laid = matches!(laid.get(&own), Some(Laid::At(..)));
+                let aside = gadgets::aside(world, places, own, (&matrix, is_laid), frame);
+                let matrix = self.placed(matrix, fixed.unwrap_or(true), aside, frame);
+                matrix.translation.into()
+            });
+            let first = self.pieces.len();
+            let known = self.items.len();
             let style = styled.then(|| lists::style(world, places, entity)).flatten();
             let mut top = matrix.translation.y;
             let mut from = self.pieces.len();
@@ -501,16 +523,24 @@ impl Flat {
             self.settle(from, foot, false);
             from = self.pieces.len();
             let sprite = world.get::<Sprite>(entity);
+            let mut marked = 0.0;
             if let Some(sprite) =
                 sprite.filter(|sprite| !sprite.hidden && (sprite.on_screen || !frame.only_screen))
             {
-                let matrix = self.placed(matrix, sprite.on_screen, is_laid, frame);
+                let matrix = manner.moved(self.placed(matrix, sprite.on_screen, aside, frame));
                 let bar = world.get::<Bar>(entity);
-                let pressed = world.get::<Press>(entity).is_some();
+                let pressed = gadgets::is_button(world, entity);
                 let dress = match style.filter(|_| sprite.on_screen && sprite.picture.is_empty()) {
                     Some(style) => style.dress(sprite.figure, pressed),
                     None => (sprite.color, sprite.figure),
                 };
+                let (tint, picture) = gadgets::felt(world, entity, dress.0, &sprite.picture);
+                let dress = (tint, dress.1);
+                let other = (picture != sprite.picture).then(|| Sprite {
+                    picture,
+                    ..sprite.clone()
+                });
+                let sprite = other.as_ref().unwrap_or(sprite);
                 let roundest = if world.get::<Rows>(entity).is_some() {
                     LIST_CORNER * shrink * frame.glass.1
                 } else {
@@ -527,7 +557,19 @@ impl Flat {
                 }
                 if let Some(bar) = bar {
                     let color = style.map_or(bar.color, |style| style.button);
-                    self.bar(&matrix, sprite, bar, color);
+                    if matches!(bar.gauge, Gauge::Ring | Gauge::Pieces) {
+                        self.gauge(&matrix, sprite, bar, color);
+                    } else {
+                        self.bar(&matrix, sprite, bar, color);
+                    }
+                }
+                if let Some(toggle) = world.get::<Toggle>(entity) {
+                    marked = self.tick(
+                        &matrix,
+                        toggle,
+                        (sprite.layer, 1.0),
+                        style.filter(|_| sprite.on_screen),
+                    );
                 }
                 let up = matrix.matrix3.abs() * thrust_core::math::Vec3A::splat(0.5);
                 top = matrix.translation.y + up.y;
@@ -545,7 +587,8 @@ impl Flat {
             }
             let text = world.get::<Text>(entity);
             if let Some(text) = text.filter(|text| !text.hidden && (text.on_screen || !frame.only_screen)) {
-                let mut matrix = self.placed(matrix, text.on_screen, is_laid, frame);
+                let mut matrix = manner.moved(self.placed(matrix, text.on_screen, aside, frame));
+                let whole = matrix;
                 let room = matrix.matrix3.x_axis.length() * 0.5;
                 if sprite.is_some() {
                     let size = Vec3::splat(press * shrink)
@@ -568,16 +611,39 @@ impl Flat {
                     text.align,
                     text.layer,
                 );
+                let choice = world.get::<Choice>(entity);
+                if let Some(choice) = choice.filter(|_| sprite.is_some()) {
+                    self.arrows(&whole, choice, (text.layer, look.1));
+                }
                 let words = match (world.get::<Field>(entity), world.resource::<Answers>()) {
                     (Some(field), _) => field.shown(&text.words, blink),
                     (None, Some(answers)) if text.words.contains('{') => answers.fill(&text.words),
-                    _ => text.words.clone(),
+                    _ => match choice {
+                        Some(choice) if text.words.is_empty() => choice.own().to_owned(),
+                        _ => text.words.clone(),
+                    },
+                };
+                let words = if text.line > 0.0 {
+                    let size = look.0;
+                    wrapped(&words, text.line, |line| self.letters.width(line) * size)
+                } else {
+                    words
+                };
+                let reveal = text.reveal.max(0.0) * manner.reveal;
+                let words = if reveal < 1.0 {
+                    let count = words.chars().count() as f32 * reveal;
+                    words.chars().take(count.round() as usize).collect()
+                } else {
+                    words
                 };
                 if sprite.is_some() {
                     let across = matrix.matrix3.x_axis;
                     let room = room - look.0 * GAP * across.length();
                     let away = across.normalize_or_zero() * room.max(0.0);
                     matrix.translation += away * text.align.way();
+                    if text.align == Align::Left {
+                        matrix.translation += across.normalize_or_zero() * marked;
+                    }
                 }
                 let [low, high] = self.words(&matrix, &words, look, pixel);
                 self.settle(from, foot, text.on_screen);
@@ -594,6 +660,28 @@ impl Flat {
                     });
                 }
             }
+            if manner.clear < 1.0 || manner.lift != 0 {
+                for piece in &mut self.pieces[first..] {
+                    piece.quad.color[3] *= manner.clear;
+                    piece.layer = piece.layer.saturating_add(manner.lift);
+                }
+            }
+            if manner.held {
+                self.items.truncate(known);
+            }
+            if let Some(tip) = world.get::<Tip>(entity).filter(|tip| tip.is_seen()) {
+                let on_screen = sprite.map(|own| own.on_screen).or(text.map(|own| own.on_screen));
+                let matrix = self.placed(matrix, on_screen == Some(true), aside, frame);
+                let up = matrix.matrix3.abs() * thrust_core::math::Vec3A::splat(0.5);
+                let head = Vec3::new(matrix.translation.x, matrix.translation.y + up.y, 0.0);
+                let from = self.pieces.len();
+                let words = match world.resource::<Answers>() {
+                    Some(answers) => answers.fill(&tip.words),
+                    None => tip.words.clone(),
+                };
+                said.push(self.speech(head, &words, (frame, &said)));
+                self.settle(from, foot, true);
+            }
             let speech = world.get::<Speech>(entity).filter(|_| !frame.only_screen);
             if let Some(speech) = speech.filter(|speech| speech.until > time && !speech.text.is_empty()) {
                 let head = Vec3::new(matrix.translation.x, top, 0.0);
@@ -601,6 +689,7 @@ impl Flat {
                 self.settle(from, foot, true);
             }
         }
+        self.entries = entries;
         self.sort(by_height);
         self.talk(world, time, frame, pixel);
         Ok(!self.pieces.is_empty())
@@ -722,6 +811,7 @@ impl Flat {
                 entity: item.entity,
                 at: item.matrix.translation.truncate(),
                 share: own.x + 0.5,
+                rise: own.y + 0.5,
             }
         })
     }

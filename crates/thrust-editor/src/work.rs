@@ -242,6 +242,7 @@ pub struct Work {
     pub also: Vec<u32>,
     pub problems: Vec<Problem>,
     lines: thrust_play::minds::Lines,
+    pub plans: Vec<crate::plans::Plan>,
     pub terminal: Terminal,
     pub building: Building,
     pub flight: Flight,
@@ -452,6 +453,7 @@ impl Work {
             also: Vec::new(),
             problems: Vec::new(),
             lines: thrust_play::minds::Lines::default(),
+            plans: Vec::new(),
             terminal: Terminal::default(),
             building: Building {
                 since: now,

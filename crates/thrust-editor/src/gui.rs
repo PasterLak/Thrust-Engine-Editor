@@ -114,6 +114,7 @@ impl Work {
                 let parts = Parts::from_iter([("Sprite".into(), sheet)]);
                 vec![self.piece(id, 0, &name, [0.0, 0.0], size, parts)]
             }
+            _ if crate::gadgets::KINDS.contains(&kind) => self.gadget(kind, id, &name).unwrap_or_default(),
             _ => {
                 let slides = kind == "slider";
                 let high = if slides { 0.35 } else { 0.5 };

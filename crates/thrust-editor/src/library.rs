@@ -17,6 +17,7 @@ pub enum Cargo {
     Sky(String),
     Scan(String),
     Film(String),
+    Mind(PathBuf),
     Prefab(PathBuf),
     Set(String),
     Material(String),

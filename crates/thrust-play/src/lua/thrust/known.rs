@@ -163,6 +163,8 @@ body_ahead reach but:who? > number
 body_position id > vector
 pull_body id to:any strength? > flag
 throw_body id way:any > flag
+pull_ahead id away > flag
+throw_ahead id speed > flag
 from_own x:any y? z? > vector
 into_own x:any y? z? > vector
 think mind:text
@@ -173,6 +175,7 @@ deed_done
 deed_failed
 grow_map sample:text columns rows number
 get path:text > any
+is_on path:text > flag
 set path:text value:any
 ";
 
@@ -236,7 +239,10 @@ pub const PROPERTIES: [(&str, Kind, bool); 11] = [
     ("flat", Kind::Flag, false),
 ];
 
-pub const LATER: [&str; 29] = [
+pub const LATER: [&str; 32] = [
+    "is_on",
+    "pull_ahead",
+    "throw_ahead",
     "set_turn",
     "turn_all",
     "rotation_of",

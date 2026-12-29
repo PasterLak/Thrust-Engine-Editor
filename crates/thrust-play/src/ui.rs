@@ -6,6 +6,7 @@ use thrust_reflect::reflect;
 pub struct Press {
     pub message: String,
     pub grow: f32,
+    pub off: bool,
     pub over: bool,
     pub down: bool,
     pub clicked: bool,
@@ -14,6 +15,7 @@ pub struct Press {
 part!(Press {
     message: String::new(),
     grow: 0.08,
+    off: false,
     over: false,
     down: false,
     clicked: false,
@@ -22,13 +24,13 @@ part!(Press {
 
 impl Press {
     pub fn feel(&mut self, pressed: bool, held: bool) {
-        let down = self.down || (pressed && self.over);
+        let down = !self.off && (self.down || (pressed && self.over));
         self.clicked = down && !held && self.over;
         self.down = down && held;
     }
 
     pub fn size(&self) -> f32 {
-        match (self.over, self.down) {
+        match (self.over && !self.off, self.down) {
             (_, true) => 1.0 - self.grow * 0.5,
             (true, false) => 1.0 + self.grow,
             _ => 1.0,
@@ -52,7 +54,26 @@ reflect!(
     }
 );
 
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+pub enum Gauge {
+    Line,
+    Column,
+    Ring,
+    Pieces,
+}
+reflect!(
+    enum Gauge {
+        Line,
+        Column,
+        Ring,
+        Pieces,
+    }
+);
+
 pub struct Bar {
+    pub gauge: Gauge,
+    pub pieces: u32,
+    pub picture: String,
     pub value: f32,
     pub least: f32,
     pub most: f32,
@@ -67,6 +88,9 @@ pub struct Bar {
     pub changed: bool,
 }
 part!(Bar {
+    gauge: Gauge::Line,
+    pieces: 5,
+    picture: String::new(),
     value: 0.7,
     least: 0.0,
     most: 1.0,
@@ -190,6 +214,7 @@ pub struct Widget {
     pub entity: Entity,
     pub at: Vec2,
     pub share: f32,
+    pub rise: f32,
 }
 
 #[derive(Default)]
@@ -199,6 +224,9 @@ pub struct Widgets {
     pub cursor: [f32; 2],
     pub by_keys: bool,
     pub chosen: Option<Entity>,
+    pub tipped: Option<Entity>,
+    pub holder: Option<Entity>,
+    pub glass: f32,
 }
 
 impl Widgets {
@@ -332,6 +360,7 @@ mod tests {
             entity: world.spawn((Bar::default(),)).unwrap(),
             at: Vec2::new(0.0, height),
             share: 0.0,
+            rise: 0.0,
         });
         let mut widgets = Widgets {
             list: rows.to_vec(),
@@ -406,6 +435,7 @@ mod tests {
             entity: own[index],
             at: Vec2::new(x, y),
             share: 0.0,
+            rise: 0.0,
         };
         let mut widgets = Widgets {
             list: vec![place(0, 0.0, 2.0), place(1, 0.0, 0.0), place(2, 4.0, 0.0)],

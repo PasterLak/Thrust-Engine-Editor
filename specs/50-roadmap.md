@@ -26,6 +26,7 @@ See the reports of `tools/drive.sh`. The list in `docs/manual.md` holds only wha
 | Large worlds: textures that arrive one by one | Both renderers know only the textures of `SceneDesc::materials`, so `picture/stock.rs` loads the scene again when files arrive, with growing pauses. The engine needs a call that adds a texture to a loaded scene |
 | Rooms, light profiles, height maps, the snow material in OpenGL | `thrust-raster` does not read them from `SceneDesc` |
 | Joints: limits of a ball joint, ropes that touch things | `thrust-stage/src/physics/joints.rs`; ropes are one distance and only drawn as a curve, `thrust-stage/src/strands.rs`. `thrust-physics` has ropes, but for its own world of bodies |
+| Blocks: everything called by one name in turn, vectors | `ONLY_IN_TEXT` in `thrust-play-build/src/blocks/speech.rs` lists what only the text languages can say |
 | Interfaces: half a line while scrolling, blocks that ask `touching mouse?` of a piece in a list | `thrust-play/src/layout.rs` shows whole lines; `under_mouse` in `blocks/sense.rs` does not know the layout |
 | Controls: how far a stick or trigger is pushed | Actions are pressed or not, `thrust-play/src/binds.rs`; `Controls` has 32 bits |
 | When… then…: connections that follow a renamed thing, own conditions | They keep names, `thrust-play/src/signals.rs` |

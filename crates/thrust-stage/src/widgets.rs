@@ -1,25 +1,16 @@
 use crate::eye::Eye;
 use crate::screen::Screen;
 use crate::session::Session;
-use serde_json::Value;
 use thrust_core::Result;
 use thrust_core::math::{Vec2, Vec3};
 use thrust_ecs::{Entity, World};
-use thrust_play::lua::slots::find_part;
+use thrust_play::seek::{look_up, plain, recalled, write_back};
 use thrust_play::{
-    Answers, Bar, Binds, Button, Controls, Field, Menu, Mix, Name, Photo, Press, Radio, Rows, Saves, Sprite,
-    Text, Thing, Widgets, asked, is_exactly,
+    Answers, Bar, Button, Choice, Controls, Drag, Field, Gauge, Holder, Menu, Mix, Photo, Press, Radio, Rows,
+    Sprite, Text, Thing, Tip, Widgets, asked,
 };
-use thrust_reflect::Registry;
 
-const EVERYONE: &str = "Everyone";
 const PULL: f32 = 0.05;
-
-fn recalled(world: &World, name: &str) -> Option<Value> {
-    let words = world.resource::<Saves>()?.recall(name)?;
-    let number = words.parse::<f64>().ok().map(Value::from);
-    number.or_else(|| Some(words.into()))
-}
 
 pub fn all<T: thrust_ecs::Component>(world: &mut World) -> Result<Vec<Entity>> {
     let mut query = world.query::<Entity, thrust_ecs::With<T>>()?;
@@ -27,73 +18,10 @@ pub fn all<T: thrust_ecs::Component>(world: &mut World) -> Result<Vec<Entity>> {
 }
 
 fn usable(world: &World, entity: Entity) -> bool {
-    world.get::<Press>(entity).is_some()
+    world.get::<Press>(entity).is_some_and(|press| !press.off)
+        || world.get::<Drag>(entity).is_some()
         || world.get::<Field>(entity).is_some()
         || world.get::<Bar>(entity).is_some_and(|bar| bar.slides)
-}
-
-fn plain(value: &Value) -> String {
-    match value {
-        Value::String(text) => text.clone(),
-        Value::Number(number) => {
-            let rounded = (number.as_f64().unwrap_or(0.0) * 100.0).round() / 100.0;
-            format!("{}", if rounded == 0.0 { 0.0 } else { rounded })
-        }
-        Value::Null => String::new(),
-        other => other.to_string(),
-    }
-}
-
-fn thing_named(world: &World, name: &str) -> Option<Entity> {
-    let same = |entity: &Entity| {
-        world
-            .get::<Name>(*entity)
-            .is_some_and(|own| own.text.eq_ignore_ascii_case(name))
-            || is_exactly(world, *entity, name)
-    };
-    world.entities().find(same)
-}
-
-fn variable(name: &str) -> String {
-    name.trim().to_lowercase().replace(' ', "_")
-}
-
-pub fn look_up(world: &World, registry: &Registry, name: &str) -> Option<Value> {
-    let mut path = name.split('.').map(str::trim);
-    let first = path.next()?;
-    let rest: Vec<_> = path.collect();
-    if first == "Keys" {
-        return world.resource::<Binds>()?.shown(rest.first()?).map(Value::from);
-    }
-    if rest.is_empty() {
-        let kind = registry.find_resource(EVERYONE).ok()?;
-        return (kind.pick)(world, &[variable(first).as_str()]);
-    }
-    if let Some(entity) = thing_named(world, first)
-        && let Some(value) = find_part(registry, rest[0])
-            .ok()
-            .and_then(|kind| (kind.pick)(world, entity, &rest[1..]))
-    {
-        return Some(value);
-    }
-    (registry.find_resource(first).ok()?.pick)(world, &rest)
-}
-
-fn write_back(world: &mut World, registry: &Registry, name: &str, value: f32) -> Option<()> {
-    let path: Vec<_> = name.split('.').map(str::trim).collect();
-    let field = |field: &str| Value::Object([(field.to_owned(), Value::from(value))].into_iter().collect());
-    match path[..] {
-        [own] => {
-            let kind = registry.find_resource(EVERYONE).ok()?;
-            (kind.patch)(world, &field(&variable(own))).ok()
-        }
-        [thing, part, own] => {
-            let entity = thing_named(world, thing)?;
-            (find_part(registry, part).ok()?.patch)(world, entity, &field(own)).ok()
-        }
-        [resource, own] => (registry.find_resource(resource).ok()?.patch)(world, &field(own)).ok(),
-        _ => None,
-    }
 }
 
 pub fn above(world: &World, things: &crate::eye::Known, entity: Entity) -> Vec<Entity> {
@@ -127,7 +55,16 @@ impl Session {
         };
         let list: Vec<_> = screen.spots(point).filter(|widget| fits(widget.entity)).collect();
         let under = screen.widget(point, fits);
+        let inside = |entity: Entity| {
+            open.is_empty()
+                || above(world, &things, entity)
+                    .iter()
+                    .any(|parent| open.contains(parent))
+        };
+        let tipped = screen.widget(point, |own| world.get::<Tip>(own).is_some() && inside(own));
+        let holder = screen.widget(point, |own| world.get::<Holder>(own).is_some() && inside(own));
         let mut widgets = std::mem::take(&mut self.widgets);
+        (widgets.tipped, widgets.holder, widgets.glass) = (tipped, holder, frame.glass.1);
         if widgets.cursor != cursor {
             (widgets.cursor, widgets.by_keys) = (cursor, false);
         }
@@ -266,6 +203,7 @@ impl Session {
 
     pub(crate) fn use_widgets(&mut self) -> Result<()> {
         self.repeat_keys()?;
+        self.rest_widgets()?;
         let controls = self.world.resource::<Controls>().copied().unwrap_or_default();
         let mut widgets = std::mem::take(&mut self.widgets);
         self.walk(&mut widgets, &controls)?;
@@ -279,6 +217,11 @@ impl Session {
         }
         self.pull(&widgets, pressed, held)?;
         self.press(pressed, held)?;
+        self.toggle()?;
+        self.choose(&widgets)?;
+        self.drag(&widgets, &controls)?;
+        self.feel(&widgets)?;
+        self.copy_each()?;
         if controls.pressed(Button::Cancel) {
             self.toggle_menu()?;
         }
@@ -308,6 +251,11 @@ impl Session {
         let slides = widgets.chosen.filter(|_| widgets.by_keys && way.x != 0.0);
         if let Some(mut bar) = slides.and_then(|chosen| self.world.get_mut::<Bar>(chosen)) {
             bar.nudge(way.x);
+            return Ok(());
+        }
+        let turns = widgets.chosen.filter(|_| widgets.by_keys && way.x != 0.0);
+        if let Some(mut choice) = turns.and_then(|chosen| self.world.get_mut::<Choice>(chosen)) {
+            choice.turn(way.x as i32);
             return Ok(());
         }
         let wraps = way.y != 0.0 && self.wraps()?;
@@ -372,6 +320,7 @@ impl Session {
 
     fn pull(&mut self, widgets: &Widgets, pressed: bool, held: bool) -> Result<()> {
         let (mut told, mut tuned, mut written) = (Vec::new(), Vec::new(), Vec::new());
+        let mut pulled = Vec::new();
         for entity in all::<Bar>(&mut self.world)? {
             let shows = self
                 .world
@@ -385,7 +334,7 @@ impl Session {
             let Some(mut bar) = world.get_mut::<Bar>(entity) else {
                 continue;
             };
-            if !bar.changed && !bar.down {
+            if !bar.changed && (!bar.down || !bar.slides) {
                 if let Some(shown) = shown {
                     bar.value = shown as f32;
                 }
@@ -398,10 +347,16 @@ impl Session {
                 bar.down = held && (bar.down || (pressed && bar.over));
                 let spot = widgets.list.iter().find(|widget| widget.entity == entity);
                 if let Some(spot) = spot.filter(|_| bar.down && !widgets.by_keys) {
-                    bar.set_share((spot.share - PULL) / (1.0 - PULL * 2.0));
+                    let share = if bar.gauge == Gauge::Column {
+                        spot.rise
+                    } else {
+                        spot.share
+                    };
+                    bar.set_share((share - PULL) / (1.0 - PULL * 2.0));
                 }
             }
-            if std::mem::take(&mut bar.changed) {
+            if bar.changed {
+                pulled.push(entity);
                 if !bar.message.is_empty() {
                     told.push(bar.message.clone());
                 }
@@ -411,6 +366,7 @@ impl Session {
                 }
             }
         }
+        self.pulled = pulled;
         if let Some(mut mix) = self.world.resource_mut::<Mix>() {
             for (tunes, share) in tuned {
                 if let Some(level) = mix.of(tunes) {
@@ -420,13 +376,13 @@ impl Session {
         }
         let (world, registry) = self.parts();
         for (name, value) in written {
-            let _ = write_back(world, registry, &name, value);
+            let _ = write_back(world, registry, &name, &value.into());
         }
         self.hear(told);
         Ok(())
     }
 
-    fn hear(&mut self, told: Vec<String>) {
+    pub(crate) fn hear(&mut self, told: Vec<String>) {
         if let Some(mut radio) = self.world.resource_mut::<Radio>() {
             radio.heard.extend(told);
         }
@@ -476,6 +432,11 @@ impl Session {
                 names.extend(asked(&text.words).map(str::to_owned));
             }
         }
+        for entity in all::<Tip>(&mut self.world)? {
+            if let Some(tip) = self.world.get::<Tip>(entity) {
+                names.extend(asked(&tip.words).map(str::to_owned));
+            }
+        }
         let (world, registry) = self.parts();
         let mut answers = Answers::default();
         for name in names {
@@ -488,17 +449,5 @@ impl Session {
         }
         world.insert_resource(answers);
         Ok(())
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn numbers_are_written_short() {
-        let shown = [7.0, 0.1 + 0.2, -0.0001, 2.5].map(|value| plain(&Value::from(value)));
-        assert_eq!(shown, ["7", "0.3", "0", "2.5"]);
-        assert_eq!(plain(&Value::from("hi")), "hi");
     }
 }

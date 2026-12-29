@@ -1,4 +1,5 @@
 use super::*;
+use crate::plans::{Plan, line_of};
 use thrust_play::minds::Lines;
 
 impl Work {
@@ -7,6 +8,14 @@ impl Work {
         let texts: Vec<_> = self.minds.iter().map(read).collect();
         let bare = texts.iter().map(|text| text.trim_start_matches('\u{feff}'));
         self.lines = Lines::read(&bare.collect::<Vec<_>>());
+        let plans = self.lines.plans().filter_map(|(file, name)| {
+            Some(Plan {
+                name: name.to_owned(),
+                path: self.minds.get(file)?.clone(),
+                line: line_of(texts.get(file)?, name),
+            })
+        });
+        self.plans = plans.collect();
     }
 
     pub(super) fn follow_mind(&mut self) {

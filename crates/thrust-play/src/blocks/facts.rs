@@ -56,6 +56,10 @@ impl Me<'_> {
         self.asked(|book, me| book.first_as(me, question))
     }
 
+    pub fn find_facts(&mut self, question: &str) -> Vec<String> {
+        self.asked(|book, me| book.find_as(me, question))
+    }
+
     pub fn why(&mut self, question: &str) -> String {
         self.asked(|book, me| book.why_as(me, question))
     }

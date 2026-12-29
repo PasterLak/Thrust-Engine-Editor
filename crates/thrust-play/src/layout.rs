@@ -142,6 +142,44 @@ pub fn size_of_words(words: &str, size: f32) -> Vec2 {
     Vec2::new(longest as f32 * LETTER, lines as f32 * LINE) * size
 }
 
+pub fn wrapped(words: &str, wide: f32, width: impl Fn(&str) -> f32) -> String {
+    if wide <= 0.0 {
+        return words.to_owned();
+    }
+    let mut out = String::with_capacity(words.len() + 8);
+    for (index, line) in words.split('\n').enumerate() {
+        if index > 0 {
+            out.push('\n');
+        }
+        let mut own = String::new();
+        for word in line.split(' ') {
+            let longer = if own.is_empty() {
+                word.to_owned()
+            } else {
+                format!("{own} {word}")
+            };
+            if own.is_empty() || width(&longer) <= wide {
+                own = longer;
+            } else {
+                out.push_str(&own);
+                out.push('\n');
+                word.clone_into(&mut own);
+            }
+        }
+        out.push_str(&own);
+    }
+    out
+}
+
+pub fn size_of_text(words: &str, size: f32, wide: f32) -> Vec2 {
+    if wide <= 0.0 {
+        return size_of_words(words, size);
+    }
+    let width = |line: &str| line.chars().count() as f32 * LETTER * size;
+    let own = size_of_words(&wrapped(words, wide, width), size);
+    Vec2::new(wide, own.y)
+}
+
 struct Plan<'a> {
     slots: &'a [Slot],
     inner: Vec<Vec<usize>>,

@@ -9,7 +9,15 @@ use thrust_core::math::{Vec2, Vec3};
 use thrust_ecs::{Component, Entity, World};
 
 const FOREVER: f32 = 1e9;
-const ENGINE: [CopyPart; 44] = [
+const ENGINE: [CopyPart; 52] = [
+    copy_part::<crate::Toggle>,
+    copy_part::<crate::Choice>,
+    copy_part::<crate::Feel>,
+    copy_part::<crate::Tip>,
+    copy_part::<crate::Drag>,
+    copy_part::<crate::Holder>,
+    copy_part::<crate::Appear>,
+    copy_part::<crate::Each>,
     copy_part::<crate::Profile>,
     copy_part::<crate::Lens>,
     copy_part::<crate::Scatter>,
@@ -79,6 +87,10 @@ fn towards(from: Vec3, to: Vec3, step: f32) -> Vec3 {
 }
 
 impl<'w> Me<'w> {
+    pub fn outside(world: &'w mut World, own: Entity) -> Self {
+        Self::new(world, own, &[], [false; 2])
+    }
+
     pub(crate) fn new(
         world: &'w mut World,
         own: Entity,

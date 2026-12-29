@@ -469,6 +469,7 @@ pub fn copies(count: usize) -> &'static [CopyPart] {
 
 pub fn types(registry: &mut Registry) {
     let all: [fn(&mut Registry); MOST] = each!(register: 0 8 16 24 32 40 48 56);
+    crate::seek::learn(types);
     crate::engine_types(registry);
     registry.resource::<Everyone>();
     let count = outline().map_or(0, |outline| outline.parts.len());

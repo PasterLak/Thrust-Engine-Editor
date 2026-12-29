@@ -1,6 +1,6 @@
 use super::{Flat, Piece, ROUND, quad};
-use thrust_core::math::{Affine3A, Vec2, Vec3};
-use thrust_play::{Bar, Figure, Sprite};
+use thrust_core::math::{Affine3A, Vec2, Vec2Swizzles, Vec3};
+use thrust_play::{Bar, Figure, Gauge, Sprite};
 
 const GAP: f32 = 0.12;
 const CIRCLE: f32 = 1.0;
@@ -16,6 +16,11 @@ impl Flat {
         let mut own = *matrix;
         own.matrix3.x_axis = (across / size.x).into();
         own.matrix3.y_axis = (up / size.y).into();
+        let upright = bar.gauge == Gauge::Column;
+        let size = if upright { size.yx() } else { size };
+        if upright {
+            own *= Affine3A::from_rotation_z(std::f32::consts::FRAC_PI_2);
+        }
         let gap = size.min_element() * GAP;
         let room = size - gap * 2.0;
         let wide = room.x * bar.share();

@@ -1,6 +1,7 @@
 mod body;
 mod effects;
 mod flat;
+mod gadgets;
 mod graphics;
 mod interface;
 mod look;
@@ -15,10 +16,11 @@ use std::sync::LazyLock;
 
 pub type Tip = (&'static str, &'static str, &'static str, &'static str);
 
-const TIPS: [&[Tip]; 10] = [
+const TIPS: [&[Tip]; 11] = [
     body::TIPS,
     effects::TIPS,
     flat::TIPS,
+    gadgets::TIPS,
     graphics::TIPS,
     interface::TIPS,
     look::TIPS,

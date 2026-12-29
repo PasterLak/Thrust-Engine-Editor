@@ -448,6 +448,13 @@ impl Driver {
                 let act = named(word).ok_or_else(|| failed(format!("no act {word}")))?;
                 self.work()?.act(act);
             }
+            "add" => {
+                let kinds = crate::making::kinds(false).chain(crate::making::kinds(true));
+                let known = kinds.map(|(_, kind)| kind).find(|kind| *kind == word);
+                let kind = known.ok_or_else(|| failed(format!("nothing is called {word}")))?;
+                self.work()?.act(Act::Add(kind));
+                self.frames(2)?;
+            }
             "select" => {
                 let id = value.as_u64().unwrap_or(0) as u32;
                 self.work()?.select(id);
@@ -472,12 +479,13 @@ impl Driver {
             }
             "set" => {
                 let (id, part, field) = (
-                    number(value, "id") as u32,
+                    value.get("id").and_then(Value::as_u64),
                     text(value, "part"),
                     text(value, "field"),
                 );
                 let new = value.get("value").cloned().unwrap_or(Value::Null);
                 let work = self.work()?;
+                let id = id.map_or(work.selection, |id| id as u32);
                 if id == 0 {
                     work.set_world(part, field, new, "");
                 } else {

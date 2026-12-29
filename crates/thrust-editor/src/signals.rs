@@ -46,24 +46,27 @@ pub fn rows(work: &Work, value: &Value) -> Vec<(String, Row, Value)> {
     for (index, signal) in list.into_iter().flatten().enumerate() {
         let (when, does) = (text(signal, "when"), text(signal, "does"));
         let mut put = |field: &str, row: Row| {
-            let own = signal.get(field).cloned().unwrap_or_default();
+            let own = signal.get(field).cloned().unwrap_or_else(|| "".into());
             rows.push((format!("{index}.{field}"), row, own));
         };
-        put("when", kinds("Click Touch Leave Start Hear Press Every"));
+        put(
+            "when",
+            kinds("Click Change Over Out Drop Touch Leave Start Hear Press Every Becomes"),
+        );
         match when {
             "Touch" | "Leave" => put("of", pick(&[""], names(work, |part| part == "Body"))),
             "Press" => put("of", pick(&[], work.actions())),
-            "Hear" | "Every" => put("of", Row::Words),
+            "Hear" | "Every" | "Drop" | "Becomes" => put("of", Row::Words),
             _ => {}
         }
         put(
             "does",
             kinds(
-                "Switch Show Hide Remove Copy Animate Gesture Halt Sound Tell Set Push Open Close Scene Save Load Rebind Quit",
+                "Switch Show Hide Flip Remove Copy Animate Gesture Halt Sound Tell Set Push Open Close Scene Save Load Rebind Quit",
             ),
         );
         if !matches!(does, "Tell" | "Scene" | "Save" | "Load" | "Rebind" | "Quit") {
-            let first: &[&str] = if matches!(when, "Touch" | "Leave") {
+            let first: &[&str] = if matches!(when, "Touch" | "Leave" | "Drop") {
                 &["", OTHER]
             } else {
                 &[""]
@@ -86,6 +89,7 @@ pub fn rows(work: &Work, value: &Value) -> Vec<(String, Row, Value)> {
             }
             _ => {}
         }
+        put("only", Row::Words);
         put("wait", Row::Number);
         put("once", Row::Switch);
     }
@@ -175,7 +179,7 @@ fn changed(list: &[Value], field: &str, value: Value) -> Option<Vec<Value>> {
 
 pub fn connection(when: &str, does: &str, what: &str) -> Value {
     json!({
-        "when": when, "of": "", "does": does, "to": "", "what": what, "wait": 0.0, "once": false,
+        "when": when, "of": "", "does": does, "to": "", "what": what, "only": "", "wait": 0.0, "once": false,
     })
 }
 

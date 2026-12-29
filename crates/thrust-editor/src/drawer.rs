@@ -91,6 +91,7 @@ fn spot_of(work: &Work, cargo: &Cargo) -> Option<Spot> {
         Cargo::Material(name) => Spot::Material(name.clone()),
         Cargo::Scene(name) => Spot::Scene(name.clone()),
         Cargo::Prefab(path) => Spot::Prefab(path.clone()),
+        Cargo::Mind(path) => Spot::Script(path.clone()),
         Cargo::Part(name) => Spot::Script(work.script_of(name)?),
         _ => return None,
     })

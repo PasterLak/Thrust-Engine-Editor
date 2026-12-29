@@ -196,6 +196,7 @@ mod tests {
     mod castle;
     mod decisions;
     mod detective;
+    mod gadgets;
     mod museum;
     mod paused;
     mod sight;

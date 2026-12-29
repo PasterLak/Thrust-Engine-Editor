@@ -36,6 +36,7 @@ Blocks, ThrustScript, Lua, Rust and C# · live code · a timeline that goes back
 - **Pictures as you need them.** Filter, size and mipmaps for each picture; small ones join in one sheet by themselves, so a whole 2D level is drawn in one step.
 - **A whole game to look into.** Lantern Isle has a title, two levels, a win and a loss, and Lua scripts and blocks that share their values.
 - **An editor for interfaces.** Drag buttons and texts over the real picture of the game, pull handles, catch on neighbours, and see it on a phone or a wide screen.
+- **Every piece a game interface needs.** Switches, tabs, dropdown lists, rings, hearts, bags with dragged items, lists made from data, hints and notices. All are set up by mouse, without code.
 - **Nodes as in Blender.** Move, box select, cut, reroute and frame them; wires stay where you put them.
 - **A sky out of a photograph.** Drop an `.hdr` file and it lights the scene. Soft shadows, light shafts, darker corners, motion blur, mirrors and the colors of the picture are numbers of the world.
 - **Screens.** Drop a film on the window and it plays on a screen in the scene with its sound, or let a screen show live what another camera sees.

@@ -10,7 +10,7 @@ use thrust_reflect::Registry;
 
 const EVENTS: usize = 1024;
 
-pub const INNER: [&str; 18] = [
+pub const INNER: [&str; 19] = [
     "Thing",
     "Speech",
     "Clock",
@@ -21,6 +21,7 @@ pub const INNER: [&str; 18] = [
     "TalkState",
     "Mix",
     "Answers",
+    "Values",
     "Saves",
     "Rulebook",
     "GraphicsState",
@@ -66,6 +67,14 @@ pub fn engine_types(registry: &mut Registry) {
         .component::<Bar>()
         .component::<Field>()
         .component::<Menu>()
+        .component::<crate::Toggle>()
+        .component::<crate::Choice>()
+        .component::<crate::Feel>()
+        .component::<crate::Tip>()
+        .component::<crate::Drag>()
+        .component::<crate::Holder>()
+        .component::<crate::Appear>()
+        .component::<crate::Each>()
         .component::<CharacterController>()
         .component::<CameraArm>()
         .component::<Sparks>()
@@ -102,6 +111,7 @@ pub fn engine_types(registry: &mut Registry) {
         .resource::<crate::blocks::TalkState>()
         .resource::<Mix>()
         .resource::<Answers>()
+        .resource::<crate::Values>()
         .resource::<Saves>()
         .resource::<crate::Rulebook>();
 }
@@ -125,6 +135,7 @@ pub fn begin(world: &mut World) -> Result<()> {
     world.insert_resource(Radio::default());
     world.insert_resource(Mix::default());
     world.insert_resource(Answers::default());
+    world.insert_resource(crate::Values::default());
     world.insert_resource(Saves::default());
     world.insert_resource(crate::Rulebook::default());
     world.insert_resource(Binds::default());

@@ -65,6 +65,10 @@ pub fn fits_field(part: &str, field: &str, cargo: &Cargo) -> bool {
         | ("Sprite" | "Tiles" | "Lens", "picture") => {
             matches!(cargo, Cargo::Texture(_))
         }
+        ("Bar", "picture") => matches!(cargo, Cargo::Texture(_)),
+        ("Feel", field) if field.ends_with("_picture") => matches!(cargo, Cargo::Texture(_)),
+        ("Feel", field) if field.ends_with("_sound") => matches!(cargo, Cargo::Sound(_)),
+        (crate::plans::PART, "plan") => crate::plans::is_plan(cargo),
         ("Sound", "file") => matches!(cargo, Cargo::Sound(_)),
         ("Screen", "file") => matches!(cargo, Cargo::Film(_)),
         ("Scan", "file") => matches!(cargo, Cargo::Scan(_)),
@@ -104,7 +108,7 @@ impl Work {
             | Cargo::Prefab(_)
             | Cargo::Scan(_)
             | Cargo::Film(_) => true,
-            Cargo::Texture(_) | Cargo::Set(_) | Cargo::Material(_) => true,
+            Cargo::Texture(_) | Cargo::Set(_) | Cargo::Material(_) | Cargo::Mind(_) => true,
             Cargo::Sound(_) | Cargo::Part(_) | Cargo::Limb(..) | Cargo::Color(_) | Cargo::Wire(..) => true,
             Cargo::Sky(_) | Cargo::Scene(_) | Cargo::Thing(_) | Cargo::Folder(_) | Cargo::Chart(..) => false,
         }
@@ -129,6 +133,7 @@ impl Work {
                 self.act(Act::AddPart("Sound".into()));
                 self.set_field(id, "Sound", "file", path.into(), "");
             }
+            Cargo::Mind(path) => crate::plans::drop_on(self, id, &path),
             Cargo::Wire(from, index) => self.wire(from, Some(index), id),
             Cargo::Limb(from, part) => self.move_limb(from, &part, id, self.copying),
             Cargo::Color(color) => {
@@ -200,6 +205,10 @@ impl Work {
             | Cargo::Film(path) => path.into(),
             Cargo::Material(name) | Cargo::Scene(name) => name.into(),
             Cargo::Color(color) => json!(color),
+            Cargo::Mind(path) => match self.first_plan(&path) {
+                Some(plan) => plan.name.clone().into(),
+                None => return self.tell(self.t("mind.empty"), Mood::Bad),
+            },
             Cargo::Thing(id) => return self.point_at(part, field, id),
             _ => return,
         };

@@ -1,6 +1,10 @@
 use super::{Deed, OTHER, STAY, Signal, Signals, name_of};
 use crate::blocks::Me;
-use crate::{Binds, Body, Level, Look, Menu, Place, Screen, Sound, Sprite, Text, Thing, Track, Walker};
+use crate::lua::slots::find_part;
+use crate::seek::{alike, is_yes, look_up, value_of, variable, write_back};
+use crate::{
+    Binds, Body, Level, Look, Menu, Place, Screen, Sound, Sprite, Text, Thing, Toggle, Track, Walker,
+};
 use thrust_core::EventLog;
 use thrust_core::math::Vec3;
 use thrust_ecs::{Entity, World};
@@ -58,18 +62,6 @@ fn complain(world: &mut World, own: Entity, words: &str) {
     }
 }
 
-fn value_of(words: &str) -> Value {
-    let words = words.trim();
-    match words {
-        "true" | "yes" | "on" => true.into(),
-        "false" | "no" | "off" => false.into(),
-        _ => match words.replace(',', ".").parse::<f64>() {
-            Ok(number) => number.into(),
-            Err(_) => words.into(),
-        },
-    }
-}
-
 fn next_value(old: Option<Value>, sign: char, words: &str) -> Option<Value> {
     let given = value_of(words);
     if sign == '=' {
@@ -108,13 +100,31 @@ pub(super) fn set(world: &mut World, registry: &Registry, target: Entity, what: 
             (kind.patch)(world, target, &own(field, value)).ok()
         }
         None => {
-            let kind = registry.find_resource("Everyone").ok()?;
-            let name = path.trim().to_lowercase().replace(' ', "_");
-            let old = (kind.pick)(world, &[name.as_str()]);
-            let value = next_value(Some(old?), sign, words)?;
-            (kind.patch)(world, &own(&name, value)).ok()
+            let name = variable(path);
+            let old = look_up(world, registry, &name);
+            let old = old.or_else(|| (sign != '=').then(|| 0.0.into()));
+            let value = next_value(old, sign, words)?;
+            write_back(world, registry, &name, &value)
         }
     }
+}
+
+fn flip(world: &mut World, registry: &Registry, target: Entity, what: &str) -> Option<()> {
+    if what.is_empty() {
+        world.get_mut::<Toggle>(target)?.flip = true;
+        return Some(());
+    }
+    let turned = |old: Option<Value>| Value::from(!old.as_ref().is_some_and(is_yes));
+    let Some((part, field)) = what.split_once('.') else {
+        let old = look_up(world, registry, what);
+        return write_back(world, registry, what, &turned(old));
+    };
+    let kind = find_part(registry, part.trim()).ok()?;
+    let field = field.trim();
+    let old = (kind.pick)(world, target, &[field])?;
+    let value = alike(Some(&old), &turned(Some(old.clone())));
+    let own = Value::Object([(field.to_owned(), value)].into_iter().collect());
+    (kind.patch)(world, target, &own).ok()
 }
 
 fn numbers(words: &str) -> Vec3 {
@@ -206,6 +216,11 @@ fn on_target(world: &mut World, registry: &Registry, own: Entity, target: Entity
             let push = numbers(what);
             if let Some(mut body) = world.get_mut::<Body>(target) {
                 body.velocity += push;
+            }
+        }
+        Deed::Flip => {
+            if flip(world, registry, target, what).is_none() {
+                complain(world, own, &format!("cannot turn over \"{what}\""));
             }
         }
         Deed::Copy => copy(world, registry, target, own),

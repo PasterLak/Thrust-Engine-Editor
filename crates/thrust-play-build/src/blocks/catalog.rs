@@ -264,6 +264,7 @@ const FUNCTIONS: &[&str] = &[
     "cosine",
     "round",
     "round down",
+    "round up",
     "without sign",
 ];
 const FIGURES: &[&str] = &["square", "circle", "triangle", "rounded square"];
@@ -477,6 +478,21 @@ kinds! {
     "deed_done" Rules Action, "what I do is done", [], "me.end_deed(true);";
     "deed_failed" Rules Action, "what I do has failed", [], "me.end_deed(false);";
     "grow_map" Looks Action, "map like % with % columns, % rows, number %", [Thing(""), Number("32"), Number("18"), Number("1")], "me.grow_map({0}, {1}, {2}, {3});";
+    "value_at" Sensing WORDS, "value of %", [Text("Bar.value")], "me.value_at({0})";
+    "is_on" Sensing YES, "is % on?", [Text("Music.Toggle.on")], "me.is_on({0})";
+    "put_value" Looks Action, "change % to %", [Text("Bar.value"), Text("1")], "me.put_value({0}, {1});";
+    "heard" Sensing YES, "did I just hear %?", [Message("go")], "me.heard({0})";
+    "speed_z" Physics NUMBER, "my speed z", [], "me.speed().z";
+    "push_deep" Physics Action, "push me by z %", [Number("5")], "me.push_deep({0});";
+    "body_near" Physics NUMBER, "number of the nearest loose thing within %", [Number("3")], "(me.nearest_body({0}, \"\") as f32)";
+    "body_ahead" Physics NUMBER, "number of the loose thing ahead within %", [Number("3")], "(me.body_ahead({0}, \"\") as f32)";
+    "pull_ahead" Physics Action, "hold thing number % in front of me, % away", [Number("0"), Number("2")], "me.pull_ahead({0}, {1});";
+    "throw_ahead" Physics Action, "throw thing number % forward with speed %", [Number("0"), Number("10")], "me.throw_ahead({0}, {1});";
+    "act_loop" Looks Action, "keep playing the move % on top", [Text("Wave")], "me.act_over({0});";
+    "list_facts" Rules Action, "fill % with all who fit %", [List, Text("can_open(Who, red_door)")], "{0} = me.find_facts({1});";
+    "doing" Rules WORDS, "what I am doing", [], "me.doing()";
+    "smaller" Math NUMBER, "the smaller of % and %", [Number("1"), Number("2")], "f32::min({0}, {1})";
+    "larger" Math NUMBER, "the larger of % and %", [Number("1"), Number("2")], "f32::max({0}, {1})";
     "tell" Looks Action, "tell % and wait until it is read", [Text("Hello!")], "";
     "ask_two" Looks Wrap(&["", "the second answer"]), "let the player choose: % or %", [Text("Yes."), Text("No.")], "";
     "ask_three" Looks Wrap(&["", "the second answer", "the third answer"]), "let the player choose: % or % or %", [Text("Yes."), Text("No."), Text("Goodbye.")], "";

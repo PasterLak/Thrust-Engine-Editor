@@ -339,6 +339,10 @@ fn control(
         Kind::Thing => refs::field(ui, work, name, rect, value),
         Kind::Text => {
             let own = value.as_str().unwrap_or_default();
+            if (name.0, name.1) == (crate::plans::PART, "plan") {
+                crate::plans::field(ui, work, name, rect, own);
+                return None;
+            }
             if matches!(
                 (name.0, name.1),
                 ("Look", "model" | "texture" | "material")
@@ -348,7 +352,16 @@ fn control(
                     )
                     | ("Rooms", "light")
                     | ("Picture", "sky" | "snow_material")
-                    | ("Sprite" | "Tiles" | "Lens", "picture")
+                    | ("Sprite" | "Tiles" | "Lens" | "Bar", "picture")
+                    | (
+                        "Feel",
+                        "over_picture"
+                            | "down_picture"
+                            | "on_picture"
+                            | "off_picture"
+                            | "over_sound"
+                            | "click_sound"
+                    )
                     | ("Material", "texture" | "normal" | "arm" | "height")
             ) {
                 let mut rest = rect;

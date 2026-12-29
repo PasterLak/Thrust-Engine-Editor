@@ -157,12 +157,28 @@ sayings! {
     "deed_done" "self:deed_done()";
     "deed_failed" "self:deed_failed()";
     "grow_map" "self:grow_map({0}, {1}, {2}, {3})";
+    "value_at" "self:get({0})";
+    "is_on" "self:is_on({0})";
+    "put_value" "self:set({0}, {1})";
+    "heard" "self:heard({0})";
+    "speed_z" "self:velocity().z";
+    "push_deep" "self:push(0, 0, {0})";
+    "body_near" "self:nearest_body({0})";
+    "body_ahead" "self:body_ahead({0})";
+    "pull_ahead" "self:pull_ahead({0}, {1})";
+    "throw_ahead" "self:throw_ahead({0}, {1})";
+    "act_loop" "self:act_over({0})";
+    "list_facts" "{0} = self:find_facts({1})";
+    "doing" "self:doing()";
+    "smaller" "math.min({0}, {1})";
+    "larger" "math.max({0}, {1})";
     "time" "self.time";
     "delta" "self.delta";
     "log" "print({0})";
     "function" "blocks.round({1})" [0 = "round"];
     "function" "math.floor({1} + 0.5)" [0 = "round"];
     "function" "math.floor({1})" [0 = "round down"];
+    "function" "math.ceil({1})" [0 = "round up"];
     "function" "math.abs({1})" [0 = "without sign"];
     "function" "math.sin(math.rad({1}))" [0 = "sine"];
     "function" "math.cos(math.rad({1}))" [0 = "cosine"];
@@ -350,5 +366,49 @@ mod tests {
             let known = SAYINGS.iter().any(|saying| saying.id == kind.id);
             assert!(known != own.contains(&kind.id), "{}", kind.id);
         }
+    }
+
+    #[test]
+    fn blocks_say_everything_that_the_script_language_can() {
+        const OTHERWISE: &[&str] = &[
+            "ask",
+            "tell",
+            "paint",
+            "print",
+            "wait_until",
+            "round",
+            "sin",
+            "cos",
+            "sqrt",
+            "number",
+            "text",
+            "length",
+        ];
+        const ONLY_IN_TEXT: &[&str] = &[
+            "vec",
+            "thing",
+            "nearest",
+            "all",
+            "body_position",
+            "from_own",
+            "into_own",
+            "pull_body",
+            "throw_body",
+        ];
+        let said = |name: &str| {
+            let call = format!("{name}(");
+            SAYINGS.iter().any(|saying| {
+                saying.lua.match_indices(&call).any(|(at, _)| {
+                    !saying.lua[..at].ends_with(|letter: char| letter.is_alphanumeric() || letter == '_')
+                })
+            })
+        };
+        let commands = crate::script::thrust::known::commands();
+        let missing: Vec<_> = commands
+            .filter(|command| !said(command.lua))
+            .filter(|command| !OTHERWISE.contains(&command.name) && !ONLY_IN_TEXT.contains(&command.name))
+            .map(|command| command.name)
+            .collect();
+        assert!(missing.is_empty(), "{missing:?}");
     }
 }

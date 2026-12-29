@@ -53,6 +53,7 @@ reflect!(
     }
 );
 
+#[derive(Clone)]
 pub struct Sprite {
     pub figure: Figure,
     pub picture: String,
@@ -120,6 +121,8 @@ pub struct Text {
     pub size: f32,
     pub color: Vec3,
     pub align: Align,
+    pub line: f32,
+    pub reveal: f32,
     pub layer: i32,
     pub on_screen: bool,
     pub hidden: bool,
@@ -129,6 +132,8 @@ part!(Text {
     size: 0.6,
     color: Vec3::new(1.0, 1.0, 1.0),
     align: Align::Center,
+    line: 0.0,
+    reveal: 1.0,
     layer: 10,
     on_screen: false,
     hidden: false,

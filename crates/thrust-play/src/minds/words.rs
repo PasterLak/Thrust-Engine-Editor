@@ -68,6 +68,10 @@ impl Lines {
         Self { plans }
     }
 
+    pub fn plans(&self) -> impl Iterator<Item = (usize, &str)> {
+        self.plans.iter().map(|(file, plan)| (*file, plan.name.as_str()))
+    }
+
     pub fn running(&self, plan: &str, memory: Vec<u32>) -> Option<(usize, usize)> {
         let (file, own) = self.plans.iter().find(|(_, own)| own.name == plan)?;
         let state = Mind {

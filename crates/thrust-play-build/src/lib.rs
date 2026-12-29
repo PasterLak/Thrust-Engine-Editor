@@ -35,6 +35,7 @@ const ENGINE: &str = concat!(
     include_str!("../../thrust-play/src/land.rs"),
     include_str!("../../thrust-play/src/walker.rs"),
     include_str!("../../thrust-play/src/minds.rs"),
+    include_str!("../../thrust-play/src/gadgets.rs"),
     include_str!("../../thrust-play/src/wide.rs"),
     include_str!("../../thrust-play/src/effect.rs"),
     include_str!("../../thrust-play/src/plume.rs"),
@@ -99,7 +100,7 @@ fn write(scripts: &[Script]) -> String {
         }
     }
     out.push_str("fn types(registry: &mut ::thrust_play::reflect::Registry) {\n");
-    out.push_str("    ::thrust_play::engine_types(registry);\n");
+    out.push_str("    ::thrust_play::seek::learn(types);\n    ::thrust_play::engine_types(registry);\n");
     for script in scripts {
         for (kind, names) in [
             ("component", &script.parts),

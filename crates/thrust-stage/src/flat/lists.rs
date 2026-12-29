@@ -4,7 +4,7 @@ use thrust_core::math::{Affine3A, Vec2};
 use thrust_core::{QuickMap, Result};
 use thrust_ecs::{Entity, World};
 use thrust_play::{
-    Answers, Dock, Laid, Place, Rows, SCREEN, Slot, Sprite, Style, Text, Thing, lay, size_of_words,
+    Answers, Dock, Laid, Place, Rows, SCREEN, Slot, Sprite, Style, Text, Thing, lay, size_of_text,
 };
 
 fn has<T: thrust_ecs::Component>(world: &mut World) -> Result<bool> {
@@ -54,6 +54,7 @@ pub(super) fn laid(
         .enumerate()
         .map(|(index, (entity, ..))| (*entity, index))
         .collect();
+    let absent = crate::gadgets::patterns(world)?;
     let answers = world.resource::<Answers>();
     let slots = things.iter().map(|(entity, id, parent)| {
         let sprite = world.get::<Sprite>(*entity);
@@ -61,8 +62,8 @@ pub(super) fn laid(
         let words = text.map_or(Vec2::ZERO, |text| {
             let filled = answers.filter(|_| text.words.contains('{'));
             match filled {
-                Some(answers) => size_of_words(&answers.fill(&text.words), text.size),
-                None => size_of_words(&text.words, text.size),
+                Some(answers) => size_of_text(&answers.fill(&text.words), text.size, text.line),
+                None => size_of_text(&text.words, text.size, text.line),
             }
         });
         Slot {
@@ -79,7 +80,8 @@ pub(super) fn laid(
             words,
             align: text.map_or(0.0, |text| text.align.way()),
             fixed: sprite.map(|own| own.on_screen).or(text.map(|own| own.on_screen)),
-            hidden: sprite.map_or(text.is_some_and(|own| own.hidden), |own| own.hidden),
+            hidden: absent.contains(entity)
+                || sprite.map_or(text.is_some_and(|own| own.hidden), |own| own.hidden),
             dock: world.get::<Dock>(*entity).copied(),
             rows: world.get::<Rows>(*entity).copied(),
         }

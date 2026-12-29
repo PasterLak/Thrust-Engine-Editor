@@ -27,6 +27,13 @@ pub fn is_inner(part: &str, field: &str) -> bool {
         "CharacterController" => matches!(field, "floor" | "wall" | "roof" | "landed"),
         "CameraArm" => matches!(field, "made" | "reach"),
         "Bar" => field == "changed",
+        "Toggle" => matches!(field, "changed" | "flip"),
+        "Choice" => matches!(field, "changed" | "word"),
+        "Feel" => field == "was_over",
+        "Tip" => matches!(field, "over" | "time"),
+        "Drag" => matches!(field, "held" | "from" | "shift" | "dropped"),
+        "Holder" => matches!(field, "over" | "got"),
+        "Each" => field == "known",
         "Mind" => matches!(field, "given" | "answer" | "memory"),
         "Walker" => matches!(field, "going" | "wish" | "rest" | "walks" | "home"),
         "Actor" => !ACTOR_SHOWN.contains(&field),
@@ -171,7 +178,7 @@ mod tests {
             }
             known.insert(format!("{part}.{field}"));
         }
-        for field in ["when", "of", "does", "to", "what", "wait", "once"] {
+        for field in ["when", "of", "does", "to", "what", "only", "wait", "once"] {
             assert!(
                 LANGUAGES
                     .iter()

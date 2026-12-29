@@ -119,6 +119,7 @@ impl<'a> Maker<'a> {
                 "cosine" => format!("({value}).to_radians().cos()"),
                 "round" => format!("({value}).round()"),
                 "round down" => format!("({value}).floor()"),
+                "round up" => format!("({value}).ceil()"),
                 "without sign" => format!("({value}).abs()"),
                 _ => format!("blocks::root({value})"),
             };

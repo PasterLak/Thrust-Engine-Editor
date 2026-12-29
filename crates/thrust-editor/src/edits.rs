@@ -175,6 +175,10 @@ impl Work {
                 self.add_gui(kind);
                 self.open_board();
             }
+            _ if crate::gadgets::KINDS.contains(&kind) => {
+                self.add_gui(kind);
+                self.open_board();
+            }
             "fire" | "smoke" | "fountain" => {
                 let effect = crate::effects::preset(kind, self.blank("Effect"));
                 self.add(&title, one("Effect", effect), None, 0.1);
@@ -238,6 +242,11 @@ impl Work {
                 if turn.abs() > 1e-3 {
                     let turn = crate::work::triple(Vec3::Y * turn);
                     self.set_field(self.selection, "Place", "rotation", turn, "");
+                }
+            }
+            Cargo::Mind(path) => {
+                if self.selection != 0 {
+                    crate::plans::drop_on(self, self.selection, &path);
                 }
             }
             Cargo::Film(path) => {
