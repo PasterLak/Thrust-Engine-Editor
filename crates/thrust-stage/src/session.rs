@@ -294,9 +294,7 @@ impl Session {
 
     fn make(&mut self) -> Result<()> {
         let due = self.world.resource_mut::<Making>();
-        let due = due
-            .map(|mut making| std::mem::take(&mut making.due))
-            .unwrap_or_default();
+        let due = due.map(|mut making| making.take()).unwrap_or_default();
         if due.is_empty() {
             return Ok(());
         }

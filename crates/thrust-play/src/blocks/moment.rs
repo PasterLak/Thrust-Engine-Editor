@@ -1,7 +1,7 @@
 use super::Me;
 use crate::{Name, Saves};
 use thrust_core::math::Vec3;
-use thrust_ecs::{Entity, Resource};
+use thrust_ecs::Entity;
 
 const SLOWEST: f32 = 0.05;
 const FASTEST: f32 = 2.0;
@@ -55,12 +55,24 @@ impl Moment {
     }
 }
 
-#[derive(Default)]
 pub struct Making {
-    pub due: Vec<(String, Vec3)>,
+    pub prefabs: Vec<String>,
+    pub places: Vec<Vec3>,
 }
+crate::resource!(Making {
+    prefabs: Vec::new(),
+    places: Vec::new(),
+});
 
-impl Resource for Making {}
+impl Making {
+    pub fn take(&mut self) -> Vec<(String, Vec3)> {
+        let places = std::mem::take(&mut self.places);
+        std::mem::take(&mut self.prefabs)
+            .into_iter()
+            .zip(places)
+            .collect()
+    }
+}
 
 fn span(seconds: f32) -> f32 {
     if seconds.is_finite() {
@@ -99,10 +111,11 @@ impl Me<'_> {
     pub fn make(&mut self, prefab: &str, place: Option<Vec3>) {
         let place = place.unwrap_or_else(|| self.position());
         if let Some(mut making) = self.world.resource_mut::<Making>()
-            && making.due.len() < MOST
+            && making.prefabs.len() < MOST
             && place.is_finite()
         {
-            making.due.push((prefab.to_owned(), place));
+            making.prefabs.push(prefab.to_owned());
+            making.places.push(place);
         }
     }
 

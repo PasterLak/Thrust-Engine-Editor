@@ -10,7 +10,7 @@ use thrust_reflect::Registry;
 
 const EVENTS: usize = 1024;
 
-pub const INNER: [&str; 21] = [
+pub const INNER: [&str; 22] = [
     "Thing",
     "Speech",
     "Clock",
@@ -21,6 +21,7 @@ pub const INNER: [&str; 21] = [
     "TalkState",
     "Mix",
     "Moment",
+    "Making",
     "Answers",
     "Values",
     "Saves",
@@ -114,6 +115,7 @@ pub fn engine_types(registry: &mut Registry) {
         .resource::<crate::blocks::TalkState>()
         .resource::<Mix>()
         .resource::<crate::blocks::Moment>()
+        .resource::<crate::blocks::Making>()
         .resource::<Answers>()
         .resource::<crate::Values>()
         .resource::<Saves>()
@@ -186,10 +188,7 @@ mod tests {
             .map(|kind| kind.name)
             .filter(|name| name.starts_with("thrust_play::"));
         let unknown: Vec<_> = names.filter(|name| !known(name)).collect();
-        assert_eq!(
-            unknown,
-            ["thrust_play::binds::Binds", "thrust_play::blocks::moment::Making"]
-        );
+        assert_eq!(unknown, ["thrust_play::binds::Binds"]);
     }
 
     #[test]
