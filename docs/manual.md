@@ -1317,13 +1317,17 @@ An agent that writes scenes, scripts and rules as text cannot see the scene. The
 - `--ask` and `--facts` look at all scenes, with `--scene <name>` at one. What scripts tell while the game runs is not known.
 - On Windows the released editor is a program with windows, so PowerShell does not wait for its answer. Add `| Out-Host`. Pipes and Git Bash need nothing.
 
-The same four tools are there for agents that speak MCP. For Claude Code, in the folder of the project:
+**Agents use these tools by themselves.** Every new project has what they need:
 
-```
-claude mcp add thrust -- <path to thrust-editor> --mcp .
-```
+| File | What for |
+| --- | --- |
+| `AGENTS.md` | tells an agent when to use which tool: look before a change, ask who needs a file before deleting it, run `check` after every change |
+| `CLAUDE.md` | leads Claude Code to `AGENTS.md` |
+| `.mcp.json` | gives agents that speak MCP the tools `check`, `ask`, `facts` and `show` |
 
-The agent then has `check`, `ask`, `facts` and `show`, and learns by itself what they are for. Every call reads the files again, so it sees what was just changed. Write rules about the project into `checks/`, and every agent keeps to them.
+For an older project choose **Set up for AI agents** in the menu *Project* or in all commands, or run `thrust-editor --agents <folder>`. Your own words in these files and other servers stay. Doing it again renews only the part of the editor. If the editor has moved, opening the project corrects its path.
+
+Claude Code asks once whether it may use the server of the project. Every call reads the files again, so the agent sees what was just changed. Write rules about the project into `checks/`, and every agent keeps to them. While an agent is connected, Windows does not let the program of the editor be replaced.
 
 ### Games made of rules
 

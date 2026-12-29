@@ -31,6 +31,11 @@ pub const WORDS: &[(&str, &str)] = &[
     ("make.material", "Neues Material"),
     ("make.script", "Neues Skript"),
     ("make.shader", "Neuer Shader"),
+    ("act.agents", "Für KI-Agenten einrichten"),
+    (
+        "agents.made",
+        "Agenten in diesem Projekt nutzen jetzt seine Werkzeuge",
+    ),
     ("make.check", "Neue Prüfung"),
     ("check.made", "Prüfung ist fertig"),
     ("palette.check", "Name der neuen Prüfung"),

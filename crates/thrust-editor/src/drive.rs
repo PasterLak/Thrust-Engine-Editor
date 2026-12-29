@@ -56,6 +56,7 @@ fn named(name: &str) -> Option<Act> {
         "camera" => Act::Camera,
         "close" => Act::Close,
         "log" => Act::Log,
+        "agents" => Act::Agents,
         "search" => Act::Search,
         "prefab" => Act::SavePrefab,
         "files" => Act::Open(crate::drawer::Tab::Files),

@@ -314,6 +314,7 @@ pub fn of_act(act: &Act) -> Option<Icon> {
         Act::MakeShader(..) => Icon::Ball,
         Act::MakeText(Tongue::Minds, _) => Icon::Spark,
         Act::MakeText(..) | Act::MakeCheck(_) => Icon::Check,
+        Act::Agents => Icon::Spark,
         Act::Shelf(_) => return None,
         Act::PointAt(..) => Icon::Target,
         Act::Limb(Limb::Copy(_)) => Icon::Copy,

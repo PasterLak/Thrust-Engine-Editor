@@ -106,6 +106,7 @@ pub enum Act {
     Import(String),
     MakeText(Tongue, String),
     MakeCheck(String),
+    Agents,
     Show(crate::checks::Place),
     MakeShader(String, &'static str),
     Save,

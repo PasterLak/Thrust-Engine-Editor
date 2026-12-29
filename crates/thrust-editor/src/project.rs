@@ -253,6 +253,7 @@ impl Project {
             write(&own, &std::fs::read(cover).map_err(failed())?)?;
         }
         write(&root.join("thrust.json"), format!("{settings:#}\n").as_bytes())?;
+        crate::agents::setup::prepare(&root)?;
         Self::open(&root)
     }
 
@@ -294,6 +295,7 @@ impl Project {
         };
         let (name, slug, scene) = (field("name")?, field("slug")?, root.join(field("scene")?));
         Self::adopt(root, &slug)?;
+        let _ = crate::agents::setup::renew(root);
         if !root.join("Cargo.lock").exists() {
             lock(root)?;
         }
