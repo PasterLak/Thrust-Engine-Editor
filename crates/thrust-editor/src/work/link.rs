@@ -97,7 +97,7 @@ impl Work {
                 if bad {
                     self.tell(words, Mood::Bad);
                 }
-                let line = if code == "script.log" {
+                let line = if matches!(code, "script.log" | "check.broken") {
                     words.to_owned()
                 } else {
                     format!("{code}  {words}")

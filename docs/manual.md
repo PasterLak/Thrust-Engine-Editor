@@ -1343,6 +1343,8 @@ function hurt(power) needs power > 0 gives health >= 0 {
 
 **Limits.** `health = 10 in 0 to 100` gives the number a slider in the properties. A line that sets it outside of its limits is told in the same way.
 
+![Limits as sliders on the right, laws in the code](pictures/limits.jpg)
+
 Promises, limits and [laws](#laws) only tell, they never change what happens: a value outside of its limits stays as it is, use `clamp` to hold it. An exported game does not contain these checks, so they cost nothing there.
 
 **Rules.** Facts are written as they are in [rules](#rules): `know(has_key(player, red_key))`, `if known(can_open(player, me)) { }`, `forget(...)`, `change_fact(...)`, `find_fact(...)`, `find_facts(...)`, `nearest_fact(meal(me, What))` for the nearest thing that fits, `count_facts(...)`, `why(...)`. Ways through [graphs](#graphs) have commands of their own. A word that is a value of the script is replaced by it, every other word stays as it is.
@@ -1595,6 +1597,8 @@ The first finds an open door without a key, the second everything that is near t
 ### Playing at random
 
 **Play at random** in the menu *View* plays the open scene for 20 seconds, without a window and much faster than a person: random keys that the game uses, clicks on things, looks around. It finds errors of scripts, broken promises, limits and laws, and things whose place is no number any more. Every mistake appears in the [output](#output). For each one the editor looks for a short way that leads there. **Show again** in the same menu plays this way before your eyes and stops at the mistake, also after the project was closed.
+
+![A mistake found at random, shown again](pictures/random_play.jpg)
 
 After a change play at random once more: the old way may lead nowhere new, other keys are tried each time. Saved games of the player are not touched. A clean result does not prove that there are no mistakes. Without a window: `thrust-editor --try <folder>`, with `--scene`, `--seconds` and `--seed`. A game with scripts in Rust or C# has to be built once before.
 

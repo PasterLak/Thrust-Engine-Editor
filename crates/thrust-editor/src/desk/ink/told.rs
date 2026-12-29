@@ -88,8 +88,9 @@ impl Painter<'_> {
 
     fn word(&self, word: &str, before: &str, after: &str) -> Ink {
         let field = before.ends_with('.');
+        let promise = !matches!(word, "needs" | "gives") || before.contains("function ");
         let event = before.trim_end().ends_with("when") && known::EVENTS.contains(&word);
-        if event || self.keys.contains(&word) && !field && !after.starts_with(':') {
+        if event || self.keys.contains(&word) && promise && !field && !after.starts_with(':') {
             Ink::Key
         } else if after.starts_with('(') {
             Ink::Call
