@@ -1,6 +1,21 @@
 // A family eats from one pantry. What is spare and what is lacking, rules/village.rules decides.
-grain = 6
-meat = 6
-total = 12
+grain = 8
+meat = 8
+total = 16
+people = 0
+debt_since = 0
+shared year
 
-every step { total = grain + meat }
+every 0.25 {
+    total = grain + meat
+    people = count_facts(lives(_, me))
+}
+
+// A debt that is not repaid within a year and a half is a broken word, and friends talk about it.
+every 1 {
+    lender = find_fact(owes(me, Who))
+    if lender != "" and year > debt_since + 1.5 {
+        forget(owes(me, _))
+        know(cheated(me, lender))
+    }
+}

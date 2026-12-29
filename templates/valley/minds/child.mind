@@ -1,0 +1,6 @@
+// A child eats at home and plays near the village. Growing up gives it the mind person.
+
+mind child {
+    when has_food(me) and Living.hunger > 45 { eat }
+    play
+}

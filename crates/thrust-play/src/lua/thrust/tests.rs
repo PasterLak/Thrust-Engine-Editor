@@ -322,6 +322,23 @@ fn own_names_win_over_later_commands() {
 }
 
 #[test]
+fn ways_through_a_graph_take_names_things_and_costs() {
+    has(
+        "when start { say(\"{way_cost(\"road\", \"me\", \"Gate\")}\") }",
+        "self:way_cost(\"road\", \"me\", \"Gate\")",
+    );
+    has(
+        "stops = [\"\"]\nwhen start { stops = way(\"road\", \"me\", nearest(\"Gate\")) }",
+        "self:way(\"road\", \"me\", kit.who(",
+    );
+    has(
+        "when start { link(\"path\", \"a\", \"b\") }",
+        "self:link(\"path\", \"a\", \"b\")",
+    );
+    has("reach = 3\nwhen start { reach += 1 }", "self.reach");
+}
+
+#[test]
 fn new_commands_leave_the_names_of_old_games_alone() {
     use super::known::{LATER, OF_THINGS, is_reserved};
     let reserved = commands().filter(|command| is_reserved(command.name)).count();

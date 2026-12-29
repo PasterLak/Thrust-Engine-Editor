@@ -1,0 +1,64 @@
+% How people live together. Who lends, trades, marries or is no longer trusted follows from these lines.
+
+% 1. ROADS. leads tells how long a way takes. Without the bridge nothing joins the two banks,
+% and next_on_way(road, ...) in scripts/person.thrust finds that out by itself.
+leads(House, village, 4) :- house(House).
+leads(village, west_bank, 7).
+leads(west_bank, pier, 6).
+leads(west_bank, east_bank, 3) :- shared_bridge_whole(yes).
+leads(east_bank, field, 7).
+leads(east_bank, forest, 9).
+road(A, B, Time) :- leads(A, B, Time).
+road(A, B, Time) :- leads(B, A, Time).
+
+% 2. FAMILIES. A house is a family, it eats from one pantry.
+person(X) :- living_species(X, person).
+grown(X) :- person(X), living_adult(X).
+lives(X, House) :- person_home(X, House).
+kin(X, Y) :- parent(P, X), parent(P, Y), X != Y.
+kin(X, Y) :- parent(X, Y).
+kin(X, Y) :- parent(Y, X).
+taken(X) :- married(X, _).
+taken(X) :- married(_, X).
+couple(X, Y) :- married(X, Y).
+couple(X, Y) :- married(Y, X).
+could_love(X, Y) :- grown(X), grown(Y), living_sex(X, A), living_sex(Y, B), A != B,
+    not taken(X), not taken(Y), not kin(X, Y).
+may_have_child(X) :- couple(X, _), living_sex(X, female), not living_expecting(X), not living_tired(X),
+    lives(X, House), house_total(House, Food), Food >= 14, not crowded(House).
+crowded(House) :- house_people(House, N), N >= 6.
+
+% 3. DEALS. Both sides must gain, otherwise there is no deal.
+spare(House, grain) :- house_grain(House, N), N >= 9.
+spare(House, meat) :- house_meat(House, N), N >= 9.
+lacks(House, grain) :- house_grain(House, N), N <= 5.
+lacks(House, meat) :- house_meat(House, N), N <= 5.
+deal(A, B, Mine, Yours) :- spare(A, Mine), lacks(B, Mine), spare(B, Yours), lacks(A, Yours), not distrusts(B, A),
+    not distrusts(A, B).
+
+% 4. HELP AND DEBTS. Who has plenty lends, but not to a house that broke its word.
+hungry(House) :- house_total(House, N), N <= 4, house_people(House, P), P >= 1.
+rich(House) :- house_total(House, N), N >= 16.
+lends(A, B) :- rich(A), hungry(B), A != B, not distrusts(A, B), not owes(B, A).
+lends(A, B) :- law(share), rich(A), hungry(B), A != B.
+can_repay(A, B) :- owes(A, B), house_total(A, N), N >= 12.
+
+% 5. TRUST. Friends believe each other: whoever cheats one house has lost its friends too.
+friends(A, B) :- traded(A, B).
+friends(A, B) :- traded(B, A).
+friends(A, B) :- repaid(A, B).
+distrusts(A, B) :- cheated(B, A).
+distrusts(A, B) :- friends(A, Friend), cheated(B, Friend), A != B.
+
+% 6. WHAT A PERSON MAY DO FOR THE FAMILY. The minds ask these.
+has_food(X) :- lives(X, House), house_total(House, N), N >= 1.
+may_borrow(X, House) :- grown(X), lives(X, Home), lends(House, Home).
+may_repay(X, House) :- grown(X), lives(X, Home), can_repay(Home, House).
+may_trade(X, House) :- grown(X), lives(X, Home), deal(Home, House, _, _).
+
+% 7. HUNTING TOGETHER. Two hunters who trust each other share the prey: one drives it, one waits.
+hunter(X) :- person_goal(X, hunting).
+team(X, Y) :- hunter(X), hunter(Y), near(X, Y), lives(X, A), lives(Y, B), not distrusts(A, B), not distrusts(B, A).
+
+% 8. THE HARVEST.
+ripe(X) :- meadow_crop(X), meadow_amount(X, N), N >= 60.

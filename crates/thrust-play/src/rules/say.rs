@@ -20,6 +20,12 @@ fn wrong(text: impl std::fmt::Display) -> Error {
 
 pub fn plain(name: &str) -> String {
     let mut out = String::new();
+    plain_into(name, &mut out);
+    out
+}
+
+pub fn plain_into(name: &str, out: &mut String) {
+    out.clear();
     for letter in name.trim().chars() {
         if letter.is_alphanumeric() {
             out.extend(letter.to_lowercase());
@@ -27,7 +33,6 @@ pub fn plain(name: &str) -> String {
             out.push('_');
         }
     }
-    out
 }
 
 pub fn snake(name: &str) -> String {

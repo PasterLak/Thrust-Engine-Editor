@@ -1,0 +1,19 @@
+// A person does what matters most right now: first needs, then agreements, then the strongest wish.
+// How strong a wish is, scripts/person.thrust counts from character, skill and pantry.
+// Whom to ask, whom to trust and who may marry, rules/village.rules knows.
+
+mind person {
+    when has_food(me) and Living.hunger > 50 { eat }
+    when may_borrow(me, _) { borrow }
+    when may_repay(me, _) and Person.honesty > 35 { repay }
+    when may_trade(me, _) { trade }
+
+    choose {
+        want Person.wants_grain { farm }
+        want Person.wants_fish  { fish }
+        want Person.wants_meat  { hunt_rabbits }
+        want Person.wants_love  { propose }
+        want Person.wants_child { go_to_spouse court }
+        want Person.wants_walk  { stroll }
+    }
+}

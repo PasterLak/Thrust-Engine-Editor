@@ -21,6 +21,7 @@ bare(X) :- meadow(X), not meadow_green(X).
 ready(X) :- living_adult(X), living_fed(X), not living_expecting(X), not living_tired(X).
 suits(X, Y) :- near(X, Y), kind(X, Kind), kind(Y, Kind), living_sex(X, A), living_sex(Y, B), A != B.
 may_pair(X, Y) :- suits(X, Y), ready(X), ready(Y), not person(X).
+may_pair(X, Y) :- near(X, Y), couple(X, Y), may_have_child(X).
 
 % 4. THE WILL OF THE KEEPER. Laws are given on the panel, and everything above obeys at once.
 spared(person, rabbit) :- law(spare_rabbits).

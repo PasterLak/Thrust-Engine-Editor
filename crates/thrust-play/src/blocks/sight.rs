@@ -33,7 +33,7 @@ impl Me<'_> {
         let way = spot - own;
         let way = if self.flat { way.with_z(0.0) } else { way };
         let ahead = || {
-            let turned = self.way().angle_between(way).to_degrees();
+            let turned = self.ahead().angle_between(way).to_degrees();
             angle >= 360.0 || turned <= angle * 0.5
         };
         let sight = self.world.resource::<Sight>();

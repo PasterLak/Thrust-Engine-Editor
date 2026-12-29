@@ -562,6 +562,32 @@ pub fn work(id: &str) -> Option<Work> {
             let found = stand.me.find_facts(text(given, 1));
             on_list(stand, given, 0, |list| *list = found)
         },
+        "way" => |stand, given| {
+            let found = stand.me.way(text(given, 1), text(given, 2), text(given, 3));
+            on_list(stand, given, 0, |list| *list = found)
+        },
+        "way_cost" => |stand, given| {
+            let [graph, from, to] = [0, 1, 2].map(|place| text(given, place));
+            Number(stand.me.way_cost(graph, from, to))
+        },
+        "next_on_way" => |stand, given| {
+            let [graph, from, to] = [0, 1, 2].map(|place| text(given, place));
+            Text(stand.me.next_on_way(graph, from, to))
+        },
+        "reach" => |stand, given| {
+            let found = stand.me.reach(text(given, 1), text(given, 2), number(given, 3));
+            on_list(stand, given, 0, |list| *list = found)
+        },
+        "link" => |stand, given| {
+            let [graph, from, to] = [0, 1, 2].map(|place| text(given, place));
+            stand.me.link(graph, from, to, number(given, 3));
+            Nothing
+        },
+        "unlink" => |stand, given| {
+            let [graph, from, to] = [0, 1, 2].map(|place| text(given, place));
+            stand.me.unlink(graph, from, to);
+            Nothing
+        },
         "doing" => |stand, _| Text(stand.me.doing()),
         "smaller" => |_, given| Number(number(given, 0).min(number(given, 1))),
         "larger" => |_, given| Number(number(given, 0).max(number(given, 1))),

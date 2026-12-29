@@ -1,5 +1,6 @@
-// What a person can do and what a person longs for. Motives are numbers, minds/person.mind takes the strongest.
+// What a person can do and what a person longs for. The mind person.mind takes the strongest wish.
 home = "House 1"
+place = "Village"
 
 // Character, handed down from the parents.
 greed = 50
@@ -7,7 +8,7 @@ warmth = 50
 curiosity = 50
 honesty = 70
 
-// Learned by doing.
+// Learned by doing, from 0 to 100.
 farming = 20
 fishing = 20
 hunting = 20
@@ -17,66 +18,238 @@ wants_grain = 0
 wants_fish = 0
 wants_meat = 0
 wants_love = 0
+wants_child = 0
 wants_walk = 0
 
-spouse = ""
-children = 0
-work_left = 0
-carried = 0
 goal = ""
+carried = 0
+done_work = 0
 shared pace
 shared year
+shared year_length
 shared bridge_whole
 
-function stock(good) { return get("{home}.House.{good}") }
-
-function add_stock(good, much) { set("{home}.House.{good}", max(0, get("{home}.House.{good}") + much)) }
+function need(good) { return max(0.05, 1.5 - get("{home}.House.{good}") / 12) * (0.7 + greed / 150) }
 
 every 0.5 {
     if Living.adult {
-        poor = 0.6 + greed / 100
-        wants_grain = (20 + farming) * poor * max(0.1, 1.4 - stock("grain") / 14)
-        wants_fish = (20 + fishing) * poor * max(0.1, 1.4 - stock("meat") / 14)
-        wants_meat = (20 + hunting) * poor * max(0.1, 1.4 - stock("meat") / 14)
+        wants_grain = (30 + farming) * need("grain")
+        wants_fish = (25 + fishing) * need("meat")
+        wants_meat = (25 + hunting) * need("meat")
         if known(law(spare_rabbits)) { wants_meat = 0 }
         if not bridge_whole and x < 2 {
             wants_grain = 0
             wants_meat = 0
         }
         wants_love = 0
-        if known(may_love(me, _)) { wants_love = warmth * min(1.2, get("{home}.House.total") / 8) }
-        wants_walk = curiosity * 0.5
+        if known(could_love(me, _)) { wants_love = 20 + warmth }
+        wants_child = 0
+        if known(may_have_child(me)) { wants_child = 30 + warmth }
+        wants_walk = 5 + curiosity * 0.3
     }
 }
 
 when copied {
-    children = 0
-    spouse = ""
-    farming = 10 + farming / 5
-    fishing = 10 + fishing / 5
-    hunting = 10 + hunting / 5
-    greed = min(100, max(0, greed + random(-15, 15)))
-    warmth = min(100, max(10, warmth + random(-15, 15)))
-    curiosity = min(100, max(0, curiosity + random(-15, 15)))
-    honesty = min(100, max(0, honesty + random(-20, 20)))
+    place = "Village"
+    goal = ""
+    carried = 0
+    farming = 10 + farming / 4
+    fishing = 10 + fishing / 4
+    hunting = 10 + hunting / 4
+    greed = drift(greed)
+    warmth = drift(warmth)
+    curiosity = drift(curiosity)
+    honesty = drift(honesty)
 }
 
-// Walks to a thing. The river has one bridge, and without it this deed fails.
-function travel(place) {
-    if step_to(get("{place}.Place.position.x"), get("{place}.Place.position.y"), 1) { return true }
-    return distance_to(place) < 0.7
+function drift(nature) { return min(100, max(0, nature + random(-15, 15))) }
+
+function head_for(one, hurry) {
+    Legs.to_x = thing(one).x
+    Legs.to_y = thing(one).y
+    Legs.rush = hurry
+    return distance_to(one) < 0.6
 }
 
-function step_to(to_x, to_y, fast) {
-    set("Living.to_x", to_x)
-    set("Living.to_y", to_y)
-    set("Living.pace_now", fast)
-    return length(vec(to_x - x, to_y - y)) < 0.2
+// Along the roads that the rules know. When the bridge is gone, there is no next place.
+function travel(target) {
+    next = place
+    if place != target { next = next_on_way("road", place, target) }
+    if next = "" { return false }
+    if head_for(next, 1) { place = next }
+    return place = target and distance_to(target) < 0.7
 }
 
-function go_home() { return travel(home) }
+// Work takes time, and practice makes it quicker.
+function work(skill) {
+    done_work += (20 + skill) * pace / year_length * (1 per second)
+    if done_work < 5 { return false }
+    done_work = 0
+    return true
+}
 
+function better(skill) { return min(100, skill + 3) }
+
+function bring_home(good) {
+    if travel(home) {
+        get_more(home, good, carried)
+        carried = 0
+        goal = ""
+        return true
+    }
+}
+
+function get_more(house, good, much) { set("{house}.House.{good}", max(0, get("{house}.House.{good}") + much)) }
+
+// A deed that returns nothing goes on in the next step, true means done, false means impossible.
 function eat() {
-    if not travel(home) { return false }
-    if stock("grain") + stock("meat") < 1 { return true }
+    if travel(home) {
+        if thing(home).grain >= 1 and thing(home).meat >= 1 {
+            get_more(home, "grain", -1)
+            get_more(home, "meat", -1)
+            Living.hunger = max(0, Living.hunger - 80)
+        } else {
+            if thing(home).grain >= 1 { get_more(home, "grain", -1) } else { get_more(home, "meat", -1) }
+            Living.hunger = max(0, Living.hunger - 32)
+        }
+        return true
+    }
+}
+
+function farm() {
+    goal = "farming"
+    if carried > 0 { return bring_home("grain") }
+    if place = "Field" or travel("Field") {
+        plot = nearest_fact(ripe(What))
+        if plot = "" { return true }
+        if head_for(plot, 0.8) and work(farming) {
+            thing(plot).amount = 5
+            carried = 3 + farming / 25
+            farming = better(farming)
+        }
+    }
+}
+
+function fish() {
+    goal = "fishing"
+    if carried > 0 { return bring_home("meat") }
+    if travel("Pier") and work(fishing) {
+        carried = 1.5 + fishing / 40
+        fishing = better(fishing)
+    }
+}
+
+function hunt_rabbits() {
+    goal = "hunting"
+    if carried > 0 { return bring_home("meat") }
+    if place != "Forest" {
+        travel("Forest")
+        return
+    }
+    prey = nearest_fact(meal(me, What))
+    if prey = "" { return stroll() }
+    if head_for(prey, 1.7) {
+        thing(prey).killed_by = name
+        hunting = better(hunting)
+        carried = 3 + hunting / 40
+        partner = nearest_fact(team(me, Who))
+        if partner != "" and partner != name {
+            carried = carried * 0.8
+            thing(partner).carried = carried
+            say("Half is yours, {partner}!", 2)
+        }
+    }
+}
+
+function stroll() {
+    if Legs.there {
+        Legs.to_x = min(15, max(-15, x + random(-3, 3)))
+        Legs.to_y = min(8, max(-8, y + random(-3, 3)))
+        if abs(Legs.to_x - 2) < 1.4 or (Legs.to_x > 2) != (x > 2) { Legs.to_x = x }
+        Legs.there = false
+        if random(0, 1) < 0.3 { return true }
+    }
+    Legs.rush = 0.6
+}
+
+function play() { stroll() }
+
+function propose() {
+    partner = nearest_fact(could_love(me, Who))
+    if partner = "" { return true }
+    if head_for(partner, 0.9) {
+        know(married(me, partner))
+        home = emptiest_house()
+        thing(partner).home = home
+        say("Will you marry me?", 2)
+        return true
+    }
+}
+
+function emptiest_house() {
+    best = home
+    least = 99
+    for one in find_facts(house(Which)) {
+        if thing(one).people < least {
+            best = one
+            least = thing(one).people
+        }
+    }
+    return best
+}
+
+function go_to_spouse() {
+    partner = find_fact(couple(me, Who))
+    if partner = "" { return false }
+    if head_for(partner, 0.9) { return true }
+}
+
+function borrow() {
+    lender = find_fact(may_borrow(me, Which))
+    if lender = "" { return false }
+    if travel(lender) {
+        good = "grain"
+        if thing(lender).meat > thing(lender).grain { good = "meat" }
+        get_more(lender, good, -5)
+        get_more(home, good, 5)
+        thing(home).debt_since = year
+        know(owes(home, lender))
+        say("I will pay it back.", 2)
+        return true
+    }
+}
+
+function repay() {
+    lender = find_fact(may_repay(me, Which))
+    if lender = "" { return false }
+    if travel(lender) {
+        good = "grain"
+        if thing(home).meat > thing(home).grain { good = "meat" }
+        get_more(home, good, -5)
+        get_more(lender, good, 5)
+        forget(owes(home, lender))
+        know(repaid(home, lender))
+        say("Here is what I owe you.", 2)
+        return true
+    }
+}
+
+function trade() {
+    other_house = find_fact(may_trade(me, Which))
+    if other_house = "" { return false }
+    if travel(other_house) {
+        mine = "grain"
+        theirs = "meat"
+        if known(deal(home, other_house, meat, grain)) {
+            mine = "meat"
+            theirs = "grain"
+        }
+        get_more(home, mine, -4)
+        get_more(other_house, mine, 4)
+        get_more(other_house, theirs, -4)
+        get_more(home, theirs, 4)
+        know(traded(home, other_house))
+        say("My {mine} for your {theirs}!", 2)
+        return true
+    }
 }

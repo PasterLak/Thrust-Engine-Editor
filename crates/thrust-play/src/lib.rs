@@ -12,6 +12,7 @@ mod effect;
 mod flat;
 mod gadgets;
 pub mod goal;
+pub mod graph;
 mod graphics;
 mod joint;
 mod land;
@@ -59,6 +60,7 @@ pub use flat::{
     TileKind, Tiles, anchored,
 };
 pub use gadgets::{Appear, Choice, Drag, Each, Entry, Feel, Holder, Tick, Tip, Toggle};
+pub use graph::{Graph, Graphs, Ways};
 pub use graphics::{Filter, FrameRate, Grade, Graphics, GraphicsState, Upscaling};
 pub use joint::{Bond, Joint};
 pub use land::{Land, Relief};
@@ -97,12 +99,12 @@ pub mod prelude {
     pub use crate::{
         Actor, Align, Appear, Backdrop, Baked, Bar, Body, Bond, Bone, Bones, Button, Camera, CameraArm, Car,
         CharacterController, Chase, Choice, Clock, Cloth, Collider, Controls, Decals, Drag, Each, Effect,
-        Entry, Feel, Field, Figure, Filter, Follows, Frame, FrameRate, Gauge, Grade, Grain, Graphics,
-        GraphicsState, Gravity, Holder, Joint, Lamp, Land, Landing, Lens, Level, Look, Marks, Menu, Mix,
-        Motion, Name, Photo, Picture, Place, Plume, Press, Print, Profile, Radio, Reel, Repeat, Rooms,
+        Entry, Feel, Field, Figure, Filter, Follows, Frame, FrameRate, Gauge, Grade, Grain, Graph, Graphics,
+        GraphicsState, Graphs, Gravity, Holder, Joint, Lamp, Land, Landing, Lens, Level, Look, Marks, Menu,
+        Mix, Motion, Name, Photo, Picture, Place, Plume, Press, Print, Profile, Radio, Reel, Repeat, Rooms,
         Rulebook, Saves, Scan, Scatter, Screen, Shape, Sight, Signals, Sound, Space, Sparks, Speech, Splash,
         Sprite, Stir, Stream, Text, Thing, Tick, Tiles, Tip, Toggle, Touch, Touches, Track, Tracked, Tunes,
-        Upscaling, Values, Walker, Weather, Wheel, part, resource,
+        Upscaling, Values, Walker, Ways, Weather, Wheel, part, resource,
     };
     pub use thrust_core::math::{EulerRot, Quat, Vec2, Vec3, Vec4};
     pub use thrust_core::{EventLog, Result};

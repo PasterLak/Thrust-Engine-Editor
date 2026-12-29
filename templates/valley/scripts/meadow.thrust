@@ -1,6 +1,7 @@
 // A patch of grass. It grows by itself, fast in spring and hardly in winter.
 amount = 80
 green = true
+crop = false
 shared growth
 shared pace
 

@@ -2,10 +2,12 @@ mod doubt;
 mod machine;
 mod say;
 mod scene;
+mod ways;
 
 pub use doubt::words_of;
 pub use machine::{Wrong, check, placed};
-pub use say::{plain, snake, word};
+pub use say::{plain, plain_into, snake, word};
+pub use ways::Related;
 
 use crate::resource;
 use machine::Machine;
@@ -138,6 +140,18 @@ impl Rulebook {
 
     pub fn why_as(&mut self, me: &str, question: &str) -> Result<String> {
         self.machine()?.why(me, question)
+    }
+
+    pub fn has_relation(&mut self, name: &str) -> bool {
+        let machine = self.engine.0.as_deref_mut();
+        machine.is_some_and(|machine| machine.is_relation(name.trim()))
+    }
+
+    pub fn graph(&mut self, name: &str) -> Result<Option<Related<'_>>> {
+        if self.engine.0.is_none() && self.known.is_empty() {
+            return Ok(None);
+        }
+        self.machine()?.graph(name.trim())
     }
 
     pub fn settle(&mut self) -> Result<()> {

@@ -10,6 +10,7 @@ mod talk;
 mod turns;
 mod ui;
 mod values;
+mod ways;
 
 pub use me::Me;
 pub use sense::is_called;

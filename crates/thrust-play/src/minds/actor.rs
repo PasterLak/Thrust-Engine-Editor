@@ -117,6 +117,10 @@ impl Host for Actor<'_, '_> {
                 let high = ask.number(1, self)?.unwrap_or_default();
                 Ok(self.me.random(low, high))
             }
+            ("way_cost", 3) => {
+                let [graph, from, to] = [0, 1, 2].map(|place| ask.text_of(place));
+                self.me.try_way_cost(graph, from, to)
+            }
             _ => {
                 let question = self.cache.fact(&ask.text, || fact(ask));
                 flag(self.me.book(|book, me| book.is_true_as(me, question))?)

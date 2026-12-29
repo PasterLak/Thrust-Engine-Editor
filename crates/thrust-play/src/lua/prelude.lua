@@ -89,6 +89,7 @@ for name in ([[
     set_turn turn_all rotation_of way_to spin_body mouse_on keys_way
     know forget change_fact is_true find_fact find_facts nearest_fact count_facts why
     think doing is_doing deed_word deed_done deed_failed grow_map sees is_on pull_ahead throw_ahead tell ask talking
+    way way_cost next_on_way reach link unlink
 ]]):gmatch("%S+") do
     methods[name] = function(own, ...)
         if type(own) ~= "table" then
@@ -150,6 +151,7 @@ for name in ([[
     set_turn turn_all rotation_of way_to spin_body mouse_on keys_way glide turn_slowly
     know forget change_fact is_true find_fact find_facts nearest_fact count_facts why
     think doing is_doing deed_word deed_done deed_failed grow_map sees is_on pull_ahead throw_ahead tell ask talking
+    way way_cost next_on_way reach link unlink
 ]]):gmatch("%S+") do
     late[name] = true
 end

@@ -187,6 +187,7 @@ pub fn shared(world: &World, registry: &Registry, next: &Value) -> Vec<(&'static
         (is_loose(kind.path)
             || kind.name == "Rulebook"
             || kind.name == "Values"
+            || kind.name == "Graphs"
             || !kind.path.starts_with("thrust_play::"))
             && given.is_none_or(|given| given.get(kind.name).is_none())
     });
@@ -346,12 +347,12 @@ mod tests {
         let next = json!({ "world": { "Weather": { "hour": 3.0 } } });
         let kept = shared(&world, &registry, &next);
         let names: Vec<_> = kept.iter().map(|(name, _)| *name).collect();
-        assert_eq!(names, ["Values", "Rulebook", "Score"]);
+        assert_eq!(names, ["Values", "Rulebook", "Graphs", "Score"]);
         load(&mut world, &registry, &next).unwrap();
         assert_eq!(world.resource::<Score>().unwrap().points, 0.0);
         share(&mut world, &registry, &kept).unwrap();
         assert_eq!(world.resource::<Score>().unwrap().points, 4.0);
-        let given = json!({ "world": { "Score": {}, "Rulebook": {}, "Values": {} } });
+        let given = json!({ "world": { "Score": {}, "Rulebook": {}, "Values": {}, "Graphs": {} } });
         assert!(shared(&world, &registry, &given).is_empty());
     }
 
