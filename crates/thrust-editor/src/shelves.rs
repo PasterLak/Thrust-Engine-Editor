@@ -53,6 +53,7 @@ pub enum Shelf {
     Sort(&'static str),
     Turn,
     List(bool),
+    Ends,
     Only(Option<Kind>),
 }
 
@@ -211,8 +212,13 @@ pub fn tools(ui: &mut Ui, work: &mut Work, head: &mut Rect, tab: Tab) {
             let title = work.word("shelf.by", name);
             (title, Act::Shelf(Shelf::Sort(name)), own == sort)
         });
-        let place = Rect::new(place.x, place.y, wide.max(170.0), place.h);
-        work.menu = Some(Menu::choices(place, rows.into()));
+        let mut rows = Vec::from(rows);
+        if tab == Tab::Files {
+            let title = work.t("set.ends").to_owned();
+            rows.push((title, Act::Shelf(Shelf::Ends), work.prefs.ends));
+        }
+        let place = Rect::new(place.x, place.y, wide.max(190.0), place.h);
+        work.menu = Some(Menu::choices(place, rows));
     }
     head.take_right(10.0);
     if tab == Tab::Files && head.w > 260.0 {
@@ -237,6 +243,7 @@ impl Work {
         match shelf {
             Shelf::Sort(name) => name.clone_into(&mut self.prefs.sort),
             Shelf::Turn => self.prefs.turned = !self.prefs.turned,
+            Shelf::Ends => self.prefs.ends = !self.prefs.ends,
             Shelf::List(list) => self.prefs.list = list,
             Shelf::Only(kind) => self.only = kind,
         }

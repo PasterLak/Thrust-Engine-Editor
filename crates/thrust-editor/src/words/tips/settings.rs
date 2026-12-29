@@ -134,6 +134,12 @@ pub const TIPS: &[Tip] = &[
         "Speichert Szene und Code kurz nach einer Änderung von selbst.",
     ),
     (
+        "set.ends",
+        "The drawer shows names with .png, .thrust or .mind.",
+        "В панели файлов имена показаны с .png, .thrust или .mind.",
+        "Die Dateiablage zeigt Namen mit .png, .thrust oder .mind.",
+    ),
+    (
         "set.hints",
         "Rust code is checked by the compiler for exact hints. Needs memory and time.",
         "Код Rust проверяется компилятором ради точных подсказок. Требует памяти и времени.",

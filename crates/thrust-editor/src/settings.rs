@@ -294,6 +294,9 @@ fn editor(form: &mut Form, work: &mut Work) {
     if form.toggle("set.autosave", prefs.autosave) {
         prefs.autosave = !prefs.autosave;
     }
+    if form.toggle("set.ends", prefs.ends) {
+        prefs.ends = !prefs.ends;
+    }
     if form.toggle("set.hints", prefs.hints) {
         prefs.hints = !prefs.hints;
     }

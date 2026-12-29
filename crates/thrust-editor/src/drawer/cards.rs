@@ -46,6 +46,16 @@ impl Card {
         self.spot.as_ref().map(|spot| work.path_of(spot))
     }
 
+    pub(super) fn end(&self, work: &Work) -> String {
+        let folder = matches!(self.spot, None | Some(Spot::Folder(_)));
+        if folder || !work.prefs.ends {
+            return String::new();
+        }
+        let path = self.path(work).unwrap_or_default();
+        let file = path.file_name().unwrap_or_default().to_string_lossy();
+        file[bare(&file).len()..].to_owned()
+    }
+
     pub(super) fn place(&self) -> String {
         match &self.spot {
             Some(Spot::Asset(path)) => path.to_lowercase(),
@@ -93,6 +103,13 @@ impl Card {
     }
 }
 
+fn bare(file: &str) -> &str {
+    let whole = file.strip_suffix(crate::project::SCENE_END);
+    let short = file.rsplit_once('.').map_or(file, |(name, _)| name);
+    let name = whole.unwrap_or(short);
+    if name.is_empty() { file } else { name }
+}
+
 fn title(path: &str) -> String {
     let file = path.rsplit('/').next().unwrap_or(path);
     let name = file.split('.').next().unwrap_or(file);
@@ -127,7 +144,7 @@ fn file(work: &Work, path: &str, name: String) -> Card {
         let spot = Spot::Asset(own);
         return Card {
             spot: Some(spot.clone()),
-            ..Card::new(last(path), Icon::List, Act::Disk(Deed::Outside, spot))
+            ..Card::new(bare(last(path)), Icon::List, Act::Disk(Deed::Outside, spot))
         };
     };
     Card {
@@ -261,10 +278,9 @@ fn scripts(work: &Work, fits: impl Fn(&std::path::Path) -> bool) -> impl Iterato
             cargo: part.cloned().map(Cargo::Part),
             spot: Some(Spot::Script(path.clone())),
             tongue: Some(Tongue::of(path)),
-            ink: crate::signs::ink_of_script(path),
             ..Card::new(
                 name.into_owned(),
-                crate::signs::of_script(path),
+                crate::signs::of_tongue(Tongue::of(path)),
                 Act::OpenFile(path.clone(), 1),
             )
         }

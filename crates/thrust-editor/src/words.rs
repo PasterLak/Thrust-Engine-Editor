@@ -346,6 +346,7 @@ const WORDS: &[(&str, &str, &str)] = &[
     ("set.snap.size", "Size step, m", "Шаг размера, м"),
     ("set.grid", "Grid", "Сетка"),
     ("set.files", "Files", "Файлы"),
+    ("set.ends", "Show file endings", "Показывать расширения файлов"),
     ("set.autosave", "Save while working", "Сохранять по ходу работы"),
     ("set.code", "Code editor program", "Программа для кода"),
     ("quality.low", "Low", "Низкое"),

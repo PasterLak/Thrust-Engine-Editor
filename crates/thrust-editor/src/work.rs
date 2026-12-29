@@ -841,7 +841,7 @@ impl Work {
     pub fn describe(&self) -> Value {
         let scripts: Vec<_> = self.scripts.iter().map(|(path, _)| path).collect();
         let files = json!({
-            "folders": self.folders, "folder": self.folder, "scripts": scripts,
+            "folders": self.folders, "ends": self.prefs.ends, "folder": self.folder, "scripts": scripts,
             "notice": self.notice.as_ref().map(|(text, ..)| text),
         });
         let mut state = json!({

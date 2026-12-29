@@ -4,6 +4,7 @@ use super::ink::Ink;
 use super::mind::State;
 use super::{Desk, Drawing, Page};
 use crate::builder::Problem;
+use crate::tongue::Tongue;
 use crate::words::{Language, find};
 use thrust_core::Result;
 use thrust_ui::{Color, Icon, Rect, Theme, Tone, Typed, Ui, id, mix, with_alpha};
@@ -88,9 +89,9 @@ fn tabs(ui: &mut Ui, desk: &mut Desk, mut head: Rect, language: Language) -> Res
         };
         ui.draw.fill(place, Theme::RADIUS, ground);
         let mark = inner.take_left(14.0);
-        let icon = crate::signs::of_script(&desk.pages[index].path);
-        let ink = crate::signs::ink_of_script(&desk.pages[index].path);
-        ui.icon(icon, mark.center(), 12.0, ink.unwrap_or(Theme::accent()));
+        let tongue = Tongue::of(&desk.pages[index].path);
+        let ink = Theme::tint(crate::signs::ink_of_tongue(tongue));
+        ui.icon(crate::signs::of_tongue(tongue), mark.center(), 14.0, ink);
         inner.take_left(6.0);
         ui.draw.label(inner, &name, 13.0, Theme::text(), 0.0);
         if changed && !held.over {

@@ -726,8 +726,13 @@ The Files window shows the folders of the project as they are on the disk: `asse
 - A new scene, material, script, shader, folder or file is offered with the next free name, `Scene 1`, `Scene 2`. Press Enter to take it or type another one.
 - The buttons on the right show only prefabs, models, pictures or sounds, out of all folders.
 - Sort by name, kind, date or size; the arrow turns the order around. `Wall 2` comes before `Wall 10`.
+- Every language has a sign of its own, here and on the tabs of the code: a gear with R for Rust, C# in letters, a rocket for ThrustScript, a moon for Lua, blocks, `:-` for rules, a spark for minds, a half shaded ball for shaders.
+- Names are shown with the ending of the file, such as `.thrust` or `.scene.json`. *Show file endings*, in the menu of the sorting and in the settings, hides them.
+
+![Each language has its own sign](pictures/file_signs.jpg)
+
 - Cards or a list with size and age. The slider changes the size of the cards.
-- Prefabs and models show a picture of what is inside. A script shows the name of its language.
+- Prefabs and models show a picture of what is inside. A script shows the sign of its language.
 - A right click on a folder gives it a color. The color belongs to the project and follows the folder when it is renamed.
 
 | Right click on | Offers |

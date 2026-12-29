@@ -166,7 +166,21 @@ fn line(ui: &mut Ui, work: &mut Work, card: &Card, place: Rect) {
                 .label(inner.take_right(80.0), &size, 12.0, Theme::faint(), 1.0);
         }
     }
-    ui.draw.label(inner, &card.name, Theme::SIZE, Theme::text(), 0.0);
+    let end = card.end(work);
+    named(ui, inner, [&card.name, &end], Theme::SIZE, Theme::text(), 0.0);
+}
+
+fn named(ui: &mut Ui, place: Rect, [name, end]: [&str; 2], size: f32, ink: Color, share: f32) {
+    if end.is_empty() {
+        return ui.draw.label(place, name, size, ink, share);
+    }
+    let after = ui.draw.width(end, size).min(place.w * 0.7);
+    let wide = (ui.draw.width(name, size) + 0.5).min(place.w - after);
+    let left = place.x + (place.w - wide - after).max(0.0) * share;
+    ui.draw
+        .label(Rect::new(left, place.y, wide, place.h), name, size, ink, 1.0);
+    let rest = Rect::new(left + wide, place.y, after + 0.5, place.h);
+    ui.draw.label(rest, end, size, Theme::faint(), 0.0);
 }
 
 fn grid(ui: &mut Ui, work: &mut Work, tab: Tab, cards: &[Card], rect: Rect) {
@@ -200,6 +214,7 @@ fn grid(ui: &mut Ui, work: &mut Work, tab: Tab, cards: &[Card], rect: Rect) {
             Theme::raised()
         };
         ui.draw.fill(place, Theme::RADIUS, ground);
+        let end = card.end(work);
         if list {
             line(ui, work, card, place);
         } else {
@@ -213,12 +228,12 @@ fn grid(ui: &mut Ui, work: &mut Work, tab: Tab, cards: &[Card], rect: Rect) {
                 card,
                 Rect::new(x - side * 0.5, y - side * 0.5, side, side),
             );
-            ui.draw.label(name, &card.name, 11.0, Theme::soft(), 0.5);
+            named(ui, name, [&card.name, &end], 11.0, Theme::soft(), 0.5);
         }
         if card.marked {
             ui.draw.frame(place, Theme::RADIUS, 1.5, Theme::accent());
         }
-        ui.tooltip(held, place, &card.name);
+        ui.tooltip(held, place, &format!("{}{end}", card.name));
         if let Some(cargo) = &card.cargo {
             carry::start(ui, work, held, || (cargo.clone(), card.name.clone()));
         }

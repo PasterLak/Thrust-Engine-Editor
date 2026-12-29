@@ -48,21 +48,37 @@ pub fn of_kind(kind: &str) -> Icon {
 pub const RULES: Color = [112, 164, 255, 255];
 pub const MINDS: Color = [240, 130, 206, 255];
 
-pub fn ink_of_script(path: &std::path::Path) -> Option<Color> {
-    match Tongue::of(path) {
-        Tongue::Rules => Some(Theme::tint(RULES)),
-        Tongue::Minds => Some(Theme::tint(MINDS)),
-        _ => None,
+pub fn ink_of_tongue(tongue: Tongue) -> Color {
+    match tongue {
+        Tongue::Rust => [232, 130, 78, 255],
+        Tongue::Sharp => [176, 130, 236, 255],
+        Tongue::Blocks => [236, 176, 66, 255],
+        Tongue::Lua => [104, 122, 240, 255],
+        Tongue::Thrust => [242, 96, 76, 255],
+        Tongue::Shader => [72, 190, 178, 255],
+        Tongue::Rules => RULES,
+        Tongue::Minds => MINDS,
     }
 }
 
-pub fn of_script(path: &std::path::Path) -> Icon {
-    match Tongue::of(path) {
+pub fn of_tongue(tongue: Tongue) -> Icon {
+    match tongue {
+        Tongue::Rust => Icon::Rust,
+        Tongue::Sharp => Icon::Sharp,
         Tongue::Blocks => Icon::Blocks,
-        Tongue::Shader => Icon::Ball,
-        Tongue::Rules => Icon::Check,
+        Tongue::Lua => Icon::Lua,
+        Tongue::Thrust => Icon::Thrust,
+        Tongue::Shader => Icon::Shade,
+        Tongue::Rules => Icon::Rule,
         Tongue::Minds => Icon::Spark,
-        _ => Icon::Code,
+    }
+}
+
+fn of_file(path: &std::path::Path) -> Icon {
+    if Tongue::known(path) {
+        of_tongue(Tongue::of(path))
+    } else {
+        Icon::Code
     }
 }
 
@@ -323,8 +339,8 @@ pub fn of_act(act: &Act) -> Option<Icon> {
         Act::Ask(mode) => of_mode(mode),
         Act::MakeScript(_, _, Tongue::Blocks) => Icon::Blocks,
         Act::MakeShader(..) => Icon::Ball,
-        Act::MakeText(Tongue::Minds, _) => Icon::Spark,
-        Act::MakeText(..) | Act::MakeCheck(_) => Icon::Check,
+        Act::MakeText(tongue, _) => of_tongue(*tongue),
+        Act::MakeCheck(_) => Icon::Rule,
         Act::Agents => Icon::Spark,
         Act::Shelf(_) => return None,
         Act::PointAt(..) => Icon::Target,
@@ -336,7 +352,9 @@ pub fn of_act(act: &Act) -> Option<Icon> {
         Act::Buffers | Act::Buffer(_) => Icon::Stack,
         Act::ExportTo(system) => of_system(system),
         Act::NewBlock => Icon::Blocks,
-        Act::MakeScript(..) | Act::OpenFile(..) | Act::OpenCode => Icon::Code,
+        Act::MakeScript(_, _, tongue) => of_tongue(*tongue),
+        Act::OpenFile(path, _) => of_file(path),
+        Act::OpenCode => Icon::Code,
         Act::OpenOutside => Icon::Leave,
         Act::NewScene(..) | Act::OpenScene(_) => Icon::Film,
         Act::StartWith(_) => Icon::Flag,

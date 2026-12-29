@@ -195,6 +195,7 @@ pub const WORDS: &[(&str, &str)] = &[
     ("set.snap.size", "Schritt bei der Größe, m"),
     ("set.grid", "Raster"),
     ("set.files", "Dateien"),
+    ("set.ends", "Dateiendungen zeigen"),
     ("set.autosave", "Während der Arbeit speichern"),
     ("set.code", "Programm für den Code"),
     ("quality.low", "Niedrig"),
