@@ -49,7 +49,13 @@ impl Work {
                         let folder = self.project.root.join(&place);
                         folder.join(format!("{name}.json"))
                     });
-                    std::fs::copy(&from, &to).map_err(Error::wrap("editor.rename", from.display()))?;
+                    let same = crate::saver::is_one_file(&from, &to);
+                    let done = if same {
+                        std::fs::rename(&from, &to)
+                    } else {
+                        std::fs::copy(&from, &to).map(drop)
+                    };
+                    done.map_err(Error::wrap("editor.rename", from.display()))?;
                     self.material_places.insert(new.clone(), place);
                 }
                 self.replace(&Swap::Material(old.clone(), new.clone()))?;
