@@ -39,7 +39,7 @@ struct Desk {
     seen: Arc<Mutex<u64>>,
 }
 
-fn same(one: &Value, two: &Value) -> bool {
+pub fn same(one: &Value, two: &Value) -> bool {
     match (one, two) {
         (Value::Number(one), Value::Number(two)) => {
             let [one, two] = [one, two].map(|value| value.as_f64().unwrap_or(0.0));

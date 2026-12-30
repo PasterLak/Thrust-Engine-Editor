@@ -1,0 +1,17 @@
+[
+  {"new": {"folder": "@ROOT@", "name": "Pages", "template": "blocks"}},
+  {"wait": {"at": "/pictures", "above": 0}, "seconds": 50},
+  {"write": {"file": "@ROOT@/Pages/scripts/door.thrust", "text": "speed = 1\n"}},
+  {"frames": 60},
+  {"file": {"path": "scripts/door.thrust", "line": 1}},
+  {"frames": 10},
+  {"type": "a"},
+  {"write": {"file": "@ROOT@/Pages/scripts/door.thrust", "text": "speed = 2\n"}},
+  {"wait": {"at": "/question", "is": "Page"}, "seconds": 12},
+  {"press": "Keep both: put mine into a copy"},
+  {"wait": {"at": "/desk/text", "is": "speed = 2\n"}, "seconds": 12},
+  {"expect": {"at": "/desk/changed", "is": false}},
+  {"expect": {"at": "/question", "is": null}},
+  {"file": {"path": "scripts/door_2.thrust.txt", "line": 1}},
+  {"wait": {"at": "/desk/text", "is": "aspeed = 1\n"}, "seconds": 12}
+]

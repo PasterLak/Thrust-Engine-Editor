@@ -9,6 +9,7 @@ mod minds;
 mod opening;
 mod pace;
 mod packs;
+mod recovery;
 mod rules;
 pub use rules::wrong;
 mod safe;
@@ -22,6 +23,7 @@ mod turns;
 use crate::builder::{Builder, Job, News, Problem};
 use crate::colors::Picker;
 use crate::desk::Desk;
+use crate::desk::disk::CLASH;
 use crate::dock::Pane;
 use crate::document::{Document, State, Thing};
 use crate::drawer::Tab;
@@ -349,6 +351,7 @@ pub struct Work {
     pub question: Option<crate::question::Question>,
     pub versions: crate::versions::Versions,
     clash: bool,
+    journal: crate::journal::Journal,
     abandoned: bool,
     pub trusted: bool,
     pub looking: bool,
@@ -423,6 +426,7 @@ impl Work {
         thrust_play_build::blocks::packs::load(&project.root);
         let desk = Desk::new(&project.root, prefs.autosave, prefs.letters);
         let tries = tries::Tries::open(&project.root);
+        let journal = crate::journal::Journal::new(&project.root);
         let mut work = Self {
             saver: Saver::new(
                 project.scene.clone(),
@@ -562,6 +566,7 @@ impl Work {
             question: None,
             versions,
             clash: false,
+            journal,
             abandoned: false,
             trusted,
             looking: false,
@@ -850,15 +855,21 @@ impl Work {
             }
         };
         if let Err(error) = self.desk.poll(now) {
-            self.tell(error.message, Mood::Bad);
+            self.tell_code(error);
         }
-        busy || seeks || thinks || self.reel.going || self.building.job.is_some() || self.desk.is_waiting()
+        let asks = self.ask_page() | self.poll_journal();
+        asks || busy
+            || seeks
+            || thinks
+            || self.reel.going
+            || self.building.job.is_some()
+            || self.desk.is_waiting()
     }
 
     pub fn finish(&mut self) {
         self.save_code();
         self.is_kept();
-        self.rescue();
+        self.end_journal();
         self.say(json!({ "do": "quit" }));
     }
 
@@ -896,6 +907,7 @@ impl Work {
         state["shaping"] = json!(self.shaping);
         state["doing"] = self.doing_now().into();
         state["question"] = json!(self.question.as_ref().map(|asked| format!("{:?}", asked.matter)));
+        state["journal"] = self.journal.is_written().into();
         state["shell"] = self.shells.describe();
         state["easel"] = self.easel.describe();
         state["buffer"] = self.buffer.into();

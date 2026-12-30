@@ -177,7 +177,13 @@ impl Work {
     }
 
     pub(crate) fn calm(&mut self) -> Result<()> {
-        self.desk.save()?;
+        self.desk.save().map_err(|error| {
+            if error.code == CLASH {
+                Error::new(CLASH, self.t("clash.code.title"))
+            } else {
+                error
+            }
+        })?;
         self.save_now();
         self.saver.settle();
         match self.poll_saver() {

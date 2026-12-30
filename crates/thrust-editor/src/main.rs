@@ -41,6 +41,7 @@ mod home;
 mod hunt;
 mod inspector;
 mod joints;
+mod journal;
 mod keys;
 mod kit;
 mod launch;

@@ -1,8 +1,10 @@
 use super::*;
-use crate::home::{read, write};
+use crate::desk::disk::Pick;
+use crate::home::{read, write_through};
 use crate::project::scene_name;
 use crate::question::{Answer, Matter, Question};
 use crate::saver::{Outcome, alike, print_of};
+use std::path::Path;
 use thrust_core::Error;
 
 const SILENT: f64 = 6.0;
@@ -17,6 +19,9 @@ pub struct Pulse {
 
 impl Work {
     pub(super) fn save_now(&mut self) {
+        if self.clash && self.question.is_none() {
+            self.ask_clash();
+        }
         if self.ordered != self.document.changes && !self.clash {
             self.ordered = self.document.changes;
             self.saver.save(self.ordered, &self.document.state, false);
@@ -88,49 +93,71 @@ impl Work {
     }
 
     pub fn may_close(&mut self) -> bool {
+        if self.abandoned {
+            return true;
+        }
+        self.save_code();
+        if !self.may_leave() || self.ask_page() {
+            return false;
+        }
+        if self.desk.unsaved().next().is_some() {
+            let words = ["unsaved.code.title", "unsaved.code.text"];
+            self.question = Some(Question::of_closing(self.language, words));
+            return false;
+        }
+        true
+    }
+
+    pub fn may_leave(&mut self) -> bool {
         if self.abandoned || self.is_kept() {
             return true;
         }
         if !self.clash {
-            let answers = vec![
-                (self.t("unsaved.again").to_owned(), Some(Act::Close)),
-                self.answer("unsaved.leave", Answer::Leave),
-                (self.t("unsaved.stay").to_owned(), None),
-            ];
-            self.ask(Matter::Unsaved, ["unsaved.title", "unsaved.text"], answers);
+            let words = ["unsaved.title", "unsaved.text"];
+            self.question = Some(Question::of_closing(self.language, words));
         }
         false
     }
 
-    pub(super) fn rescue(&self) {
-        if !self.unsaved() || self.abandoned {
-            return;
+    pub(super) fn ask_page(&mut self) -> bool {
+        if self.question.is_none()
+            && let Some(path) = self.desk.clashed()
+        {
+            self.question = Some(Question::of_page(self.language, path));
+            return true;
         }
-        let name = format!(
-            "{}-{}.scene.json",
-            self.project.slug,
-            self.scene.replace('/', "-")
-        );
-        let path = crate::home::folder().join("rescued").join(name);
-        let text = format!("{:#}\n", self.document.state.show());
-        match write(&path, text.as_bytes()) {
-            Ok(()) => eprintln!("the scene was not saved, a copy is in {}", path.display()),
-            Err(error) => eprintln!("{error}"),
+        false
+    }
+
+    fn settle_page(&mut self, pick: Pick, path: &Path) {
+        match self.desk.settle(path, pick, self.now) {
+            Ok(Some(copy)) => {
+                let name = copy.file_name().unwrap_or_default().to_string_lossy();
+                let text = format!("{}: {name}", self.t("clash.code.copied"));
+                self.tell(text, Mood::Good);
+            }
+            Ok(None) if pick != Pick::Mine => self.tell(self.t("clash.code.taken"), Mood::Good),
+            Ok(None) => {}
+            Err(error) => self.tell(error.message, Mood::Bad),
         }
     }
 
     fn take_theirs(&mut self) {
+        if let Err(error) = self.read_theirs() {
+            let text = format!("{}: {}", self.t("clash.none"), error.message);
+            self.tell(text, Mood::Bad);
+            if self.unsaved() {
+                self.ask_clash();
+            }
+        }
+    }
+
+    fn read_theirs(&mut self) -> Result<()> {
         let path = self.project.scene_path(&self.scene);
         let seen = print_of(&path);
-        let state = match Document::open(&path) {
-            Ok(document) => document.state,
-            Err(error) => return self.tell(error.message, Mood::Bad),
-        };
+        let state = Document::open(&path)?.state;
         let (materials, _) = Self::materials_of(&self.project.root);
-        match Saver::new(path, seen, &self.project.root, materials.clone()) {
-            Ok(saver) => self.saver = saver,
-            Err(error) => return self.tell(error.message, Mood::Bad),
-        }
+        self.saver = Saver::new(path, seen, &self.project.root, materials.clone())?;
         self.clash = false;
         self.edit("", |own| {
             own.things = state.things;
@@ -139,13 +166,10 @@ impl Work {
         });
         self.saved = self.document.changes;
         self.ordered = self.saved;
-        let found = |id: &u32| self.document.state.find(*id).is_some();
-        self.also = self.also.iter().copied().filter(found).collect();
-        if !found(&self.selection) {
-            self.select(0);
-        }
+        self.check_selection();
         let text = self.t("clash.taken");
         self.tell(text, Mood::Good);
+        Ok(())
     }
 
     fn keep_both(&mut self) {
@@ -156,9 +180,14 @@ impl Work {
         let Some(number) = (2..1000).find(free) else {
             return;
         };
+        if let Err(error) = Document::open(&self.project.scene_path(&self.scene)) {
+            let text = format!("{}: {}", self.t("clash.none"), error.message);
+            self.tell(text, Mood::Bad);
+            return self.ask_clash();
+        }
         let path = self.project.scene_path(&format!("{}_{number}", self.scene));
         let text = crate::document::text_of(&path, &self.document.state);
-        match write(&path, text.as_bytes()) {
+        match write_through(&path, text.as_bytes()) {
             Ok(()) => {
                 if !self.is_prefab_open() {
                     self.scenes.push(scene_name(&path));
@@ -291,6 +320,8 @@ impl Work {
                 self.order(Job::Live);
             }
             Answer::Look => self.looking = true,
+            Answer::Recover(wanted) => self.recover(wanted),
+            Answer::Page(pick, path) => self.settle_page(pick, &path),
         }
     }
 }

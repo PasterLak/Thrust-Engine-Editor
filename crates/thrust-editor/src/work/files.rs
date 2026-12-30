@@ -61,7 +61,7 @@ impl Work {
         if name == self.scene {
             return;
         }
-        if !self.may_close() {
+        if !self.may_leave() {
             return;
         }
         let path = self.project.scene_path(name);

@@ -1,5 +1,6 @@
 mod bridge;
 mod deeds;
+pub mod disk;
 mod float;
 mod guess;
 pub mod ink;
@@ -16,7 +17,6 @@ mod visual;
 
 use crate::builder::Problem;
 use crate::carry;
-use crate::home::write;
 use crate::library::Cargo;
 use crate::tongue::Tongue;
 use crate::work::{Mood, Work};
@@ -39,6 +39,7 @@ pub struct Page {
     pub text: Text,
     pub locked: bool,
     saved: String,
+    clash: bool,
     returns: bool,
     painted: (u64, Vec<Vec<Piece>>),
     names: ink::links::Names,
@@ -119,6 +120,7 @@ impl Page {
         Ok(Self {
             path: path.to_owned(),
             saved: text.clone(),
+            clash: false,
             text: Text::new(text),
             returns,
             locked: false,
@@ -198,37 +200,6 @@ impl Page {
         self.touched = now - IDLE * 0.6;
     }
 
-    fn save(&mut self) -> Result<()> {
-        if !self.is_changed() {
-            return Ok(());
-        }
-        let bytes = if self.returns {
-            self.text.text.replace('\n', "\r\n")
-        } else {
-            self.text.text.clone()
-        };
-        write(&self.path, bytes.as_bytes())?;
-        self.saved.clone_from(&self.text.text);
-        Ok(())
-    }
-
-    fn refresh(&mut self) {
-        let Ok((text, returns)) = load(&self.path) else {
-            return;
-        };
-        if text == self.saved || self.is_changed() {
-            return;
-        }
-        let (line, column) = (
-            self.text.line_of(self.text.caret),
-            self.text.column(self.text.caret),
-        );
-        let mut next = Text::new(text.clone());
-        next.place(next.at(line, column), false);
-        next.edition = self.text.edition + 1;
-        (self.text, self.saved, self.returns) = (next, text, returns);
-    }
-
     pub fn name(&self) -> String {
         let name = self
             .path
@@ -268,7 +239,7 @@ pub fn panel(ui: &mut Ui, work: &mut Work, rect: Rect) {
         }
         Ok(Some(rest)) if work.desk.is_pictured() => visual::show(ui, work, rest),
         Ok(Some(rest)) => return crate::blocks::show(ui, work, rest),
-        Err(error) => work.tell(error.message, Mood::Bad),
+        Err(error) => work.tell_code(error),
     }
     work.prefs.visual = work.desk.pictured.unwrap_or(work.prefs.visual);
     if std::mem::take(&mut work.desk.asks_menu) {
@@ -349,10 +320,6 @@ impl Desk {
         Ok(())
     }
 
-    pub fn save(&mut self) -> Result<()> {
-        self.pages.iter_mut().try_for_each(Page::save)
-    }
-
     pub fn close(&mut self, index: usize) -> Result<()> {
         if let Some(page) = self.pages.get_mut(index) {
             page.save()?;
@@ -382,15 +349,6 @@ impl Desk {
             self.looked = now;
             self.refresh();
         }
-    }
-
-    pub fn poll(&mut self, now: f64) -> Result<()> {
-        let live = self.live;
-        let idle = |page: &&mut Page| live && page.is_changed() && now - page.touched > IDLE;
-        self.pages.iter_mut().filter(idle).try_for_each(|page| {
-            page.touched = now;
-            page.save()
-        })
     }
 
     pub fn is_waiting(&self) -> bool {
