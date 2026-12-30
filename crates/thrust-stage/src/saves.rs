@@ -7,6 +7,7 @@ use serde_json::{Map, Value, json};
 use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 use thrust_core::{Error, Result};
+use thrust_ecs::{Entity, World};
 use thrust_play::{Bind, Binds, Level, Menu, Mix, Saves, slot};
 
 const VERSION: u64 = 1;
@@ -194,19 +195,27 @@ impl Session {
             .map(|level| (level.name.clone(), level.given.clone()))
             .unwrap_or_default();
         let (world, registry) = self.parts();
-        let mut things = Vec::new();
-        for entity in world.entities() {
-            let thing = world.get::<thrust_play::Thing>(entity);
-            let (id, parent) = thing.map_or((0, 0), |thing| (thing.id, thing.parent));
-            things.push(
-                json!({ "id": id, "parent": parent, "parts": scene::parts_of(world, registry, entity) }),
-            );
+        thrust_play::blocks::give_numbers(world, &[]);
+        let things = |world: &World, copies: &mut Vec<Entity>| -> Vec<Value> {
+            let thing = |entity: Entity| {
+                let thing = world.get::<thrust_play::Thing>(entity);
+                let (id, parent) = thing.map_or((0, 0), |thing| (thing.id, thing.parent));
+                let parts = scene::parts_and_copies(world, registry, entity, copies);
+                json!({ "id": id, "parent": parent, "parts": parts })
+            };
+            world.entities().map(thing).collect()
+        };
+        let mut copies = Vec::new();
+        let mut all = things(world, &mut copies);
+        if !copies.is_empty() {
+            thrust_play::blocks::give_numbers(world, &copies);
+            all = things(world, &mut Vec::new());
         }
         let mut world = scene::resources(world, registry);
         if let Value::Object(world) = &mut world {
             world.retain(|name, _| !PASSING.contains(&name.as_str()));
         }
-        json!({ "version": VERSION, "scene": name, "given": given, "world": world, "things": things })
+        json!({ "version": VERSION, "scene": name, "given": given, "world": world, "things": all })
     }
 
     fn close_menus(&mut self) -> Result<()> {
@@ -273,6 +282,64 @@ impl Session {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use thrust_play::{Name, Place, Thing};
+    use thrust_reflect::Registry;
+
+    struct Aim {
+        at: Option<Entity>,
+    }
+    thrust_play::part!(Aim { at: None });
+
+    fn find_first(world: &World, id: u32) -> Option<Entity> {
+        let mut all = world.entities();
+        all.find(|entity| world.get::<Thing>(*entity).is_some_and(|thing| thing.id == id))
+    }
+
+    #[test]
+    fn a_saved_field_finds_its_copy_and_nothing_else() {
+        const PROJECT: thrust_reload::Project = thrust_reload::Project {
+            types: |registry: &mut Registry| {
+                thrust_play::engine_types(registry);
+                registry.component::<Aim>();
+            },
+            ..thrust_play::lua::slots::PROJECT
+        };
+        let folder = std::env::temp_dir().join(format!("thrust-copies-{}", std::process::id()));
+        let mut session = Session::built(&PROJECT, &folder).unwrap();
+        let named = |id: u32, name: &str| json!({ "id": id, "parts": { "Name": { "text": name }, "Place": {}, "Aim": {} } });
+        let scene = json!({ "things": [named(1, "Hunter"), named(2, "Fox"), named(3, "Fox")] });
+        session.load(&scene).unwrap();
+        let world = &mut session.world;
+        let place = |x: f32| Place {
+            position: [x, 0.0, 0.0].into(),
+            ..Place::default()
+        };
+        let fox = |x: f32| (Thing::default(), Name { text: "Fox".into() }, place(x));
+        world.spawn(fox(5.0)).unwrap();
+        let copy = world.spawn(fox(7.0)).unwrap();
+        let hunter = find_first(world, 1).unwrap();
+        world.get_mut::<Aim>(hunter).unwrap().at = Some(copy);
+        let mut picture = session.picture();
+        let aimed = |session: &Session| {
+            let hunter = find_first(&session.world, 1).unwrap();
+            let at = session.world.get::<Aim>(hunter).unwrap().at?;
+            Some(session.world.get::<Place>(at).unwrap().position.x)
+        };
+        session.enter(&picture, "").unwrap();
+        assert_eq!(aimed(&session), Some(7.0));
+        let things = picture["things"].as_array_mut().unwrap();
+        for thing in &mut *things {
+            if thing["id"] == 1 {
+                thing["parts"]["Aim"]["at"] = "Fox#0".into();
+            }
+            if thing["id"].as_u64() > Some(3) {
+                thing["id"] = 0.into();
+            }
+        }
+        session.enter(&picture, "").unwrap();
+        assert_eq!(aimed(&session), None);
+        std::fs::remove_dir_all(folder).unwrap_or_default();
+    }
 
     #[test]
     fn memories_and_slots_come_back_from_the_disk() {

@@ -2,7 +2,7 @@ use super::Me;
 use crate::{Name, Thing, is_exactly, is_meant, split_reference};
 use serde_json::Value;
 use std::sync::atomic::{AtomicU8, Ordering};
-use std::sync::{Arc, OnceLock};
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 use thrust_core::{QuickMap, Result};
 use thrust_ecs::{Changed, Component, Entity, QueryState, Resource, World};
 use thrust_reflect::Reflect;
@@ -22,6 +22,7 @@ pub(crate) struct NameIndex {
     ids: OnceLock<Option<Arc<Known>>>,
     ids_news: Option<QueryState<Entity, Changed<Thing>>>,
     things: Option<QueryState<&'static Thing>>,
+    promises: Mutex<Vec<(u32, Entity)>>,
 }
 impl Resource for NameIndex {}
 
@@ -103,6 +104,10 @@ fn small<R>(name: &str, work: impl FnOnce(&str) -> R) -> R {
 }
 
 impl NameIndex {
+    pub(super) fn promises(&self) -> MutexGuard<'_, Vec<(u32, Entity)>> {
+        self.promises.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
     fn find(&self, world: &World, name: &str) -> Option<&[Entity]> {
         if self.known.get().is_none() && is_early(&self.asked) {
             return None;
@@ -155,6 +160,7 @@ pub(crate) fn look(world: &mut World) {
     if world.resource::<NameIndex>().is_none() {
         world.insert_resource(NameIndex::default());
     }
+    super::numbers::keep_promises(world);
     let news = world.resource_mut::<NameIndex>();
     let Some((mut names, mut ids)) = news.map(|mut own| (own.news.take(), own.ids_news.take())) else {
         return;

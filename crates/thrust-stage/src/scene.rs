@@ -7,11 +7,17 @@ use std::collections::HashSet;
 use thrust_core::Error;
 use thrust_core::Result;
 use thrust_ecs::{Entity, World};
+#[cfg(feature = "live")]
+use thrust_play::blocks::is_numbered_copy;
 use thrust_play::lua::slots::{find_part, is_loose, part_name};
 #[cfg(feature = "live")]
 use thrust_play::{Body, Motion};
 use thrust_play::{Name, Thing, is_meant, reference, renew, split_reference};
 use thrust_reflect::{Reflect, Registry};
+
+mod links;
+pub use links::{drop_strangers, pointing_at};
+use links::{settle, wants};
 
 fn id_of(value: &Value) -> u32 {
     value.get("id").and_then(Value::as_u64).unwrap_or(0) as u32
@@ -68,7 +74,7 @@ fn references(value: &Value, kind: fn() -> String) -> Vec<(String, String)> {
         .collect()
 }
 
-fn with_references(world: &World, kind: fn() -> String, mut value: Value) -> Value {
+fn with_references(world: &World, kind: fn() -> String, mut value: Value, copies: &mut Vec<Entity>) -> Value {
     let fields = value.as_object_mut().into_iter().flatten();
     let mut known = None;
     for (field, value) in fields {
@@ -80,6 +86,9 @@ fn with_references(world: &World, kind: fn() -> String, mut value: Value) -> Val
         }
         if let (Some(thing), Some(name)) = (world.get::<Thing>(entity), world.get::<Name>(entity)) {
             *value = reference(&name.text, thing.id).into();
+            if thing.id == 0 {
+                copies.push(entity);
+            }
         }
     }
     value
@@ -99,7 +108,9 @@ fn put_parts(
         let outcome = find_part(registry, name).and_then(|kind| {
             let mut value = without_old_fields(kind.adapt, value)?;
             for (field, wanted) in references(&value, kind.kind) {
-                let meant = world.entities().find(|entity| is_meant(world, *entity, &wanted));
+                let meant = |entity: &Entity| is_meant(world, *entity, &wanted);
+                let known = split_reference(&wanted).1 != Some(0);
+                let meant = world.entities().find(|entity| known && meant(entity));
                 match (meant, value.as_object_mut()) {
                     (Some(meant), _) => value[field.as_str()] = meant.show(),
                     (None, Some(fields)) => drop(fields.remove(&field)),
@@ -153,40 +164,19 @@ pub fn load(world: &mut World, registry: &Registry, scene: &Value) -> Result<Vec
     let mut waiting = Vec::new();
     for thing in things.into_iter().flatten() {
         let entity = spawn(world, registry, thing, &mut problems)?;
-        for (part, value) in thing
-            .get("parts")
-            .and_then(Value::as_object)
-            .into_iter()
-            .flatten()
-        {
-            if let Ok(kind) = find_part(registry, part) {
-                let found = references(value, kind.kind).into_iter();
-                waiting.extend(found.map(|(field, wanted)| (entity, kind, field, wanted)));
-            }
-        }
+        waiting.extend(wants(registry, entity, thing));
     }
-    for (entity, kind, field, wanted) in waiting {
-        let (name, id) = split_reference(&wanted);
-        let same = |other: &Entity| {
-            world
-                .get::<Thing>(*other)
-                .is_some_and(|thing| Some(thing.id) == id)
-        };
-        let other = world.entities().find(same).map(|other| other.show());
-        match other {
-            Some(other) => (kind.patch)(world, entity, &json!({ field: other }))?,
-            None => problems.push(format!("{}.{field}: `{name}` is not in the scene", kind.name)),
-        }
-    }
+    settle(world, waiting, &mut problems)?;
     Ok(problems)
 }
 
 pub fn add(world: &mut World, registry: &Registry, things: &[Value]) -> Result<()> {
-    let mut problems = Vec::new();
+    let (mut problems, mut waiting) = (Vec::new(), Vec::new());
     for thing in things {
-        spawn(world, registry, thing, &mut problems)?;
+        let entity = spawn(world, registry, thing, &mut problems)?;
+        waiting.extend(wants(registry, entity, thing));
     }
-    Ok(())
+    settle(world, waiting, &mut problems)
 }
 
 pub fn shared(world: &World, registry: &Registry, next: &Value) -> Vec<(&'static str, Value)> {
@@ -246,13 +236,22 @@ pub fn set_world(world: &mut World, registry: &Registry, change: &Value) -> Resu
 }
 
 pub fn parts_of(world: &World, registry: &Registry, entity: Entity) -> Value {
+    parts_and_copies(world, registry, entity, &mut Vec::new())
+}
+
+pub fn parts_and_copies(
+    world: &World,
+    registry: &Registry,
+    entity: Entity,
+    copies: &mut Vec<Entity>,
+) -> Value {
     let kinds = registry.components().iter().filter(|kind| kind.name != "Thing");
     let parts: Map<_, _> = kinds
         .filter_map(|kind| {
             let value = (kind.pick)(world, entity, &[])?;
             Some((
                 part_name(kind).to_owned(),
-                with_references(world, kind.kind, value),
+                with_references(world, kind.kind, value, copies),
             ))
         })
         .collect();
@@ -322,7 +321,10 @@ pub fn spawned(world: &World, limit: usize) -> Value {
     let mut rows = Vec::new();
     let mut count = 0;
     for entity in world.entities() {
-        if world.get::<Thing>(entity).is_some_and(|thing| thing.id != 0) {
+        if world
+            .get::<Thing>(entity)
+            .is_some_and(|thing| thing.id != 0 && !is_numbered_copy(thing.id))
+        {
             continue;
         }
         count += 1;

@@ -277,7 +277,7 @@ impl Session {
         self.hand(along);
         let (world, registry) = self.parts();
         scene::share(world, registry, &kept)?;
-        crate::travel::unpack(world, registry, &packed)?;
+        crate::travel::unpack(world, registry, packed)?;
         Ok(Some((next, problems)))
     }
 
