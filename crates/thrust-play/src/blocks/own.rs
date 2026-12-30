@@ -97,8 +97,8 @@ impl Me<'_> {
     }
 
     pub fn set_velocity(&mut self, velocity: Vec3) {
-        self.set_speed(velocity.x, velocity.y);
-        self.change::<Body>(|body| body.velocity.z = velocity.z);
+        self.needs::<Body>();
+        self.drive(|body| body.velocity = velocity);
     }
 
     pub fn messages(&self) -> Vec<String> {

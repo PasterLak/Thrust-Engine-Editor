@@ -149,6 +149,26 @@ impl<'w> Me<'w> {
         }
     }
 
+    pub(crate) fn drive(&mut self, work: impl FnOnce(&mut Body)) -> bool {
+        self.change::<Body>(|body| {
+            let was = (body.velocity, body.spin);
+            work(body);
+            if !(body.velocity.is_finite() && body.spin.is_finite()) {
+                (body.velocity, body.spin) = was;
+            }
+        })
+    }
+
+    pub(super) fn lay(&mut self, work: impl FnOnce(&mut Place)) {
+        self.change::<Place>(|place| {
+            let was = (place.rotation, place.scale);
+            work(place);
+            if !(place.rotation.is_finite() && place.scale.is_finite()) {
+                (place.rotation, place.scale) = was;
+            }
+        });
+    }
+
     pub(super) fn needs<T: Component + Default>(&mut self) {
         if self.world.get::<T>(self.own).is_none() {
             let _ = self.world.insert(self.own, (T::default(),));
@@ -200,7 +220,7 @@ impl<'w> Me<'w> {
 
     pub fn turn(&mut self, degrees: f32) {
         let flat = self.flat;
-        self.change::<Place>(|place| {
+        self.lay(|place| {
             if flat {
                 place.rotation.z = (place.rotation.z - degrees).rem_euclid(360.0);
             } else {
@@ -219,7 +239,7 @@ impl<'w> Me<'w> {
 
     pub fn set_direction(&mut self, degrees: f32) {
         let flat = self.flat;
-        self.change::<Place>(|place| {
+        self.lay(|place| {
             if flat {
                 place.rotation.z = degrees;
             } else {
@@ -296,7 +316,7 @@ impl<'w> Me<'w> {
 
     pub fn walk(&mut self, speed: f32) {
         let (way, flat) = (self.keys() * speed, self.flat);
-        let pushed = self.change::<Body>(|body| {
+        let pushed = self.drive(|body| {
             body.velocity.x = way.x;
             if flat {
                 body.velocity.y = way.y;
@@ -321,7 +341,7 @@ impl<'w> Me<'w> {
         let controls = self.world.resource::<Controls>().copied().unwrap_or_default();
         let up = controls.pressed(Button::Jump) || (self.flat && controls.pressed(Button::Forward));
         let (way, flat) = (self.keys() * speed, self.flat);
-        self.change::<Body>(|body| {
+        self.drive(|body| {
             body.velocity.x = way.x;
             if !flat {
                 body.velocity.z = way.z;
@@ -337,17 +357,17 @@ impl<'w> Me<'w> {
 
     pub fn push(&mut self, x: f32, y: f32) {
         self.needs::<Body>();
-        self.change::<Body>(|body| body.velocity += Vec3::new(x, y, 0.0));
+        self.drive(|body| body.velocity += Vec3::new(x, y, 0.0));
     }
 
     pub fn set_speed(&mut self, x: f32, y: f32) {
         self.needs::<Body>();
-        self.change::<Body>(|body| (body.velocity.x, body.velocity.y) = (x, y));
+        self.drive(|body| (body.velocity.x, body.velocity.y) = (x, y));
     }
 
     pub fn jump(&mut self, speed: f32) {
         self.needs::<Body>();
-        self.change::<Body>(|body| {
+        self.drive(|body| {
             if body.grounded {
                 body.velocity.y = speed;
             }
@@ -419,11 +439,11 @@ impl<'w> Me<'w> {
 
     pub fn grow(&mut self, percent: f32) {
         let factor = (1.0 + percent / 100.0).max(0.01);
-        self.change::<Place>(|place| place.scale = (place.scale * factor).clamp_length(0.001, 1e4));
+        self.lay(|place| place.scale = (place.scale * factor).clamp_length(0.001, 1e4));
     }
 
     pub fn set_size(&mut self, size: f32) {
-        self.change::<Place>(|place| {
+        self.lay(|place| {
             let most = place.scale.abs().max_element().max(1e-4);
             place.scale *= size.max(0.001) / most;
         });

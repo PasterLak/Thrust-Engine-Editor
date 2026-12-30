@@ -1,7 +1,7 @@
 use super::value::{Given, from_data, number, spot, to_data, words};
 use crate::blocks::Me;
 use crate::goal::{Goal, Road};
-use crate::{Body, Controls, Name, Radio, Sound};
+use crate::{Controls, Name, Radio, Sound};
 use mlua::{IntoLua, Lua, Value};
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -150,13 +150,13 @@ impl<'r> Desk<'r> {
             "push" => {
                 me.push(any(0)?, any(1)?);
                 let more = given.number_or(2, 0.0)?;
-                me.change::<Body>(|body| body.velocity.z += more);
+                me.drive(|body| body.velocity.z += more);
             }
             "set_velocity" => {
                 me.set_speed(any(0)?, any(1)?);
                 if !given.any(2).is_nil() {
                     let more = any(2)?;
-                    me.change::<Body>(|body| body.velocity.z = more);
+                    me.drive(|body| body.velocity.z = more);
                 }
             }
             "velocity" => return place(me.speed()),
