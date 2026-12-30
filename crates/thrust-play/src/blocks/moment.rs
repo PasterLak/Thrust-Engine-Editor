@@ -15,6 +15,7 @@ pub struct Moment {
     pub shake_time: f32,
     pub hum: f32,
     pub hum_left: f32,
+    pub lag: f64,
 }
 crate::resource!(Moment {
     speed: 1.0,
@@ -23,6 +24,7 @@ crate::resource!(Moment {
     shake_time: 0.0,
     hum: 0.0,
     hum_left: 0.0,
+    lag: 0.0,
 });
 
 impl Moment {

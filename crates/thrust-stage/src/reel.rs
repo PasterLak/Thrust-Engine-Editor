@@ -1,6 +1,7 @@
 use crate::picture::darkroom::free_file;
 use crate::screen::Screen;
 use crate::session::{STEP, Session};
+use serde_json::Value;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, Command, Stdio};
@@ -12,6 +13,7 @@ use thrust_play::{Reel, Stream};
 const RATE: u32 = 48_000;
 const BRIGHTEST: f32 = 16_777_216.0;
 const LAST: f32 = 65_535.0;
+const SLACK: f64 = 0.01;
 
 struct Shutter {
     light: Vec<u32>,
@@ -35,7 +37,6 @@ struct Shot {
 #[derive(Default)]
 pub struct Filming {
     now: Option<Shot>,
-    lag: f64,
 }
 
 impl Shutter {
@@ -206,36 +207,56 @@ impl Drop for Filming {
     }
 }
 
+fn old_lag(picture: &Value) -> Option<f64> {
+    let world = picture.get("world")?;
+    if world.get("Moment").and_then(|moment| moment.get("lag")).is_some() {
+        return None;
+    }
+    let clock = world.get("Clock")?;
+    let step = clock.get("step")?.as_f64()?;
+    let lag = step * f64::from(STEP) - clock.get("time")?.as_f64()?;
+    (lag.abs() > SLACK).then_some(lag)
+}
+
 impl Session {
+    pub(crate) fn catch_up(&mut self, picture: &Value) {
+        if let (Some(lag), Some(mut moment)) = (old_lag(picture), self.world.resource_mut::<Moment>()) {
+            moment.lag = lag;
+        }
+    }
+
     pub fn films_now(&self) -> bool {
         self.filming.now.is_some()
     }
 
     pub fn time(&self) -> f32 {
-        if self.filming.lag == 0.0 {
+        let lag = self.world.resource::<Moment>().map_or(0.0, |moment| moment.lag);
+        if lag == 0.0 {
             self.at() as f32 * STEP
         } else {
-            (f64::from(self.at()) * f64::from(STEP) - self.filming.lag) as f32
+            (f64::from(self.at()) * f64::from(STEP) - lag) as f32
         }
     }
 
     pub(crate) fn pace(&mut self) -> f32 {
-        if self.at() == 0 {
-            self.filming.lag = 0.0;
-        }
+        let played = f64::from(self.at()) * f64::from(STEP);
         let start = self.world.resource_mut::<Reel>().filter(|reel| reel.start >= 0.0);
-        if let Some(start) = start.map(|mut reel| std::mem::replace(&mut reel.start, -1.0)) {
-            self.filming.lag = f64::from(self.at()) * f64::from(STEP) - f64::from(start);
-        }
+        let start = start.map(|mut reel| std::mem::replace(&mut reel.start, -1.0));
         let shot = self.filming.now.as_ref();
         let wanted = shot.map_or(Stream::PER_STEP, |shot| sound_frames(shot.step, shot.steps));
         let pace = shot.map_or(STEP, |shot| 1.0 / (shot.steps[0] * shot.steps[1]) as f32);
-        let pace = pace
-            * self
-                .world
-                .resource::<Moment>()
-                .map_or(1.0, |moment| moment.pace());
-        self.filming.lag += f64::from(STEP) - f64::from(pace);
+        let mut moment = self.world.resource_mut::<Moment>();
+        let pace = pace * moment.as_ref().map_or(1.0, |moment| moment.pace());
+        if let Some(moment) = &mut moment {
+            if played == 0.0 {
+                moment.lag = 0.0;
+            }
+            if let Some(start) = start {
+                moment.lag = played - f64::from(start);
+            }
+            moment.lag += f64::from(STEP) - f64::from(pace);
+        }
+        drop(moment);
         if let Some(mut stream) = self.world.resource_mut::<Stream>() {
             stream.wanted = wanted as u32;
         }
@@ -323,6 +344,52 @@ mod tests {
             let wanted = u32::from(picture[index / 3 * 4 + index % 3]) * 257;
             assert!(u32::from(u16::from_le_bytes(*value)).abs_diff(wanted) < 130);
         }
+    }
+
+    fn played(name: &str, speed: f32) -> Session {
+        let root = std::env::temp_dir().join(format!("thrust-lag-{name}-{}", std::process::id()));
+        let project = thrust_play::lua::slots::PROJECT;
+        let mut session = Session::built(&project, &root).unwrap();
+        session.load(&serde_json::json!({})).unwrap();
+        run(&mut session, speed);
+        session
+    }
+
+    fn run(session: &mut Session, speed: f32) {
+        for _ in 0..60 {
+            session.world.resource_mut::<Moment>().unwrap().speed = speed;
+            session.step().unwrap();
+        }
+    }
+
+    #[test]
+    fn the_time_of_the_game_goes_on_from_a_saved_one() {
+        let mut session = played("saved", 0.5);
+        let time = session.time();
+        assert!((time - 0.5).abs() < 0.02, "{time}");
+        let ask = |session: &mut Session, load: bool| {
+            let mut saves = session.world.resource_mut::<thrust_play::Saves>().unwrap();
+            if load {
+                saves.load = "slow".into();
+            } else {
+                saves.save = "slow".into();
+            }
+            drop(saves);
+            session.travel().unwrap()
+        };
+        ask(&mut session, false);
+        run(&mut session, 1.0);
+        assert!(ask(&mut session, true).is_some());
+        assert_eq!((session.at(), session.time()), (60, time));
+    }
+
+    #[test]
+    fn an_old_save_keeps_its_time_too() {
+        let save = |time: f64, moment: Value| serde_json::json!({ "world": { "Clock": { "step": 600, "time": time }, "Moment": moment } });
+        let blank = serde_json::json!({ "speed": 1.0 });
+        assert!((old_lag(&save(4.0, blank.clone())).unwrap() - 6.0).abs() < 1e-3);
+        assert_eq!(old_lag(&save(10.0, blank)), None);
+        assert_eq!(old_lag(&save(4.0, serde_json::json!({ "lag": 6.0 }))), None);
     }
 
     #[test]

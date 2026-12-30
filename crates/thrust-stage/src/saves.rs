@@ -263,6 +263,7 @@ impl Session {
         let name = picture.get("scene").and_then(Value::as_str).unwrap_or_default();
         let given = picture.get("given").and_then(Value::as_str).unwrap_or_default();
         let problems = self.enter(&picture, name)?;
+        self.catch_up(&picture);
         self.hand(given.to_owned());
         self.close_menus()?;
         Ok(Some((name.to_owned(), problems)))

@@ -96,3 +96,23 @@ fn small_helpers_of_numbers_and_lists() {
         [json!(5.0), json!(2.5), json!(3.0), json!(10.0), json!("fig")]
     );
 }
+
+#[test]
+fn rewinding_takes_the_time_back() {
+    let _turn = TURN.lock().unwrap_or_else(PoisonError::into_inner);
+    let mut session = stage("rewound");
+    steps(&mut session, 40);
+    let mut moment = session
+        .world
+        .resource_mut::<thrust_play::blocks::Moment>()
+        .unwrap();
+    moment.speed = 0.5;
+    drop(moment);
+    steps(&mut session, 40);
+    let slow = session.time();
+    assert!(slow < 1.1, "{slow}");
+    session.rewind(30).unwrap();
+    let step = session.at();
+    assert!(step <= 30);
+    assert_eq!(session.time(), step as f32 / 60.0);
+}
