@@ -556,7 +556,7 @@ mod tests {
     #[test]
     fn control_c_stops_a_program() {
         let mut shell = Shell::new(1, Path::new("/"), [60, 10]);
-        shell.send(b"cat\r".to_vec());
+        shell.send(b"grep Sig /proc/self/status; ps -o pid,ppid,pgid,sid,tpgid,stat,args; cat\r".to_vec());
         let begun = Instant::now();
         let mut last = begun;
         while shell.link.is_some() && begun.elapsed() < Duration::from_secs(20) {
