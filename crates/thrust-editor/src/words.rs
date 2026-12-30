@@ -2566,6 +2566,82 @@ const WORDS: &[(&str, &str, &str)] = &[
         "Закрыть и потерять изменения",
     ),
     ("unsaved.stay", "Stay in the editor", "Остаться в редакторе"),
+    (
+        "versions.merging",
+        "A merge is not finished. Finish or cancel it in the program where it was started, then get the versions again.",
+        "Слияние не закончено. Закончите или отмените его в той программе, где оно начато, и потом получите версии снова.",
+    ),
+    (
+        "clash.none",
+        "The file on the disk cannot be read, so nothing was taken from it",
+        "Файл на диске не читается, поэтому из него ничего не взято",
+    ),
+    (
+        "clash.code.title",
+        "Changed outside the editor",
+        "Файл изменён вне редактора",
+    ),
+    (
+        "clash.code.text",
+        "This file has changes on the disk, and you have unsaved changes here as well. Nothing is written until you choose.",
+        "В этом файле есть изменения на диске, и здесь тоже есть ваши несохранённые изменения. Пока вы не выберете, ничего не записывается.",
+    ),
+    (
+        "clash.code.taken",
+        "The file was read again from the disk. Undo in the code brings yours back.",
+        "Файл перечитан с диска. Отмена в коде вернёт ваш текст.",
+    ),
+    (
+        "clash.code.copied",
+        "Your text is kept as",
+        "Ваш текст сохранён как",
+    ),
+    (
+        "unsaved.code.title",
+        "Some files could not be saved",
+        "Некоторые файлы не удалось сохранить",
+    ),
+    (
+        "unsaved.code.text",
+        "The disk may be full or a file may be locked. Your changes are still here in the editor.",
+        "Возможно, диск полон или файл занят. Ваши изменения пока остаются в редакторе.",
+    ),
+    (
+        "journal.title",
+        "Unsaved work was found",
+        "Найдена несохранённая работа",
+    ),
+    (
+        "journal.text",
+        "The editor was closed before these changes were saved.",
+        "Редактор закрылся до того, как эти изменения были сохранены.",
+    ),
+    ("journal.restore", "Bring it back", "Вернуть"),
+    (
+        "journal.drop",
+        "Delete it and keep the files as they are",
+        "Удалить её и оставить файлы как есть",
+    ),
+    (
+        "journal.restored",
+        "The unsaved work is back. Undo removes it again.",
+        "Несохранённая работа возвращена. Отмена уберёт её.",
+    ),
+    (
+        "journal.failed",
+        "Unsaved work cannot be protected",
+        "Не удаётся сохранить копию несохранённой работы",
+    ),
+    (
+        "journal.kept",
+        "It could not be brought back completely, the copy is in",
+        "Вернуть удалось не всё, копия лежит в",
+    ),
+    (
+        "settings.damaged",
+        "thrust.json was changed by hand and cannot be read. Nothing was written, please repair the file first.",
+        "Файл thrust.json изменён вручную и не читается. Ничего не записано, сначала исправьте файл.",
+    ),
     ("hung.title", "The game does not answer", "Игра не отвечает"),
     (
         "hung.text",
