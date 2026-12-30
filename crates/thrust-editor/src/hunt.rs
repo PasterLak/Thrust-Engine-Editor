@@ -179,7 +179,7 @@ impl Work {
         if own != before {
             return Ok(false);
         }
-        crate::home::write(path, after.as_bytes()).map(|()| true)
+        crate::home::write_through(path, after.as_bytes()).map(|()| true)
     }
 
     pub(crate) fn text_of(&self, path: &Path) -> Option<String> {

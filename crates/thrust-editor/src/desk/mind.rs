@@ -1,5 +1,5 @@
 use crate::builder::quiet;
-use crate::home::write;
+use crate::home::write_through;
 use crate::sdk;
 use serde_json::{Value, json};
 use std::collections::HashMap;
@@ -208,7 +208,7 @@ fn helper(root: &Path) -> std::io::Result<PathBuf> {
     std::fs::create_dir_all(&folder)?;
     let manifest = folder.join("Cargo.toml");
     if std::fs::read_to_string(&manifest).ok().as_deref() != Some(&text) {
-        write(&manifest, text.as_bytes()).map_err(|error| std::io::Error::other(error.message))?;
+        write_through(&manifest, text.as_bytes()).map_err(|error| std::io::Error::other(error.message))?;
     }
     let (own, theirs) = (folder.join("Cargo.lock"), root.join("Cargo.lock"));
     if !own.exists() && theirs.is_file() {

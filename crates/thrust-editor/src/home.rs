@@ -124,8 +124,11 @@ pub fn write(path: &Path, bytes: &[u8]) -> Result<()> {
         std::fs::create_dir_all(folder).map_err(wrap())?;
     }
     let draft = draft_of(path);
-    std::fs::write(&draft, bytes).map_err(wrap())?;
-    std::fs::rename(&draft, path).map_err(wrap())
+    let kept = std::fs::write(&draft, bytes).and_then(|()| std::fs::rename(&draft, path));
+    if kept.is_err() {
+        let _ = std::fs::remove_file(&draft);
+    }
+    kept.map_err(wrap())
 }
 
 fn draft_of(path: &Path) -> PathBuf {
@@ -203,7 +206,7 @@ impl Home {
 
     pub fn save(&self) -> Result<()> {
         let value = json!({ "projects": self.projects, "recent": self.recent, "hidden": self.hidden, "trusted": self.trusted, "words": self.language.tag(), "code": self.code, "views": self.views, "library": self.library, "dock": self.dock.save(), "prefs": self.prefs.show() });
-        write(&self.file, format!("{value:#}\n").as_bytes())
+        write_through(&self.file, format!("{value:#}\n").as_bytes())
     }
 
     pub fn hide(&mut self, root: PathBuf) {
