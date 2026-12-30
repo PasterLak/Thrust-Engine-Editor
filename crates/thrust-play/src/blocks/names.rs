@@ -180,12 +180,10 @@ pub(crate) fn look(world: &mut World) {
         return;
     };
     if own.has_promises() {
-        drop(own);
         return look_at_promises(world);
     }
     let (mut names, mut ids) = (own.news.take(), own.ids_news.take());
     let fresh = (own.is_fresh(), own.has_fresh_ids());
-    drop(own);
     let changed = (
         !fresh.0 && is_new(world, &mut names),
         !fresh.1 && is_new(world, &mut ids),

@@ -329,7 +329,6 @@ fn a_message_to_one_thing_comes_to_its_script_only() {
     radio.send("all");
     radio.post("hit", "5", Some(first));
     radio.turn();
-    drop(radio);
     run::<Hero>(&mut world, kit).unwrap();
     let seen: Vec<_> = heroes(&mut world).into_iter().map(|(_, seen, ..)| seen).collect();
     assert_eq!(seen, ["all hit ", "all "]);

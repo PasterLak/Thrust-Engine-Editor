@@ -256,7 +256,6 @@ impl Session {
             }
             moment.lag += f64::from(STEP) - f64::from(pace);
         }
-        drop(moment);
         if let Some(mut stream) = self.world.resource_mut::<Stream>() {
             stream.wanted = wanted as u32;
         }
@@ -374,7 +373,6 @@ mod tests {
             } else {
                 saves.save = "slow".into();
             }
-            drop(saves);
             session.travel().unwrap()
         };
         ask(&mut session, false);

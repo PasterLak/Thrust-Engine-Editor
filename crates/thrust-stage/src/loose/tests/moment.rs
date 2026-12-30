@@ -107,7 +107,6 @@ fn rewinding_takes_the_time_back() {
         .resource_mut::<thrust_play::blocks::Moment>()
         .unwrap();
     moment.speed = 0.5;
-    drop(moment);
     steps(&mut session, 40);
     let slow = session.time();
     assert!(slow < 1.1, "{slow}");
