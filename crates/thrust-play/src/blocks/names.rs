@@ -139,6 +139,19 @@ impl NameIndex {
         one.then(|| first.or(numbered))
     }
 
+    fn has_promises(&mut self) -> bool {
+        let own = self.promises.get_mut();
+        !own.unwrap_or_else(PoisonError::into_inner).is_empty()
+    }
+
+    fn is_fresh(&mut self) -> bool {
+        self.known.get().is_none() && *self.asked.get_mut() == 0
+    }
+
+    fn has_fresh_ids(&mut self) -> bool {
+        self.ids.get().is_none() && *self.ids_asked.get_mut() == 0
+    }
+
     fn forget_ids(&mut self) {
         (self.ids, self.ids_asked) = (OnceLock::new(), AtomicU8::new(0));
     }
@@ -156,16 +169,27 @@ fn is_new<T: Component>(world: &mut World, news: &mut Option<QueryState<Entity, 
     found.is_none_or(|found| found.iter().next().is_some())
 }
 
-pub(crate) fn look(world: &mut World) {
-    if world.resource::<NameIndex>().is_none() {
-        world.insert_resource(NameIndex::default());
-    }
+fn look_at_promises(world: &mut World) {
     super::numbers::keep_promises(world);
-    let news = world.resource_mut::<NameIndex>();
-    let Some((mut names, mut ids)) = news.map(|mut own| (own.news.take(), own.ids_news.take())) else {
+    look(world);
+}
+
+pub(crate) fn look(world: &mut World) {
+    let Some(mut own) = world.resource_mut::<NameIndex>() else {
+        world.insert_resource(NameIndex::default());
         return;
     };
-    let changed = (is_new(world, &mut names), is_new(world, &mut ids));
+    if own.has_promises() {
+        drop(own);
+        return look_at_promises(world);
+    }
+    let (mut names, mut ids) = (own.news.take(), own.ids_news.take());
+    let fresh = (own.is_fresh(), own.has_fresh_ids());
+    drop(own);
+    let changed = (
+        !fresh.0 && is_new(world, &mut names),
+        !fresh.1 && is_new(world, &mut ids),
+    );
     if let Some(mut own) = world.resource_mut::<NameIndex>() {
         (own.news, own.ids_news) = (names, ids);
         if changed.0 {
