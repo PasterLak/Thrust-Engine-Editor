@@ -1,16 +1,14 @@
 use crate::blocks::{self, Type, Variable};
-use crate::script::thrust;
+use crate::script::{bounds, thrust};
 use crate::sharp::Trouble;
 use crate::told::tell;
-use mlua::{Function, HookTriggers, Lua, LuaOptions, StdLib, Table, Value};
+use mlua::{Function, Lua, LuaOptions, StdLib, Table, Value};
 use std::fmt::Write;
 use std::path::Path;
-use std::sync::atomic::{AtomicU32, Ordering};
 
 const PRELUDE: &str = include_str!("../../thrust-play/src/lua/prelude.lua");
 const KIT: &str = include_str!("../../thrust-play/src/lua/kit.lua");
 const RECORDS: &str = include_str!("../../thrust-play/src/lua/records.lua");
-const PIECE: u32 = 100_000;
 const PIECES: u32 = 100;
 const KEYWORDS: [&str; 40] = [
     "as", "async", "await", "box", "const", "continue", "crate", "dyn", "enum", "extern", "fn", "gen",
@@ -43,6 +41,7 @@ fn plain(error: &mlua::Error) -> String {
         mlua::Error::CallbackError { cause, .. } => return plain(cause),
         mlua::Error::SyntaxError { message, .. } => message.clone(),
         mlua::Error::RuntimeError(text) => text.clone(),
+        mlua::Error::MemoryError(_) => return bounds::too_much(),
         error => error.to_string(),
     };
     text.lines().next().unwrap_or_default().to_owned()
@@ -217,19 +216,10 @@ fn sheet(tools: &Table, name: &str, text: &str) -> mlua::Result<Result<Sheet, Tr
 fn start() -> mlua::Result<(Lua, Table)> {
     let parts = StdLib::TABLE | StdLib::STRING | StdLib::MATH | StdLib::UTF8;
     let lua = Lua::new_with(parts, LuaOptions::default())?;
-    let count = AtomicU32::new(0);
-    let often = HookTriggers::new().every_nth_instruction(PIECE);
-    lua.set_hook(often, move |_, spot| {
-        if count.fetch_add(1, Ordering::Relaxed) < PIECES {
-            return Ok(mlua::VmState::Continue);
-        }
-        let name = spot.source().short_src.unwrap_or_default().into_owned();
-        let line = spot.current_line().unwrap_or(1);
-        Err(mlua::Error::runtime(format!("{name}:{line}: this never ends")))
-    })?;
     let tools: Table = lua.load(PRELUDE).set_name("=thrust").call(())?;
     lua.load(KIT).set_name("=thrust").call::<()>(&tools)?;
     lua.load(RECORDS).set_name("=thrust").call::<()>(&tools)?;
+    bounds::watch(&lua, PIECES)?;
     Ok((lua, tools))
 }
 
@@ -363,6 +353,12 @@ mod tests {
         has("shared {\n\n  Coins = 1 }", 3, "small letters");
         has("part {}\npart {}", 2, "only one part");
         has("while true do end", 1, "never ends");
+        has(
+            "while true do pcall(function() while true do end end) end",
+            1,
+            "never ends",
+        );
+        has("local a = (\"x\"):rep(2 ^ 30)", 1, "512 MB");
         has("require \"door\"", 1, "circle");
         has("math.random()", 1, "only while the game runs");
         assert!(actions().any(|name| name == "walk_to"));
