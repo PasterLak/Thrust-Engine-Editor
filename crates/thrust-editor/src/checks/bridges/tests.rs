@@ -285,3 +285,24 @@ fn a_value_that_goes_along_is_read_by_somebody() {
         .collect();
     assert_eq!(told, ["check.along scripts/a.thrust:2 door? dor"]);
 }
+
+#[test]
+fn a_label_that_names_a_thing_or_a_folder_is_noticed() {
+    let scene = serde_json::json!({ "things": [
+        { "id": 1, "parts": { "Name": { "text": "Portal" }, "Look": {} } },
+        { "id": 2, "parts": { "Name": { "text": "Forest" }, "Place": {} } },
+        { "id": 3, "parts": { "Name": { "text": "Red Key" }, "Look": {} } },
+        { "id": 4, "parts": { "Name": { "text": "Red Door" }, "Look": {} } },
+        { "id": 5, "parent": 2, "parts": { "Name": { "text": "twig" }, "Look": {} } }
+    ] });
+    let told = |rules: &str| {
+        let own = game(&[], &[], &[("rules/a.rules", rules)], &scene);
+        let mut said = said(&own);
+        said.retain(|line| line.starts_with("check.word.thing"));
+        said
+    };
+    let found = told("unlocks(trick, portal).\nunlocks(stick, bridge).\n");
+    assert_eq!(found, ["check.word.thing rules/a.rules:1 portal = \"Portal\""]);
+    assert_eq!(told("unlocks(stick, forest).").len(), 1);
+    assert!(told("fits(red_key, red_door).\nneeds(stick, twig).").is_empty());
+}

@@ -374,7 +374,19 @@ fn world_of(root: &Path) -> Arc<Map<String, Value>> {
         .and_then(|settings| settings.get("scene")?.as_str());
     let scene = scene.and_then(|scene| read(&root.join(scene)));
     let world = scene.as_ref().and_then(|scene| scene.get("world")?.as_object());
-    Arc::new(world.cloned().unwrap_or_default())
+    let mut world = world.cloned().unwrap_or_default();
+    let flat = world.get("Space").and_then(|space| space.get("flat")?.as_bool());
+    if flat != Some(true) {
+        world.insert("Studio".into(), show_room());
+    }
+    Arc::new(world)
+}
+
+fn show_room() -> Value {
+    json!({
+        "on": true, "back": [0.34, 0.35, 0.37], "around": 0.7,
+        "light": 1.2, "light_from": [0.4, 1.0, 0.6],
+    })
 }
 
 pub fn text_of(path: &Path, state: &State) -> String {
@@ -602,6 +614,34 @@ impl Document {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_prefab_alone_stands_before_a_calm_background_that_is_not_saved() {
+        let folder = std::env::temp_dir().join(format!("thrust-show-room-{}", std::process::id()));
+        let put = |name: &str, text: &str| {
+            let path = folder.join(name);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(&path, text).unwrap();
+            path
+        };
+        put("thrust.json", r#"{ "scene": "scenes/main.scene.json" }"#);
+        let scene = |world: &str| {
+            let text = format!(r#"{{ "version": 1, "world": {world}, "things": [] }}"#);
+            put("scenes/main.scene.json", &text);
+        };
+        let thing = r#"{ "id": 1, "parent": 0, "parts": { "Name": { "text": "Hat" } } }"#;
+        let hat = put(
+            "prefabs/hat.json",
+            &format!(r#"{{ "version": 1, "name": "Hat", "things": [{thing}] }}"#),
+        );
+        scene(r#"{ "Studio": { "on": true, "back": [1, 1, 1], "pit_glow": 1 } }"#);
+        let open = Document::open(&hat).unwrap();
+        assert_eq!(open.state.world["Studio"], show_room());
+        assert!(!text_of(&hat, &open.state).contains("Studio"));
+        scene(r#"{ "Space": { "flat": true } }"#);
+        assert!(!Document::open(&hat).unwrap().state.world.contains_key("Studio"));
+        std::fs::remove_dir_all(folder).unwrap();
+    }
 
     #[derive(Default)]
     struct Mirror {

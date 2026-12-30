@@ -1,4 +1,6 @@
 use super::Show;
+#[cfg(feature = "live")]
+use crate::eye::Eye;
 use crate::eye::matrix_of;
 use crate::finish::linear;
 use crate::widgets::above;
@@ -12,6 +14,12 @@ const KINDS: usize = 32;
 const CAPACITY: usize = 32_768;
 const SPRING: f32 = 0.45;
 const START: f32 = -1.0;
+#[cfg(feature = "live")]
+const FORGET: f32 = 4000.0;
+#[cfg(feature = "live")]
+const LONGEST: f32 = 30.0;
+#[cfg(feature = "live")]
+const SLICES: u32 = 16;
 
 #[derive(Default)]
 pub struct Effects {
@@ -22,6 +30,8 @@ pub struct Effects {
     shown: f32,
     edited: bool,
     left: f32,
+    #[cfg(feature = "live")]
+    rewound: bool,
 }
 
 fn kind(effect: &Effect) -> ParticleKind {
@@ -128,6 +138,19 @@ impl Show {
         self.effects.shown = now;
         self.effects.round = self.effects.round.wrapping_add(1);
         self.effects.left = (self.effects.left - delta).max(0.0);
+        self.scatter(world, places, entities, [from, now], editing)?;
+        self.previews |= editing && self.effects.left > 0.0;
+        Ok(())
+    }
+
+    fn scatter(
+        &mut self,
+        world: &World,
+        places: &crate::eye::Known,
+        entities: &[Entity],
+        [from, now]: [f32; 2],
+        editing: bool,
+    ) -> Result<()> {
         for entity in entities {
             let chosen = |near| near == *entity || above(world, places, *entity).contains(&near);
             let near = editing && self.near.is_some_and(chosen);
@@ -167,7 +190,42 @@ impl Show {
                 break;
             }
         }
-        self.previews |= editing && self.effects.left > 0.0;
+        Ok(())
+    }
+
+    #[cfg(feature = "live")]
+    pub fn rewound(&mut self) {
+        self.effects.rewound = true;
+    }
+
+    #[cfg(feature = "live")]
+    pub fn replay_effects(&mut self, world: &mut World, eye: Eye, time: f32) -> Result<()> {
+        if !std::mem::take(&mut self.effects.rewound) || !self.effects.ready {
+            return Ok(());
+        }
+        self.effects.left = 0.0;
+        self.render(world, eye, time, FORGET)?;
+        let entities = self.find_effects(world)?;
+        let clock = world.resource::<Clock>();
+        let Some(now) = clock.filter(|clock| clock.step > 0).map(|clock| clock.time) else {
+            return Ok(());
+        };
+        let lives = entities.iter().filter_map(|own| world.get::<Effect>(*own));
+        let longest = lives.map(|own| own.life).fold(0.0, f32::max).min(LONGEST);
+        if longest <= 0.0 {
+            return Ok(());
+        }
+        let begin = (now - longest).max(0.0);
+        let slice = (now - begin) / SLICES as f32;
+        let places = crate::eye::places(world)?;
+        let mut from = if begin > 0.0 { begin } else { START };
+        for number in 1..=SLICES {
+            let to = begin + slice * number as f32;
+            self.effects.round = self.effects.round.wrapping_add(1);
+            self.scatter(world, &places, &entities, [from, to], false)?;
+            self.render(world, eye, time, slice)?;
+            from = to;
+        }
         Ok(())
     }
 }

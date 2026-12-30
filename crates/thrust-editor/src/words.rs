@@ -149,6 +149,11 @@ const WORDS: &[(&str, &str, &str)] = &[
         "этот факт даёт сама сцена, выберите правилу другое имя",
     ),
     (
+        "check.word.thing",
+        "this word is also the name of a thing or folder, so scripts get that name back; if it is only a label, rename one of them",
+        "это слово совпадает с именем вещи или папки, и скрипты получат её имя; если это просто метка, переименуйте что-то одно",
+    ),
+    (
         "check.value.script",
         "this value hides the script with the same name, choose another one",
         "это значение заслоняет скрипт с тем же именем, выберите другое",

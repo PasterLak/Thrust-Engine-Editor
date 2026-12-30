@@ -66,6 +66,10 @@ pub const WORDS: &[(&str, &str)] = &[
         "diesen Fakt gibt die Szene selbst, die Regel braucht einen anderen Namen",
     ),
     (
+        "check.word.thing",
+        "dieses Wort ist auch der Name eines Dings oder Ordners, Skripte bekommen diesen Namen zurück; ist es nur eine Marke, benenne eins davon um",
+    ),
+    (
         "check.value.script",
         "dieser Wert verdeckt das Skript mit demselben Namen, wähle einen anderen",
     ),

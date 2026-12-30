@@ -277,6 +277,8 @@ impl Screen {
                 show.trouble = trouble;
             }
             show.sync(world, if frozen { 0.0 } else { passed })?;
+            #[cfg(feature = "live")]
+            show.replay_effects(world, eye, time)?;
             let unsettled = show.follow(&eye, shown);
             show.hold(world, &eye, delta);
             show.render(world, eye, time, if frozen { delta } else { passed })?;
@@ -294,6 +296,13 @@ impl Screen {
         self.stale |= self.gather();
         self.drawn = true;
         Ok(())
+    }
+
+    #[cfg(feature = "live")]
+    pub fn rewound(&mut self) {
+        if let Some(solid) = &mut self.solid {
+            solid.rewound();
+        }
     }
 
     pub fn load_first(&mut self, wanted: bool) {

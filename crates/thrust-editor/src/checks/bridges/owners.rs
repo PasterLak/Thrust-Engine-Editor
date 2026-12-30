@@ -102,7 +102,7 @@ impl Bridges {
     }
 }
 
-fn remark(spot: &Spot, text: &'static str, about: String) -> Remark {
+pub(super) fn remark(spot: &Spot, text: &'static str, about: String) -> Remark {
     Remark {
         severe: false,
         file: spot.file.clone(),

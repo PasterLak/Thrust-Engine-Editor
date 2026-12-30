@@ -14,6 +14,7 @@ pub struct Scenes {
     pub names: BTreeMap<String, String>,
     pub used: Vec<(Spot, Met)>,
     pub words: HashSet<String>,
+    pub titles: BTreeMap<String, (String, bool)>,
 }
 
 fn met(kind: Kind, name: &str, makes: bool) -> Met {
@@ -35,6 +36,7 @@ impl Scenes {
         match whole {
             Value::Array(list) => list.iter().for_each(|own| self.read(file, own)),
             Value::Object(all) => {
+                self.title(all);
                 let name = all.get("Name").and_then(|name| name.get("text")?.as_str());
                 if let Some(name) = name {
                     self.thing(file, name, all);
@@ -45,6 +47,24 @@ impl Scenes {
                 self.words.insert(text.clone());
             }
             _ => {}
+        }
+    }
+
+    fn title(&mut self, all: &Map<String, Value>) {
+        let things = || all.get("things").and_then(Value::as_array).into_iter().flatten();
+        let holders: HashSet<_> = things().filter_map(|own| own.get("parent")?.as_u64()).collect();
+        for own in things() {
+            let Some(parts) = own.get("parts").and_then(Value::as_object) else {
+                continue;
+            };
+            let Some(name) = parts.get("Name").and_then(|name| name.get("text")?.as_str()) else {
+                continue;
+            };
+            let bare = parts.keys().all(|part| matches!(part.as_str(), "Name" | "Place"));
+            let holds = own.get("id").and_then(Value::as_u64);
+            let folder = bare && holds.is_some_and(|id| holders.contains(&id));
+            let title = (name.to_owned(), folder);
+            self.titles.entry(plain(name)).or_insert(title);
         }
     }
 

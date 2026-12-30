@@ -105,6 +105,7 @@ impl Server {
                 self.playing = false;
                 self.session.rewind(number(message, "to") as u32)?;
                 self.shown = self.session.time();
+                self.show.rewound();
             }
             _ => return Err(Error::new("stage.message", format!("unknown time mode {mode}"))),
         }

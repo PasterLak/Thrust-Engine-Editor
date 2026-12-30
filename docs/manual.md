@@ -553,7 +553,7 @@ The part `Finds its way` (`Walker` in scripts) walks around walls, other walkers
 - `Slowest` and `Fastest, share of the speed` and `Shortest life` say how much single particles differ. `Fades out in this share of life` is the end of a particle, `Streak grows with speed` and `Chips turn with` are for streaks and chips.
 - `Opacity` 0 with `Glow` gives light, such as fire. A higher opacity covers what is behind, such as smoke.
 - `On the ground` lets them fall through, vanish, stay or bounce. At most 32 different looks fly at the same time.
-- After going back in time the picture starts without the particles that flew then.
+- After going back in time the particles of `Effect` are filled in again as they would fly at that moment, at the very start there are none. Bursts thrown by scripts, trails and marks from later are gone and do not come back.
 - While the game is paused, and while you drag the bar of time, cloth, particles, water and plants stand still too. Cloth keeps the shape it had last.
 - 2D scenes have `Sparks` instead.
 
@@ -587,7 +587,7 @@ These show only with traced light, footprints and pressed plants only in a scene
 A prefab is a scene of its own that other scenes use. *Save as a prefab* in the right click menu writes the selection to `prefabs`. The selection and every copy put into a scene stay tied to that file. Several selected things are grouped first.
 
 - **One row in the list.** A copy shows only its top thing, however much is inside, so the main scene stays short. *Show what is inside* in the right click menu lays the inner things open in this scene.
-- **Open it alone.** A double click on the copy in the list, or on the card in Files, opens the prefab like a scene, without the rest of the game. The arrow at the top leads back. Saving renews all copies in all scenes.
+- **Open it alone.** A double click on the copy in the list, or on the card in Files, opens the prefab like a scene, without the rest of the game, in even light before a dark grey background, whatever the world of the game looks like. In 2D and with traced light the world of the game stays. The arrow at the top leads back. Saving renews all copies in all scenes.
 - **Prefabs inside prefabs.** A house may hold a room, a room a chair. Each keeps its own file and its own tie. A prefab cannot hold itself.
 - A scene file stores of a copy only its prefab, its place and what differs.
 
@@ -1594,7 +1594,7 @@ can_open(Who, Door) :- has_key(Who, Key), fits(Key, Door), not locked_by_magic(D
 strong(Who) :- hero_health(Who, H), H >= 20.
 ```
 
-- Words that start small are names, words that start big (or `_`) stand for anything. The name of a thing is written small with `_` for spaces: `Red Door` is `red_door`. Things with the same name count as one here. `%` starts a note.
+- Words that start small are names, words that start big (or `_`) stand for anything. The name of a thing is written small with `_` for spaces: `Red Door` is `red_door`. Things with the same name count as one here, and a script that asks gets the name as it stands in the scene: `Red Door`. So a word that is only a label, such as `portal` in `unlocks(last_trick, portal)`, should not also name a thing or a folder; the checks point at such a word. `%` starts a note.
 - Conditions can be `not` and the comparisons `< <= > >= = !=`. Numbers are whole. There is no arithmetic: a script counts and tells the result.
 - Saving the file changes the running game at once, without a build. A mistake is shown with its line, and the game keeps the last good rules.
 - A slip of the pen is noticed: a question about `can_opne` or `red_dor` writes to the output that nobody has said it so far and names the word that is meant. While typing, the words of all rules and the names of the things are offered, also in Lua.

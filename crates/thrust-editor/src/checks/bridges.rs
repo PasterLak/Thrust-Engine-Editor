@@ -3,6 +3,7 @@ mod owners;
 pub mod read;
 mod scene;
 mod tables;
+mod twins;
 
 use super::{Finding, Place};
 use read::{Kind, Met, Mets};
@@ -15,10 +16,11 @@ use thrust_play_build::script::thrust::near;
 
 const ASKED: [&str; 6] = ["heard", "near", "part_of", "scene", "thing", "touches"];
 
-pub const TOLD: [&str; 10] = [
+pub const TOLD: [&str; 11] = [
     "check.shared.stranger",
     "check.fact.twice",
     "check.fact.taken",
+    "check.word.thing",
     "check.value.script",
     "check.shared.twice",
     "check.shared.other",
@@ -176,6 +178,7 @@ impl Bridges {
         own.twice();
         own.strangers();
         own.clashes();
+        own.twins(from.rules);
         own.unheard();
         own.remarks.extend(along::unread(from.scripts));
         for (file, _, mets) in all.iter().filter(|(file, ..)| file.ends_with(".mind")) {
