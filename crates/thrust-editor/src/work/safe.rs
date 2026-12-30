@@ -227,7 +227,7 @@ impl Work {
         let quality = ["quality", "reflections", "smooth"].into_iter().any(differs);
         let keys = settings.get("keys").cloned();
         text(&settings, "name").clone_into(&mut self.project.name);
-        self.project.learn(settings);
+        self.project.accept(settings);
         self.say(json!({ "do": "keys", "value": keys }));
         if quality && self.stage.is_some() {
             self.start_stage();

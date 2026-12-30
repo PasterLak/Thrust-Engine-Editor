@@ -1,4 +1,15 @@
+use super::plan::follow;
 use super::*;
+use crate::mentions::{Change, Part};
+
+pub(super) fn change_of(swap: &Swap) -> Change<'_> {
+    Change {
+        swap: Some(swap),
+        prefabs: &[],
+        part: None,
+        thing: None,
+    }
+}
 
 impl Work {
     pub(super) fn rename_spot(&mut self, spot: Spot, name: &str) -> Result<()> {
@@ -39,28 +50,32 @@ impl Work {
                         format!("{new}: {}", self.t("material.taken")),
                     ));
                 }
+                self.calm()?;
+                let swap = Swap::Material(old.clone(), new.clone());
+                let plan = self.plan_swap(Some(&swap), &[], &[change_of(&swap)])?;
+                let place = self.material_place(&old).to_owned();
+                let aside = place != self.project.places.short("materials");
+                let folder = self.project.root.join(&place);
+                let [from, to] = [&old, &new].map(|name| folder.join(format!("{name}.json")));
+                Batch::all(|batch| {
+                    if aside && crate::saver::is_one_file(&from, &to) {
+                        batch.rename(&from, &to)?;
+                    } else if aside {
+                        let text = std::fs::read_to_string(&from)
+                            .map_err(Error::wrap("editor.rename", from.display()))?;
+                        batch.write(&to, &text)?;
+                    }
+                    plan.write(batch)
+                })?;
+                if aside {
+                    self.material_places.insert(new.clone(), place);
+                }
                 if self.material.as_ref() == Some(&old) {
                     self.material = Some(new.clone());
                 }
-                let place = self.material_place(&old).to_owned();
-                if place != self.project.places.short("materials") {
-                    self.calm()?;
-                    let [from, to] = [&old, &new].map(|name| {
-                        let folder = self.project.root.join(&place);
-                        folder.join(format!("{name}.json"))
-                    });
-                    let same = crate::saver::is_one_file(&from, &to);
-                    let done = if same {
-                        std::fs::rename(&from, &to)
-                    } else {
-                        std::fs::copy(&from, &to).map(drop)
-                    };
-                    done.map_err(Error::wrap("editor.rename", from.display()))?;
-                    self.material_places.insert(new.clone(), place);
-                }
-                self.replace(&Swap::Material(old.clone(), new.clone()))?;
                 self.steps.fresh = Some(Trace::Material(old, new));
-                Ok(())
+                self.meet_code(&plan);
+                self.replace(&swap)
             }
             Spot::Script(path) => self.rename_script(&path, name),
             Spot::Prefab(path) => {
@@ -83,13 +98,7 @@ impl Work {
 
     pub(super) fn follow_pages(&mut self, old: &Path, new: &Path) {
         for page in &mut self.desk.pages {
-            if let Ok(rest) = page.path.strip_prefix(old) {
-                page.path = if rest.as_os_str().is_empty() {
-                    new.to_owned()
-                } else {
-                    new.join(rest)
-                };
-            }
+            page.path = follow(&page.path, old, new);
         }
     }
 
@@ -109,24 +118,41 @@ impl Work {
             self.stop();
         }
         self.calm()?;
-        rename(path, goal)?;
-        for page in self.desk.pages.iter_mut().filter(|page| page.path == path) {
-            goal.clone_into(&mut page.path);
-        }
-        if tongue == Tongue::Shader {
-            self.replace(&Swap::Shader(stem(path), stem(goal)))?;
+        let [old, new] = [path, goal].map(stem);
+        let names = [&old, &new].map(|name| thrust_play_build::blocks::part_name(name));
+        let swap = if tongue == Tongue::Shader {
+            Some(Swap::Shader(old.clone(), new.clone()))
         } else if tongue.is_named_by_file() {
-            let part = |path: &Path| thrust_play_build::blocks::part_name(&stem(path));
-            self.renamed = true;
-            let names = [part(path), part(goal)];
-            self.replace(&Swap::Part(names[0].clone(), names[1].clone()))?;
-            self.mend_code(None, &[], Some([path, goal]))?;
-            self.mention(&names[..1]);
+            Some(Swap::Part(names[0].clone(), names[1].clone()))
         } else {
-            self.mend_code(None, &[], Some([path, goal]))?;
-        }
+            None
+        };
+        let own = self.text_of(path).unwrap_or_default();
+        let change = match &swap {
+            Some(swap @ Swap::Shader(..)) => change_of(swap),
+            _ => Change {
+                swap: None,
+                prefabs: &[],
+                thing: None,
+                part: Some(Part {
+                    old: &names[0],
+                    new: &names[1],
+                    stems: [&old, &new],
+                    own: &own,
+                }),
+            },
+        };
+        let plan = self.plan_swap(swap.as_ref(), &[], &[change])?.moved(path, goal);
+        Batch::all(|batch| {
+            batch.rename(path, goal)?;
+            plan.write(batch)
+        })?;
         self.steps.fresh = Some(Trace::Script(path.to_owned(), goal.to_owned()));
-        Ok(())
+        self.follow_pages(path, goal);
+        self.meet_code(&plan);
+        let Some(swap) = swap else { return Ok(()) };
+        self.renamed |= matches!(swap, Swap::Part(..));
+        self.replace(&swap)
     }
 
     pub(super) fn holder(&self, path: &str) -> Option<&String> {
@@ -152,35 +178,8 @@ impl Work {
         if !matches!(swap, Swap::Part(..)) {
             self.commit(messages);
         }
-        self.calm()?;
-        let scenes = self.scenes.iter().filter(|name| **name != self.scene);
-        let scenes = scenes.map(|name| self.project.scene_path(name));
-        let paths = scenes.chain(self.prefabs.iter().cloned());
-        let mut mended = Vec::new();
-        for path in paths.filter(|path| path.is_file()) {
-            mended.extend(mend_file(&path, swap)?);
-        }
-        for (path, text) in mended {
-            crate::home::write(&path, text.as_bytes())?;
-        }
-        if swap.has_assets() {
-            let mut settings = self.project.settings.clone();
-            let imports = settings.get_mut("imports").and_then(Value::as_object_mut);
-            let mut changed = imports.is_some_and(|imports| swap.mend_keys(imports));
-            if let Some(export) = settings.get_mut("export") {
-                changed |= swap.mend(export);
-            }
-            if changed {
-                let value = settings.get("imports").cloned().unwrap_or(Value::Null);
-                self.project.learn(settings);
-                self.set_project("imports", value);
-            }
-        }
-        if !matches!(swap, Swap::Part(..)) {
-            self.mend_code(Some(swap), &[], None)?;
-            self.mention(&swap.olds());
-        }
-        Ok(())
+        self.mention(&swap.olds());
+        self.calm()
     }
 
     pub(super) fn mention(&mut self, names: &[String]) {

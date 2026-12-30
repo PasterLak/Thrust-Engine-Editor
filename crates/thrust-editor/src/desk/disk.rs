@@ -150,6 +150,14 @@ impl Desk {
         self.pages.iter().filter(|page| page.is_changed())
     }
 
+    pub fn meet(&mut self, path: &Path, text: &str, now: f64) {
+        if let Some(page) = self.pages.iter_mut().find(|page| page.path == path) {
+            let text = text.replace("\r\n", "\n");
+            page.take(&text, now);
+            page.saved = text;
+        }
+    }
+
     pub fn mark(&self, other: u64) -> Option<u64> {
         let pages = self.unsaved();
         let marks = pages.map(|page| {

@@ -61,7 +61,7 @@ impl Work {
         if let Some((name, own)) = kept.scene {
             self.open_scene(&name);
             whole = self.scene == name;
-            state = Some(own).filter(|_| whole);
+            state = whole.then_some(own);
         }
         let (materials, bare) = (kept.materials, self.is_prefab_open());
         self.edit("", |own| {

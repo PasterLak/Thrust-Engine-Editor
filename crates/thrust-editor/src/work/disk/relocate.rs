@@ -1,4 +1,7 @@
+use super::moves::change_of;
+use super::plan::follow;
 use super::*;
+use crate::mentions::Change;
 use crate::project::PREFABS;
 use std::collections::HashMap;
 use thrust_play::places::{Places, is_closed, is_within};
@@ -79,16 +82,7 @@ impl Work {
         short(&mut self.folder);
         self.folders.sort();
         let (from, to) = (root.join(old), root.join(new));
-        let long = |path: &mut PathBuf| {
-            let rest = path.strip_prefix(&from).map(Path::to_owned);
-            if let Ok(rest) = rest {
-                *path = if rest.as_os_str().is_empty() {
-                    to.clone()
-                } else {
-                    to.join(rest)
-                };
-            }
-        };
+        let long = |path: &mut PathBuf| *path = follow(path, &from, &to);
         let texts = self
             .rules
             .iter_mut()
@@ -117,22 +111,30 @@ impl Work {
         self.follow_pages(&from, &to);
     }
 
-    fn keep_places(&mut self, after: &Places, old: &str, new: &str) -> Result<()> {
+    fn settings_after(&self, after: &Places, swap: &Swap, old: &str, new: &str) -> Value {
         let mut settings = self.project.settings.clone();
-        let first = moved(text(&settings, "scene"), old, new);
-        let moved_homes = after != &self.project.places;
-        if first.is_none() && !moved_homes {
-            return Ok(());
-        }
-        if let Some(first) = first {
-            self.project.scene = self.project.root.join(&first);
+        if let Some(first) = moved(text(&settings, "scene"), old, new) {
             settings["scene"] = first.into();
         }
-        if moved_homes {
+        if after != &self.project.places {
             settings[thrust_play::places::SETTING] = after.setting();
         }
-        self.project.learn(settings);
-        self.project.save_settings()
+        let colors = self.folder_colors();
+        if colors.keys().any(|path| moved(path, old, new).is_some()) {
+            let next = colors
+                .into_iter()
+                .map(|(path, color)| (moved(&path, old, new).unwrap_or(path), color));
+            settings["folders"] = Value::Object(next.collect());
+        }
+        if swap.has_assets() {
+            if let Some(imports) = settings.get_mut("imports").and_then(Value::as_object_mut) {
+                swap.mend_keys(imports);
+            }
+            if let Some(export) = settings.get_mut("export") {
+                swap.mend(export);
+            }
+        }
+        settings
     }
 
     pub(super) fn relocate(&mut self, old: &str, new: &str) -> Result<()> {
@@ -152,22 +154,63 @@ impl Work {
         let route = self.route(&after, old, new)?;
         let [from, to] = [old, new].map(|path| self.project.root.join(path));
         let open = self.project.scene_path(&self.scene);
-        rename(&from, &to)?;
-        if let Some(name) = old.strip_suffix(SCENE_END) {
-            let light = self.project.root.join(format!("{name}.light"));
-            let goal = new.strip_suffix(SCENE_END).unwrap_or(new);
-            if light.is_file() {
-                rename(&light, &self.project.root.join(format!("{goal}.light")))?;
+        let ids = [before.id_at("assets", old), after.id_at("assets", new)];
+        let inner = !route.assets.is_empty() && !is_within(before.short("assets"), old);
+        let folder = inner
+            .then_some(ids)
+            .filter(|[old, _]| !old.is_empty() && !old.ends_with(".."));
+        let swap = Swap::Files {
+            folder: folder.map(|[old, new]| (old, new)),
+            assets: route.assets.clone(),
+            scenes: route.scenes.clone(),
+        };
+        let swapped = Some(&swap).filter(|swap| !swap.is_empty());
+        let mut changes = vec![Change {
+            swap: None,
+            prefabs: &route.prefabs,
+            part: None,
+            thing: None,
+        }];
+        changes.extend(swapped.map(change_of));
+        let mut plan = self.plan_swap(swapped, &route.prefabs, &changes)?;
+        let is_block = self.plan_block(&mut plan, &from, &to)?;
+        let plan = plan.moved(&from, &to);
+        let wanted = self.settings_after(&after, &swap, old, new);
+        let settings = if wanted == self.project.settings {
+            None
+        } else {
+            Some(self.project.settings_with(&wanted)?)
+        };
+        Batch::all(|batch| {
+            batch.rename(&from, &to)?;
+            if let Some(name) = old.strip_suffix(SCENE_END) {
+                let light = self.project.root.join(format!("{name}.light"));
+                let goal = new.strip_suffix(SCENE_END).unwrap_or(new);
+                if light.is_file() {
+                    batch.rename(&light, &self.project.root.join(format!("{goal}.light")))?;
+                }
+            }
+            for (name, path) in &route.bare {
+                if let Some(value) = self.document.state.materials.get(name) {
+                    batch.write(path, &format!("{value:#}\n"))?;
+                }
+            }
+            if let Some(settings) = &settings {
+                batch.write(&self.project.settings_file(), &format!("{settings:#}\n"))?;
+            }
+            plan.write(batch)
+        })?;
+        self.steps.fresh = Some(Trace::Moved(old.to_owned(), new.to_owned()));
+        if let Some(settings) = settings {
+            let imports = settings.get("imports").cloned();
+            self.project.scene = self.project.root.join(text(&settings, "scene"));
+            let changed = imports.as_ref() != self.project.settings.get("imports");
+            self.project.accept(settings);
+            if changed {
+                self.say(json!({ "do": "imports", "value": imports }));
             }
         }
-        for (name, path) in &route.bare {
-            if let Some(value) = self.document.state.materials.get(name) {
-                crate::home::write(path, format!("{value:#}\n").as_bytes())?;
-            }
-        }
-        self.keep_places(&after, old, new)?;
         self.follow(old, new, &route);
-        self.move_colors(old, new);
         let own = match self.scene.strip_prefix(PREFABS) {
             Some(own) => {
                 let known = route.prefabs.iter().find(|(old, _)| old == own);
@@ -179,30 +222,24 @@ impl Work {
         if own != self.scene || self.project.scene_path(&own) != open {
             self.stay_at(&own)?;
         }
-        self.move_block(&from, &to)?;
+        self.meet_code(&plan);
+        if is_block {
+            self.meet_blocks();
+        }
         for (old, new) in &route.prefabs {
-            self.relink(old, new)?;
+            self.document.relink(old, new);
         }
         if !route.prefabs.is_empty() {
-            self.mend_code(None, &route.prefabs, None)?;
-        }
-        let ids = [before.id_at("assets", old), after.id_at("assets", new)];
-        let inner = !route.assets.is_empty() && !is_within(before.short("assets"), old);
-        let folder = inner
-            .then_some(ids)
-            .filter(|[old, _]| !old.is_empty() && !old.ends_with(".."));
-        let swap = Swap::Files {
-            folder: folder.map(|[old, new]| (old, new)),
-            assets: route.assets,
-            scenes: route.scenes,
-        };
-        if !swap.is_empty() {
-            self.replace(&swap)?;
+            self.forget_sources();
+            self.counted.1 = None;
         }
         if after != before && self.stage.is_some() {
             self.start_stage();
         }
-        self.steps.fresh = Some(Trace::Moved(old.to_owned(), new.to_owned()));
-        Ok(())
+        if swap.is_empty() {
+            self.calm()
+        } else {
+            self.replace(&swap)
+        }
     }
 }

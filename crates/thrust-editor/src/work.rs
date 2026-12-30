@@ -33,7 +33,7 @@ pub use crate::library::Aim;
 use crate::library::{Cargo, Library};
 use crate::menu::{Menu, for_selection};
 use crate::palette::{Mode, Palette};
-use crate::project::Project;
+use crate::project::{DAMAGED, Project};
 use crate::reel::Reel;
 use crate::remarks::Remarks;
 use crate::rendering::Rendering;

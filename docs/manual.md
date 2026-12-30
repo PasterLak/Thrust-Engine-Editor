@@ -668,7 +668,7 @@ The tab `Versions` keeps versions of the whole project with Git, which must be i
 
 ## When something goes wrong
 
-- **A file changed outside.** If the scene has no unsaved changes, it is read again. If both changed, the editor writes nothing and asks: keep both, take the one from the disk, or keep yours. It is the same for a script, a shader or a text in the code editor: a copy of yours is then named like `door_2.lua.txt`, so that the game does not run it.
+- **A file changed outside.** If the scene has no unsaved changes, it is read again. If both changed, the editor writes nothing and asks: keep both, take the one from the disk, or keep yours. An open prefab is treated the same way. When `thrust.json` was changed by hand and has a mistake, the editor does not write to it until it can be read again. It is the same for a script, a shader or a text in the code editor: a copy of yours is then named like `door_2.lua.txt`, so that the game does not run it.
 - **Saving failed.** The editor tries again every few seconds. It does not close a project with unsaved changes without asking.
 - **The editor or the PC stopped.** While something is unsaved, the editor writes it every few seconds to `.thrust/journal` in your user folder: the scene, its materials and the changed pages of code. When the project is opened again, the editor offers to bring this work back or to delete it. Ctrl+Z takes back what was brought back, in the code its own Ctrl+Z. Files that changed after the last such copy stay as they are; the copy then goes to `.thrust/journal/old`.
 - **The game does not answer.** After six seconds without a sign of life the editor offers to start the game again. The scene is kept. `Start the game process again` is also in the list of commands.
@@ -808,6 +808,7 @@ The Files window shows the folders of the project as they are on the disk. A new
 - Drag a file or folder onto a folder, or onto the path above, to move it. A plus at the mouse shows that it will land there.
 - Renaming and moving keep the game whole: all scenes, prefabs and materials get the new name, also those in the undo history. Buttons and connections that lead to a renamed scene follow it, and so do animations, bars, texts and connections that use a value of a renamed Lua or block script. Scripts, rules and minds follow as well: `Door.speed`, `"Door.speed"`, `door_speed(X, Y)`, `load_scene("cave")`, `make("coin")`, `"sounds/hop.wav"`. A text that only happens to be the same word stays as it is, and the editor names the scripts where one is left. Undo takes all of it back.
 - It also works from the code: put the cursor on the name of a script, a scene, a prefab or a file and press `F2`.
+- When a file cannot be read or written, for example a scene with marks of an unfinished merge, nothing is renamed or moved at all, and the message names the file. Ctrl+Z can then be tried again.
 - Files that a glTF model needs stay together: move or rename the whole folder of the model.
 - Deleted files go to `.thrust/bin` in the project. `Bring back` returns the last one until the editor is closed. Ctrl+Z takes back the last action with files, in turn with the changes of the scene.
 - Files dropped from Explorer or Finder land in the folder that is open.

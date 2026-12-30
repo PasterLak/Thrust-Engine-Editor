@@ -120,6 +120,14 @@ impl Work {
         }
     }
 
+    pub(crate) fn tell_trouble(&mut self, error: thrust_core::Error) {
+        if error.code == DAMAGED {
+            self.tell(self.t(DAMAGED), Mood::Bad);
+        } else {
+            self.tell(error.message, Mood::Bad);
+        }
+    }
+
     pub(crate) fn tell_code(&mut self, error: thrust_core::Error) {
         if error.code != CLASH {
             self.tell(error.message, Mood::Bad);
