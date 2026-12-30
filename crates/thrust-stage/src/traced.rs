@@ -30,6 +30,16 @@ pub struct Coming {
     curtain: Curtain,
 }
 
+#[cfg(feature = "vr")]
+pub fn store_for(folder: &Path, usual: &Arc<AssetStore>) -> Result<(Arc<AssetStore>, MaterialFlags)> {
+    if !folder.join(PACK).is_file() {
+        return Ok((usual.clone(), MaterialFlags::ALL));
+    }
+    let store = Arc::new(AssetStore::pack(&folder.join(PACK))?);
+    let flags = kept(&store);
+    Ok((store, flags))
+}
+
 pub fn is_wanted(folder: &Path, settings: &Value) -> bool {
     settings.get("light").and_then(Value::as_str) == Some("traced") && folder.join(PACK).is_file()
 }

@@ -173,7 +173,7 @@ fn all_cards(work: &Work) -> Vec<Card> {
     let mut found = Vec::new();
     for kind in kinds.into_iter().flatten() {
         let (name, blank) = (text(kind, "name"), kind.get("value").unwrap_or(&Value::Null));
-        if work.is_flat() && matches!(name, "Weather" | "Picture" | "Graphics" | "Studio") {
+        if work.is_flat() && matches!(name, "Weather" | "Picture" | "Graphics" | "Studio" | "Air") {
             continue;
         }
         let value = if work.selection == 0 {

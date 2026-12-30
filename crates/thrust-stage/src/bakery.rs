@@ -35,6 +35,7 @@ pub fn run(paths: &[PathBuf]) -> Result<()> {
         from: Vec3::ZERO,
         forward: Vec3::NEG_Z,
         angle: 1.0,
+        lean: None,
     };
     loop {
         show.draw(&mut session.world, eye, [false, false], 0.0, [0.0; 2])?;

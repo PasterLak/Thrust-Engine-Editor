@@ -162,7 +162,7 @@ A glTF model with a skeleton and animations plays them with the part `Moves of t
 - **Picture quality** sets how many pixels are traced, from half to all of them.
 - Traced light needs the shader compiler of the engine: run `tools/setup-sdk.sh` in `ThrustEngine` once. When it or a fitting card is missing, the ordinary light stays and a message says why.
 - Games for Windows are exported with the rays too. The export compiles the shaders into `data/light.pack`; the first time takes two to three minutes. Such a game shows a line that fills while it prepares the light at its first start. How long that takes depends on the materials: the shaders are made only for the traits, coats and sheens that the files in `materials` use. On a Core i7-12700K with an RTX 3060 Ti a game with plain materials needs about 9 seconds, the village with 22 traits about 40, all traits together a minute. Later starts take about a second.
-- On a card without ray tracing, and in games for Linux, macOS and the headset, the ordinary light is used. Bake it, and light bounces there too.
+- On a card without ray tracing, and in games for Linux and macOS, the ordinary light is used. A headset gets the traced light too when the game has it and the card can do it, see [below](#traced-light-in-a-headset). Bake it, and light bounces there too.
 - **Upscaler** chooses DLSS, FSR or XeSS for an exported game with rays. **Picture quality** chooses its mode. The export puts the libraries of the maker with their licence beside the game: read it before you give the game to others. When the card does not fit, the game goes on without the upscaler.
 - `<game>.exe --frames 1000` closes the game after that many frames and writes the renderer and the usual and slowest time of a frame to its output. With traced light it also writes the resolution, the time of each pass and the time of a frame without the wait for the graphics card, and how much of it the steps of the game and preparing the picture take. Add `--after 300` to leave the first 300 frames, in which things still load, out of the time.
 
@@ -243,6 +243,12 @@ The group **Weather** of **World** has more than clouds and rain. All values can
 | Wind turn | Where the wind blows, in degrees. 0 is to the right (X) |
 
 Northern lights, autumn and the rainbow show only with traced light.
+
+### Air of its own
+
+A cave, a hall without end or deep water has no sun and no sky. Switch on `On` in the group **Own air** of **World**, and the hour and the weather no longer light the scene. Instead there are a color and a density of the air, a color that fills the shadows, one far light with its own direction, and a fixed **Exposure**: the picture does not brighten by itself in the dark. `Haze in the light` shows beams of lamps in the air, only with traced light.
+
+Scripts and the timeline can change all of it, so every part of a level can have air of its own: `mut air: ResMut<Air>` in Rust, `self:set("Air.density", 0.01)` in Lua. An exposure near 0 is a fade to black, in a headset too.
 
 ### Graphics settings inside the game
 
@@ -385,7 +391,13 @@ A material file has more fields for such worlds. In the properties of a material
 - Hands without controllers work too: a fist is the side button, thumb and index finger together are the trigger, thumb and middle finger push the stick up, and the left palm turned to the face with a pinch is the menu button. `Tracked.bare` tells that a hand is empty. A thing that follows `Left fingertip` or `Right fingertip` is at the tip of the index finger, with a controller at its front.
 - **Grasp** on a tracked hand takes loose bodies: what lies at the hand, or what it points at. Letting go throws. `near` and `holds` are the numbers of the things, `away` is the way to the near one, `on` closes the hand without a button. With **Handheld** on a thing it knows the hand that holds it and its trigger; `Tool` lays it straight into the hand.
 - **Fingers** bend a hand with the 26 joints of OpenXR by five values from 0 to 1. The thing needs an `Actor`. When the headset sees bare hands, the real fingers are shown and `seen` is true.
-- Text and buttons fixed on the screen are not shown in a headset, put them on a panel. 2D scenes and traced light do not work there.
+- Text and buttons fixed on the screen are not shown in a headset, put them on a panel. 2D scenes do not work there.
+- **`Tilts`** of the part `Camera` leans the whole world with the thing the camera sits on, on the monitor and in the headset: for coasters, planes and ships. Without it the horizon always stays level, which is easier on the stomach.
+- Things move between two steps of the game, so a ride looks smooth at 90 or 120 pictures a second.
+
+### Traced light in a headset
+
+A project whose light is traced uses Vulkan and traced light in the headset as well. Settings that work only for one eye (DLSS, HDR, path tracing and others) are left out by themselves. When the time of a picture runs short, the resolution goes down before pictures are lost. If the card or the headset program cannot do it, the ordinary light takes over and a line says why.
 - The times of `Look without a headset` are too long while other programs use the card.
 
 ![A menu that stands in the room](pictures/world-interface.jpg)

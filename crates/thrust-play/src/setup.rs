@@ -109,6 +109,7 @@ pub fn engine_types(registry: &mut Registry) {
         .resource::<Controls>()
         .resource::<Weather>()
         .resource::<Picture>()
+        .resource::<crate::Air>()
         .resource::<crate::Studio>()
         .resource::<crate::Graphics>()
         .resource::<crate::GraphicsState>()
@@ -139,6 +140,7 @@ pub fn begin(world: &mut World) -> Result<()> {
     world.insert_resource(Clock::default());
     world.insert_resource(Weather::default());
     world.insert_resource(Picture::default());
+    world.insert_resource(crate::Air::default());
     world.insert_resource(crate::Studio::default());
     world.insert_resource(crate::Graphics::default());
     world.insert_resource(crate::GraphicsState::default());

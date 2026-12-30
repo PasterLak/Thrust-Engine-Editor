@@ -1,24 +1,26 @@
+mod between;
+#[cfg(feature = "rays")]
+mod light;
 mod palms;
 mod pointing;
+mod source;
+
+#[cfg(feature = "live")]
+pub use source::simulated;
+pub use source::{Place as Spot, find};
 
 use crate::eye::{Eye, matrix_of, places};
+use crate::picture::eyes::Layers;
 use crate::screen::{Screen, is_flat};
 use crate::session::{STEP, Session};
-use std::path::Path;
-#[cfg(feature = "live")]
-use std::path::PathBuf;
-#[cfg(feature = "live")]
-use thrust_core::Fov;
+use source::{Seen, Source};
 use thrust_core::math::{Affine3A, Quat, Vec2, Vec3};
-use thrust_core::{Error, HostLayer, Pose, Result};
+use thrust_core::{Error, Pose, Result};
 use thrust_ecs::{Entity, World};
 use thrust_gl::Eyes;
-use thrust_platform::GlContext;
 use thrust_play::blocks::Moment;
 use thrust_play::{Button, Camera, Follows, Place, Thing, Tracked};
-#[cfg(feature = "live")]
-use thrust_xr::SimulatedHead;
-use thrust_xr::{Hand, Head, Headset, Phase, Side};
+use thrust_xr::{Hand, Head};
 
 const MOST_STEPS: f32 = 5.0;
 const PUSHED: f32 = 0.5;
@@ -27,67 +29,6 @@ const IDLE: f32 = 0.2;
 const TURNING: f32 = 700.0;
 const SHAKE_SECONDS: f32 = 0.05;
 const STANDING: f32 = 1.6;
-#[cfg(feature = "live")]
-const WARMING: u32 = 40;
-
-#[cfg(feature = "live")]
-pub struct Model {
-    name: &'static str,
-    size: [u32; 2],
-    rate: f32,
-    sides: [f32; 4],
-}
-
-#[cfg(feature = "live")]
-const MODELS: [Model; 6] = [
-    model("Quest 3", [2064, 2208], 90.0, [54.0, 40.0, 44.0, 48.0]),
-    model("Quest 2", [1832, 1920], 90.0, [49.0, 45.0, 47.0, 48.0]),
-    model("Index", [1440, 1600], 120.0, [54.0, 50.0, 54.0, 54.0]),
-    model("Vive", [1080, 1200], 90.0, [54.0, 51.0, 55.0, 55.0]),
-    model("Reverb G2", [2160, 2160], 90.0, [49.0, 42.0, 45.0, 45.0]),
-    model("Pico 4", [2160, 2160], 90.0, [52.0, 47.0, 52.0, 52.0]),
-];
-
-#[cfg(feature = "live")]
-const fn model(name: &'static str, size: [u32; 2], rate: f32, sides: [f32; 4]) -> Model {
-    Model {
-        name,
-        size,
-        rate,
-        sides,
-    }
-}
-
-pub enum Source {
-    Worn(Box<thrust_xr::Session<GlContext>>),
-    #[cfg(feature = "live")]
-    Simulated {
-        head: SimulatedHead,
-        layers: Option<[HostLayer; 2]>,
-        model: &'static Model,
-        left: u32,
-        seen: u32,
-        spent: Vec<f32>,
-        picture: PathBuf,
-    },
-}
-
-enum Seen {
-    Frame(
-        Box<Head>,
-        [HostLayer; 2],
-        Option<Box<thrust_xr::Frame<HostLayer>>>,
-    ),
-    Nothing,
-    Ended,
-}
-
-pub fn find(title: &str) -> Result<(Source, GlContext, [u32; 2])> {
-    let headset = Headset::find(title)?;
-    let size = headset.eye_size();
-    let (session, context) = headset.start_classic(false)?;
-    Ok((Source::Worn(Box::new(session)), context, size))
-}
 
 fn joined(base: Pose, inner: Pose) -> Pose {
     Pose {
@@ -112,7 +53,10 @@ fn middle(head: &Head) -> Pose {
 }
 
 fn origin(eye: &Eye, home: Pose) -> Pose {
-    let base = level(eye.from, eye.forward);
+    let mut base = level(eye.from, eye.forward);
+    if let Some(turn) = eye.turn() {
+        base.rotation = turn;
+    }
     let back = home.rotation.inverse();
     joined(
         base,
@@ -235,80 +179,13 @@ fn shakes(world: &mut World) -> Result<[f32; 2]> {
     Ok(wanted)
 }
 
-impl Source {
-    #[cfg_attr(not(feature = "live"), allow(unused_variables))]
-    fn next(&mut self, show: &mut Screen) -> Result<Seen> {
-        match self {
-            Self::Worn(session) => {
-                if session.poll()? == Phase::Ended {
-                    return Ok(Seen::Ended);
-                }
-                Ok(match session.wait()? {
-                    Some(frame) => Seen::Frame(Box::new(frame.head), frame.targets, Some(Box::new(frame))),
-                    None => Seen::Nothing,
-                })
-            }
-            #[cfg(feature = "live")]
-            Self::Simulated {
-                head,
-                layers,
-                left,
-                model,
-                spent,
-                seen,
-                ..
-            } => {
-                *seen += 1;
-                if *seen > WARMING {
-                    spent.push(show.stats().0 as f32);
-                }
-                if *left == 0 {
-                    return Ok(Seen::Ended);
-                }
-                *left -= 1;
-                let known = match *layers {
-                    Some(known) => known,
-                    None => *layers.insert(show.stand_in_layers()?),
-                };
-                let mut look = head.wait();
-                let [outer, inner, up, down] = model.sides.map(f32::to_radians);
-                let left = Fov::from_angles([-outer, inner, up, -down]);
-                (look.eyes[0].fov, look.eyes[1].fov) = (left, left.mirrored());
-                Ok(Seen::Frame(Box::new(look), known, None))
-            }
-        }
-    }
-
-    fn shake(&self, wanted: [f32; 2]) -> Result<()> {
-        match self {
-            Self::Worn(session) => {
-                for (side, strength) in [Side::Left, Side::Right].into_iter().zip(wanted) {
-                    if strength > 0.0 {
-                        session.pulse(side, strength, SHAKE_SECONDS)?;
-                    }
-                }
-                Ok(())
-            }
-            #[cfg(feature = "live")]
-            Self::Simulated { .. } => Ok(()),
-        }
-    }
-
-    fn leave(&self) -> Result<bool> {
-        match self {
-            Self::Worn(session) => session.leave().map(|()| false),
-            #[cfg(feature = "live")]
-            Self::Simulated { .. } => Ok(true),
-        }
-    }
-}
-
 struct Game {
     session: Session,
     show: Screen,
     home: Option<Pose>,
     pointing: pointing::Pointing,
     owed: f32,
+    between: between::Between,
     recall: f32,
     leaving: bool,
 }
@@ -320,6 +197,7 @@ impl Game {
             from: Vec3::Y * STANDING,
             forward: Vec3::NEG_Z,
             angle: 1.0,
+            lean: None,
         }))
     }
 
@@ -346,6 +224,9 @@ impl Game {
         self.owed = (self.owed + passed).min(STEP * MOST_STEPS);
         while self.owed >= STEP {
             self.owed -= STEP;
+            if self.owed < STEP {
+                self.between.remember(&mut self.session.world)?;
+            }
             self.leaving |= self.session.advance()?;
         }
         Ok(())
@@ -372,7 +253,17 @@ impl Game {
         }
     }
 
-    fn draw(&mut self, head: &Head, layers: &[HostLayer; 2]) -> Result<()> {
+    fn draw(&mut self, head: &Head, layers: &Layers) -> Result<()> {
+        let share = (self.owed / STEP).clamp(0.0, 1.0);
+        self.between.blend(&mut self.session.world, share);
+        let drawn = self.draw_between(head, layers);
+        self.between.restore(&mut self.session.world);
+        drawn?;
+        let base = self.base(head)?;
+        follow(&mut self.session.world, base, head)
+    }
+
+    fn draw_between(&mut self, head: &Head, layers: &Layers) -> Result<()> {
         let base = self.base(head)?;
         follow(&mut self.session.world, base, head)?;
         let own = joined(base, middle(head));
@@ -380,6 +271,7 @@ impl Game {
             from: own.position,
             forward: own.rotation * Vec3::NEG_Z,
             angle: 1.0,
+            lean: None,
         };
         self.session.sounds.hear(&mut self.session.world, &ear.ear())?;
         let eyes = head.eyes.map(|eye| thrust_core::Eye {
@@ -397,26 +289,24 @@ impl Game {
     }
 }
 
-pub fn wear(
-    session: Session,
-    (mut source, context, size): (Source, GlContext, [u32; 2]),
-    [folder, cache]: [&Path; 2],
-) -> Result<()> {
+pub fn wear(session: Session, (source, show): (Source, Screen)) -> Result<()> {
     if is_flat(&session.world) {
         return Err(Error::new("xr.flat", "a flat scene cannot be shown in a headset"));
     }
     let mut game = Game {
         session,
-        show: Screen::new(context, None, size, folder, cache)?,
+        show,
         home: None,
         pointing: pointing::Pointing::default(),
         owed: 0.0,
+        between: between::Between::default(),
         recall: 0.0,
         leaving: false,
     };
+    let mut source = source;
     loop {
-        let (head, layers, frame) = match source.next(&mut game.show)? {
-            Seen::Frame(head, layers, frame) => (head, layers, frame),
+        let (head, layers, shown) = match source.next(&mut game.show)? {
+            Seen::Frame(head, layers, shown) => (head, layers, shown),
             Seen::Nothing => continue,
             Seen::Ended => break,
         };
@@ -433,50 +323,16 @@ pub fn wear(
         game.draw(&head, &layers)?;
         let felt = game.felt()?;
         source.shake(felt)?;
-        if let (Source::Worn(session), Some(frame)) = (&mut source, frame) {
-            session.finish(*frame)?;
+        if let Some(shown) = shown {
+            source.finish(shown)?;
         }
         if std::mem::take(&mut game.leaving) && source.leave()? {
             break;
         }
     }
     #[cfg(feature = "live")]
-    if let Source::Simulated {
-        layers: Some(layers),
-        picture,
-        model,
-        spent,
-        ..
-    } = &mut source
-    {
-        game.show.save_eyes(layers, picture)?;
-        spent.sort_by(f32::total_cmp);
-        let middle = spent.get(spent.len() / 2).copied().unwrap_or_default();
-        println!(
-            "{}",
-            serde_json::json!({ "gpu": middle, "limit": 1000.0 / model.rate })
-        );
-    }
+    source.report(&mut game.show)?;
     Ok(())
-}
-
-#[cfg(feature = "live")]
-pub fn simulated(order: &str) -> Result<(Source, GlContext, [u32; 2])> {
-    let bad = || Error::new("xr.simulated", "frames, a headset and a picture are needed");
-    let mut words = order.splitn(3, ':');
-    let mut word = || words.next().ok_or_else(bad);
-    let (frames, name, picture) = (word()?, word()?, word()?);
-    let model = MODELS.iter().find(|model| model.name == name).ok_or_else(bad)?;
-    let source = Source::Simulated {
-        head: SimulatedHead::new(model.rate),
-        layers: None,
-        model,
-        left: frames.parse().map_err(|_| bad())?,
-        seen: 0,
-        spent: Vec::new(),
-        picture: picture.into(),
-    };
-    Ok((source, crate::server::offscreen()?, model.size))
 }
 
 #[cfg(test)]
@@ -494,6 +350,7 @@ mod tests {
             from: Vec3::new(4.0, 1.7, -2.0),
             forward: Vec3::new(1.0, -0.5, 0.0).normalize(),
             angle: 1.0,
+            lean: None,
         };
         let start = level(Vec3::new(0.3, 1.5, 0.2), Vec3::NEG_Z);
         let base = origin(&eye, start);

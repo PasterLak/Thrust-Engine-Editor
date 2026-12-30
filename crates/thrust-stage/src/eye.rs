@@ -1,6 +1,6 @@
 use crate::sound::Ear;
 use std::sync::Arc;
-use thrust_core::math::{Affine3A, Vec3, Vec3A};
+use thrust_core::math::{Affine3A, Mat3, Quat, Vec3, Vec3A};
 use thrust_core::{QuickMap, Result};
 use thrust_ecs::{Entity, World};
 use thrust_play::blocks::{Moment, known_ids};
@@ -15,6 +15,7 @@ pub struct Eye {
     pub from: Vec3,
     pub forward: Vec3,
     pub angle: f32,
+    pub lean: Option<f32>,
 }
 
 impl Eye {
@@ -24,15 +25,36 @@ impl Eye {
             from: Vec3::Z * (height * 0.5 / (angle * 0.5).tan()),
             forward: Vec3::NEG_Z,
             angle,
+            lean: None,
         }
+    }
+
+    pub fn turn(&self) -> Option<Quat> {
+        let (sin, cos) = self.lean?.sin_cos();
+        let level = level_right(self.forward);
+        let right = level * cos + level.cross(self.forward) * sin;
+        let axes = Mat3::from_cols(right, right.cross(self.forward), -self.forward);
+        Some(Quat::from_mat3(&axes).normalize())
     }
 
     pub fn ear(&self) -> Ear {
         Ear {
             from: self.from,
-            right: self.forward.cross(Vec3::Y).normalize_or(Vec3::X),
+            right: self
+                .turn()
+                .map_or_else(|| level_right(self.forward), |turn| turn * Vec3::X),
         }
     }
+}
+
+fn level_right(forward: Vec3) -> Vec3 {
+    forward.cross(Vec3::Y).normalize_or(Vec3::X)
+}
+
+fn lean_of(matrix: &Affine3A, forward: Vec3) -> f32 {
+    let right = Vec3::from(matrix.matrix3 * Vec3A::X).reject_from(forward);
+    let level = level_right(forward);
+    right.dot(level.cross(forward)).atan2(right.dot(level))
 }
 
 pub fn matrix_of(world: &World, places: &Known, entity: Entity) -> Affine3A {
@@ -76,20 +98,21 @@ pub fn places(world: &mut World) -> Result<Arc<Known>> {
     Ok(known_ids(world))
 }
 
-fn active(world: &mut World) -> Result<Option<(Entity, f32, f32)>> {
+fn active(world: &mut World) -> Result<Option<(Entity, f32, f32, bool)>> {
     let mut query = world.query::<(Entity, &Camera), ()>()?;
     let cameras = query.on(world)?;
     let active = cameras.iter().find(|(_, camera)| camera.active);
-    Ok(active.map(|(entity, camera)| (entity, camera.angle, camera.height)))
+    Ok(active.map(|(entity, camera)| (entity, camera.angle, camera.height, camera.tilts)))
 }
 
 pub fn camera_height(world: &mut World) -> Result<Option<(Eye, f32)>> {
-    let Some((entity, angle, height)) = active(world)? else {
+    let Some((entity, angle, height, tilts)) = active(world)? else {
         return Ok(None);
     };
     let known = places(world)?;
     let matrix = matrix_of(world, &known, entity);
     let mut eye = through(matrix, angle);
+    eye.lean = tilts.then(|| lean_of(&matrix, eye.forward));
     let swing = world
         .resource::<Moment>()
         .map_or(Vec3::ZERO, |moment| moment.swing());
@@ -104,9 +127,33 @@ pub fn through(matrix: Affine3A, angle: f32) -> Eye {
         from: matrix.translation.into(),
         forward: Vec3::from(matrix.matrix3 * Vec3A::NEG_Z).normalize_or(Vec3::NEG_Z),
         angle: angle.clamp(5.0, 150.0).to_radians(),
+        lean: None,
     }
 }
 
 pub fn camera(world: &mut World) -> Result<Option<Eye>> {
     Ok(camera_height(world)?.map(|(eye, _)| eye))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_leaning_eye_keeps_the_whole_turn_even_upside_down() {
+        for (x, y, z) in [
+            (0.3, 1.0, 0.7),
+            (1.55, 0.2, -2.9),
+            (-1.2, 3.0, 3.1),
+            (0.0, 0.0, 0.0),
+        ] {
+            let turn = Quat::from_rotation_y(y) * Quat::from_rotation_x(x) * Quat::from_rotation_z(z);
+            let matrix = Affine3A::from_quat(turn);
+            let mut eye = through(matrix, 60.0);
+            assert_eq!(eye.turn(), None);
+            eye.lean = Some(lean_of(&matrix, eye.forward));
+            let seen = eye.turn().unwrap();
+            assert!(seen.angle_between(turn) < 0.01, "{seen} is not {turn}");
+        }
+    }
 }

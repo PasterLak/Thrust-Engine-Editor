@@ -39,6 +39,7 @@ fn settle(session: &mut Session, show: &mut Screen) -> Result<()> {
         from: Vec3::ZERO,
         forward: Vec3::NEG_Z,
         angle: 1.0,
+        lean: None,
     };
     let begun = Instant::now();
     while begun.elapsed() < PATIENCE {

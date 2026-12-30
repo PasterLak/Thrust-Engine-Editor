@@ -31,6 +31,8 @@ pub mod drapes;
 mod dresses;
 mod effects;
 mod extras;
+#[cfg(feature = "vr")]
+pub(crate) mod eyes;
 mod gather;
 mod graphics;
 mod ground;
@@ -44,6 +46,7 @@ mod marks;
 mod outlines;
 #[cfg(feature = "live")]
 pub(crate) mod oven;
+mod own_air;
 pub(crate) mod painter;
 #[cfg(feature = "rays")]
 mod pen;
@@ -457,7 +460,7 @@ impl Show {
         &mut self,
         world: &World,
         view: &thrust_gl::Eyes<'_>,
-        layers: &[thrust_core::HostLayer; 2],
+        layers: &eyes::Layers,
     ) -> Result<()> {
         if let Some(eye) = view.eyes.first() {
             self.focus(eye.pose.position);
@@ -515,6 +518,7 @@ impl Show {
             self.studio.shot = Some((view, environment));
             self.echo = self.echo.saturating_sub(1);
         }
+        self.renderer.roll(eye.lean.unwrap_or(0.0));
         self.renderer.render(&view, &environment)
     }
 

@@ -98,6 +98,12 @@ pub const TIPS: &[Tip] = &[
         "Das Spiel wird durch diese Kamera gesehen. Sind mehrere an, zählt die erste.",
     ),
     (
+        "Camera.tilts",
+        "The horizon leans with the thing the camera sits on, in a headset too. For coasters, planes and ships.",
+        "Горизонт наклоняется вместе с объектом, на котором стоит камера, в шлеме тоже. Для горок, самолётов и кораблей.",
+        "Der Horizont neigt sich mit dem Ding, auf dem die Kamera sitzt, auch im Headset. Für Achterbahnen, Flugzeuge und Schiffe.",
+    ),
+    (
         "Lamp.color",
         "Color of the light.",
         "Цвет света.",

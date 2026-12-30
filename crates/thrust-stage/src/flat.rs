@@ -883,5 +883,6 @@ pub fn eye(world: &mut World) -> Result<Option<Eye>> {
         from: eye.from.with_z(away),
         forward: Vec3::NEG_Z,
         angle: eye.angle,
+        lean: None,
     }))
 }

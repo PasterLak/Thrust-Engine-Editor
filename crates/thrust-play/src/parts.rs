@@ -106,11 +106,13 @@ pub struct Camera {
     pub angle: f32,
     pub height: f32,
     pub active: bool,
+    pub tilts: bool,
 }
 part!(Camera {
     angle: 60.0,
     height: 10.0,
-    active: true
+    active: true,
+    tilts: false,
 });
 
 pub struct Lamp {

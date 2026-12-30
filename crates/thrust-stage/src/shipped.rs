@@ -254,6 +254,7 @@ impl Host for Game {
             from: Vec3::new(6.0, 5.0, 9.0),
             forward: Vec3::new(-0.5, -0.4, -0.8),
             angle: 60f32.to_radians(),
+            lean: None,
         };
         let seen = |show: &Screen, world: &mut thrust_ecs::World| -> Result<Eye> {
             let plain = if is_flat(world) { Eye::flat(10.0) } else { fallback };
@@ -413,11 +414,17 @@ pub fn run(open: impl FnOnce(&Path) -> Result<Session>) -> Result<()> {
     session.call(name.as_deref().unwrap_or("main"));
     #[cfg(feature = "vr")]
     if settings.get("vr").and_then(Value::as_bool) == Some(true) && !is_flat(&session.world) {
-        match crate::headset::find(title) {
-            Ok(source) => {
-                let cache = folder.join("cache");
-                return crate::headset::wear(session, source, [&folder, &cache]);
-            }
+        let spot = crate::headset::Spot {
+            title,
+            root: &folder,
+            cache: &folder.join("cache"),
+            #[cfg(feature = "rays")]
+            traced: crate::traced::is_wanted(&folder, &settings),
+            #[cfg(not(feature = "rays"))]
+            traced: false,
+        };
+        match crate::headset::find(&spot) {
+            Ok(source) => return crate::headset::wear(session, source),
             Err(error) => eprintln!("{error}"),
         }
     }

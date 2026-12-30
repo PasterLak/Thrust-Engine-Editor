@@ -1,7 +1,5 @@
 use std::sync::Arc;
 use thrust_asset::{AssetStore, Backdrop, Vertex};
-#[cfg(feature = "vr")]
-use thrust_core::HostLayer;
 use thrust_core::Result;
 use thrust_core::math::Affine3A;
 #[cfg(feature = "vr")]
@@ -9,8 +7,8 @@ use thrust_gl::Eyes;
 #[cfg(feature = "live")]
 use thrust_gl::FrameStats;
 use thrust_gl::{
-    Actor, Board, Burst, Effects, Environment, Instance, Lamp, Material, ParticleKind, Renderer, SceneDesc,
-    SceneMesh, SurfaceShader, View,
+    Actor, Board, Burst, Effects, Environment, Instance, Lamp, Material, OwnAir, ParticleKind, Renderer,
+    SceneDesc, SceneMesh, SurfaceShader, View,
 };
 use thrust_scene::Canvas;
 
@@ -173,6 +171,14 @@ impl Painter {
         both!(self, painter => painter.turn_backdrop(turn, light), draft => draft.turned = [turn, light]);
     }
 
+    pub fn roll(&mut self, radians: f32) {
+        both!(self, painter => painter.roll(radians), _draft => ());
+    }
+
+    pub fn set_own_air(&mut self, air: Option<OwnAir>) {
+        both!(self, painter => painter.set_own_air(air), draft => draft.own_air = air);
+    }
+
     pub fn set_effects(&mut self, effects: Effects) -> Result<()> {
         match self {
             Self::Plain(painter) => {
@@ -197,13 +203,24 @@ impl Painter {
     pub fn render_eyes(
         &mut self,
         view: &Eyes<'_>,
-        layers: &[HostLayer; 2],
+        layers: &super::eyes::Layers,
         environment: &Environment,
     ) -> Result<()> {
         match self {
-            Self::Plain(painter) => painter.render_eyes(view, layers, environment),
+            #[cfg_attr(not(feature = "rays"), allow(irrefutable_let_patterns))]
+            Self::Plain(painter) => {
+                let super::eyes::Layers::Plain(layers) = layers else {
+                    return Err(thrust_core::Error::new(
+                        "xr.light",
+                        "these layers are for traced light",
+                    ));
+                };
+                painter.render_eyes(view, layers, environment)
+            }
             #[cfg(feature = "rays")]
-            _ => Err(thrust_core::Error::new("xr.light", "traced light has one eye")),
+            Self::Rays(painter) => painter.render_eyes(view, layers, environment),
+            #[cfg(feature = "live")]
+            Self::Draft(_) => Ok(()),
         }
     }
 

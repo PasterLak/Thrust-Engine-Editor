@@ -12,8 +12,8 @@ use thrust_core::{Error, Result, ScaleController, ScaleLimits};
 #[cfg(feature = "live")]
 use thrust_gl::FrameStats;
 use thrust_gl::{
-    Actor, Burst, Effects, Environment, Instance, Lamp, Material, MaterialFlags, ParticleKind, SceneDesc,
-    SceneMesh, SurfaceShader, View,
+    Actor, Burst, Effects, Environment, Instance, Lamp, Material, MaterialFlags, OwnAir, ParticleKind,
+    SceneDesc, SceneMesh, SurfaceShader, View,
 };
 use thrust_gpu::{BufferId, BufferKind, Gpu, GpuConfig};
 use thrust_platform::Window;
@@ -36,9 +36,13 @@ pub struct Rays {
     back: Option<BufferId>,
     window: Option<Window>,
     shot: Option<(View, Environment)>,
-    size: [u32; 2],
+    pub(super) size: [u32; 2],
     left: u32,
     gathers: bool,
+    #[cfg(feature = "vr")]
+    pub(super) period: Option<f32>,
+    #[cfg(all(feature = "vr", feature = "live"))]
+    pub(super) kept: Option<[BufferId; 2]>,
     pace: Option<ScaleController>,
     pub(super) tuned: Tuned,
 }
@@ -55,7 +59,7 @@ fn pace(Fineness { scale, budget }: Fineness) -> Option<ScaleController> {
     })
 }
 
-fn bytes([width, height]: [u32; 2]) -> u64 {
+pub(super) fn bytes([width, height]: [u32; 2]) -> u64 {
     u64::from(width) * u64::from(height) * 4
 }
 
@@ -125,7 +129,7 @@ impl Rays {
         done
     }
 
-    fn build(
+    pub(super) fn build(
         mut gpu: Gpu,
         size: [u32; 2],
         scale: Fineness,
@@ -157,6 +161,10 @@ impl Rays {
             size,
             left: SETTLED,
             gathers: false,
+            #[cfg(feature = "vr")]
+            period: None,
+            #[cfg(all(feature = "vr", feature = "live"))]
+            kept: None,
             pace: pace(scale),
         })
     }
@@ -261,6 +269,14 @@ impl Rays {
         self.renderer.place_board(index, board)
     }
 
+    pub fn roll(&mut self, radians: f32) {
+        self.renderer.roll(radians);
+    }
+
+    pub fn set_own_air(&mut self, air: Option<OwnAir>) {
+        self.renderer.set_own_air(air);
+    }
+
     pub fn turn_backdrop(&mut self, turn: f32, light: f32) {
         self.renderer.turn_backdrop(turn, light);
     }
@@ -279,7 +295,7 @@ impl Rays {
         self.renderer.apply(&mut self.gpu, wanted)
     }
 
-    fn keep_pace(&mut self) -> Result<()> {
+    pub(super) fn keep_pace(&mut self) -> Result<()> {
         let time = self.renderer.stats().gpu_milliseconds;
         let Some(pace) = self.pace.as_mut().filter(|_| time > 0.0) else {
             return Ok(());
@@ -348,6 +364,7 @@ impl Rays {
         self.load_scene(&draft.desc, store)?;
         self.set_backdrop(draft.sky.as_deref())?;
         self.turn_backdrop(draft.turned[0], draft.turned[1]);
+        self.set_own_air(draft.own_air);
         self.set_effects(draft.effects)?;
         self.set_volumes(&draft.volumes);
         for dress in draft.dresses() {

@@ -4,8 +4,8 @@ use thrust_asset::{Backdrop, Vertex};
 use thrust_core::math::{Affine3A, Vec3};
 use thrust_core::{Error, Result};
 use thrust_gl::{
-    Actor, Effects, Instance, Lamp, Material, MaterialFlags, ParticleRoom, SceneDesc, SceneMesh, SceneRoom,
-    SurfaceShader,
+    Actor, Effects, Instance, Lamp, Material, MaterialFlags, OwnAir, ParticleRoom, SceneDesc, SceneMesh,
+    SceneRoom, SurfaceShader,
 };
 
 #[derive(Clone, Copy)]
@@ -27,6 +27,7 @@ pub struct Draft {
     pub looks: Vec<SurfaceShader>,
     pub sky: Option<Arc<Backdrop>>,
     pub turned: [f32; 2],
+    pub own_air: Option<OwnAir>,
     pub effects: Effects,
     pub volumes: Vec<thrust_render::VolumeEmitter>,
     dresses: BTreeMap<usize, Dress>,

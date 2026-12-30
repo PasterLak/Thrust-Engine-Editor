@@ -123,6 +123,10 @@ impl Rays {
                 self.keep_to(fine);
                 settings.scale = Some(fine.scale);
             }
+            #[cfg(feature = "vr")]
+            if self.period.is_some() {
+                settings = super::eyes::for_two_eyes(settings);
+            }
             self.focus_at(wanted.focus_distance);
             self.tuned.state.trouble.clear();
             if settings != self.settings() {

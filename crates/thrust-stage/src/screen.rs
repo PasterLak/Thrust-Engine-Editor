@@ -347,7 +347,7 @@ impl Screen {
         &mut self,
         world: &mut World,
         view: &thrust_gl::Eyes<'_>,
-        layers: &[thrust_core::HostLayer; 2],
+        layers: &crate::picture::eyes::Layers,
     ) -> Result<()> {
         let known = places(world)?;
         let eye = view.eyes.first().map_or(Vec3::ZERO, |eye| eye.pose.position);
@@ -357,6 +357,13 @@ impl Screen {
         show.render_eyes(world, view, layers)?;
         self.gather();
         Ok(())
+    }
+
+    #[cfg(all(feature = "vr", feature = "rays"))]
+    pub fn keep_rate(&mut self, period: f32) {
+        if let Some(rays) = self.solid.as_mut().and_then(Show::rays) {
+            rays.keep_rate(period);
+        }
     }
 
     pub fn waited(&self) -> Option<f32> {
@@ -393,6 +400,7 @@ mod live {
     use super::Screen;
     use crate::eye::Eye;
     use crate::picture::Outline;
+    use crate::picture::eyes::Layers;
     use crate::picture::studio::Order;
     use serde_json::Value;
     use std::collections::HashSet;
@@ -577,18 +585,25 @@ mod live {
             news.unwrap_or_default()
         }
 
-        pub fn stand_in_layers(&mut self) -> Result<[thrust_core::HostLayer; 2]> {
-            self.solid()?.painter().plain()?.stand_in_layers()
+        pub fn stand_in_layers(&mut self) -> Result<Layers> {
+            let show = self.solid()?;
+            if show.rays().is_some() {
+                return Ok(Layers::Kept);
+            }
+            show.painter().plain()?.stand_in_layers().map(Layers::Plain)
         }
 
-        pub fn save_eyes(
-            &mut self,
-            layers: &[thrust_core::HostLayer; 2],
-            file: &std::path::Path,
-        ) -> Result<()> {
-            let painter = self.solid()?.painter().plain()?;
-            let [left, right] = [painter.read_layer(layers[0])?, painter.read_layer(layers[1])?];
-            let [wide, high] = layers[0].size;
+        pub fn save_eyes(&mut self, layers: &Layers, file: &std::path::Path) -> Result<()> {
+            let [wide, high] = self.size;
+            let show = self.solid()?;
+            let [left, right] = match (layers, show.rays()) {
+                (_, Some(rays)) => rays.read_eyes()?,
+                (Layers::Plain(layers), None) => {
+                    let painter = show.painter().plain()?;
+                    [painter.read_layer(layers[0])?, painter.read_layer(layers[1])?]
+                }
+                _ => return Err(Error::new("xr.light", "these layers are for traced light")),
+            };
             let line = wide as usize * 4;
             let rows = left.chunks(line).zip(right.chunks(line));
             let both: Vec<u8> = rows.flat_map(|(left, right)| [left, right].concat()).collect();

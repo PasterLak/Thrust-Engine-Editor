@@ -83,9 +83,15 @@ fn try_on(mut paths: impl Iterator<Item = PathBuf>) -> Result<()> {
     let missing = || Error::new("stage.headset", "folder, library, scene and cache are needed");
     let mut path = || paths.next().ok_or_else(missing);
     let [root, library, scene, cache] = [path()?, path()?, path()?, path()?];
+    let spot = headset::Spot {
+        title: "Thrust Editor",
+        root: &root,
+        cache: &cache,
+        traced: settings::traced(&root).is_some(),
+    };
     let source = match std::env::var("THRUST_HEADSET") {
-        Ok(order) => headset::simulated(&order)?,
-        Err(_) => headset::find("Thrust Editor")?,
+        Ok(order) => headset::simulated(&order, &spot)?,
+        Err(_) => headset::find(&spot)?,
     };
     let mut session = session::Session::live(&library, &root)?;
     for problem in session.load(&settings::scene(&scene)?)? {
@@ -93,7 +99,7 @@ fn try_on(mut paths: impl Iterator<Item = PathBuf>) -> Result<()> {
     }
     let file = scene.file_name().unwrap_or_default().to_string_lossy();
     session.call(file.split('.').next().unwrap_or_default());
-    headset::wear(session, source, [&root, &cache])
+    headset::wear(session, source)
 }
 
 #[cfg(feature = "live")]

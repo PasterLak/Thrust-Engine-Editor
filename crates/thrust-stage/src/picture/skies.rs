@@ -91,6 +91,7 @@ impl Show {
                 skies.known = None;
             }
         }
+        self.renderer.set_own_air(super::own_air::of(world));
         self.renderer
             .turn_backdrop(picture.sky_turn.to_radians(), picture.sky_light);
         let effects = if plain {
@@ -133,6 +134,7 @@ mod tests {
             from,
             forward,
             angle: 1.0,
+            lean: None,
         };
         let begin = eye(Vec3::ZERO, Vec3::NEG_Z);
         assert!(!is_cut(&begin, &eye(Vec3::X, Vec3::NEG_Z)));

@@ -85,6 +85,7 @@ fn eye_of(session: &mut Session) -> Result<Eye> {
         from: thrust_core::math::Vec3::new(0.0, 0.0, 10.0),
         forward: thrust_core::math::Vec3::NEG_Z,
         angle: 1.0,
+        lean: None,
     }))
 }
 

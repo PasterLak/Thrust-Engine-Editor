@@ -175,6 +175,7 @@ impl Server {
                         from: Vec3::new(x, y, z),
                         forward: Vec3::new(right, up, back).normalize_or(Vec3::NEG_Z),
                         angle,
+                        lean: None,
                     };
                 }
                 if let Some(size) = numbers::<2>(message.get("size")) {
@@ -713,6 +714,7 @@ pub fn run(address: &str, token: &str, cache: &Path) -> Result<()> {
             from: Vec3::new(6.0, 5.0, 9.0),
             forward: Vec3::new(-0.5, -0.4, -0.8),
             angle: 60f32.to_radians(),
+            lean: None,
         },
         size,
         through_game: false,
