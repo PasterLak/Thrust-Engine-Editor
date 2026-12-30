@@ -1,6 +1,6 @@
 use super::{Mood, Work};
 use std::path::{Path, PathBuf};
-use thrust_core::{Error, Result};
+use thrust_core::Error;
 use thrust_play_build::blocks::{Program, find, packs};
 
 fn template(name: &str) -> String {
@@ -62,7 +62,7 @@ impl Work {
             Err(Error::new("editor.exists", format!("{id}.{} exists", packs::END)))
         } else {
             let stem = path.file_stem().unwrap_or_default().to_string_lossy();
-            crate::home::write(&path, template(&stem).as_bytes())
+            crate::home::write_through(&path, template(&stem).as_bytes())
         };
         match made {
             Ok(()) => {
@@ -95,7 +95,7 @@ impl Work {
             }
         };
         let path = self.free_block(&thrust_play_build::blocks::to_lua::plain(&name));
-        if let Err(error) = crate::home::write(&path, text.as_bytes()) {
+        if let Err(error) = crate::home::write_through(&path, text.as_bytes()) {
             self.tell(error.message, Mood::Bad);
             return false;
         }
@@ -111,24 +111,5 @@ impl Work {
         let shown = path.file_name().unwrap_or_default().to_string_lossy();
         self.tell(format!("{}: {shown}", self.t("block.saved")), Mood::Good);
         true
-    }
-
-    pub(super) fn move_block(&mut self, old: &Path, new: &Path) -> Result<()> {
-        let [from, to] = [old, new].map(packs::id_of);
-        if !packs::is_pack(old) || !packs::is_pack(new) || from == to {
-            return Ok(());
-        }
-        let scripts = self.scripts.iter().map(|(path, _)| path.clone());
-        let scripts = scripts.filter(|path| path.extension().is_some_and(|end| end == "blocks"));
-        for path in scripts.chain(packs::files(&self.project.root)) {
-            let read = std::fs::read_to_string(&path);
-            let text = read.map_err(Error::wrap("editor.read", path.display()))?;
-            let next = packs::renamed(&text, &from, &to);
-            if next != text {
-                crate::home::write(&path, next.as_bytes())?;
-            }
-        }
-        self.meet_blocks();
-        Ok(())
     }
 }

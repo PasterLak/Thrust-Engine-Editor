@@ -644,7 +644,7 @@ impl App {
 
     fn close_code(&mut self) {
         if let Some(mut code) = self.code.take() {
-            code.save_code();
+            code.finish();
             let place = code.root.to_string_lossy().into_owned();
             self.home.code.insert(place, code.saved());
             if let Err(error) = self.home.save() {
@@ -654,8 +654,11 @@ impl App {
     }
 
     fn settle(&mut self) {
-        if self.code.as_ref().is_some_and(|code| code.closing) {
-            self.close_code();
+        if let Some(code) = self.code.as_mut().filter(|code| code.closing) {
+            code.closing = code.may_close();
+            if code.closing {
+                self.close_code();
+            }
         }
         let Some(work) = &mut self.work else { return };
         if let Some(next) = work.speak.take() {

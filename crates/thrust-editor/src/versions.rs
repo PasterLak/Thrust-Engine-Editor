@@ -131,8 +131,13 @@ impl Work {
                 }
                 Ok(None) => {}
                 Err(error) => {
-                    self.tell(error.message.clone(), Mood::Bad);
-                    self.event(true, error.message);
+                    let text = if error.code == git::MERGING {
+                        self.t(git::MERGING).to_owned()
+                    } else {
+                        error.message
+                    };
+                    self.tell(text.clone(), Mood::Bad);
+                    self.event(true, text);
                 }
             }
         }

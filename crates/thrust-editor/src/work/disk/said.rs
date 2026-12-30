@@ -1,69 +1,7 @@
 use super::*;
-use crate::mentions::{self, Change, Part, Sort};
+use crate::mentions::{self, Change, Sort};
 
 impl Work {
-    pub(super) fn mend_code(
-        &mut self,
-        swap: Option<&Swap>,
-        prefabs: &[(String, String)],
-        script: Option<[&Path; 2]>,
-    ) -> Result<()> {
-        let part = |path: &Path| thrust_play_build::blocks::part_name(&stem(path));
-        let names = script.map(|both| both.map(part));
-        let stems = script.map(|both| both.map(stem));
-        let own = script
-            .and_then(|[_, goal]| self.text_of(goal))
-            .unwrap_or_default();
-        let change = Change {
-            swap,
-            prefabs,
-            thing: None,
-            part: names
-                .as_ref()
-                .zip(stems.as_ref())
-                .map(|([old, new], stems)| Part {
-                    old,
-                    new,
-                    stems: [&stems[0], &stems[1]],
-                    own: &own,
-                }),
-        };
-        self.rewrite(&change, script)
-    }
-
-    fn rewrite(&mut self, change: &Change, script: Option<[&Path; 2]>) -> Result<()> {
-        let scripts = self.scripts.iter().map(|(path, _)| path);
-        let paths: Vec<_> = scripts
-            .chain(&self.rules)
-            .chain(&self.minds)
-            .chain(&self.tests)
-            .cloned()
-            .collect();
-        let mut changed = Vec::new();
-        for mut path in paths {
-            if let Some([old, new]) = script
-                && path == old
-            {
-                new.clone_into(&mut path);
-            }
-            let Some(before) = self.text_of(&path) else {
-                continue;
-            };
-            let Some(after) = change.mend(Tongue::of(&path), &before) else {
-                continue;
-            };
-            if self.put_text(&path, &before, &after)? {
-                changed.push(last(&path.to_string_lossy().replace('\\', "/")).to_owned());
-            }
-        }
-        self.desk.save()?;
-        if !changed.is_empty() {
-            let text = format!("{}: {}", self.t("desk.renamed"), changed.join(", "));
-            self.tell(text, Mood::Good);
-        }
-        Ok(())
-    }
-
     pub(in crate::work) fn rename_in_code(&mut self, [old, new]: [&str; 2]) {
         let numbered = |name: &str| {
             let number = name.strip_prefix(old).and_then(|rest| rest.strip_prefix(' '));
@@ -88,8 +26,8 @@ impl Work {
                 part: None,
                 thing: Some([old, new]),
             };
-            if let Err(error) = self.rewrite(&change, None) {
-                return self.tell(error.message, Mood::Bad);
+            if let Err(error) = self.change_code(change) {
+                return self.tell_code(error);
             }
         }
         self.mind_scripts([old, new]);

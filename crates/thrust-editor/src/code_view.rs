@@ -319,4 +319,7 @@ pub fn show(ui: &mut Ui, code: &mut Code, now: f64) {
     }
     controls(ui, code, top, now);
     side(ui, code, left);
+    if let Some(act) = crate::question::ask(ui, &mut code.question) {
+        code.answered(act);
+    }
 }

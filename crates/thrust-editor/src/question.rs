@@ -1,4 +1,8 @@
+use crate::desk::disk::Pick;
+use crate::journal::Kept;
+use crate::words::{Language, find};
 use crate::work::{Act, Work};
+use std::path::{Path, PathBuf};
 use thrust_ui::{Icon, Rect, Theme, Tone, Ui};
 
 const WIDE: f32 = 500.0;
@@ -14,11 +18,15 @@ pub enum Answer {
     Wait,
     Trust,
     Look,
+    Page(Pick, PathBuf),
+    Recover(bool),
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Matter {
     Clash,
+    Page,
+    Journal,
     Unsaved,
     Hung,
     Trust,
@@ -31,6 +39,57 @@ pub struct Question {
     pub text: String,
     pub answers: Vec<(String, Option<Act>)>,
     pub forced: bool,
+}
+
+impl Question {
+    pub fn of_page(language: Language, path: &Path) -> Self {
+        let t = |key: &'static str| find(language, key).unwrap_or(key).to_owned();
+        let answer = |key, pick| {
+            let act = Act::Answer(Answer::Page(pick, path.to_owned()));
+            (t(key), Some(act))
+        };
+        let name = path.file_name().unwrap_or_default().to_string_lossy();
+        Self {
+            matter: Matter::Page,
+            title: format!("{name}: {}", t("clash.code.title")),
+            text: t("clash.code.text"),
+            answers: vec![
+                answer("clash.both", Pick::Both),
+                answer("clash.theirs", Pick::Theirs),
+                answer("clash.mine", Pick::Mine),
+            ],
+            forced: true,
+        }
+    }
+
+    pub fn of_journal(language: Language, kept: &Kept) -> Self {
+        let t = |key: &'static str| find(language, key).unwrap_or(key).to_owned();
+        Self {
+            matter: Matter::Journal,
+            title: t("journal.title"),
+            text: kept.describe(language),
+            answers: vec![
+                (t("journal.restore"), Some(Act::Answer(Answer::Recover(true)))),
+                (t("journal.drop"), Some(Act::Answer(Answer::Recover(false)))),
+            ],
+            forced: true,
+        }
+    }
+
+    pub fn of_closing(language: Language, [title, text]: [&'static str; 2]) -> Self {
+        let t = |key: &'static str| find(language, key).unwrap_or(key).to_owned();
+        Self {
+            matter: Matter::Unsaved,
+            title: t(title),
+            text: t(text),
+            answers: vec![
+                (t("unsaved.again"), Some(Act::Close)),
+                (t("unsaved.leave"), Some(Act::Answer(Answer::Leave))),
+                (t("unsaved.stay"), None),
+            ],
+            forced: false,
+        }
+    }
 }
 
 fn lines(ui: &mut Ui, text: &str, room: f32) -> Vec<String> {
@@ -55,9 +114,13 @@ fn lines(ui: &mut Ui, text: &str, room: f32) -> Vec<String> {
 }
 
 pub fn show(ui: &mut Ui, work: &mut Work) {
-    let Some(question) = work.question.take() else {
-        return;
-    };
+    if let Some(act) = ask(ui, &mut work.question) {
+        work.act(act);
+    }
+}
+
+pub fn ask(ui: &mut Ui, asked: &mut Option<Question>) -> Option<Act> {
+    let question = asked.take()?;
     let wide = WIDE.min(ui.screen.w - 30.0);
     let words = lines(ui, &question.text, wide - 48.0);
     let rows = question.answers.len() as f32;
@@ -93,12 +156,8 @@ pub fn show(ui: &mut Ui, work: &mut Work) {
         chosen = Some(None);
     }
     ui.close_modal();
-    match chosen {
-        Some(act) => {
-            if let Some(act) = act {
-                work.act(act);
-            }
-        }
-        None => work.question = Some(question),
+    if chosen.is_none() {
+        *asked = Some(question);
     }
+    chosen.flatten()
 }

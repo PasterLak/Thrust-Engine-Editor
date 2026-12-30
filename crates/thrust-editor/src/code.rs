@@ -3,9 +3,12 @@ mod programs;
 
 use crate::builder::{Brake, Problem, compile, quiet};
 use crate::desk::Desk;
+use crate::journal::{Draft, Journal};
 use crate::launch;
+use crate::question::{Answer, Question};
 use crate::watch::watch_code;
 use crate::words::{Language, find};
+use crate::work::Act;
 pub use agent::Agent;
 use programs::*;
 use serde_json::{Value, json};
@@ -77,6 +80,9 @@ pub struct Code {
     pub tests: Option<(u32, u32)>,
     pub closing: bool,
     pub desk: Desk,
+    pub question: Option<Question>,
+    abandoned: bool,
+    journal: Journal,
     pub agent: Option<Agent>,
     pub looking: bool,
     game: Option<Child>,
@@ -249,6 +255,9 @@ impl Code {
             tests: None,
             closing: false,
             desk: Desk::new(root, false, 13.0),
+            question: None,
+            abandoned: false,
+            journal: Journal::new(root),
             agent: None,
             looking: true,
             game: None,
@@ -303,6 +312,93 @@ impl Code {
     pub fn save_code(&mut self) {
         if let Err(error) = self.desk.save() {
             self.lines.push_back(error.to_string());
+        }
+    }
+
+    pub fn may_close(&mut self) -> bool {
+        if self.abandoned {
+            return true;
+        }
+        self.save_code();
+        if self.ask_page() {
+            return false;
+        }
+        let left = self.desk.unsaved().next().is_some();
+        if left {
+            let words = ["unsaved.code.title", "unsaved.code.text"];
+            self.question = Some(Question::of_closing(self.language, words));
+        }
+        !left
+    }
+
+    fn ask_page(&mut self) -> bool {
+        if self.question.is_none()
+            && let Some(path) = self.desk.clashed()
+        {
+            self.question = Some(Question::of_page(self.language, path));
+            return true;
+        }
+        self.desk.clashed().is_some()
+    }
+
+    fn draft(&self) -> Draft {
+        Draft {
+            scene: None,
+            pages: self.desk.drafts(),
+        }
+    }
+
+    fn poll_journal(&mut self) -> bool {
+        if let Some(trouble) = self.journal.poll() {
+            self.line(format!("{}: {trouble}", self.t("journal.failed")));
+        }
+        if let Some(kept) = self.journal.found() {
+            let asks = self.question.is_none();
+            if asks {
+                self.question = Some(Question::of_journal(self.language, kept));
+            }
+            return asks;
+        }
+        if self.journal.is_due(self.now, self.desk.mark(0)) {
+            self.journal.write(self.draft());
+        }
+        false
+    }
+
+    pub fn finish(&mut self) {
+        self.save_code();
+        let left = !self.abandoned && self.desk.unsaved().next().is_some();
+        let draft = left.then(|| self.draft());
+        self.journal.finish(draft);
+    }
+
+    pub fn answered(&mut self, act: Act) {
+        match act {
+            Act::Answer(Answer::Recover(false)) => self.journal.forget(),
+            Act::Answer(Answer::Recover(true)) => {
+                let Some(kept) = self.journal.take() else {
+                    return;
+                };
+                let line = if self.desk.bring_back(kept.pages, self.now) {
+                    self.t("journal.restored").to_owned()
+                } else {
+                    self.journal.put_aside();
+                    let folder = crate::journal::folder().join("old");
+                    format!("{} {}", self.t("journal.kept"), folder.display())
+                };
+                self.lines.push_back(line);
+            }
+            Act::Close => self.closing = true,
+            Act::Answer(Answer::Leave) => (self.abandoned, self.closing) = (true, true),
+            Act::Answer(Answer::Page(pick, path)) => {
+                let line = match self.desk.settle(&path, pick, self.now) {
+                    Ok(Some(copy)) => format!("{}: {}", self.t("clash.code.copied"), copy.display()),
+                    Ok(None) => return,
+                    Err(error) => error.to_string(),
+                };
+                self.lines.push_back(line);
+            }
+            _ => {}
         }
     }
 
@@ -423,7 +519,7 @@ impl Code {
     pub fn poll(&mut self, now: f64) -> bool {
         self.now = now;
         self.desk.refresh_at(now);
-        let mut busy = self.task.is_some() || self.looking;
+        let mut busy = self.task.is_some() || self.looking || self.ask_page() | self.poll_journal();
         match self.desk.think(now) {
             Ok(thinks) => busy |= thinks,
             Err(error) => self.line(error.to_string()),

@@ -1639,6 +1639,52 @@ pub const WORDS: &[(&str, &str)] = &[
     ("unsaved.again", "Noch einmal versuchen und schließen"),
     ("unsaved.leave", "Schließen und Änderungen verlieren"),
     ("unsaved.stay", "Im Editor bleiben"),
+    (
+        "versions.merging",
+        "Eine Zusammenführung ist nicht beendet. Beende sie oder brich sie dort ab, wo sie begonnen wurde, und hole die Versionen dann noch einmal.",
+    ),
+    (
+        "clash.none",
+        "Die Datei auf der Platte ist nicht lesbar, es wurde nichts übernommen",
+    ),
+    ("clash.code.title", "Außerhalb des Editors geändert"),
+    (
+        "clash.code.text",
+        "Diese Datei wurde auf der Platte geändert, und auch hier gibt es ungespeicherte Änderungen. Bis zu deiner Wahl wird nichts geschrieben.",
+    ),
+    (
+        "clash.code.taken",
+        "Die Datei wurde neu gelesen. Rückgängig im Code holt deinen Text zurück.",
+    ),
+    ("clash.code.copied", "Dein Text liegt jetzt in"),
+    (
+        "unsaved.code.title",
+        "Einige Dateien konnten nicht gespeichert werden",
+    ),
+    (
+        "unsaved.code.text",
+        "Vielleicht ist die Platte voll oder eine Datei gesperrt. Deine Änderungen sind noch im Editor.",
+    ),
+    ("journal.title", "Nicht gespeicherte Arbeit gefunden"),
+    (
+        "journal.text",
+        "Der Editor wurde geschlossen, bevor diese Änderungen gespeichert waren.",
+    ),
+    ("journal.restore", "Zurückholen"),
+    ("journal.drop", "Löschen und die Dateien so lassen"),
+    (
+        "journal.restored",
+        "Die Arbeit ist wieder da. Rückgängig entfernt sie wieder.",
+    ),
+    (
+        "journal.failed",
+        "Nicht gespeicherte Arbeit kann nicht gesichert werden",
+    ),
+    ("journal.kept", "Nicht alles kam zurück, die Kopie liegt in"),
+    (
+        "settings.damaged",
+        "thrust.json wurde von Hand geändert und ist nicht lesbar. Es wurde nichts geschrieben, repariere zuerst die Datei.",
+    ),
     ("hung.title", "Das Spiel antwortet nicht"),
     (
         "hung.text",

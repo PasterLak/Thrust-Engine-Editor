@@ -35,6 +35,7 @@ impl Work {
     }
 
     pub fn set_project(&mut self, name: &str, value: Value) {
+        self.meet_settings();
         self.project.settings[name] = value.clone();
         if name == "name" {
             value
@@ -43,7 +44,7 @@ impl Work {
                 .clone_into(&mut self.project.name);
         }
         if let Err(error) = self.project.save_settings() {
-            self.tell(error.message, Mood::Bad);
+            self.tell_trouble(error);
         }
         if name == "imports" {
             let value = self.project.settings.get("imports").cloned();
@@ -62,7 +63,7 @@ impl Work {
         if name == self.scene {
             return;
         }
-        if !self.may_close() {
+        if !self.may_leave() {
             return;
         }
         let path = self.project.scene_path(name);
@@ -274,7 +275,7 @@ impl Work {
         let folder = self.folder_for("materials");
         if folder != self.project.places.short("materials") {
             let path = self.project.root.join(&folder).join(format!("{name}.json"));
-            if let Err(error) = crate::home::write(&path, format!("{value:#}\n").as_bytes()) {
+            if let Err(error) = crate::home::write_through(&path, format!("{value:#}\n").as_bytes()) {
                 return self.tell(error.message, Mood::Bad);
             }
             self.material_places.insert(name.clone(), folder.clone());

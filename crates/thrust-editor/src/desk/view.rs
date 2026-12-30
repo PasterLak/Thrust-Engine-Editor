@@ -78,8 +78,8 @@ fn tabs(ui: &mut Ui, desk: &mut Desk, mut head: Rect, language: Language) -> Res
             aimed = Some(index);
         }
         if own.started && index != desk.shown {
-            desk.save()?;
             (desk.shown, desk.offer) = (index, None);
+            desk.save()?;
         }
         let ground = if index == desk.shown {
             Theme::ground()

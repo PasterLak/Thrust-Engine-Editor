@@ -87,7 +87,7 @@ impl Work {
                 let text = std::fs::read_to_string(&path)
                     .map_err(Error::wrap("editor.script", path.display()))?
                     .replace("@CAMERA@", camera);
-                crate::home::write(&path, text.as_bytes())
+                crate::home::write_through(&path, text.as_bytes())
             });
         match made {
             Ok(()) => {

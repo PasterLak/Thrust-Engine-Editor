@@ -39,7 +39,7 @@ struct Desk {
     seen: Arc<Mutex<u64>>,
 }
 
-fn same(one: &Value, two: &Value) -> bool {
+pub fn same(one: &Value, two: &Value) -> bool {
     match (one, two) {
         (Value::Number(one), Value::Number(two)) => {
             let [one, two] = [one, two].map(|value| value.as_f64().unwrap_or(0.0));
@@ -56,6 +56,17 @@ fn same(one: &Value, two: &Value) -> bool {
 pub fn alike(one: &Map<String, Value>, two: &Map<String, Value>) -> bool {
     let found = |(name, value): (&String, &Value)| two.get(name).is_some_and(|other| same(value, other));
     one.len() == two.len() && one.iter().all(found)
+}
+
+fn is_twin(one: &str, two: &str) -> bool {
+    one.to_lowercase() == two.to_lowercase()
+}
+
+pub fn is_one_file(one: &Path, two: &Path) -> bool {
+    match [one, two].map(std::fs::canonicalize) {
+        [Ok(one), Ok(two)] => one == two,
+        _ => false,
+    }
 }
 
 pub fn print_of(path: &Path) -> u64 {
@@ -75,8 +86,8 @@ impl Desk {
         match read(&path) {
             Ok(found) => {
                 let whole = merged(blank_material(), &found);
-                let known = [self.known.get(name), value];
-                let mut known = known.into_iter().flatten();
+                let named = self.known.iter().filter(|(known, _)| is_twin(known, name));
+                let mut known = named.map(|(_, known)| known).chain(value);
                 !known.any(|known| same(known, &found) || same(known, &whole))
             }
             Err(_) => true,
@@ -112,8 +123,15 @@ impl Desk {
             let text = format!("{value:#}\n");
             write_through(&self.file_of(name), text.as_bytes())?;
         }
+        let kept = |path: &Path, name: &str| {
+            let mut twins = state.materials.keys().filter(|own| is_twin(own, name));
+            twins.any(|own| is_one_file(path, &self.file_of(own)))
+        };
         for name in gone {
-            let _ = std::fs::remove_file(self.file_of(name));
+            let path = self.file_of(name);
+            if !kept(&path, name) {
+                let _ = std::fs::remove_file(path);
+            }
         }
         self.known.clone_from(&state.materials);
         Ok(true)
@@ -214,6 +232,26 @@ mod tests {
         saver.save(2, &State::default(), false);
         saver.settle();
         assert!(!file.exists());
+        drop(saver);
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn a_material_renamed_by_case_keeps_its_file() {
+        let root = std::env::temp_dir().join(format!("thrust-case-{}", std::process::id()));
+        let saver = Saver::new(root.join("scenes/a.scene.json"), 0, &root, Materials::default()).unwrap();
+        for name in ["Gold", "gold", "Gold"] {
+            let mut state = State::default();
+            Arc::make_mut(&mut state.materials).insert(name.into(), json!({ "metal": 1.0 }));
+            saver.save(1, &state, false);
+            saver.settle();
+            assert!(matches!(saver.done.try_recv().unwrap(), Outcome::Kept(1)));
+            let files = std::fs::read_dir(root.join("materials")).unwrap().flatten();
+            let files: Vec<_> = files
+                .map(|file| file.file_name().into_string().unwrap())
+                .collect();
+            assert_eq!(files, [format!("{name}.json")]);
+        }
         drop(saver);
         std::fs::remove_dir_all(root).unwrap();
     }

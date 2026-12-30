@@ -78,11 +78,23 @@ impl Work {
         } else {
             self.do_again(&trace)
         };
+        let fresh = self.steps.fresh.take();
+        let failed = outcome.is_err();
         if let Err(error) = outcome {
-            self.steps.fresh = None;
-            return self.tell(error.message, Mood::Bad);
+            self.tell_trouble(error);
         }
-        let trace = match self.steps.fresh.take() {
+        if failed && fresh.is_none() {
+            if self.can_repeat(&trace, back) {
+                let from = if back {
+                    &mut self.steps.undo
+                } else {
+                    &mut self.steps.redo
+                };
+                from.push((order, trace));
+            }
+            return;
+        }
+        let trace = match fresh {
             Some(fresh) if !back => fresh,
             _ => trace,
         };
@@ -92,6 +104,9 @@ impl Work {
             &mut self.steps.undo
         };
         to.push((order, trace));
+        if failed {
+            return;
+        }
         let word = self.t(if back { "undo.file" } else { "redo.file" });
         self.tell(format!("{word}: {name}"), Mood::Good);
     }
@@ -99,6 +114,20 @@ impl Work {
     fn names(&self) -> std::collections::HashMap<u32, String> {
         let things = self.document.state.things.iter();
         things.map(|thing| (thing.id, thing.name().to_owned())).collect()
+    }
+
+    fn can_repeat(&self, trace: &Trace, back: bool) -> bool {
+        let root = &self.project.root;
+        let has = |name: &String| self.document.state.materials.contains_key(name);
+        match trace {
+            Trace::Moved(old, new) => root.join(if back { new } else { old }).exists(),
+            Trace::Script(old, new) => if back { new } else { old }.exists(),
+            Trace::Material(old, new) => has(if back { new } else { old }),
+            Trace::Made(path) => !back || root.join(path).exists(),
+            Trace::Binned(_, kept) if back => kept.exists(),
+            Trace::Binned(Spot::Material(name), _) => has(name),
+            Trace::Binned(spot, _) => self.path_of(spot).exists(),
+        }
     }
 
     fn take_back(&mut self, trace: &Trace) -> Result<()> {

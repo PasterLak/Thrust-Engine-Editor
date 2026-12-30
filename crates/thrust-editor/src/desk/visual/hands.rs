@@ -355,9 +355,7 @@ impl Visual {
                     continue;
                 }
                 Typed::Shortcut('s') => {
-                    if let Err(error) = work.desk.save() {
-                        work.tell(error.message, Mood::Bad);
-                    }
+                    work.save_code();
                     continue;
                 }
                 Typed::Escape => {

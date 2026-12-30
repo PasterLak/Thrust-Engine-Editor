@@ -433,6 +433,7 @@ impl Driver {
                 self.note(start);
                 self.wait_open()?;
             }
+            "crash" => self.app.work = None,
             "code" => self.code(value)?,
             "wait" => self.wait(step)?,
             "expect" => {

@@ -1,0 +1,18 @@
+[
+  {"new": {"folder": "@ROOT@", "name": "Shared", "template": "walk"}},
+  {"wait": {"at": "/pictures", "above": 0}, "seconds": 40},
+  {"press": "Player"},
+  {"frames": 5},
+  {"act": "prefab"},
+  {"wait": {"at": "/prefabs", "has": "player"}, "seconds": 10},
+  {"wait": {"at": "/bond/1", "is": "player"}, "seconds": 5},
+  {"act": "enter prefab"},
+  {"wait": {"at": "/scene", "is": "prefabs/player"}, "seconds": 5},
+  {"wait": {"at": "/names", "is": ["Player"]}, "seconds": 5},
+  {"frames": 60},
+  {"write": {"file": "@ROOT@/Shared/prefabs/player.json", "swap": "\"text\": \"Player\"", "text": "\"text\": \"Hero\""}},
+  {"wait": {"at": "/names", "is": ["Hero"]}, "seconds": 12},
+  {"expect": {"at": "/question", "is": null}},
+  {"act": "undo"},
+  {"wait": {"at": "/names", "is": ["Player"]}, "seconds": 12}
+]

@@ -6,6 +6,7 @@ use thrust_core::{Error, Result};
 
 const MOST: &str = "--max-count=300";
 const MOST_LINES: usize = 3000;
+pub const MERGING: &str = "versions.merging";
 const FORM: &str = "--format=%H%x1f%an%x1f%cd%x1f%s";
 
 #[derive(Clone, PartialEq, Eq, Debug)]
@@ -114,7 +115,7 @@ impl Git {
         command
             .arg("-C")
             .arg(&self.root)
-            .args(["-c", "core.quotepath=false"])
+            .args(["--literal-pathspecs", "-c", "core.quotepath=false"])
             .args(words)
             .env("GIT_TERMINAL_PROMPT", "0")
             .env("GIT_EDITOR", "true")
@@ -178,6 +179,13 @@ impl Git {
             .unwrap_or_default();
         head_of(&mut state, &status);
         state.changes = changes_of(&status);
+        let above = self.run(&["rev-parse", "--show-prefix"]).unwrap_or_default();
+        let above = above.trim_end_matches(['\r', '\n']);
+        for change in &mut state.changes {
+            if let Some(own) = change.path.strip_prefix(above) {
+                change.path = own.to_owned();
+            }
+        }
         state.named =
             !self.ask(&["config", "user.name"]).is_empty() && !self.ask(&["config", "user.email"]).is_empty();
         let branches = self.ask(&["branch", "--format=%(refname:short)"]);
@@ -210,10 +218,20 @@ impl Git {
         self.run(&["restore", &source, "--worktree", "--", "."]).map(drop)
     }
 
+    fn is_merging(&self) -> bool {
+        self.run(&["rev-parse", "--quiet", "--verify", "MERGE_HEAD"])
+            .is_ok()
+    }
+
     fn pull(&self) -> Result<()> {
+        if self.is_merging() {
+            return Err(Error::new(MERGING, "a merge is not finished"));
+        }
         self.far(&["fetch", "--quiet", "origin"])?;
         if let Err(error) = self.run(&["merge", "--quiet", "--no-edit", "@{upstream}"]) {
-            let _ = self.run(&["merge", "--abort"]);
+            if self.is_merging() {
+                let _ = self.run(&["merge", "--abort"]);
+            }
             return Err(error);
         }
         Ok(())
@@ -302,75 +320,4 @@ impl Git {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn versions_are_kept_brought_back_and_never_lose_work() {
-        let root = std::env::temp_dir().join(format!("thrust-versions-{}", std::process::id()));
-        std::fs::create_dir_all(root.join("scenes")).unwrap();
-        let scene = root.join("scenes/my scene.json");
-        let git = Git::new(&root);
-        assert!(!git.state().here);
-        git.work(&Deed::Start).unwrap();
-        git.run(&["config", "core.autocrlf", "false"]).unwrap();
-        git.work(&Deed::Name("Tester".into(), "tester@example.com".into()))
-            .unwrap();
-        std::fs::write(&scene, "one\n").unwrap();
-        let state = git.state();
-        assert!(state.here && state.named && state.versions.is_empty());
-        assert_eq!(
-            state.changes,
-            [Change {
-                mark: 'A',
-                path: "scenes/my scene.json".into()
-            }]
-        );
-        git.work(&Deed::Keep("First".into())).unwrap();
-        std::fs::write(&scene, "two\n").unwrap();
-        assert_eq!(git.state().changes[0].mark, 'M');
-        assert!(
-            git.show(&Sight::File("scenes/my scene.json".into()))
-                .contains(&"+two".to_owned())
-        );
-        let first = git.state().versions[0].hash.clone();
-        git.work(&Deed::Restore(first)).unwrap();
-        assert_eq!(std::fs::read_to_string(&scene).unwrap(), "one\n");
-        let state = git.state();
-        assert_eq!(state.versions.len(), 2);
-        assert!(state.versions[0].text.starts_with("Before going back") && state.versions[1].text == "First");
-        git.work(&Deed::Discard("scenes/my scene.json".into())).unwrap();
-        assert_eq!(std::fs::read_to_string(&scene).unwrap(), "two\n");
-        git.work(&Deed::Branch("try".into())).unwrap();
-        let state = git.state();
-        assert!(state.branch == "try" && state.branches.len() == 2 && state.changes.is_empty());
-        assert!(git.work(&Deed::Branch("--bad".into())).is_err());
-        assert!(git.work(&Deed::Home("ext::sh -c x".into())).is_err());
-        std::fs::remove_dir_all(root).unwrap();
-    }
-
-    #[test]
-    fn renamed_and_clashing_files_are_read() {
-        let text = "# branch.head main\0# branch.upstream origin/main\0# branch.ab +2 -3\0\
-            1 .M N... 100644 100644 100644 a b scenes/a b.json\0\
-            2 R. N... 100644 100644 100644 a b R100 new.lua\0old.lua\0\
-            u UU N... 1 2 3 4 a b c thrust.json\0? x.png\0";
-        let found: Vec<_> = changes_of(text)
-            .into_iter()
-            .map(|change| (change.mark, change.path))
-            .collect();
-        let want = [
-            ('M', "scenes/a b.json"),
-            ('R', "new.lua"),
-            ('U', "thrust.json"),
-            ('A', "x.png"),
-        ];
-        assert_eq!(found, want.map(|(mark, path)| (mark, path.to_owned())));
-        let mut state = State::default();
-        head_of(&mut state, text);
-        assert_eq!(
-            (state.branch.as_str(), state.ahead, state.behind, state.tracked),
-            ("main", 2, 3, true)
-        );
-    }
-}
+mod tests;

@@ -114,8 +114,22 @@ impl Work {
         self.desk.words = words;
     }
 
-    pub(super) fn save_code(&mut self) {
+    pub(crate) fn save_code(&mut self) {
         if let Err(error) = self.desk.save() {
+            self.tell_code(error);
+        }
+    }
+
+    pub(crate) fn tell_trouble(&mut self, error: thrust_core::Error) {
+        if error.code == DAMAGED {
+            self.tell(self.t(DAMAGED), Mood::Bad);
+        } else {
+            self.tell(error.message, Mood::Bad);
+        }
+    }
+
+    pub(crate) fn tell_code(&mut self, error: thrust_core::Error) {
+        if error.code != CLASH {
             self.tell(error.message, Mood::Bad);
         }
     }

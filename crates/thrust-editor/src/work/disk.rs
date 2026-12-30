@@ -1,4 +1,6 @@
+mod batch;
 mod moves;
+mod plan;
 mod relocate;
 mod said;
 mod steps;
@@ -8,6 +10,7 @@ use super::*;
 use crate::edits::merged;
 use crate::library::needs;
 use crate::project::{SCENE_END, file_name, scene_name, slug_of, valid_name};
+pub(super) use batch::Batch;
 use std::path::Path;
 pub use steps::Steps;
 use steps::Trace;
@@ -85,18 +88,6 @@ pub(super) fn rename(from: &Path, to: &Path) -> Result<()> {
     std::fs::rename(from, to).map_err(failed())
 }
 
-fn mend_file(path: &Path, swap: &Swap) -> Result<Option<(PathBuf, String)>> {
-    let failed = || Error::wrap("editor.rename", path.display());
-    let text = std::fs::read_to_string(path).map_err(failed())?;
-    if !swap.concerns(&text) {
-        return Ok(None);
-    }
-    let mut value: Value =
-        serde_json::from_str(&text).map_err(Error::wrap("editor.rename", path.display()))?;
-    let changed = swap.mend(&mut value);
-    Ok(changed.then(|| (path.to_owned(), format!("{value:#}\n"))))
-}
-
 impl Work {
     pub fn folder_color(&self, path: &str) -> Option<[f32; 3]> {
         let all = self.project.settings.get("folders")?;
@@ -127,17 +118,6 @@ impl Work {
         all.into_iter()
             .map(|(path, color)| (from_root(path, &self.folders), color))
             .collect()
-    }
-
-    fn move_colors(&mut self, old: &str, new: &str) {
-        let all = self.folder_colors();
-        if all.keys().any(|path| moved(path, old, new).is_some()) {
-            let next = all
-                .into_iter()
-                .map(|(path, color)| (moved(&path, old, new).unwrap_or(path), color));
-            let next = next.collect();
-            self.set_project("folders", Value::Object(next));
-        }
     }
 
     pub fn is_folder(&self, path: &str) -> bool {
@@ -177,7 +157,13 @@ impl Work {
     }
 
     pub(crate) fn calm(&mut self) -> Result<()> {
-        self.desk.save()?;
+        self.desk.save().map_err(|error| {
+            if error.code == CLASH {
+                Error::new(CLASH, self.t("clash.code.title"))
+            } else {
+                error
+            }
+        })?;
         self.save_now();
         self.saver.settle();
         match self.poll_saver() {
@@ -238,7 +224,7 @@ impl Work {
         };
         self.steps.keep();
         if let Err(error) = outcome {
-            self.tell(error.message, Mood::Bad);
+            self.tell_trouble(error);
         }
     }
 
@@ -344,11 +330,11 @@ impl Work {
         }
         let path = self.path_of(&spot);
         let kept = self.bin(&path)?;
+        self.steps.fresh = Some(Trace::Binned(spot.clone(), kept.clone()));
+        self.binned.push((path.clone(), kept.clone()));
         if let Spot::Scene(name) = &spot {
             let light = self.project.light_path(name);
-            if light.is_file() {
-                rename(&light, &kept.with_file_name(format!("{}.light", last(name))))?;
-            }
+            self.carry_light(&light, &kept.with_file_name(format!("{}.light", last(name))));
         }
         if let Spot::Asset(path) = &spot {
             self.assets.retain(|known| moved(known, path, "").is_none());
@@ -364,8 +350,6 @@ impl Work {
             }
         }
         let needed = self.needed_by(&path);
-        self.steps.fresh = Some(Trace::Binned(spot.clone(), kept.clone()));
-        self.binned.push((path, kept));
         let mut text = format!("{}: {}", self.t("folder.binned"), self.label_of(&spot));
         if let Some(who) = needed {
             text = format!("{text}. {}: {who}", self.t("check.used"));
@@ -395,11 +379,17 @@ impl Work {
         if path.to_string_lossy().ends_with(SCENE_END) {
             let name = scene_name(&path);
             let light = kept.with_file_name(format!("{}.light", last(&name)));
-            if light.is_file() {
-                rename(&light, &self.project.light_path(&name))?;
-            }
+            self.carry_light(&light, &self.project.light_path(&name));
         }
         Ok(())
+    }
+
+    fn carry_light(&mut self, from: &Path, to: &Path) {
+        if from.is_file()
+            && let Err(error) = rename(from, to)
+        {
+            self.event(true, error.message);
+        }
     }
 
     pub fn material_from(&mut self, path: &str) {

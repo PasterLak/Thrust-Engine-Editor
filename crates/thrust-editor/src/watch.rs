@@ -242,7 +242,8 @@ pub fn watch(root: &Path) -> Result<Receiver<Changes>> {
         loop {
             let began = Instant::now();
             let mut changes = shelf.poll();
-            if changes.materials.is_some() || changes.scenes.is_some() {
+            let files = [&changes.materials, &changes.prefabs];
+            if changes.scenes.is_some() || files.into_iter().any(Option::is_some) {
                 changes.known = Some(Work::materials_of(&home));
             }
             changes.settings = settings.poll().is_some();

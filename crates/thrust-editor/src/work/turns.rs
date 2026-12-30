@@ -1,5 +1,5 @@
 use super::*;
-use crate::home::write;
+use crate::home::write_through;
 use std::path::Path;
 use std::time::{SystemTime, UNIX_EPOCH};
 use thrust_core::Error;
@@ -84,7 +84,7 @@ impl Work {
         let new = said(path, &text).map_err(|text| wrong(&text))?;
         self.close_page(path)?;
         let kept = self.bin(path)?;
-        if let Err(error) = write(&goal, new.as_bytes()) {
+        if let Err(error) = write_through(&goal, new.as_bytes()) {
             super::disk::rename(&kept, path)?;
             return Err(error);
         }

@@ -1,12 +1,13 @@
+use super::disk::Batch;
 use super::*;
 use crate::document::text_of;
-use crate::home::{read, write};
+use crate::home::{read, write_through};
 use crate::links::{Link, Source, count_changes, gather, members, renew, roots};
 use crate::project::{PREFABS, slug_of};
 use std::path::Path;
 use std::sync::mpsc::{Receiver, TryRecvError, channel};
 use thrust_core::Error;
-use thrust_play::copies::{self, Prefabs};
+use thrust_play::copies::Prefabs;
 
 pub(super) type Fetched = Receiver<Option<Arc<Vec<Thing>>>>;
 
@@ -150,7 +151,7 @@ impl Work {
         });
         let text = show(&self.project.root, &name, &things);
         let Some(path) = path else { return };
-        match write(&path, text.as_bytes()) {
+        match write_through(&path, text.as_bytes()) {
             Ok(()) => {
                 let ids: Vec<_> = things.iter().map(|thing| thing.id).collect();
                 let root = things
@@ -340,10 +341,6 @@ impl Work {
         }
         let title = new.first().map_or(name, Thing::name).to_owned();
         self.calm()?;
-        write(
-            &self.prefab_path(name),
-            show(&self.project.root, &title, &new).as_bytes(),
-        )?;
         let source = Source {
             name,
             old: &old,
@@ -355,7 +352,21 @@ impl Work {
                 thing.link = Some(Link::new(name, own, id == root));
             });
         }
+        let scenes = self.scenes.iter().filter(|scene| **scene != self.scene);
+        let paths: Vec<_> = scenes.map(|scene| self.project.scene_path(scene)).collect();
+        let text = show(&self.project.root, &title, &new);
         let mut count = 0;
+        Batch::all(|batch| {
+            batch.write(&self.prefab_path(name), &text)?;
+            for path in &paths {
+                let (found, text) = renew_file(path, &source)?;
+                count += found;
+                if let Some(text) = text {
+                    batch.write(path, &text)?;
+                }
+            }
+            Ok(())
+        })?;
         for other in roots(&state, name).into_iter().filter(|id| *id != root) {
             renew(&mut state, other, &source, false, &mut || {
                 self.document.fresh_id()
@@ -363,11 +374,6 @@ impl Work {
             count += 1;
         }
         self.edit("", |own| own.things = state.things);
-        let scenes = self.scenes.iter().filter(|scene| **scene != self.scene);
-        let paths: Vec<_> = scenes.map(|scene| self.project.scene_path(scene)).collect();
-        for path in paths {
-            count += renew_file(&path, &source)?;
-        }
         self.fetching = None;
         self.sources.insert(name.to_owned(), Some(Arc::new(new)));
         self.counted.1 = None;
@@ -375,33 +381,11 @@ impl Work {
         self.tell(text, Mood::Good);
         Ok(())
     }
-
-    pub(super) fn relink(&mut self, old: &str, new: &str) -> Result<()> {
-        self.document.relink(old, new);
-        self.calm()?;
-        self.forget_sources();
-        self.counted.1 = None;
-        let scenes = self.scenes.iter().filter(|scene| **scene != self.scene);
-        let scenes = scenes.map(|scene| self.project.scene_path(scene));
-        for path in scenes
-            .chain(self.prefabs.iter().cloned())
-            .filter(|path| path.is_file())
-        {
-            let Ok(mut value) = read(&path) else { continue };
-            if copies::rename(&mut value, old, new) {
-                write(&path, format!("{value:#}\n").as_bytes())?;
-            }
-        }
-        if self.scene == format!("{PREFABS}{old}") {
-            self.stay_at(&format!("{PREFABS}{new}"))?;
-        }
-        Ok(())
-    }
 }
 
-fn renew_file(path: &Path, source: &Source) -> Result<usize> {
+fn renew_file(path: &Path, source: &Source) -> Result<(usize, Option<String>)> {
     if !path.is_file() {
-        return Ok(0);
+        return Ok((0, None));
     }
     let raw = read(path)?;
     let own = |thing: &Value, name: &str| thing.get(name).and_then(Value::as_str) == Some(source.name);
@@ -409,11 +393,8 @@ fn renew_file(path: &Path, source: &Source) -> Result<usize> {
     let mut things = things.into_iter().flatten();
     if !things.any(|thing| thing.get("link").is_some_and(|link| own(link, "prefab"))) {
         let things = raw.get("things").and_then(Value::as_array);
-        return Ok(things
-            .into_iter()
-            .flatten()
-            .filter(|thing| own(thing, "copy"))
-            .count());
+        let copies = things.into_iter().flatten().filter(|thing| own(thing, "copy"));
+        return Ok((copies.count(), None));
     }
     let mut document = Document::open(path)?;
     let mut state = document.state.clone();
@@ -421,6 +402,5 @@ fn renew_file(path: &Path, source: &Source) -> Result<usize> {
     for root in &found {
         renew(&mut state, *root, source, false, &mut || document.fresh_id());
     }
-    write(path, text_of(path, &state).as_bytes())?;
-    Ok(found.len())
+    Ok((found.len(), Some(text_of(path, &state))))
 }

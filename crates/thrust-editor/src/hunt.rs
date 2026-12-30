@@ -85,10 +85,7 @@ impl Hunt {
 
 impl Work {
     pub(crate) fn pages_unsaved(&self) -> Vec<(PathBuf, String)> {
-        let pages = self.desk.pages.iter().filter(|page| page.is_changed());
-        pages
-            .map(|page| (page.path.clone(), page.text.text.clone()))
-            .collect()
+        self.desk.drafts()
     }
 
     pub fn hunt_for(&mut self, word: &str) {
@@ -182,7 +179,7 @@ impl Work {
         if own != before {
             return Ok(false);
         }
-        crate::home::write(path, after.as_bytes()).map(|()| true)
+        crate::home::write_through(path, after.as_bytes()).map(|()| true)
     }
 
     pub(crate) fn text_of(&self, path: &Path) -> Option<String> {
