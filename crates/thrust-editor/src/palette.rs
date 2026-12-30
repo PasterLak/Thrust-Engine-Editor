@@ -48,6 +48,7 @@ pub enum Mode {
     Scene,
     SceneCopy,
     Material,
+    Language,
     Shader,
     Rules,
     Check,
@@ -243,6 +244,7 @@ fn commands(work: &Work, out: &mut Vec<Entry>) {
         (work.t("make.scene"), "", Act::Ask(Mode::Scene)),
         (work.t("make.copy"), "", Act::Ask(Mode::SceneCopy)),
         (work.t("make.material"), "", Act::Ask(Mode::Material)),
+        (work.t("make.language"), "", Act::Ask(Mode::Language)),
         (work.t("set.project"), "", Act::Settings(Page::Project)),
         (work.t("set.export"), "", Act::Settings(Page::Export)),
         (work.t("set.editor"), "Ctrl+,", Act::Settings(Page::Editor)),
@@ -386,6 +388,7 @@ fn named(work: &Work, mode: &Mode, name: &str) -> Vec<Entry> {
             Act::MakeText(Tongue::Minds, own),
         )],
         Mode::Scene => vec![entry(work.t("make.scene").into(), Act::NewScene(own, false))],
+        Mode::Language => vec![entry(work.t("make.language").into(), Act::Translate(own))],
         Mode::Folder(folder) => vec![entry(
             work.t("folder.new").into(),
             Act::NewFolder(folder.clone(), own),
@@ -425,6 +428,7 @@ pub fn entries(work: &Work, mode: &Mode, wanted: &str) -> Vec<Entry> {
         | Mode::Scene
         | Mode::SceneCopy
         | Mode::Material
+        | Mode::Language
         | Mode::Folder(_)
         | Mode::Fresh(_)
         | Mode::Name(_) => {
@@ -534,6 +538,7 @@ pub fn show(ui: &mut Ui, work: &mut Work) {
         Mode::Mind => work.t("palette.mind"),
         Mode::Scene | Mode::SceneCopy => work.t("palette.scene"),
         Mode::Material => work.t("palette.material"),
+        Mode::Language => work.t("palette.language"),
         Mode::Folder(_) | Mode::Name(_) => work.t("palette.name"),
         Mode::Fresh(_) => work.t("palette.file"),
         Mode::File(_, ref field) if field == "material" => work.t("palette.finish"),
@@ -576,6 +581,7 @@ pub fn show(ui: &mut Ui, work: &mut Work) {
             | Mode::Scene
             | Mode::SceneCopy
             | Mode::Material
+            | Mode::Language
             | Mode::Folder(_)
             | Mode::Fresh(_)
             | Mode::Name(_)

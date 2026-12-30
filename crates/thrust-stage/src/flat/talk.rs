@@ -1,4 +1,5 @@
 use super::{Align, Flat, Frame, LINE, Piece, ROUND, TOP, quad};
+use crate::language::spoken;
 use thrust_core::math::{Affine3A, Quat, Vec2, Vec3};
 use thrust_ecs::World;
 use thrust_play::SCREEN;
@@ -66,7 +67,7 @@ impl Flat {
         let lines = if talk.words.is_empty() {
             Vec::new()
         } else {
-            self.broken(&talk.words, room)
+            self.broken(&spoken(world, &talk.words), room)
         };
         let count = talk.choices.len();
         let floor = TalkState::floor();
@@ -87,9 +88,12 @@ impl Flat {
         self.talk_box(&base, Vec2::new(0.0, floor + half.y), half, [ROUND, 0.22], PAPER);
         if name > 0.0 {
             let at = Vec2::new(left, foot + text + name * 0.5);
-            self.talk_line(&base, at, &talk.who, NAME, WARM, pixel);
+            self.talk_line(&base, at, &spoken(world, &talk.who), NAME, WARM, pixel);
         }
         let mut letters = talk.letters(time);
+        if letters >= talk.words.chars().count() {
+            letters = usize::MAX;
+        }
         for (place, line) in lines.iter().enumerate() {
             let shown: String = line.chars().take(letters).collect();
             letters = letters.saturating_sub(line.chars().count() + 1);
@@ -103,7 +107,7 @@ impl Flat {
                 let half = Vec2::new(half.x - inner * 0.5, TalkState::row_height() * 0.46);
                 self.talk_box(&base, middle, half, [ROUND, 0.12], CHOSEN);
             }
-            let words = format!("{}.  {words}", place + 1);
+            let words = format!("{}.  {}", place + 1, spoken(world, words));
             let size = SIZE * (room / (self.letters.width(&words) * SIZE).max(1e-6)).min(1.0);
             let color = if chosen { INK } else { PALE };
             self.talk_line(&base, Vec2::new(left, middle.y), &words, size, color, pixel);

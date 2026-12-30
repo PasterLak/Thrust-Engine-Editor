@@ -14,12 +14,13 @@ const START: &str = "save-";
 const END: &str = ".json";
 const OLD: &str = "old";
 const MEMORY: &str = "memory.json";
-const PASSING: [&str; 14] = [
+const PASSING: [&str; 15] = [
     "Answers",
     "Controls",
     "FrameRate",
     "Graphics",
     "GraphicsState",
+    "Language",
     "Level",
     "Marks",
     "Stream",

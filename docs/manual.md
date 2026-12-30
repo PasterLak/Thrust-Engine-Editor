@@ -1078,6 +1078,22 @@ World properties, `2D`: `2D scene` turns the scene flat, with a background color
 - On wide screens a piece keeps to its side together with everything inside it.
 - `Is music` in a `Sound` puts it under the music volume, everything else is effects. Sounds are WAV, OGG Vorbis, MP3 or FLAC.
 
+### A game in several languages
+
+The texts of a game stay in one language. A translation is a file `assets/languages/<language>.txt` with a line for each text:
+
+```
+Start game = Начать игру
+{coins} coins = {coins} монета | {coins} монеты | {coins} монет
+```
+
+- **Translate the game** in the list of commands (Ctrl+K) asks for the short name of a language, such as `de`, `ru` or `pt-BR`, and writes every text of the scenes, prefabs, talks, blocks and scripts into its file. Used again, it only adds new texts; translations stay. A text without a translation is shown as it is.
+- `|` separates the forms for numbers: two in English and German, three in Russian. The first line of a new file names them. The first value in braces chooses the form.
+- A text put together by a script, such as `"3 coins"`, is found through the line `{coins} coins` as well.
+- `\n` is a new line; `=`, `|` and `\` inside of a text get a `\` before them. Lines with `#` are notes.
+- An exported game speaks the language of the player's computer if there is a file for it. The group **Language** of **World** holds `Language of the texts` (`en`) and `Language now`. The editor starts in the language of the texts; to try another one, write it into `Language now`.
+- A menu changes the language at once with `set("Language.now", "de")`. The choice stays until the game ends: keep it with `remember_text("language", "de")` and set it again at the start. `Language.offers` lists the languages the game has.
+
 ### Sound made by a script
 
 A Rust script can make sound itself, sample by sample: wind that follows the weather, an engine that follows the pedal. The resource `Stream` takes stereo frames, 48,000 a second.

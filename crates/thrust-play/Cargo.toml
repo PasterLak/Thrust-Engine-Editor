@@ -9,6 +9,7 @@ publish.workspace = true
 mlua.workspace = true
 serde_json.workspace = true
 thrust-core.workspace = true
+thrust-text.workspace = true
 thrust-ecs.workspace = true
 thrust-minds.workspace = true
 thrust-patterns.workspace = true

@@ -2,6 +2,7 @@ use super::*;
 use crate::edits::merged;
 use crate::project::{PREFABS, file_name, read_materials};
 use crate::tongue::Tongue;
+use std::sync::mpsc::TryRecvError;
 
 const CROWD: usize = 6;
 
@@ -211,6 +212,46 @@ impl Work {
                 });
             }
         });
+    }
+
+    pub(super) fn translate(&mut self, language: &str) {
+        if !crate::phrases::is_language(language) {
+            let text = format!("{language}: {}", self.t("language.name"));
+            return self.tell(text, Mood::Bad);
+        }
+        let mut open = self.pages_unsaved();
+        let (scene, state) = (self.project.scene_path(&self.scene), self.document.state.clone());
+        let (root, language) = (self.project.root.clone(), language.to_owned());
+        let (deliver, answer) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            open.push((scene, state.show().to_string()));
+            let report = crate::phrases::collect(&root, &language, &open);
+            drop(deliver.send((language, report)));
+        });
+        self.translating = Some(answer);
+    }
+
+    pub(super) fn poll_translation(&mut self) -> bool {
+        let Some(answer) = &self.translating else {
+            return false;
+        };
+        match answer.try_recv() {
+            Ok((language, Ok(report))) => {
+                let text = format!(
+                    "assets/languages/{language}.txt: {} {}, {} {}",
+                    report.fresh,
+                    self.t("language.fresh"),
+                    report.all,
+                    self.t("language.all")
+                );
+                self.tell(text, Mood::Good);
+            }
+            Ok((_, Err(error))) => self.tell(error.message, Mood::Bad),
+            Err(TryRecvError::Empty) => return false,
+            Err(TryRecvError::Disconnected) => {}
+        }
+        self.translating = None;
+        true
     }
 
     pub(super) fn new_material(&mut self, name: &str) {

@@ -23,7 +23,7 @@ use thrust_ecs::{Schedule, World, WorldLimits};
 use thrust_jobs::{Jobs, JobsConfig};
 use thrust_play::blocks::{Making, Moment};
 use thrust_play::places::Places;
-use thrust_play::{Clock, Controls, Level, Mix, Radio, Widgets};
+use thrust_play::{Clock, Controls, Language, Level, Mix, Radio, Widgets};
 use thrust_reflect::Registry;
 use thrust_reload::Project;
 #[cfg(feature = "live")]
@@ -211,6 +211,7 @@ impl Session {
         world.insert_resource(Controls::default());
         self.widgets = Widgets::default();
         self.unpack();
+        crate::language::begin(&mut self.world, &self.root);
         self.answer()?;
         Ok(problems)
     }
@@ -229,10 +230,14 @@ impl Session {
 
     pub fn enter(&mut self, value: &Value, name: &str) -> Result<Vec<String>> {
         let mix = self.world.resource::<Mix>().copied().unwrap_or_default();
+        let language = self.world.resource::<Language>().map(|own| own.now.clone());
         self.pack();
         self.maker.forget();
         let problems = self.load(value)?;
         self.world.insert_resource(mix);
+        if let Some((mut own, now)) = self.world.resource_mut::<Language>().zip(language) {
+            own.now = now;
+        }
         self.call(name);
         Ok(problems)
     }
@@ -316,6 +321,7 @@ impl Session {
     }
 
     pub fn step(&mut self) -> Result<()> {
+        crate::language::follow(&mut self.world, &self.root);
         if let Some(mut moment) = self.world.resource_mut::<Moment>() {
             moment.pass(STEP);
         }

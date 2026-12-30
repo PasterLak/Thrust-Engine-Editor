@@ -2,6 +2,18 @@ use super::Tip;
 
 pub const TIPS: &[Tip] = &[
     (
+        "Language.now",
+        "The language spoken now, such as de. Empty: the language of the player's computer. While you test in the editor, empty means the language of the texts.",
+        "Язык, на котором говорит игра, например de. Пусто — язык компьютера игрока. При проверке в редакторе пусто означает язык текстов.",
+        "Die Sprache des Spiels, zum Beispiel de. Leer: die Sprache des Computers. Beim Testen im Editor bedeutet leer die Sprache der Texte.",
+    ),
+    (
+        "Language.own",
+        "The language in which the texts of the game are written, such as en.",
+        "Язык, на котором написаны тексты игры, например en.",
+        "Die Sprache, in der die Texte des Spiels geschrieben sind, zum Beispiel en.",
+    ),
+    (
         "Dock.side",
         "The edge, corner or middle of the screen it keeps to.",
         "Край, угол или середина экрана, где держится.",

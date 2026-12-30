@@ -84,7 +84,7 @@ impl Hunt {
 }
 
 impl Work {
-    fn pages_unsaved(&self) -> Vec<(PathBuf, String)> {
+    pub(crate) fn pages_unsaved(&self) -> Vec<(PathBuf, String)> {
         let pages = self.desk.pages.iter().filter(|page| page.is_changed());
         pages
             .map(|page| (page.path.clone(), page.text.text.clone()))

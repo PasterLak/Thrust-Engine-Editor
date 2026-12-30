@@ -112,6 +112,7 @@ pub fn engine_types(registry: &mut Registry) {
         .resource::<crate::Graphics>()
         .resource::<crate::GraphicsState>()
         .resource::<crate::FrameRate>()
+        .resource::<crate::Language>()
         .resource::<Gravity>()
         .resource::<Level>()
         .resource::<Touches>()
@@ -140,6 +141,7 @@ pub fn begin(world: &mut World) -> Result<()> {
     world.insert_resource(crate::Graphics::default());
     world.insert_resource(crate::GraphicsState::default());
     world.insert_resource(crate::FrameRate::default());
+    world.insert_resource(crate::Language::default());
     world.insert_resource(Gravity::default());
     world.insert_resource(Level::default());
     world.insert_resource(Touches::default());

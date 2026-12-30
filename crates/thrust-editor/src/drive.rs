@@ -79,6 +79,7 @@ fn named(name: &str) -> Option<Act> {
         "unbake" => Act::Unbake,
         "shape" => Act::Shape,
         "new script" => Act::Ask(crate::palette::Mode::Script),
+        "translate" => Act::Ask(crate::palette::Mode::Language),
         "new scene" => Act::Ask(crate::palette::Mode::Scene),
         "stop baking" => Act::StopBake,
         "render" => Act::Render,

@@ -2951,6 +2951,7 @@ dependencies = [
  "thrust-reflect",
  "thrust-reload",
  "thrust-rules",
+ "thrust-text",
 ]
 
 [[package]]

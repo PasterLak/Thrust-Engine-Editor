@@ -20,6 +20,7 @@ mod graphics;
 mod grasp;
 mod joint;
 mod land;
+pub mod language;
 mod layout;
 pub mod lua;
 pub mod maps;
@@ -75,6 +76,7 @@ pub use graphics::{Filter, FrameRate, Grade, Graphics, GraphicsState, Upscaling}
 pub use grasp::{Grasp, Handheld};
 pub use joint::{Bond, Joint};
 pub use land::{Land, Relief};
+pub use language::{Language, Phrasebook};
 pub use layout::{
     Dock, Flow, Laid, Rows, Side, Slot, Style, flat_place, lay, size_of_text, size_of_words, wrapped,
 };

@@ -42,6 +42,7 @@ pub fn is_inner(part: &str, field: &str) -> bool {
         "Car" | "Wheel" | "Chase" => cars::HIDDEN.contains(&field),
         "Cloth" => field == "renew",
         "Fingers" => field == "seen",
+        "Language" => field == "offers",
         "Grasp" => matches!(field, "near" | "away" | "holds"),
         "Handheld" => matches!(field, "hand" | "trigger" | "primary"),
         "Pinch" => matches!(field, "near" | "holds" | "load"),

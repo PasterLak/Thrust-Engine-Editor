@@ -21,6 +21,7 @@ mod headset;
 #[cfg(feature = "live")]
 mod history;
 mod keys;
+mod language;
 #[cfg(feature = "live")]
 mod laps;
 mod loader;

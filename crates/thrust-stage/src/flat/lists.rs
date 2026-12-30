@@ -3,9 +3,7 @@ use crate::widgets::above;
 use thrust_core::math::{Affine3A, Vec2};
 use thrust_core::{QuickMap, Result};
 use thrust_ecs::{Entity, World};
-use thrust_play::{
-    Answers, Dock, Laid, Place, Rows, SCREEN, Slot, Sprite, Style, Text, Thing, lay, size_of_text,
-};
+use thrust_play::{Dock, Laid, Place, Rows, SCREEN, Slot, Sprite, Style, Text, Thing, lay, size_of_text};
 
 fn has<T: thrust_ecs::Component>(world: &mut World) -> Result<bool> {
     Ok(!crate::widgets::all::<T>(world)?.is_empty())
@@ -55,16 +53,11 @@ pub(super) fn laid(
         .map(|(index, (entity, ..))| (*entity, index))
         .collect();
     let absent = crate::gadgets::patterns(world)?;
-    let answers = world.resource::<Answers>();
     let slots = things.iter().map(|(entity, id, parent)| {
         let sprite = world.get::<Sprite>(*entity);
         let text = world.get::<Text>(*entity);
         let words = text.map_or(Vec2::ZERO, |text| {
-            let filled = answers.filter(|_| text.words.contains('{'));
-            match filled {
-                Some(answers) => size_of_text(&answers.fill(&text.words), text.size, text.line),
-                None => size_of_text(&text.words, text.size, text.line),
-            }
+            size_of_text(&crate::language::spoken(world, &text.words), text.size, text.line)
         });
         Slot {
             id: *id,

@@ -16,6 +16,7 @@ thrust-ui = { path = "crates/thrust-ui", package = "thrust-editor-ui" }
 thrust-minds = { path = "../ThrustEngine/crates/thrust-minds" }
 thrust-patterns = { path = "../ThrustEngine/crates/thrust-patterns" }
 thrust-rules = { path = "../ThrustEngine/crates/thrust-rules" }
+thrust-text = { path = "../ThrustEngine/crates/thrust-text" }
 thrust-core = { path = "../ThrustEngine/crates/thrust-core" }
 thrust-jobs = { path = "../ThrustEngine/crates/thrust-jobs" }
 thrust-ecs = { path = "../ThrustEngine/crates/thrust-ecs" }

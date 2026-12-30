@@ -16,6 +16,7 @@ mod talk;
 mod umbra;
 
 use crate::eye::{Eye, camera_height, matrix_of};
+use crate::language::spoken;
 use crate::solids::Solids;
 use gpu::{Gpu, Mood, Quad};
 use letters::Letters;
@@ -29,8 +30,8 @@ use thrust_core::{Error, Result};
 use thrust_ecs::{Entity, World};
 use thrust_platform::GlContext;
 use thrust_play::{
-    Align, Answers, Backdrop, Bar, Choice, Clock, Field, Figure, Gauge, Laid, Menu, Polygon, Press, Rows,
-    SCREEN, Space, Sparks, Speech, Sprite, Text, Tiles, Tip, Toggle, Widget, inside_of, wrapped,
+    Align, Backdrop, Bar, Choice, Clock, Field, Figure, Gauge, Laid, Menu, Polygon, Press, Rows, SCREEN,
+    Space, Sparks, Speech, Sprite, Text, Tiles, Tip, Toggle, Widget, inside_of, wrapped,
 };
 use thrust_scene::Canvas;
 
@@ -629,13 +630,10 @@ impl Flat {
                 if let Some(choice) = choice.filter(|_| sprite.is_some()) {
                     self.arrows(&whole, choice, (text.layer, look.1));
                 }
-                let words = match (world.get::<Field>(entity), world.resource::<Answers>()) {
+                let words = match (world.get::<Field>(entity), choice) {
                     (Some(field), _) => field.shown(&text.words, blink),
-                    (None, Some(answers)) if text.words.contains('{') => answers.fill(&text.words),
-                    _ => match choice {
-                        Some(choice) if text.words.is_empty() => choice.own().to_owned(),
-                        _ => text.words.clone(),
-                    },
+                    (None, Some(choice)) if text.words.is_empty() => spoken(world, choice.own()).into_owned(),
+                    _ => spoken(world, &text.words).into_owned(),
                 };
                 let words = if text.line > 0.0 {
                     let size = look.0;
@@ -689,17 +687,13 @@ impl Flat {
                 let up = matrix.matrix3.abs() * thrust_core::math::Vec3A::splat(0.5);
                 let head = Vec3::new(matrix.translation.x, matrix.translation.y + up.y, 0.0);
                 let from = self.pieces.len();
-                let words = match world.resource::<Answers>() {
-                    Some(answers) => answers.fill(&tip.words),
-                    None => tip.words.clone(),
-                };
-                said.push(self.speech(head, &words, (frame, &said)));
+                said.push(self.speech(head, &spoken(world, &tip.words), (frame, &said)));
                 self.settle(from, foot, true);
             }
             let speech = world.get::<Speech>(entity).filter(|_| !frame.only_screen);
             if let Some(speech) = speech.filter(|speech| speech.until > time && !speech.text.is_empty()) {
                 let head = Vec3::new(matrix.translation.x, top, 0.0);
-                said.push(self.speech(head, &speech.text, (frame, &said)));
+                said.push(self.speech(head, &spoken(world, &speech.text), (frame, &said)));
                 self.settle(from, foot, true);
             }
         }

@@ -108,6 +108,7 @@ pub enum Act {
     OpenScene(String),
     StartWith(String),
     NewMaterial(String),
+    Translate(String),
     EditMaterial(String),
     DeleteMaterial(String),
     Settings(Page),
@@ -290,6 +291,7 @@ pub struct Work {
     pub easel: crate::shades::Easel,
     pub rooms: crate::rooms::Rooms,
     pub hunt: crate::hunt::Hunt,
+    translating: Option<Receiver<crate::phrases::Told>>,
     pub checks: crate::checks::Checks,
     pub board: Option<crate::board::Board>,
     pub graphs: Vec<Graph>,
@@ -593,6 +595,7 @@ impl Work {
             easel: crate::shades::Easel::default(),
             rooms: crate::rooms::Rooms::default(),
             hunt: crate::hunt::Hunt::default(),
+            translating: None,
             brush: None,
             bricks: None,
             tiling: crate::tiling::Tiling::default(),
@@ -809,6 +812,7 @@ impl Work {
         let busy = self.easel.wakes(now)
             | self.poll_rooms()
             | self.poll_hunt()
+            | self.poll_translation()
             | self.fill_shelf()
             | self.poll_checks()
             | self.shells.poll(ended)

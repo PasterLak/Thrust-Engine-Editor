@@ -79,6 +79,7 @@ impl Work {
             Act::OpenScene(name) => self.open_scene(&name),
             Act::StartWith(name) => self.start_with(&name),
             Act::NewMaterial(name) => self.new_material(&name),
+            Act::Translate(language) => self.translate(language.trim()),
             Act::EditMaterial(name) => self.edit_material(Some(name)),
             Act::DeleteMaterial(name) => self.delete_material(&name),
             Act::Settings(page) => self.settings = Some(page),

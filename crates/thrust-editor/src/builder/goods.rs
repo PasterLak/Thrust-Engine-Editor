@@ -4,6 +4,7 @@ use serde_json::Value;
 use std::collections::HashSet;
 use std::io::{Error, Result};
 use std::path::{Path, PathBuf};
+use thrust_play::language::FOLDER;
 use thrust_play::places::{Found, Places};
 use thrust_play_build::blocks::packs;
 use thrust_wire::{number, text};
@@ -105,9 +106,10 @@ pub fn used(root: &Path) -> Result<Vec<String>> {
         let mut places = words.match_indices(path.as_str());
         places.any(|(at, _)| words[..at].ends_with(['"', '\'', '`']))
     };
+    let spoken = |path: &str| path.split_once('/').is_some_and(|(top, _)| top == FOLDER);
     let mut keep: HashSet<String> = all
         .iter()
-        .filter(|path| named(path) || packs::is_pack(Path::new(path)))
+        .filter(|path| named(path) || spoken(path) || packs::is_pack(Path::new(path)))
         .cloned()
         .collect();
     let fields = keep.iter().filter(|path| path.ends_with(".scatter"));
@@ -333,7 +335,13 @@ mod tests {
     #[test]
     fn only_what_is_named_is_delivered_and_large_pictures_shrink() {
         let root = std::env::temp_dir().join(format!("thrust-goods-{}", std::process::id()));
-        for folder in ["assets/models/lamp", "assets/textures", "scenes", "scripts"] {
+        for folder in [
+            "assets/models/lamp",
+            "assets/textures",
+            "assets/languages",
+            "scenes",
+            "scripts",
+        ] {
             std::fs::create_dir_all(root.join(folder)).unwrap();
         }
         let write = |name: &str, text: &str| std::fs::write(root.join(name), text).unwrap();
@@ -343,6 +351,7 @@ mod tests {
         );
         write("assets/models/lamp/lamp.bin", "x");
         write("assets/models/lamp/notes.txt", "x");
+        write("assets/languages/de.txt", "Start = Los");
         write(
             "scenes/main.scene.json",
             r#"{ "model": "models/lamp/lamp.gltf" }"#,
@@ -369,6 +378,7 @@ mod tests {
         assert_eq!(
             found,
             [
+                "languages/de.txt",
                 "models/lamp/lamp.bin",
                 "models/lamp/lamp.gltf",
                 "textures/wall.alpha.png",
@@ -393,6 +403,7 @@ mod tests {
         assert_eq!(
             found,
             [
+                "languages/de.txt",
                 "models/lamp/notes.txt",
                 "textures/old.alpha.png",
                 "textures/old.png"
