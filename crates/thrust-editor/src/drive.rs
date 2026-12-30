@@ -78,6 +78,7 @@ fn named(name: &str) -> Option<Act> {
         "replay" => Act::Replay(0),
         "unbake" => Act::Unbake,
         "shape" => Act::Shape,
+        "new script" => Act::Ask(crate::palette::Mode::Script),
         "new scene" => Act::Ask(crate::palette::Mode::Scene),
         "stop baking" => Act::StopBake,
         "render" => Act::Render,

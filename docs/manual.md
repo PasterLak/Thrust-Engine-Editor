@@ -1965,7 +1965,7 @@ This is how a new project is arranged. The folders can be renamed and moved in F
 | --- | --- |
 | `scenes/*.scene.json` | scenes; a script changes them with `level.go("name")` |
 | `materials/*.json` | materials; a `Look` names one, all its users change together |
-| `scripts/*.rs`, `scripts/*.cs` | parts and systems; new ones start from `templates/scripts` |
+| `scripts/*.thrust`, `.lua`, `.blocks`, `.rs`, `.cs` | parts and systems; new ones start from `templates/scripts` |
 | `shaders/*.glsl` | shaders for materials |
 | `rules/*.rules` | facts and rules for all scripts |
 | `checks/*.rules` | checks of the project, only for the editor |

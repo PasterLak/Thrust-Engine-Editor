@@ -10,30 +10,36 @@ use thrust_ui::{Icon, Rect, Theme, Tone, Typed, Ui};
 const TURN: f32 = PI / 12.0;
 const ROW: f32 = 23.0;
 
-const GENERAL: [(&str, &str); 16] = [
+const GENERAL: [(&str, &str); 22] = [
     ("Ctrl K", "act.palette"),
     ("Ctrl Shift F", "drawer.search"),
+    ("Ctrl S", "act.save"),
     ("F5  ·  Shift F5", "keys.play"),
     ("F10", "act.step"),
     ("F6", "act.game"),
     ("Shift F6", "act.here"),
     ("F4", "act.code"),
+    ("F7", "act.build"),
+    ("F8", "act.log"),
+    ("F9", "drawer.files"),
     ("F11", "act.full"),
     ("F2", "act.rename"),
     ("F", "act.focus"),
+    ("Delete", "act.delete"),
     ("End", "act.drop"),
     ("Ctrl Z  ·  Ctrl Y", "keys.undo"),
     ("Ctrl C  ·  Ctrl V", "keys.copy"),
     ("Ctrl D", "act.duplicate"),
     ("Ctrl A", "act.all"),
     ("Ctrl G", "set.snap"),
+    ("Ctrl ,", "set.editor"),
 ];
 const VIEW: [(&str, &str); 6] = [
-    ("Right button, WASD", "keys.fly"),
-    ("Middle button", "keys.orbit"),
-    ("Shift  Middle", "keys.pan"),
-    ("Ctrl  Middle", "keys.zoom"),
-    ("Drag", "keys.frame"),
+    ("keys.hand.right", "keys.fly"),
+    ("keys.hand.middle", "keys.orbit"),
+    ("keys.hand.shift", "keys.pan"),
+    ("keys.hand.control", "keys.zoom"),
+    ("keys.hand.drag", "keys.frame"),
     ("Shift  ·  Ctrl", "keys.more"),
 ];
 const BLENDER: [(&str, &str); 25] = [
@@ -176,7 +182,12 @@ pub fn blender(ui: &mut Ui, work: &mut Work) {
     ui.pointer.typed.extend(strokes);
 }
 
-fn column(ui: &mut Ui, work: &Work, mut rest: Rect, lists: &[(&'static str, &[(&str, &'static str)])]) {
+fn column(
+    ui: &mut Ui,
+    work: &Work,
+    mut rest: Rect,
+    lists: &[(&'static str, &[(&'static str, &'static str)])],
+) {
     for (title, list) in lists {
         ui.draw.label(
             rest.take_top(28.0),
@@ -188,6 +199,11 @@ fn column(ui: &mut Ui, work: &Work, mut rest: Rect, lists: &[(&'static str, &[(&
         for (keys, key) in *list {
             let mut row = rest.take_top(ROW);
             let mark = row.take_left(142.0);
+            let keys = if keys.starts_with("keys.") {
+                work.t(keys)
+            } else {
+                keys
+            };
             ui.draw.label(mark, keys, Theme::SMALL, Theme::text(), 0.0);
             ui.draw.label(row, work.t(key), Theme::SMALL, Theme::soft(), 0.0);
         }
@@ -214,6 +230,13 @@ pub fn show(ui: &mut Ui, work: &mut Work) {
     let cross = head.take_right(30.0);
     shut |= ui.icon_button("keys-close", cross, Icon::Cross, Tone::Quiet, "");
     ui.draw.label(head, work.t("keys"), 17.0, Theme::text(), 0.0);
+    let blender = if work.prefs.blender { BLENDER.len() } else { 0 };
+    let usual = GENERAL.len() + VIEW.len();
+    let tall = (76.0 + ROW * usual as f32).max(38.0 + ROW * blender as f32);
+    let view = rest;
+    let offset = ui.scroll("keys-rows", view, tall);
+    ui.draw.push_clip(view);
+    rest = Rect::new(view.x, view.y - offset, view.w - 12.0, tall);
     let left = rest.take_left(rest.w * 0.5);
     let (general, view): (&[_], &[_]) = (&GENERAL, &VIEW);
     column(ui, work, left, &[("keys.general", general), ("keys.view", view)]);
@@ -224,6 +247,7 @@ pub fn show(ui: &mut Ui, work: &mut Work) {
         ui.draw
             .label(hint, work.t("keys.off"), Theme::SMALL, Theme::faint(), 0.0);
     }
+    ui.draw.pop_clip();
     ui.close_modal();
     work.helping = !shut;
 }
@@ -231,5 +255,7 @@ pub fn show(ui: &mut Ui, work: &mut Work) {
 #[cfg(test)]
 pub fn words() -> impl Iterator<Item = &'static str> {
     let lists = GENERAL.iter().chain(&VIEW).chain(&BLENDER);
-    lists.map(|(_, key)| *key)
+    lists
+        .flat_map(|(keys, key)| [Some(*key), keys.starts_with("keys.").then_some(*keys)])
+        .flatten()
 }

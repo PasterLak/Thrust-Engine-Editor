@@ -12,6 +12,7 @@ use thrust_wire::text;
 const LABEL: [f32; 2] = [104.0, 200.0];
 const GUTTER: f32 = 10.0;
 const GAP: f32 = 4.0;
+const NARROW: f32 = 250.0;
 
 #[derive(Clone, Debug, PartialEq)]
 enum Kind {
@@ -279,7 +280,7 @@ fn numbers(
     let mut rest = rect;
     let field = name.1;
     if is_color(field) && count == 3 {
-        let swatch = rest.take_left(22.0);
+        let swatch = rest.take_left(if rest.w < 130.0 { 14.0 } else { 22.0 });
         let color = |index: usize| (list[index].as_f64().unwrap_or(0.0).clamp(0.0, 1.0) * 255.0) as u8;
         ui.draw
             .fill(swatch.inset(1.0, 4.0), 4.0, [color(0), color(1), color(2), 255]);
@@ -806,7 +807,11 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect) {
                 }
                 continue;
             }
-            let label = line.take_left((line.w * 0.42).clamp(LABEL[0].min(line.w * 0.42), LABEL[1]));
+            let share = match kind {
+                Kind::Numbers(_) if line.w < NARROW => 0.3,
+                _ => 0.42,
+            };
+            let label = line.take_left((line.w * share).clamp(LABEL[0].min(line.w * share), LABEL[1]));
             let wired = card.name == signals::PART;
             if wired {
                 wire_marks(ui, work, &mut line, field, &mut act);

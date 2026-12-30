@@ -250,7 +250,9 @@ impl Fresh {
         if form.toggle("start.full", self.full) {
             self.full = !self.full;
         }
-        form.note(t("start.later"));
+        if form.rest.h >= 24.0 {
+            form.note(t("start.later"));
+        }
         let pressed = ui.sign_button("create", create, Icon::Plus, t("start.create"), Tone::Main);
         if !pressed {
             return None;

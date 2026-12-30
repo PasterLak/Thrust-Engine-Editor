@@ -434,7 +434,16 @@ impl Ui {
         let glow = self.glow(own, held.over || held.down);
         self.draw
             .fill(rect, Theme::RADIUS, mix(Theme::field(), Theme::raised(), glow));
-        let mut inner = rect.inset(if rect.w < 48.0 { 3.0 } else { 7.0 }, 0.0);
+        let mut inner = rect.inset(
+            if rect.w < 34.0 {
+                1.5
+            } else if rect.w < 48.0 {
+                3.0
+            } else {
+                7.0
+            },
+            0.0,
+        );
         if let Some(color) = mark {
             let bar = Rect::new(rect.x, rect.y + 6.0, 3.0, rect.h - 12.0);
             self.draw.fill(bar, 1.5, color);
@@ -442,7 +451,11 @@ impl Ui {
         }
         let tight = self.draw.width(&text, Theme::SIZE) > inner.w;
         let size = if tight { Theme::SMALL } else { Theme::SIZE };
-        self.draw.label(inner, &text, size, Theme::text(), 0.0);
+        let shown = shorter(value, |text| self.draw.width(text, size) <= inner.w);
+        self.draw.label(inner, &shown, size, Theme::text(), 0.0);
+        if shown != text {
+            self.tooltip(held, rect, &text);
+        }
         if held.clicked && !self.travelled() {
             self.focus(name, &text);
             return None;
@@ -463,8 +476,23 @@ impl Ui {
     }
 }
 
+fn shorter(value: f64, mut fits: impl FnMut(&str) -> bool) -> String {
+    let found = (0..=3)
+        .rev()
+        .map(|digits| rounded(value, digits))
+        .find(|text| fits(text));
+    found.unwrap_or_else(|| tidy(value))
+}
+
 pub fn tidy(value: f64) -> String {
-    let text = format!("{value:.3}");
+    rounded(value, 3)
+}
+
+fn rounded(value: f64, digits: usize) -> String {
+    let text = format!("{value:.digits$}");
+    if digits == 0 {
+        return if text == "-0" { "0".into() } else { text };
+    }
     let text = text.trim_end_matches('0').trim_end_matches('.');
     if text == "-0" { "0".into() } else { text.into() }
 }
@@ -494,6 +522,15 @@ pub fn calculate(text: &str) -> Option<f64> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn numbers_lose_digits_before_they_are_cut() {
+        assert_eq!(shorter(-1.234, |text| text.len() < 9), "-1.234");
+        assert_eq!(shorter(-1.234, |text| text.len() < 5), "-1.2");
+        assert_eq!(shorter(120.5, |text| text.len() < 4), "120");
+        assert_eq!(shorter(-0.2, |text| text.len() < 3), "0");
+        assert_eq!(shorter(12345.678, |text| text.len() < 3), "12345.678");
+    }
 
     #[test]
     fn number_fields_calculate() {

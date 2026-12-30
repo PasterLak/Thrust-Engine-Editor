@@ -15,6 +15,21 @@ use thrust_wire::text;
 
 const SHOWN: usize = 11;
 const ROW: f32 = 34.0;
+const LIST: &str = "palette-rows";
+const USUAL: [&str; 12] = [
+    "Body",
+    "Look",
+    "Sprite",
+    "Text",
+    "Lamp",
+    "Camera",
+    "Sound",
+    "Collider",
+    "CharacterController",
+    "Actor",
+    "Sparks",
+    "Signals",
+];
 pub const SHAPES: [&str; 5] = ["Box", "Ball", "Cylinder", "Cone", "Plane"];
 pub const TARGETS: [(&str, &str); 5] = [
     ("windows", "Windows"),
@@ -163,7 +178,11 @@ fn parts(work: &Work, among: bool, out: &mut Vec<Entry>) {
         .flatten()
         .map(|kind| text(kind, "name"))
         .collect();
-    names.sort_by_key(|name| making::group_of(name));
+    let usual = |name: &str| {
+        let place = USUAL.iter().position(|own| *own == name);
+        place.unwrap_or(USUAL.len())
+    };
+    names.sort_by_key(|name| (usual(name), making::group_of(name)));
     for name in names {
         if !thing.parts.contains_key(name) {
             let title = work.word("part", name);
@@ -334,9 +353,10 @@ fn named(work: &Work, mode: &Mode, name: &str) -> Vec<Entry> {
             if let Some(own) = work.own_tongue() {
                 tongues.sort_by_key(|tongue| *tongue != own);
             }
-            let all = tongues
-                .into_iter()
-                .flat_map(|tongue| RECIPES.map(|recipe| (tongue, recipe)));
+            let plain = tongues.map(|tongue| (tongue, RECIPES[0]));
+            let filled = tongues.into_iter();
+            let filled = filled.flat_map(|tongue| RECIPES[1..].iter().map(move |recipe| (tongue, *recipe)));
+            let all = plain.into_iter().chain(filled);
             let made = all.map(|(tongue, recipe)| Entry {
                 detail: tongue.title().to_owned(),
                 ..entry(
@@ -481,6 +501,7 @@ pub fn show(ui: &mut Ui, work: &mut Work) {
             mode => crate::names::suggested(work, mode),
         };
         ui.focus(name, &known);
+        ui.scroll_to(LIST, 0.0);
     }
     let width = 620f32.min(ui.screen.w - 40.0);
     let place = Rect::new(
@@ -521,6 +542,7 @@ pub fn show(ui: &mut Ui, work: &mut Work) {
     };
     if ui.live_field(name, rest.take_top(36.0), hint) {
         palette.chosen = 0;
+        ui.scroll_to(LIST, 0.0);
     }
     let wanted = ui.typed_in(name).unwrap_or_default().to_owned();
     let entries = entries(work, &palette.mode, &wanted);
@@ -534,7 +556,14 @@ pub fn show(ui: &mut Ui, work: &mut Work) {
     palette.chosen = palette.chosen.min(last);
     let mut picked = enter.then_some(palette.chosen);
     rest.take_top(6.0);
-    let first = palette.chosen.saturating_sub(SHOWN - 2);
+    let view = Rect::new(rest.x, rest.y, rest.w, ROW * (SHOWN - 1) as f32);
+    if up || down {
+        let (top, own) = (ui.scrolled(LIST), palette.chosen as f32 * ROW);
+        ui.scroll_to(LIST, top.min(own).max(own + ROW - view.h));
+    }
+    let offset = ui.scroll(LIST, view, entries.len() as f32 * ROW);
+    ui.draw.push_clip(view);
+    rest = Rect::new(view.x, view.y - offset, view.w, view.h + offset + ROW);
     let naming = matches!(
         palette.mode,
         Mode::Script
@@ -558,9 +587,19 @@ pub fn show(ui: &mut Ui, work: &mut Work) {
             0.5,
         );
     }
-    for (index, entry) in entries.iter().enumerate().skip(first).take(SHOWN - 1) {
+    for (index, entry) in entries.iter().enumerate() {
         let row = rest.take_top(ROW);
-        let held = ui.touch(id(("palette", index)), row);
+        if row.bottom() < view.y || row.y > view.bottom() {
+            continue;
+        }
+        let held = if ui.over(view) {
+            ui.touch(
+                id(("palette", index)),
+                Rect::new(row.x, row.y, row.w - 12.0, row.h),
+            )
+        } else {
+            thrust_ui::Held::default()
+        };
         if held.over && ui.movement() != [0.0; 2] {
             palette.chosen = index;
         }
@@ -587,6 +626,7 @@ pub fn show(ui: &mut Ui, work: &mut Work) {
             .label(detail, &entry.detail, Theme::SMALL, Theme::faint(), 1.0);
         ui.draw.label(line, &entry.title, Theme::SIZE, Theme::text(), 0.0);
     }
+    ui.draw.pop_clip();
     ui.close_modal();
     match picked.and_then(|index| entries.into_iter().nth(index)) {
         Some(entry) => {

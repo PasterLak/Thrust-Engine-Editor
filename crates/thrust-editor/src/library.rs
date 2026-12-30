@@ -234,10 +234,25 @@ fn import(file: &Path, assets: &Path, scripts: &Path, own: &str) -> Result<Optio
         put(file, &target)?;
         return Ok(None);
     }
-    Err(Error::new(
-        "editor.import",
-        format!("{name}: glTF, PLY, SPLAT, PNG, JPEG, HDR, WAV, OGG, MP4, IVF, TMX, RS or CS"),
-    ))
+    Err(Error::new("editor.import", format!("{name}: {}", advice(&name))))
+}
+
+fn advice(name: &str) -> &'static str {
+    let end = name.rsplit('.').next().unwrap_or_default().to_lowercase();
+    match end.as_str() {
+        "fbx" | "obj" | "blend" | "dae" | "3ds" | "max" | "stl" | "usd" | "usdz" => {
+            "this kind of model cannot be read, save it as glTF (.glb), for example with Blender"
+        }
+        "mp3" | "flac" | "aac" | "m4a" | "wma" | "opus" => {
+            "this kind of sound cannot be read, save it as OGG or WAV"
+        }
+        "ase" | "aseprite" | "psd" | "kra" | "xcf" | "webp" | "gif" | "tga" | "bmp" | "tif" | "tiff"
+        | "dds" | "exr" | "svg" => "this kind of picture cannot be read, save it as PNG",
+        "avi" | "mkv" | "mov" | "webm" | "wmv" => "this kind of film cannot be read, save it as MP4",
+        _ => {
+            "this kind of file cannot be read. These can: glTF, PLY, SPLAT, PNG, JPEG, HDR, WAV, OGG, MP4, IVF, TMX and scripts"
+        }
+    }
 }
 
 impl Library {

@@ -48,8 +48,8 @@ const WORDS: &[(&str, &str, &str)] = &[
     ("start.recent", "Your projects", "Ваши проекты"),
     (
         "start.none",
-        "Nothing here yet. Name your first game on the left.",
-        "Пока пусто. Дайте имя первой игре слева.",
+        "Nothing here yet. Name your first game on the right.",
+        "Пока пусто. Дайте имя первой игре справа.",
     ),
     (
         "start.open",
@@ -2066,6 +2066,11 @@ const WORDS: &[(&str, &str, &str)] = &[
     ),
     ("keys", "Keys", "Клавиши"),
     ("keys.general", "Editor", "Редактор"),
+    ("keys.hand.right", "Right button, WASD", "Правая кнопка, WASD"),
+    ("keys.hand.middle", "Middle button", "Средняя кнопка"),
+    ("keys.hand.shift", "Shift  Middle", "Shift  средняя"),
+    ("keys.hand.control", "Ctrl  Middle", "Ctrl  средняя"),
+    ("keys.hand.drag", "Drag", "Тянуть мышью"),
     ("keys.view", "View and selection", "Вид и выделение"),
     ("keys.blender", "As in Blender", "Как в Blender"),
     (
