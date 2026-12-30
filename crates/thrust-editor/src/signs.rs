@@ -137,7 +137,8 @@ pub fn of_part(part: &str) -> Icon {
         "Rooms" => Icon::Grid,
         "Profile" | "Lens" => Icon::Lamp,
         "Traits" => Icon::Ball,
-        "Tracked" | "hands" | "vr" => Icon::Goggles,
+        "Tracked" | "Fingers" | "Grasp" | "Handheld" | "hands" | "vr" => Icon::Goggles,
+        "Formulas" => Icon::Bar,
         "Weather" => Icon::Sun,
         "Picture" | "Graphics" | "Studio" => Icon::Paint,
         "Name" => Icon::Tag,
@@ -148,7 +149,7 @@ pub fn of_part(part: &str) -> Icon {
         "Joint" | "door" | "swing" | "spring" | "chain" => Icon::Link,
         "Sound" => Icon::Sound,
         "Gravity" => Icon::Floor,
-        "Everyone" => Icon::Globe,
+        "Everyone" | "Language" => Icon::Globe,
         "Material" => Icon::Ball,
         _ => Icon::Code,
     }
@@ -493,4 +494,26 @@ pub fn of_act(act: &Act) -> Option<Icon> {
         Act::SetField(_, field, value) if field == "shape" => of_kind(value.as_str()?),
         Act::SetField(..) => return None,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::words::{Language, find};
+
+    #[test]
+    fn every_part_of_the_engine_has_a_sign_and_a_description() {
+        let mut registry = thrust_play::reflect::Registry::default();
+        thrust_play::engine_types(&mut registry);
+        let own = registry.components().iter().map(|kind| kind.name);
+        let world = registry.resources().iter().map(|kind| kind.name);
+        let shown = own.chain(world).filter(|name| !thrust_play::INNER.contains(name));
+        let bare: Vec<_> = shown
+            .filter(|name| {
+                let about = find(Language::English, &format!("about.part.{name}"));
+                of_part(name) == Icon::Code || about.is_none()
+            })
+            .collect();
+        assert_eq!(bare, Vec::<&str>::new());
+    }
 }
