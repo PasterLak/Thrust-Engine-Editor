@@ -1,19 +1,27 @@
 use super::Me;
-use crate::{Name, is_meant, split_reference};
+use crate::{Name, Thing, is_exactly, is_meant, split_reference};
 use serde_json::Value;
-use std::sync::OnceLock;
 use std::sync::atomic::{AtomicU8, Ordering};
+use std::sync::{Arc, OnceLock};
 use thrust_core::{QuickMap, Result};
-use thrust_ecs::{Changed, Entity, QueryState, Resource, World};
+use thrust_ecs::{Changed, Component, Entity, QueryState, Resource, World};
 use thrust_reflect::Reflect;
 
 const SEARCHES: u8 = 3;
+const SHORT: usize = 64;
+
+pub type Known = QuickMap<u32, Entity>;
 
 #[derive(Default)]
 pub(crate) struct NameIndex {
+    open: bool,
     asked: AtomicU8,
     known: OnceLock<QuickMap<String, Vec<Entity>>>,
     news: Option<QueryState<Entity, Changed<Name>>>,
+    ids_asked: AtomicU8,
+    ids: OnceLock<Option<Arc<Known>>>,
+    ids_news: Option<QueryState<Entity, Changed<Thing>>>,
+    things: Option<QueryState<&'static Thing>>,
 }
 impl Resource for NameIndex {}
 
@@ -49,77 +57,235 @@ fn without_number(name: &str) -> Option<&str> {
 
 fn read(world: &World) -> QuickMap<String, Vec<Entity>> {
     let mut known: QuickMap<String, Vec<Entity>> = QuickMap::default();
-    let mut add = |name: &str, entity| match known.get_mut(name) {
-        Some(list) => list.push(entity),
-        None => {
-            known.insert(name.to_owned(), vec![entity]);
-        }
-    };
+    let mut add = |name: String, entity| known.entry(name).or_default().push(entity);
     for entity in world.entities() {
         if let Some(name) = world.get::<Name>(entity) {
-            add(&name.text, entity);
-            if let Some(stem) = without_number(&name.text) {
-                add(stem, entity);
+            let name = name.text.to_ascii_lowercase();
+            if let Some(stem) = without_number(&name) {
+                add(stem.to_owned(), entity);
             }
+            add(name, entity);
         }
     }
     known
 }
 
-impl NameIndex {
-    fn find(&self, world: &World, name: &str) -> Option<&[Entity]> {
-        if self.known.get().is_none() && self.asked.load(Ordering::Relaxed) < SEARCHES {
-            self.asked.fetch_add(1, Ordering::Relaxed);
+fn read_ids(world: &World) -> Option<Arc<Known>> {
+    let mut known = Known::with_capacity_and_hasher(world.len(), Default::default());
+    for entity in world.entities() {
+        let id = world.get::<Thing>(entity).map_or(0, |thing| thing.id);
+        if id != 0 && known.insert(id, entity).is_some() {
             return None;
         }
-        let list = self.known.get_or_init(|| read(world)).get(name);
-        Some(list.map_or(&[], Vec::as_slice))
     }
+    Some(Arc::new(known))
 }
 
-pub(super) fn look(world: &mut World) {
-    let mut own = world.remove_resource::<NameIndex>().unwrap_or_default();
-    if own.news.is_none() {
-        own.news = QueryState::new(world).ok();
+fn is_early(asked: &AtomicU8) -> bool {
+    let early = asked.load(Ordering::Relaxed) < SEARCHES;
+    if early {
+        asked.fetch_add(1, Ordering::Relaxed);
     }
-    let news = own.news.as_mut().map(|news| match news.on(world) {
-        Ok(found) => found.iter().next().is_some(),
-        Err(_) => true,
+    early
+}
+
+fn small<R>(name: &str, work: impl FnOnce(&str) -> R) -> R {
+    let mut letters = [0; SHORT];
+    let short = letters.get_mut(..name.len()).and_then(|short| {
+        short.copy_from_slice(name.as_bytes());
+        short.make_ascii_lowercase();
+        std::str::from_utf8(short).ok()
     });
-    if news != Some(false) {
-        forget(&mut own);
+    match short {
+        Some(short) => work(short),
+        None => work(&name.to_ascii_lowercase()),
     }
-    if news.is_none() {
-        own.news = None;
-    }
-    world.insert_resource(own);
 }
 
-fn forget(own: &mut NameIndex) {
-    own.known = OnceLock::new();
-    own.asked = AtomicU8::new(0);
+impl NameIndex {
+    fn find(&self, world: &World, name: &str) -> Option<&[Entity]> {
+        if self.known.get().is_none() && is_early(&self.asked) {
+            return None;
+        }
+        let known = self.known.get_or_init(|| read(world));
+        Some(small(name, |name| known.get(name)).map_or(&[], Vec::as_slice))
+    }
+
+    fn of_id(&self, world: &World, id: u32) -> Option<Option<Entity>> {
+        if id == 0 || (self.ids.get().is_none() && is_early(&self.ids_asked)) {
+            return None;
+        }
+        let found = self.ids.get_or_init(|| read_ids(world)).as_ref()?.get(&id);
+        let found = found.copied().filter(|entity| world.contains(*entity));
+        let same = |entity: Entity| world.get::<Thing>(entity).is_some_and(|thing| thing.id == id);
+        found.is_none_or(same).then_some(found)
+    }
+
+    fn only(&self, world: &World, name: &str) -> Option<Option<Entity>> {
+        let same = |own: &Name| own.text.eq_ignore_ascii_case(name);
+        let list = self.find(world, name)?.iter().copied();
+        let mut list = list.filter(|entity| world.get::<Name>(*entity).is_some_and(same));
+        let (first, second) = (list.next(), list.next());
+        let numbered = match split_reference(name).1 {
+            Some(id) => self.of_id(world, id)?,
+            None => None,
+        };
+        let one = second.is_none() && (first.is_none() || numbered.is_none() || first == numbered);
+        one.then(|| first.or(numbered))
+    }
+
+    fn forget_ids(&mut self) {
+        (self.ids, self.ids_asked) = (OnceLock::new(), AtomicU8::new(0));
+    }
+
+    fn forget_names(&mut self) {
+        (self.known, self.asked) = (OnceLock::new(), AtomicU8::new(0));
+    }
+}
+
+fn is_new<T: Component>(world: &mut World, news: &mut Option<QueryState<Entity, Changed<T>>>) -> bool {
+    if news.is_none() {
+        *news = QueryState::new(world).ok();
+    }
+    let found = news.as_mut().and_then(|news| news.on(world).ok());
+    found.is_none_or(|found| found.iter().next().is_some())
+}
+
+pub(crate) fn look(world: &mut World) {
+    if world.resource::<NameIndex>().is_none() {
+        world.insert_resource(NameIndex::default());
+    }
+    let news = world.resource_mut::<NameIndex>();
+    let Some((mut names, mut ids)) = news.map(|mut own| (own.news.take(), own.ids_news.take())) else {
+        return;
+    };
+    let changed = (is_new(world, &mut names), is_new(world, &mut ids));
+    if let Some(mut own) = world.resource_mut::<NameIndex>() {
+        (own.news, own.ids_news) = (names, ids);
+        if changed.0 {
+            own.forget_names();
+        }
+        if changed.1 {
+            own.forget_ids();
+        }
+    }
+}
+
+pub(super) fn look_once(world: &mut World) {
+    if world.resource::<NameIndex>().is_none_or(|own| !own.open) {
+        look(world);
+    }
+}
+
+pub fn indexed<R>(world: &mut World, work: impl FnOnce(&mut World) -> R) -> R {
+    look(world);
+    let open = |world: &mut World, open: bool| {
+        let own = world.resource_mut::<NameIndex>();
+        own.is_some_and(|mut own| std::mem::replace(&mut own.open, open))
+    };
+    let before = open(world, true);
+    let done = work(world);
+    open(world, before);
+    done
+}
+
+pub(crate) fn forget_names(world: &mut World) {
+    if let Some(mut own) = world.resource_mut::<NameIndex>() {
+        own.forget_names();
+    }
+}
+
+pub(crate) fn first_called(world: &World, name: &str) -> Option<Entity> {
+    let known = world.resource::<NameIndex>().filter(|own| own.open);
+    if let Some(found) = known.and_then(|known| known.only(world, name)) {
+        return found;
+    }
+    let same = |entity: &Entity| {
+        let own = world.get::<Name>(*entity);
+        own.is_some_and(|own| own.text.eq_ignore_ascii_case(name)) || is_exactly(world, *entity, name)
+    };
+    world.entities().find(same)
+}
+
+fn count(world: &mut World) -> Option<usize> {
+    let kept = world.resource_mut::<NameIndex>()?.things.take();
+    let mut things = match kept {
+        Some(things) => things,
+        None => QueryState::new(world).ok()?,
+    };
+    let mut count = 0;
+    things
+        .on(world)
+        .ok()?
+        .each(|thing| count += usize::from(thing.id != 0));
+    world.resource_mut::<NameIndex>()?.things = Some(things);
+    Some(count)
+}
+
+pub fn known_ids(world: &mut World) -> Arc<Known> {
+    look(world);
+    let count = count(world);
+    let known = |world: &World| {
+        let own = world.resource::<NameIndex>()?;
+        own.ids.get_or_init(|| read_ids(world)).clone()
+    };
+    let found = known(world).filter(|known| Some(known.len()) == count);
+    if let Some(found) = found {
+        return found;
+    }
+    if let Some(mut own) = world.resource_mut::<NameIndex>() {
+        own.forget_ids();
+    }
+    known(world).unwrap_or_else(|| {
+        let ids = world.entities();
+        let ids = ids.filter_map(|entity| Some((world.get::<Thing>(entity)?.id, entity)));
+        Arc::new(ids.filter(|(id, _)| *id != 0).collect())
+    })
 }
 
 impl Me<'_> {
     pub(super) fn all_meant<'a>(&'a self, name: &'a str) -> impl Iterator<Item = Entity> + 'a {
-        let by_id = split_reference(name).1.is_some();
-        let known = self.world.resource::<NameIndex>().filter(|_| !by_id);
-        let known = known.and_then(|known| known.find(self.world, name));
-        let all = known.is_none().then(|| self.world.entities());
-        let known = known.unwrap_or_default().iter().copied();
+        let known = self.world.resource::<NameIndex>();
+        let (one, list) = match split_reference(name).1 {
+            Some(id) => (known.and_then(|known| known.of_id(self.world, id)), None),
+            None => (None, known.and_then(|known| known.find(self.world, name))),
+        };
+        let all = (one.is_none() && list.is_none()).then(|| self.world.entities());
+        let known = one.flatten().into_iter();
         known
-            .filter(|entity| self.world.contains(*entity))
+            .chain(list.unwrap_or_default().iter().copied())
             .chain(all.into_iter().flatten())
             .filter(move |entity| *entity != self.own && is_meant(self.world, *entity, name))
     }
 
+    pub(super) fn thing_of(&self, id: u32) -> Option<Entity> {
+        let known = self.world.resource::<NameIndex>();
+        if let Some(found) = known.and_then(|known| known.of_id(self.world, id)) {
+            return found;
+        }
+        let same = |entity: &Entity| {
+            self.world
+                .get::<Thing>(*entity)
+                .is_some_and(|thing| thing.id == id)
+        };
+        (id != 0).then(|| self.world.entities().find(same)).flatten()
+    }
+
     pub(crate) fn forget_names(&mut self) {
+        forget_names(self.world);
+    }
+
+    pub(super) fn distrust(&mut self) {
         if let Some(mut own) = self.world.resource_mut::<NameIndex>() {
-            forget(&mut own);
+            own.forget_names();
+            own.forget_ids();
+            own.open = false;
         }
     }
 }
 
+#[cfg(test)]
+mod compare;
 #[cfg(test)]
 mod tests {
     use super::*;

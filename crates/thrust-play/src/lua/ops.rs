@@ -78,9 +78,6 @@ impl<'r> Desk<'r> {
     }
 
     pub fn set(&self, me: &mut Me, path: &str, value: &Value) -> Result<(), String> {
-        if path.ends_with("text") {
-            me.forget_names();
-        }
         let road = self.road(path);
         let (goal, rest) = self.goal(&road, me, path)?;
         let mut short = [""; SHORT];
@@ -357,6 +354,7 @@ impl<'r> Desk<'r> {
                 let part = part.map_err(|error| error.to_string())?;
                 if !(part.has)(me.world, me.own) {
                     let blank = serde_json::json!({});
+                    me.forget_names();
                     (part.patch)(me.world, me.own, &blank).map_err(|error| error.to_string())?;
                 }
             }

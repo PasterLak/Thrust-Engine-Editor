@@ -18,7 +18,7 @@ impl Sight {
 }
 
 pub fn sees(world: &mut World, own: Entity, name: &str, [reach, angle]: [f32; 2]) -> bool {
-    Me::new(world, own, &[], [false; 2]).sees(name, reach, angle)
+    Me::fresh(world, own).sees(name, reach, angle)
 }
 
 impl Me<'_> {

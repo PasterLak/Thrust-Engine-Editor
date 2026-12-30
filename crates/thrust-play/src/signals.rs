@@ -1,6 +1,6 @@
 mod deeds;
 
-use crate::blocks::Me;
+use crate::blocks::{Me, indexed, look};
 use crate::seek::{look_up, plain, recalled};
 use crate::{
     Bar, Choice, Controls, Drag, Field, Holder, Name, Press, Radio, Tip, Toggle, Touches, described, part,
@@ -169,7 +169,7 @@ impl Signal {
         match self.when {
             When::Click => match world.get::<Press>(own) {
                 Some(press) => once(press.clicked),
-                None => once(Me::new(world, own, &[], [false; 2]).clicked()),
+                None => once(Me::fresh(world, own).clicked()),
             },
             When::Change => once(has_changed(world, own)),
             When::Over => once(!was && is_over(world, own)),
@@ -239,7 +239,7 @@ fn is_over(world: &mut World, own: Entity) -> bool {
     if over.iter().any(Option::is_some) {
         return over.contains(&Some(true));
     }
-    Me::new(world, own, &[], [false; 2]).mouse_on("pointed at")
+    Me::fresh(world, own).mouse_on("pointed at")
 }
 
 fn own_step(world: &mut World, registry: &Registry, own: Entity, delta: f32, clicks: bool) -> Option<()> {
@@ -314,6 +314,7 @@ fn own_step(world: &mut World, registry: &Registry, own: Entity, delta: f32, cli
             signal.what = filled(world, registry, &signal.what);
             let signal = &signal;
             deeds::perform(world, registry, own, other, signal);
+            look(world);
         }
     }
     Some(())
@@ -327,9 +328,14 @@ pub fn play_signals(world: &mut World, registry: &Registry, delta: f32, clicks: 
         .filter(|(_, signals)| !signals.list.is_empty())
         .map(|(entity, _)| entity)
         .collect();
-    for entity in wired {
-        own_step(world, registry, entity, delta, clicks);
+    if wired.is_empty() {
+        return Ok(());
     }
+    indexed(world, |world| {
+        for entity in wired {
+            own_step(world, registry, entity, delta, clicks);
+        }
+    });
     Ok(())
 }
 

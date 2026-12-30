@@ -18,7 +18,7 @@ pub use mlua::{Lua, Result as Done, Table, Value};
 pub use offers::{Handed, Offer, Said, offer};
 pub use rows::{Rows, give, pull, push, take, width};
 
-use crate::blocks::{COPIED, CopyPart, Flow, MADE, Me, Memory, twin};
+use crate::blocks::{COPIED, CopyPart, Flow, MADE, Me, Memory, indexed, twin};
 use crate::{Name, Radio, Touches};
 use heads::{Heads, Row};
 use mlua::{Function, IntoLua, IntoLuaMulti, LuaOptions, MultiValue, StdLib};
@@ -561,7 +561,7 @@ pub fn run<T: Script>(world: &mut World, kit: &'static Kit) -> Result<()> {
     engine.look();
     let text = match &engine.machine.broken[T::file()] {
         Some(text) => Some(text.clone()),
-        None => work::<T>(engine, world, &mine).map_err(failed)?,
+        None => indexed(world, |world| work::<T>(engine, world, &mine)).map_err(failed)?,
     };
     match text {
         Some(text) if kit.live => Err(Error::new("script.error", text)),

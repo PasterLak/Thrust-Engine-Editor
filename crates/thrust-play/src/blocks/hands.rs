@@ -49,12 +49,7 @@ impl Me<'_> {
     }
 
     fn body_of(&self, id: u32) -> Option<Entity> {
-        let same = |entity: &Entity| {
-            self.world
-                .get::<Thing>(*entity)
-                .is_some_and(|thing| thing.id == id)
-        };
-        (id != 0).then(|| self.world.entities().find(same)).flatten()
+        self.thing_of(id)
     }
 
     pub fn body_position(&self, id: u32) -> Option<Vec3> {

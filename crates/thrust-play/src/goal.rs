@@ -1,4 +1,4 @@
-use crate::blocks::Me;
+use crate::blocks::{Me, forget_names};
 use crate::lua::slots::part_name;
 use thrust_core::Result;
 use thrust_ecs::{Entity, World};
@@ -72,7 +72,12 @@ impl Goal<'_> {
 
     pub fn patch(&self, world: &mut World, change: &Value) -> Result<()> {
         match self {
-            Self::Part(kind, entity) => (kind.patch)(world, *entity, change),
+            Self::Part(kind, entity) => {
+                if kind.name == "Name" {
+                    forget_names(world);
+                }
+                (kind.patch)(world, *entity, change)
+            }
             Self::World(kind) => (kind.patch)(world, change),
         }
     }

@@ -6,6 +6,8 @@ mod boards;
 mod chase;
 mod cloths;
 mod coarse;
+#[cfg(test)]
+mod crowd;
 mod curtain;
 mod each;
 mod eye;

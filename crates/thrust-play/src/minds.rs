@@ -5,7 +5,7 @@ mod tests;
 mod uses;
 mod words;
 
-use crate::blocks::Me;
+use crate::blocks::{Me, indexed};
 use crate::{part, rules};
 use actor::Actor;
 pub(crate) use cache::Cache;
@@ -141,16 +141,24 @@ impl Minds {
             return Ok(());
         }
         self.cache.begin();
-        for entity in mine {
+        indexed(world, |world| {
+            mine.into_iter()
+                .for_each(|entity| self.decide(world, registry, entity));
+        });
+        Ok(())
+    }
+
+    fn decide(&mut self, world: &mut World, registry: &Registry, entity: Entity) {
+        {
             let own = world.get_mut::<Mind>(entity);
             let Some(mut mind) = own.map(|mut own| std::mem::take(&mut *own)) else {
-                continue;
+                return;
             };
             if mind.plan.is_empty() {
                 if let Some(mut own) = world.get_mut::<Mind>(entity) {
                     *own = mind;
                 }
-                continue;
+                return;
             }
             let Some(plan) = self.plans.get(&mind.plan) else {
                 let text = "there is no mind with this name in minds/";
@@ -159,7 +167,7 @@ impl Minds {
                     *own = mind;
                 }
                 self.tell(world, &name, text);
-                continue;
+                return;
             };
             let mut state = mind.state();
             let me = Me::new(world, entity, &[], [false; 2]);
@@ -184,7 +192,6 @@ impl Minds {
                 self.tell(world, &name, &error.message);
             }
         }
-        Ok(())
     }
 
     pub fn link(&mut self, world: &mut World, registry: &Registry) -> Result<()> {
@@ -198,6 +205,11 @@ impl Minds {
             return Ok(());
         }
         self.cache.begin();
+        indexed(world, |world| self.link_all(world, registry, mine));
+        Ok(())
+    }
+
+    fn link_all(&mut self, world: &mut World, registry: &Registry, mine: Vec<(Entity, usize)>) {
         let mut text = String::new();
         for (entity, count) in mine {
             for index in 0..count {
@@ -232,6 +244,5 @@ impl Minds {
                 }
             }
         }
-        Ok(())
     }
 }

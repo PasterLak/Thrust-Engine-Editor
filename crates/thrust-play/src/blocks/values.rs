@@ -32,7 +32,6 @@ impl Me<'_> {
     }
 
     pub(super) fn put_data(&mut self, path: &str, value: &Value) {
-        self.forget_names();
         let registry = crate::seek::known_types();
         let own = crate::seek::set_own(self.world, registry, (self.own, path), value);
         if own

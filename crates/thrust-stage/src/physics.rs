@@ -280,7 +280,7 @@ impl Physics {
         };
     }
 
-    fn gather(&mut self, world: &mut World) -> Result<(Vec<Found>, crate::eye::Known)> {
+    fn gather(&mut self, world: &mut World) -> Result<(Vec<Found>, std::sync::Arc<Known>)> {
         let mut query = world.query::<(Entity, &CharacterController), ()>()?;
         let characters = query.on(world)?;
         let characters = characters.iter().map(|(entity, own)| {
@@ -323,7 +323,11 @@ impl Physics {
         }
         let nested = reader.nested;
         self.layers = reader.layers;
-        let known = if nested { places(world)? } else { Known::default() };
+        let known = if nested {
+            places(world)?
+        } else {
+            Default::default()
+        };
         if nested && found.len() > bodies {
             pieces::join(world, &known, &mut found, bodies);
         }

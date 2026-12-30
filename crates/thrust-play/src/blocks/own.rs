@@ -42,12 +42,15 @@ impl Me<'_> {
     ) -> Result<()> {
         let mut query = world.query::<(Entity, &T), ()>()?;
         let mine: Vec<_> = query.on(world)?.iter().map(|(entity, _)| entity).collect();
+        super::names::look(world);
         for entity in mine {
             let own = world.get_mut::<T>(entity);
             let Some(mut own) = own.map(|mut own| std::mem::take(&mut *own)) else {
                 continue;
             };
-            let mut me = Me::outside(world, entity);
+            let copied = Self::is_copy(world, entity);
+            let mut me = Me::new(world, entity, &[], [false, copied]);
+            me.alone = true;
             work(&mut own, &mut me);
             for copy in std::mem::take(&mut me.twins) {
                 world.insert(copy, (twin(&own)?,))?;
