@@ -62,6 +62,9 @@ impl Show {
                         painter.change_quality(quality)?;
                         #[cfg(feature = "live")]
                         self.wells.clear();
+                        if self.patient {
+                            self.rebuild(None)?;
+                        }
                         self.stale = true;
                         self.fresh = true;
                     }
