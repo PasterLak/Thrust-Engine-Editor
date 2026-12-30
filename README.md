@@ -75,7 +75,7 @@ Blocks, ThrustScript, Lua, Rust and C# · live code · a timeline that goes back
 - **Prefabs that are scenes.** Open one alone, put prefabs into prefabs, change one and all copies in all scenes follow. In the main scene each is one row.
 - **Names that stay connected.** Rename a file, a script or a thing, and scenes, materials, code and rules follow; `F2` in the code does the same the other way round.
 - **Texts that know what they name.** Between the quotes of `hear("")`, `pressed("")` or `load_scene("")` the editor offers what the game really has.
-- **Mods.** Players add rules and minds to a finished game as plain text files in a folder `mods`.
+- **Mods.** Players add rules and minds to a finished game as plain text files, in a folder `mods` or at any path you name.
 - **A game that crashes does not take the editor along.** The game runs in its own process.
 - **Opens games written purely in code** too: build, run, tests, output.
 - **Costs shipped games nothing.** Exported programs hold no editor code.

@@ -638,9 +638,11 @@ mods/more_recipes/rules/recipes.rules
 mods/more_recipes/rules/snow.rules
 ```
 
-- A file with the same path as one of the game replaces it, any other is added. `data/rules` of the game shows what is there. Files may also lie in `mods` itself.
-- A file with a mistake is left out, the game starts all the same. `mods/log.txt` tells what was taken and what was wrong, and the game hears the message `mods.error`.
-- `"mods": false` in `thrust.json` switches this off, for example for a game with a high score table.
+- A file replaces the one of the game whose path it ends with, here `rules/recipes.rules`. Any other file is added. `data/rules` of the game shows what is there. Files may also lie in `mods` itself.
+- The place is up to you. In `thrust.json`, `"mods": "addons"` names another folder, `"mods": "recipes.rules"` a single file, and `"mods": ["addons", "C:/Shared/snow.rules"]` several of them. Paths start beside the program or are whole ones. Then `mods` is only read if the list names it.
+- Players add files and folders when they start the game: `<game>.exe --mods D:/my_recipes --mods snow.rules`. What comes later wins.
+- A file with a mistake is left out, the game starts all the same. `mods/log.txt` tells what was taken and what was wrong or missing, or `mods.txt` beside the program if there is no folder `mods`. The game hears the message `mods.error`.
+- `"mods": false` switches all of this off, for example for a game with a high score table.
 
 ## Versions
 

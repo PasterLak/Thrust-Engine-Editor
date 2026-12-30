@@ -1,8 +1,8 @@
+use serde_json::Value;
 use std::path::{Path, PathBuf};
 use thrust_play::rules::Wrong;
 
 const FOLDER: &str = "mods";
-const REPORT: &str = "log.txt";
 const DEEPEST: usize = 6;
 const MOST: usize = 256;
 const LARGEST: u64 = 1 << 20;
@@ -17,16 +17,18 @@ fn listed(folder: &Path) -> Vec<PathBuf> {
     all
 }
 
+fn fits(path: &Path, end: &str) -> bool {
+    path.extension().is_some_and(|own| own == end)
+        && path.metadata().is_ok_and(|about| about.len() <= LARGEST)
+}
+
 fn gather(folder: &Path, end: &str, deep: usize, found: &mut Vec<PathBuf>) {
     for path in listed(folder) {
         if path.is_dir() {
             if deep < DEEPEST {
                 gather(&path, end, deep + 1, found);
             }
-        } else if found.len() < MOST
-            && path.extension().is_some_and(|own| own == end)
-            && path.metadata().is_ok_and(|about| about.len() <= LARGEST)
-        {
+        } else if found.len() < MOST && fits(&path, end) {
             found.push(path);
         }
     }
@@ -37,26 +39,25 @@ fn name(path: &Path, from: &Path) -> String {
     short.to_string_lossy().replace('\\', "/")
 }
 
-fn sources(root: &Path, end: &str) -> Vec<(PathBuf, PathBuf)> {
-    let mut all = Vec::new();
-    for own in listed(root) {
-        let mut found = Vec::new();
-        let from = if own.is_dir() {
-            gather(&own, end, 0, &mut found);
-            own
-        } else {
-            found.extend(own.extension().is_some_and(|own| own == end).then(|| own.clone()));
-            root.to_owned()
-        };
-        all.extend(found.into_iter().map(|path| (from.clone(), path)));
+fn sources(place: &Path, end: &str) -> Vec<PathBuf> {
+    let mut found = Vec::new();
+    if place.is_dir() {
+        gather(place, end, 0, &mut found);
+    } else if fits(place, end) {
+        found.push(place.to_owned());
     }
-    all
+    found
 }
 
-fn add(files: &mut Vec<File>, root: &Path, end: &str, check: Check) -> (Vec<String>, Vec<String>) {
+fn add(
+    files: &mut Vec<File>,
+    [beside, place]: [&Path; 2],
+    end: &str,
+    check: Check,
+) -> (Vec<String>, Vec<String>) {
     let (mut told, mut wrong) = (Vec::new(), Vec::new());
-    for (from, path) in sources(root, end) {
-        let (own, shown) = (name(&path, &from), format!("{FOLDER}/{}", name(&path, root)));
+    for path in sources(place, end) {
+        let shown = name(&path, beside);
         let text = match std::fs::read_to_string(&path) {
             Ok(text) => text.trim_start_matches('\u{feff}').to_owned(),
             Err(error) => {
@@ -64,7 +65,9 @@ fn add(files: &mut Vec<File>, root: &Path, end: &str, check: Check) -> (Vec<Stri
                 continue;
             }
         };
-        let old = files.iter().position(|(known, _)| *known == own);
+        let same = files.iter().enumerate();
+        let same = same.filter(|(_, (known, _))| path.ends_with(known));
+        let old = same.max_by_key(|(_, (known, _))| known.len()).map(|(at, _)| at);
         let mut new = files.clone();
         let place = old.unwrap_or(new.len());
         if old.is_some() {
@@ -84,7 +87,7 @@ fn add(files: &mut Vec<File>, root: &Path, end: &str, check: Check) -> (Vec<Stri
             }
             None => {
                 let does = if old.is_some() { "replaces" } else { "adds to" };
-                let what = if old.is_some() { own.as_str() } else { "the game" };
+                let what = old.map_or("the game", |at| files[at].0.as_str());
                 told.push(format!("{shown} {does} {what}"));
                 *files = new;
             }
@@ -93,25 +96,62 @@ fn add(files: &mut Vec<File>, root: &Path, end: &str, check: Check) -> (Vec<Stri
     (told, wrong)
 }
 
-fn are_wanted(root: &Path) -> bool {
-    let settings = std::fs::read(root.join("thrust.json")).unwrap_or_default();
-    let settings: serde_json::Value = serde_json::from_slice(&settings).unwrap_or_default();
-    settings.get(FOLDER).and_then(serde_json::Value::as_bool) != Some(false)
+fn wanted(data: &Path, given: Vec<PathBuf>) -> Vec<(PathBuf, bool)> {
+    let settings = std::fs::read(data.join("thrust.json")).unwrap_or_default();
+    let settings: Value = serde_json::from_slice(&settings).unwrap_or_default();
+    let beside = data.with_file_name("");
+    let path = |own: &Value| own.as_str().map(|own| (beside.join(own), true));
+    let mut places: Vec<_> = match settings.get(FOLDER) {
+        Some(Value::Bool(false)) => return Vec::new(),
+        Some(Value::String(own)) => vec![(beside.join(own), true)],
+        Some(Value::Array(all)) => all.iter().filter_map(path).collect(),
+        _ => vec![(beside.join(FOLDER), false)],
+    };
+    places.extend(given.into_iter().map(|own| {
+        let near = beside.join(&own);
+        (if own.exists() { own } else { near }, true)
+    }));
+    places
 }
 
-pub fn take(data: &Path, kinds: [(&mut Vec<File>, &str, Check); 2]) -> Vec<String> {
-    let root = data.with_file_name(FOLDER);
-    if !root.is_dir() || !are_wanted(data) {
-        return Vec::new();
-    }
+#[cfg(not(feature = "live"))]
+pub fn given() -> Vec<PathBuf> {
+    let words: Vec<_> = std::env::args_os().collect();
+    let pairs = words.windows(2).filter(|pair| pair[0] == "--mods");
+    pairs.map(|pair| PathBuf::from(&pair[1])).collect()
+}
+
+pub fn take(data: &Path, given: Vec<PathBuf>, kinds: [(&mut Vec<File>, &str, Check); 2]) -> Vec<String> {
+    let beside = data.with_file_name("");
     let (mut report, mut troubles) = (Vec::new(), Vec::new());
+    let mut places = wanted(data, given);
+    places.retain(|(place, named)| {
+        if !place.exists() && *named {
+            troubles.push(format!(
+                "{}: there is no such file or folder",
+                name(place, &beside)
+            ));
+        }
+        place.exists()
+    });
+    report.extend(troubles.iter().cloned());
     for (files, end, check) in kinds {
-        let (told, wrong) = add(files, &root, end, check);
-        report.extend(told);
-        report.extend(wrong.iter().cloned());
-        troubles.extend(wrong);
+        for (place, _) in &places {
+            let (told, wrong) = add(files, [&beside, place], end, check);
+            report.extend(told);
+            report.extend(wrong.iter().cloned());
+            troubles.extend(wrong);
+        }
     }
-    let _ = std::fs::write(root.join(REPORT), report.join("\n") + "\n");
+    let folder = beside.join(FOLDER);
+    let log = if folder.is_dir() {
+        folder.join("log.txt")
+    } else {
+        beside.join("mods.txt")
+    };
+    if !places.is_empty() || !report.is_empty() {
+        let _ = std::fs::write(log, report.join("\n") + "\n");
+    }
     troubles
 }
 
@@ -144,7 +184,7 @@ mod tests {
                 (files, "rules", rules::check as Check),
                 (&mut plans, "mind", minds::check as Check),
             ];
-            take(&own.join("data"), kinds)
+            take(&own.join("data"), Vec::new(), kinds)
         };
         let wrong = run(&mut files);
         let report = std::fs::read_to_string(own.join("mods/log.txt")).unwrap();
@@ -166,5 +206,45 @@ mod tests {
         );
         assert_eq!(files.len(), 3);
         assert!(files[1].1.contains("Two Hats") && files[2].1.contains("stone"));
+    }
+
+    #[test]
+    fn a_game_reads_the_files_and_folders_it_is_told() {
+        let own = std::env::temp_dir().join(format!("thrust-paths-{}", std::process::id()));
+        let write = |name: &str, text: &str| {
+            let path = own.join(name);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(path, text).unwrap();
+        };
+        write("game/mods/one.rules", "a(usual).");
+        write("game/extra/two.rules", "a(two).");
+        write("game/extra/three.rules", "a(three).");
+        write("far/rules/base.rules", "a(far).");
+        let run = |settings: &str, given: &[&str]| {
+            write("game/data/thrust.json", settings);
+            let mut files = vec![("rules/base.rules".to_owned(), "a(own).".to_owned())];
+            let mut plans = Vec::new();
+            let kinds = [
+                (&mut files, "rules", rules::check as Check),
+                (&mut plans, "mind", minds::check as Check),
+            ];
+            let given = given.iter().map(|path| own.join("game").join(path)).collect();
+            let wrong = take(&own.join("game/data"), given, kinds);
+            let texts: Vec<_> = files.into_iter().map(|(_, text)| text).collect();
+            (texts.join(" "), wrong)
+        };
+        let usual = run("{}", &[]);
+        let file = run(r#"{ "mods": "extra/two.rules" }"#, &[]);
+        let several = run(r#"{ "mods": ["extra", "../far"] }"#, &[]);
+        let added = run("{}", &["../far", "extra/two.rules"]);
+        let missing = run(r#"{ "mods": "nowhere" }"#, &[]);
+        let off = run(r#"{ "mods": false }"#, &["extra"]);
+        std::fs::remove_dir_all(&own).unwrap();
+        assert_eq!(usual, ("a(own). a(usual).".into(), vec![]));
+        assert_eq!(file, ("a(own). a(two).".into(), vec![]));
+        assert_eq!(several, ("a(far). a(three). a(two).".into(), vec![]));
+        assert_eq!(added, ("a(far). a(usual). a(two).".into(), vec![]));
+        assert_eq!(missing.1, ["nowhere: there is no such file or folder"]);
+        assert_eq!(off, ("a(own).".into(), vec![]));
     }
 }

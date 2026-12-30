@@ -126,7 +126,7 @@ impl Library {
             (&mut rules.files, "rules", rules.check),
             (&mut minds.files, "mind", minds.check),
         ];
-        self.troubles = crate::mods::take(data, kinds);
+        self.troubles = crate::mods::take(data, crate::mods::given(), kinds);
     }
 
     fn take_rules(&mut self) {
