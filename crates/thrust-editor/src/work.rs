@@ -671,6 +671,9 @@ impl Work {
         if self.is_foreign() {
             return self.ask_trust();
         }
+        if self.goggles.needs_the_card() {
+            return;
+        }
         self.stage = None;
         self.playing = false;
         self.running = false;
@@ -713,7 +716,7 @@ impl Work {
         }
     }
 
-    fn revive(&mut self) {
+    pub(crate) fn revive(&mut self) {
         let gone = self.stage.is_none() && self.starting.is_none();
         if gone && self.building.job.is_none() && !self.building.failed {
             self.start_stage();

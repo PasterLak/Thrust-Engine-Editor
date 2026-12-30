@@ -1612,6 +1612,11 @@ const WORDS: &[(&str, &str, &str)] = &[
         "No headset program runs. Start Meta Quest Link or SteamVR",
         "Программа шлема не запущена. Откройте Meta Quest Link или SteamVR",
     ),
+    (
+        "vr.loading",
+        "The scene is getting ready for the headset. The first time takes a few minutes",
+        "Сцена готовится к показу в шлеме. Первый раз это занимает несколько минут",
+    ),
     ("vr.no_headset", "No headset is connected", "Шлем не подключён"),
     (
         "vr.opengl",

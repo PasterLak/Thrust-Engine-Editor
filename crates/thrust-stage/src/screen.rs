@@ -117,6 +117,11 @@ impl Screen {
         Self::build(None, Some(solid), size, root, cache)
     }
 
+    #[cfg(all(feature = "vr", feature = "rays"))]
+    pub fn rays(&mut self) -> Option<&mut Rays> {
+        self.solid.as_mut().and_then(Show::rays)
+    }
+
     #[cfg(feature = "rays")]
     fn lay_over(&mut self, back: Option<Vec3>) -> Result<bool> {
         if !self.is_apart() {

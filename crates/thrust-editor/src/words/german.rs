@@ -1098,6 +1098,10 @@ pub const WORDS: &[(&str, &str)] = &[
         "vr.no_runtime",
         "Kein Headset-Programm läuft. Starte Meta Quest Link oder SteamVR",
     ),
+    (
+        "vr.loading",
+        "Die Szene wird für das Headset vorbereitet. Beim ersten Mal dauert es einige Minuten",
+    ),
     ("vr.no_headset", "Kein Headset ist angeschlossen"),
     (
         "vr.opengl",

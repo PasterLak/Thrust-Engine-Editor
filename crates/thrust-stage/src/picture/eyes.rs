@@ -57,6 +57,10 @@ impl Rays {
         Ok(rays)
     }
 
+    pub fn gpu(&self) -> &Gpu {
+        &self.gpu
+    }
+
     pub fn hide_corners(&mut self, eye: usize, outline: &[Vec2]) -> Result<()> {
         self.renderer.hide_corners(&mut self.gpu, eye, outline)
     }

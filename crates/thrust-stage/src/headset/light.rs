@@ -4,7 +4,7 @@ use crate::picture::rays::Rays;
 use crate::screen::Screen;
 use crate::settings;
 use crate::traced::store_for;
-use thrust_core::Result;
+use thrust_core::{Error, Result};
 use thrust_gpu::{Gpu, GpuConfig};
 use thrust_play::places::Places;
 use thrust_xr::Headset;
@@ -22,14 +22,17 @@ fn rays(gpu: Gpu, size: [u32; 2], place: &Place<'_>) -> Result<(Rays, Loader)> {
 }
 
 pub fn find(place: &Place<'_>) -> Result<(Source, Screen)> {
-    let headset = Headset::find(place.title)?;
+    let mut headset = Headset::find(place.title)?;
     let size = headset.eye_size();
-    let (session, gpu) = headset.start_apart(PLAIN)?;
-    let (mut rays, loader) = rays(gpu, size, place)?;
+    let gpu = headset.make_gpu(PLAIN)?;
+    let mut show = Screen::traced(rays(gpu, size, place)?, size, place.root, place.cache)?;
+    let rays = show
+        .rays()
+        .ok_or_else(|| Error::new("xr.light", "the traced renderer is gone"))?;
+    let session = headset.start_apart(rays.gpu())?;
     for eye in 0..2 {
         rays.hide_corners(eye, &session.lens_outline(eye)?)?;
     }
-    let show = Screen::traced((rays, loader), size, place.root, place.cache)?;
     Ok((Source::Traced(Box::new(session)), show))
 }
 

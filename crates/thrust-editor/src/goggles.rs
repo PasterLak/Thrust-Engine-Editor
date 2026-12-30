@@ -5,10 +5,10 @@ use crate::work::{Act, Mood, Work};
 use crate::{home, sdk};
 use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
-use std::sync::Arc;
+use std::process::{Child, Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, channel};
+use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::Duration;
 use thrust_core::{Error, Result};
@@ -30,8 +30,46 @@ pub struct Told {
 }
 
 #[derive(Default)]
+struct Leash {
+    enough: AtomicBool,
+    child: Mutex<Option<Child>>,
+}
+
+impl Leash {
+    fn pull(&self) {
+        self.enough.store(true, Ordering::Relaxed);
+        if let Ok(mut child) = self.child.lock()
+            && let Some(child) = child.as_mut()
+        {
+            let _ = child.kill();
+        }
+    }
+
+    fn hold(&self, child: Child) {
+        if let Ok(mut place) = self.child.lock() {
+            *place = Some(child);
+        }
+        if self.enough.load(Ordering::Relaxed) {
+            self.pull();
+        }
+    }
+
+    fn outcome(&self) -> std::io::Result<Option<bool>> {
+        let Ok(mut child) = self.child.lock() else {
+            return Ok(Some(false));
+        };
+        let Some(child) = child.as_mut() else {
+            return Ok(Some(false));
+        };
+        let ended = child.try_wait()?;
+        Ok(ended.map(|status| status.success() || self.enough.load(Ordering::Relaxed)))
+    }
+}
+
+#[derive(Default)]
 pub struct Goggles {
-    running: Option<(Receiver<Told>, Arc<AtomicBool>)>,
+    running: Option<(Receiver<Told>, Arc<Leash>)>,
+    alone: bool,
     search: Option<Receiver<Vec<(String, String)>>>,
     pub runtimes: Vec<(String, String)>,
     pub file: Option<PathBuf>,
@@ -43,9 +81,13 @@ impl Goggles {
         self.running.is_some()
     }
 
+    pub fn needs_the_card(&self) -> bool {
+        self.alone && self.is_busy()
+    }
+
     fn stop(&self) {
-        if let Some((_, enough)) = &self.running {
-            enough.store(true, Ordering::Relaxed);
+        if let Some((_, leash)) = &self.running {
+            leash.pull();
         }
     }
 }
@@ -116,7 +158,7 @@ struct Visit {
 }
 
 impl Visit {
-    fn wear(&self, enough: &AtomicBool) -> Result<(bool, String, String)> {
+    fn wear(&self, leash: &Leash) -> Result<(bool, String, String)> {
         let failed = |what: &'static str| Error::wrap::<std::io::Error>("editor.headset", what);
         let folder = self.root.join(".thrust").join("headset");
         std::fs::create_dir_all(&folder).map_err(failed("folder"))?;
@@ -156,14 +198,10 @@ impl Visit {
         };
         let said = read(child.stdout.take().map(|pipe| Box::new(pipe) as _));
         let complained = read(child.stderr.take().map(|pipe| Box::new(pipe) as _));
+        leash.hold(child);
         let good = loop {
-            if enough.load(Ordering::Relaxed) {
-                let _ = child.kill();
-                let _ = child.wait();
-                break true;
-            }
-            if let Some(status) = child.try_wait().map_err(failed("wait"))? {
-                break status.success();
+            if let Some(good) = leash.outcome().map_err(failed("wait"))? {
+                break good;
             }
             thread::sleep(PAUSE);
         };
@@ -248,11 +286,17 @@ impl Work {
             runtime: self.prefs.runtime.clone(),
             model,
         };
-        let enough = Arc::new(AtomicBool::new(false));
+        self.goggles.alone = visit.model.is_none();
+        if self.goggles.alone {
+            self.stage = None;
+            let words = self.t("vr.loading");
+            self.tell(words, Mood::Good);
+        }
+        let leash = Arc::new(Leash::default());
         let (deliver, running) = channel();
-        self.goggles.running = Some((running, enough.clone()));
+        self.goggles.running = Some((running, leash.clone()));
         thread::spawn(move || {
-            let (good, said, complaint) = match visit.wear(&enough) {
+            let (good, said, complaint) = match visit.wear(&leash) {
                 Ok(outcome) => outcome,
                 Err(error) => (false, String::new(), error.to_string()),
             };
@@ -283,10 +327,12 @@ impl Work {
             Err(std::sync::mpsc::TryRecvError::Empty) => return false,
             Err(std::sync::mpsc::TryRecvError::Disconnected) => {
                 self.goggles.running = None;
+                self.revive();
                 return true;
             }
         };
         self.goggles.running = None;
+        self.revive();
         if let Some(file) = told.file {
             let spent: Value = serde_json::from_str(&told.words).unwrap_or_default();
             let [card, limit] = ["gpu", "limit"].map(|name| thrust_wire::number(&spent, name));
