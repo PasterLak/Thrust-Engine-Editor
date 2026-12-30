@@ -231,10 +231,12 @@ impl Session {
 
     pub fn enter(&mut self, value: &Value, name: &str) -> Result<Vec<String>> {
         let mix = self.world.resource::<Mix>().copied().unwrap_or_default();
+        let controls = self.world.resource::<Controls>().map(|own| own.still_held());
         self.pack();
         self.maker.forget();
         let problems = self.load(value)?;
         self.world.insert_resource(mix);
+        self.world.insert_resource(controls.unwrap_or_default());
         self.call(name);
         Ok(problems)
     }
