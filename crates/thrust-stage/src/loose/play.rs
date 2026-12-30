@@ -1,6 +1,6 @@
 use super::works::{Work, Worth, function, number, text, work};
 use thrust_play::blocks::{self as run, Flow, Me};
-use thrust_play::lua::slots::{Cell, Play};
+use thrust_play::lua::slots::{Cell, Cells, Play};
 use thrust_play_build::blocks::{self, Block, Fill, Form, Program, Slot, Step, Type, Variable, Walk};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -12,8 +12,7 @@ pub struct Home {
 pub struct Stand<'a, 'w> {
     pub me: &'a mut Me<'w>,
     pub flow: &'a mut Flow,
-    own: &'a mut [Cell],
-    all: &'a mut [Cell],
+    pub cells: Cells<'a>,
 }
 
 enum Ask {
@@ -74,15 +73,19 @@ struct Maker<'a> {
 
 impl Stand<'_, '_> {
     pub fn cell(&self, home: Home) -> Option<&Cell> {
-        let cells = if home.shared { &*self.all } else { &*self.own };
+        let cells = if home.shared {
+            &*self.cells.all
+        } else {
+            &*self.cells.own
+        };
         cells.get(home.place)
     }
 
     pub fn cell_mut(&mut self, home: Home) -> Option<&mut Cell> {
         let cells = if home.shared {
-            &mut *self.all
+            &mut *self.cells.all
         } else {
-            &mut *self.own
+            &mut *self.cells.own
         };
         cells.get_mut(home.place)
     }
@@ -306,9 +309,10 @@ impl Play for Player {
         self.lines.len()
     }
 
-    fn step(&self, own: &mut [Cell], all: &mut [Cell], me: &mut Me, flows: &mut [Flow]) {
+    fn step(&self, mut cells: Cells, me: &mut Me, flows: &mut [Flow]) {
         for (line, flow) in self.lines.iter().zip(flows) {
-            let mut stand = Stand { me, flow, own, all };
+            let cells = cells.again();
+            let mut stand = Stand { me, flow, cells };
             stand.follow(line);
         }
     }

@@ -159,6 +159,34 @@ pub trait Program: Component + Reflect + Default {
     }
 }
 
+pub fn trade<T: Program>(me: &mut Me, own: impl FnOnce(&mut T), all: impl FnOnce(&mut T::Shared)) {
+    if let Some(mut part) = me.world.get_mut::<T>(me.own) {
+        own(&mut part);
+    }
+    if let Some(mut shared) = me.world.resource_mut::<T::Shared>() {
+        all(&mut shared);
+    }
+}
+
+pub fn lent<T: Program, R>(
+    own: &mut T,
+    all: &mut T::Shared,
+    me: &mut Me,
+    work: impl FnOnce(&mut Me) -> R,
+) -> R {
+    let mut swap = |me: &mut Me| {
+        trade::<T>(
+            me,
+            |part| std::mem::swap(part, own),
+            |shared| std::mem::swap(shared, all),
+        );
+    };
+    swap(me);
+    let done = work(me);
+    swap(me);
+    done
+}
+
 pub type CopyPart = fn(&mut World, Entity, Entity) -> Result<()>;
 
 pub(crate) fn twin<T: Reflect>(part: &T) -> Result<T> {

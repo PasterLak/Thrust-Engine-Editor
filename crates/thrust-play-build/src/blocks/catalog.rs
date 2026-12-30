@@ -493,9 +493,9 @@ kinds! {
     "deed_done" Rules Action, "what I do is done", [], "me.end_deed(true);";
     "deed_failed" Rules Action, "what I do has failed", [], "me.end_deed(false);";
     "grow_map" Looks Action, "map like % with % columns, % rows, number %", [Thing(""), Number("32"), Number("18"), Number("1")], "me.grow_map({0}, {1}, {2}, {3});";
-    "value_at" Sensing WORDS, "value of %", [Text("Bar.value")], "me.value_at({0})";
-    "is_on" Sensing YES, "is % on?", [Text("Music.Toggle.on")], "me.is_on({0})";
-    "put_value" Looks Action, "change % to %", [Text("Bar.value"), Text("1")], "me.put_value({0}, {1});";
+    "value_at" Sensing WORDS, "value of %", [Text("Bar.value")], "blocks::lent(self, all, me, |me| me.value_at({0}))";
+    "is_on" Sensing YES, "is % on?", [Text("Music.Toggle.on")], "blocks::lent(self, all, me, |me| me.is_on({0}))";
+    "put_value" Looks Action, "change % to %", [Text("Bar.value"), Text("1")], "blocks::lent(self, all, me, |me| me.put_value({0}, {1}));";
     "heard" Sensing YES, "did I just hear %?", [Message("go")], "me.heard({0})";
     "speed_z" Physics NUMBER, "my speed z", [], "me.speed().z";
     "push_deep" Physics Action, "push me by z %", [Number("5")], "me.push_deep({0});";

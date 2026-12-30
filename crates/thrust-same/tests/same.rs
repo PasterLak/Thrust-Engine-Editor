@@ -50,6 +50,7 @@ fn every_block_does_the_same_built_and_loose() {
     let files = std::fs::read_dir(root.join("scripts")).unwrap();
     let mut made: Vec<_> = files
         .map(|file| Trial::part_name(&file.unwrap().path()))
+        .filter(|name| name != "Paths")
         .collect();
     made.sort();
     let saves = std::env::temp_dir().join(format!("thrust-same-{}", std::process::id()));

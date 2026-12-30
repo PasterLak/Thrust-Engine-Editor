@@ -9,6 +9,10 @@ use thrust_ecs::{Commands, Component, Resource, ScheduleBuilder, SystemId, World
 use thrust_reflect::{ComponentType, Reflect, Registry, Value, object, patch_fields};
 use thrust_reload::Project;
 
+mod cells;
+pub use cells::Cells;
+use cells::trade;
+
 pub const MOST: usize = 64;
 const MEMORY: &str = "memory";
 
@@ -27,7 +31,7 @@ pub type Fields = Vec<(&'static str, Cell)>;
 pub trait Play: Send + Sync {
     fn code(&self) -> u32;
     fn flows(&self) -> usize;
-    fn step(&self, own: &mut [Cell], all: &mut [Cell], me: &mut Me, flows: &mut [Flow]);
+    fn step(&self, cells: Cells, me: &mut Me, flows: &mut [Flow]);
 }
 
 #[derive(Clone)]
@@ -341,7 +345,12 @@ impl<const N: usize> Program for Slot<N> {
 
     fn step(&mut self, all: &mut Everyone, me: &mut Me, flows: &mut [Flow]) {
         if let Some(play) = play_of(N) {
-            play.step(&mut self.cells, &mut all.cells, me, flows);
+            let cells = Cells {
+                own: &mut self.cells,
+                all: &mut all.cells,
+                trade: trade::<N>,
+            };
+            play.step(cells, me, flows);
         }
     }
 }
