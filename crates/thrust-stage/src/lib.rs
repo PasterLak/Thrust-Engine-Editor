@@ -9,6 +9,7 @@ mod coarse;
 mod curtain;
 mod each;
 mod eye;
+mod faults;
 mod films;
 mod finish;
 mod flat;

@@ -1189,6 +1189,7 @@ public static class HoverScript
 - `game.Send("lit")` tells all scripts a message, `game.Heard("lit")` is true in the step in which one arrives.
 - Parts and enums of your own cannot take a name of the engine, such as `Car` or `Side`.
 - C# sees the simple parts of Rust scripts and Rust scripts see the C# ones: `crate::hover::Hover`.
+- An exception stops the game in the editor and names its line. An exported game writes it down once for each script and goes on, the same is true for an `Err` of a Rust script.
 - `game.Me(self)` has every command of ThrustScript, see [Commands in C# and Rust](#commands-in-c-and-rust).
 - Code that several scripts use is an ordinary `static` method of a class: `Tools.Mix(1, 2)`.
 - `game.Say`, `game.Tell`, `game.Ask` and `game.Talk` let things speak, see [Talks in C#](#talks-in-c).
@@ -1572,7 +1573,7 @@ end
 - `common("Tools").mix(self, 1, 2)` calls a [shared function](#thrustscript) of another file, written in ThrustScript, Lua, Rust or C#. `function common.mix(self, one, two)` offers one.
 - A list inside a record is a copy for Lua. After `table.insert` or a direct change put it back: `local bag = self.hero.bag table.insert(bag, "key") self.hero.bag = bag`.
 - `require "tools"` gives what `scripts/tools.lua` returns. A file without `part` is only such a helper.
-- A mistake stops the game in the editor and names its line. An endless loop is stopped as well. An exported game writes the mistake down and goes on.
+- A mistake stops the game in the editor and names its line. An endless loop is stopped as well, also inside `pcall`, and so are scripts that take more than 512 MB of memory together. An exported game writes the mistake down and goes on.
 - Files, processes and the network cannot be reached from a script.
 - One step of 1000 things with a short `update` takes about 2 ms on the test PC. For many thousands of things take Rust or C#.
 

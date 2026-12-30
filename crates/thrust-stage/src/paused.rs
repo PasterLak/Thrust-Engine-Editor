@@ -39,7 +39,7 @@ impl Session {
             let done = self.run_scripts();
             self.pass(STEP);
             self.trade_touches(touches);
-            done?;
+            self.forgiven(done)?;
         }
         self.signal(true)?;
         self.sounds.step(&mut self.world, STEP)?;
