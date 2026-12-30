@@ -470,7 +470,7 @@ impl Session {
         let menus = all::<Menu>(&mut self.world)?;
         let find = |fits: fn(&Menu) -> bool| {
             let mut known = menus.iter().copied();
-            known.find(|menu| self.world.get::<Menu>(*menu).is_some_and(&fits))
+            known.find(|menu| self.world.get::<Menu>(*menu).is_some_and(fits))
         };
         if let Some(open) = find(|menu| menu.open) {
             if self.world.get::<Menu>(open).is_some_and(|menu| menu.by_key) {
