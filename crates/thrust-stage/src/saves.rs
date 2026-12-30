@@ -15,7 +15,7 @@ const START: &str = "save-";
 const END: &str = ".json";
 const OLD: &str = "old";
 const MEMORY: &str = "memory.json";
-const PASSING: [&str; 15] = [
+const PASSING: [&str; 16] = [
     "Answers",
     "Controls",
     "FrameRate",
@@ -27,6 +27,7 @@ const PASSING: [&str; 15] = [
     "Stream",
     "Mix",
     "Photo",
+    "Phrasebook",
     "Radio",
     "Reel",
     "Saves",

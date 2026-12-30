@@ -1,9 +1,11 @@
 use crate::resource;
+use serde_json::Value;
 use std::borrow::Cow;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, PoisonError};
 use thrust_core::{Error, Result};
+use thrust_reflect::Reflect;
 
 pub use thrust_text::forms;
 
@@ -32,6 +34,30 @@ pub struct Phrasebook {
     met: Mutex<HashMap<String, Option<String>>>,
 }
 impl thrust_ecs::Resource for Phrasebook {}
+
+impl Reflect for Phrasebook {
+    fn kind() -> String {
+        "{}".into()
+    }
+
+    fn show(&self) -> Value {
+        Value::Object(serde_json::Map::new())
+    }
+
+    fn parse(_: &Value) -> Result<Self> {
+        Ok(Self::default())
+    }
+
+    fn encode(&self, _: &mut Vec<u8>) {}
+
+    fn decode(_: &mut &[u8]) -> Result<Self> {
+        Ok(Self::default())
+    }
+
+    fn adapt(_: Option<&Value>) -> Result<Self> {
+        Ok(Self::default())
+    }
+}
 
 fn pattern(key: &str) -> Option<(Vec<String>, Vec<String>)> {
     let (mut plain, mut names) = (Vec::new(), Vec::new());

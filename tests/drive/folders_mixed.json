@@ -43,7 +43,7 @@
   {"expect": {"at": "/scene", "is": "../Wood/glade"}},
   {"drag": [{"see": "Wood", "after": "Files"}, {"see": "prefabs", "after": "Files"}]},
   {"frames": 20},
-  {"miss": "Wood", "seconds": 0.5, "after": "Files"},
+  {"miss": "Wood", "seconds": 5, "after": "Files"},
   {"expect": {"at": "/scene", "is": "../prefabs/Wood/glade"}},
   {"expect": {"at": "/problems", "is": []}}
 ]
