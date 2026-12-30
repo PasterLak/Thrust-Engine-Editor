@@ -1,4 +1,4 @@
-local tools = ...
+local tools, pcall = ..., pcall
 local vector, methods = tools.vector, tools.methods
 local base, kit, record = tools.base, tools.base.kit, {}
 local read, count = {}, 0

@@ -1,4 +1,4 @@
-local tools = ...
+local tools, pcall = ..., pcall
 local base, methods, vector, ask = tools.base, tools.methods, tools.vector, tools.ask
 local text = base.blocks.text
 local kit, thing, deeds = {}, {}, {}

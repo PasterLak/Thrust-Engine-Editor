@@ -12,6 +12,7 @@ mod offers;
 pub mod places;
 #[path = "../../thrust-play/src/lua"]
 pub mod script {
+    pub mod bounds;
     pub mod flows;
     pub mod lexer;
     pub mod names;

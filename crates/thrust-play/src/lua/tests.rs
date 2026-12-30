@@ -316,6 +316,70 @@ Hero:when(function(self) return self.speed > 3 end, function(self) shared.coins 
 }
 
 #[test]
+fn a_message_to_one_thing_comes_to_its_script_only() {
+    let kit = kit_of(
+        "function Hero:message(name) self.seen = self.seen .. name .. \" \" end",
+        false,
+        "",
+    );
+    let mut world = world_with(2);
+    let mut heroes_of = world.query::<(Entity, &Hero), ()>().unwrap();
+    let first = heroes_of.on(&mut world).unwrap().iter().next().unwrap().0;
+    let mut radio = world.resource_mut::<Radio>().unwrap();
+    radio.send("all");
+    radio.post("hit", "5", Some(first));
+    radio.turn();
+    run::<Hero>(&mut world, kit).unwrap();
+    let seen: Vec<_> = heroes(&mut world).into_iter().map(|(_, seen, ..)| seen).collect();
+    assert_eq!(seen, ["all hit ", "all "]);
+}
+
+#[test]
+fn a_loop_that_never_ends_is_stopped_whatever_catches_its_error() {
+    let forever = "function() while true do end end";
+    for body in [
+        format!("while true do pcall({forever}) end"),
+        format!("while true do pcall(pcall, {forever}) end"),
+        format!("while true do xpcall({forever}, function(text) return text end) end"),
+        format!("while true do xpcall({forever}, {forever}) end"),
+        format!("pcall({forever}) self.seen = \"on\""),
+    ] {
+        let text = mistake(&format!("function Hero:update()\n{body} end"));
+        assert_eq!(text, "scripts/hero.lua:4: this never ends", "{body}");
+    }
+    let caught = "local good, text = pcall(error, \"no\", 0) local ok, sum = xpcall(math.max, print, 1, 2)
+if good or text ~= \"no\" or not ok or sum ~= 2 or coroutine then error(\"wrong\") end";
+    assert_eq!(mistake(&format!("function Hero:update()\n{caught} end")), "");
+}
+
+#[test]
+fn a_script_that_takes_all_memory_is_stopped_and_the_values_stay() {
+    let body = "function Hero:update()
+  if shared.coins == 0 then shared.coins = 5 end
+  local text = \"x\"
+  while true do text = text .. text end
+end";
+    let mut world = world_with(2);
+    let kit = kit_of(body, false, "");
+    (0..3).for_each(|_| run::<Hero>(&mut world, kit).unwrap());
+    let log = world.resource::<EventLog>().unwrap();
+    let text = log.since(0).last().unwrap().text.clone();
+    assert!(
+        text.starts_with("scripts/hero.lua:1: the scripts need more than 512 MB"),
+        "{text}"
+    );
+    assert_eq!(world.resource::<Common>().unwrap().coins, 5.0);
+    let heap = "kept = kept or {}\nfunction Hero:update()
+  shared.coins = shared.coins + 1
+  for at = 1, 1e6 do kept[#kept + 1] = (\"x\"):rep(1000) .. at end
+end";
+    let mut world = world_with(1);
+    let kit = kit_of(&format!("local {}", heap.replace("kept or ", "")), false, "");
+    (0..4).for_each(|_| run::<Hero>(&mut world, kit).unwrap());
+    assert!(world.resource::<Common>().unwrap().coins >= 1.0);
+}
+
+#[test]
 fn waiting_in_a_wrong_place_is_explained() {
     let said = |body: &str| mistake(body);
     assert!(said("function Hero:update() wait(1) end").contains("hero.lua:3: `update` cannot wait"));

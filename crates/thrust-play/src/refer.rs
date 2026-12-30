@@ -14,6 +14,10 @@ pub fn reference(name: &str, id: u32) -> String {
 
 pub fn is_meant(world: &World, entity: Entity, wanted: &str) -> bool {
     match split_reference(wanted) {
+        (name, Some(0)) => {
+            let own = world.get::<Name>(entity).is_some_and(|own| own.text == name);
+            own && world.get::<Thing>(entity).is_some_and(|thing| thing.id == 0)
+        }
         (_, Some(id)) => world.get::<Thing>(entity).is_some_and(|thing| thing.id == id),
         (name, None) => world
             .get::<Name>(entity)

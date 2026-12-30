@@ -496,14 +496,17 @@ impl Session {
         }
         let (world, registry) = self.parts();
         let mut answers = Answers::default();
-        for name in names {
-            if answers.of(&name).is_none()
-                && let Some(value) = look_up(world, registry, &name).or_else(|| recalled(world, &name))
-            {
-                answers.names.push(name);
-                answers.words.push(plain(&value));
+        let find = |world: &mut World| {
+            for name in names {
+                if answers.of(&name).is_none()
+                    && let Some(value) = look_up(world, registry, &name).or_else(|| recalled(world, &name))
+                {
+                    answers.names.push(name);
+                    answers.words.push(plain(&value));
+                }
             }
-        }
+        };
+        thrust_play::blocks::indexed(world, find);
         world.insert_resource(answers);
         Ok(())
     }

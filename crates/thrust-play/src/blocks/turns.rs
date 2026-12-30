@@ -1,5 +1,5 @@
 use super::Me;
-use crate::{Body, Place};
+use crate::Place;
 use thrust_core::math::Vec3;
 
 fn shortest(degrees: f32) -> f32 {
@@ -17,7 +17,7 @@ impl Me<'_> {
     }
 
     pub fn rotate(&mut self, degrees: f32, axis: usize) {
-        self.change::<Place>(|place| {
+        self.lay(|place| {
             let turn = &mut place.rotation[axis.min(2)];
             *turn = (*turn + degrees).rem_euclid(360.0);
         });
@@ -28,11 +28,11 @@ impl Me<'_> {
     }
 
     pub fn set_rotation(&mut self, degrees: f32, axis: usize) {
-        self.change::<Place>(|place| place.rotation[axis.min(2)] = degrees);
+        self.lay(|place| place.rotation[axis.min(2)] = degrees);
     }
 
     pub fn rotate_to(&mut self, x: f32, y: f32, z: f32) {
-        self.change::<Place>(|place| place.rotation = Vec3::new(x, y, z));
+        self.lay(|place| place.rotation = Vec3::new(x, y, z));
     }
 
     pub fn rotation(&self, axis: usize) -> f32 {
@@ -75,7 +75,7 @@ impl Me<'_> {
     }
 
     pub fn spin_body(&mut self, degrees: f32, axis: usize) {
-        self.change::<Body>(|body| body.spin[axis.min(2)] = degrees.to_radians());
+        self.drive(|body| body.spin[axis.min(2)] = degrees.to_radians());
     }
 }
 
@@ -83,8 +83,39 @@ impl Me<'_> {
 #[allow(clippy::unwrap_used)]
 mod tests {
     use super::*;
-    use crate::Name;
+    use crate::{Body, Name};
     use thrust_ecs::{World, WorldLimits};
+
+    #[test]
+    fn numbers_that_are_none_do_not_reach_a_thing() {
+        let mut world = World::new(WorldLimits::default());
+        let own = world.spawn((Place::default(), Body::default())).unwrap();
+        let mut me = Me::new(&mut world, own, &[], [false; 2]);
+        me.set_velocity(Vec3::new(1.0, 2.0, 3.0));
+        me.spin_body(90.0, 1);
+        me.rotate_to(1.0, 2.0, 3.0);
+        for bad in [f32::NAN, f32::INFINITY, f32::NEG_INFINITY] {
+            me.set_speed(bad, 1.0);
+            me.push(0.0, bad);
+            me.set_velocity(Vec3::new(5.0, 5.0, bad));
+            me.spin_body(bad, 0);
+            me.walk(bad);
+            me.run_and_jump(bad, 1.0);
+            me.turn(bad);
+            me.rotate(bad, 0);
+            me.set_rotation(bad, 0);
+            me.rotate_to(9.0, bad, 9.0);
+            me.set_direction(bad);
+            me.set_size(bad);
+            me.grow(bad);
+        }
+        assert_eq!(me.rotation(1), 2.0);
+        assert_eq!(me.speed(), Vec3::new(1.0, 2.0, 3.0));
+        let size = me.size();
+        assert!(size.is_finite() && size > 0.0, "{size}");
+        let spin = world.get::<Body>(own).unwrap().spin;
+        assert_eq!(spin, Vec3::Y * 90f32.to_radians());
+    }
 
     #[test]
     fn turns_go_around_the_chosen_axis_and_the_short_way() {

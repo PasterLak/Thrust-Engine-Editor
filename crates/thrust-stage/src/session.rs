@@ -75,6 +75,7 @@ pub struct Session {
     maker: Maker,
     cloths: crate::cloths::Cloths,
     grasps: crate::grasps::Grasps,
+    pub(crate) faults: crate::faults::Faults,
 }
 
 fn jobs() -> Result<Jobs> {
@@ -114,6 +115,7 @@ impl Session {
             maker: Maker::new(root),
             cloths: crate::cloths::Cloths::default(),
             grasps: crate::grasps::Grasps::default(),
+            faults: crate::faults::Faults::default(),
         })
     }
 
@@ -231,6 +233,7 @@ impl Session {
     pub fn enter(&mut self, value: &Value, name: &str) -> Result<Vec<String>> {
         let mix = self.world.resource::<Mix>().copied().unwrap_or_default();
         let language = self.world.resource::<Language>().map(|own| own.now.clone());
+        let controls = self.world.resource::<Controls>().map(|own| own.still_held());
         self.pack();
         self.maker.forget();
         let problems = self.load(value)?;
@@ -238,6 +241,7 @@ impl Session {
         if let Some((mut own, now)) = self.world.resource_mut::<Language>().zip(language) {
             own.now = now;
         }
+        self.world.insert_resource(controls.unwrap_or_default());
         self.call(name);
         Ok(problems)
     }
@@ -278,7 +282,7 @@ impl Session {
         self.hand(along);
         let (world, registry) = self.parts();
         scene::share(world, registry, &kept)?;
-        crate::travel::unpack(world, registry, &packed)?;
+        crate::travel::unpack(world, registry, packed)?;
         Ok(Some((next, problems)))
     }
 
@@ -301,7 +305,8 @@ impl Session {
         self.rules.step(&mut self.world, self.code.types())?;
         #[cfg(feature = "live")]
         self.laps.lap("rules");
-        self.run_scripts()?;
+        let ran = self.run_scripts();
+        self.forgiven(ran)?;
         #[cfg(feature = "live")]
         self.laps.lap("scripts");
         self.rules.link(&mut self.world, self.code.types())?;

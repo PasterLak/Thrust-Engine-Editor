@@ -58,7 +58,7 @@ fn a_ray_meets_the_front_of_a_board_and_what_lies_there() {
     assert_eq!(families[&own].len(), 1);
     assert!(families[&own].contains(&button));
 
-    let mut cut = known.clone();
+    let mut cut = known.as_ref().clone();
     cut.retain(|_, entity| *entity != own);
     let mut flat = Flat::new(None, Path::new("nowhere")).unwrap();
     flat.only = Some(families[&own].clone());

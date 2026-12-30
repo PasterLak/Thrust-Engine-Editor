@@ -5,6 +5,7 @@ mod hands;
 mod me;
 mod moment;
 mod names;
+mod numbers;
 mod orders;
 mod own;
 mod sense;
@@ -17,7 +18,9 @@ mod ways;
 
 pub use me::Me;
 pub use moment::{Making, Moment};
-pub(crate) use names::NameIndex;
+pub use names::{Known, indexed, known_ids};
+pub(crate) use names::{NameIndex, first_called, forget_names, look};
+pub use numbers::{FIRST_GUEST, give_numbers, is_numbered_copy};
 pub use orders::order;
 pub use sense::is_called;
 pub use sight::{Eyes, Sight, sees};
@@ -156,6 +159,34 @@ pub trait Program: Component + Reflect + Default {
     }
 }
 
+pub fn trade<T: Program>(me: &mut Me, own: impl FnOnce(&mut T), all: impl FnOnce(&mut T::Shared)) {
+    if let Some(mut part) = me.world.get_mut::<T>(me.own) {
+        own(&mut part);
+    }
+    if let Some(mut shared) = me.world.resource_mut::<T::Shared>() {
+        all(&mut shared);
+    }
+}
+
+pub fn lent<T: Program, R>(
+    own: &mut T,
+    all: &mut T::Shared,
+    me: &mut Me,
+    work: impl FnOnce(&mut Me) -> R,
+) -> R {
+    let mut swap = |me: &mut Me| {
+        trade::<T>(
+            me,
+            |part| std::mem::swap(part, own),
+            |shared| std::mem::swap(shared, all),
+        );
+    };
+    swap(me);
+    let done = work(me);
+    swap(me);
+    done
+}
+
 pub type CopyPart = fn(&mut World, Entity, Entity) -> Result<()>;
 
 pub(crate) fn twin<T: Reflect>(part: &T) -> Result<T> {
@@ -198,12 +229,26 @@ pub fn run<T: Program>(world: &mut World, copies: &'static [CopyPart]) -> Result
     let mut all = shared
         .map(|mut shared| std::mem::take(&mut *shared))
         .unwrap_or_default();
-    for entity in mine {
+    let done = indexed(world, |world| {
+        mine.into_iter()
+            .try_for_each(|entity| turn::<T>(world, entity, copies, (code, count, &mut all)))
+    });
+    world.insert_resource(all);
+    done
+}
+
+fn turn<T: Program>(
+    world: &mut World,
+    entity: Entity,
+    copies: &'static [CopyPart],
+    (code, count, all): (u32, usize, &mut T::Shared),
+) -> Result<()> {
+    {
         let Some(mut program) = world
             .get_mut::<T>(entity)
             .map(|mut own| std::mem::take(&mut *own))
         else {
-            continue;
+            return Ok(());
         };
         let memory = program.memory();
         if memory.code != code || memory.flows.len() != count {
@@ -218,7 +263,7 @@ pub fn run<T: Program>(world: &mut World, copies: &'static [CopyPart]) -> Result
             std::mem::take(&mut memory.flows),
         );
         let mut me = Me::new(world, entity, copies, [fresh == MADE, fresh == COPIED]);
-        program.step(&mut all, &mut me, &mut flows);
+        program.step(all, &mut me, &mut flows);
         let (gone, own) = me.finish();
         program.memory().flows = flows;
         for copy in own {
@@ -230,7 +275,6 @@ pub fn run<T: Program>(world: &mut World, copies: &'static [CopyPart]) -> Result
             *own = program;
         }
     }
-    world.insert_resource(all);
     Ok(())
 }
 

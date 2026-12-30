@@ -135,7 +135,7 @@ fn numbers(words: &str) -> Vec3 {
 }
 
 fn copy(world: &mut World, registry: &Registry, from: Entity, own: Entity) {
-    let at = Me::new(world, own, &[], [false; 2]).spot();
+    let at = Me::fresh(world, own).spot();
     let Ok(twin) = world.spawn((Thing::default(),)) else {
         return;
     };
@@ -167,12 +167,12 @@ fn copy(world: &mut World, registry: &Registry, from: Entity, own: Entity) {
 }
 
 fn show(world: &mut World, entity: Entity, hidden: bool) {
-    Me::new(world, entity, &[], [false; 2]).hide(hidden);
+    Me::fresh(world, entity).hide(hidden);
 }
 
 fn on_target(world: &mut World, registry: &Registry, own: Entity, target: Entity, signal: &Signal) {
     let what = signal.what.trim();
-    let mut me = Me::new(world, target, &[], [false; 2]);
+    let mut me = Me::fresh(world, target);
     match signal.does {
         Deed::Show | Deed::Hide | Deed::Switch => {
             let list = family(world, target);
@@ -192,9 +192,9 @@ fn on_target(world: &mut World, registry: &Registry, own: Entity, target: Entity
             if let Some(mut track) = world.get_mut::<Track>(target) {
                 track.start();
             } else if world.get::<Screen>(target).is_some() {
-                Me::new(world, target, &[], [false; 2]).start_film();
+                Me::fresh(world, target).start_film();
             } else if !what.is_empty() {
-                me = Me::new(world, target, &[], [false; 2]);
+                me = Me::fresh(world, target);
                 me.act_once(what);
             }
         }
@@ -246,7 +246,7 @@ pub(super) fn perform(
 ) {
     let what = signal.what.trim();
     match signal.does {
-        Deed::Tell => return Me::new(world, own, &[], [false; 2]).send(what),
+        Deed::Tell => return Me::fresh(world, own).send(what),
         Deed::Scene => {
             if let Some(mut level) = world.resource_mut::<Level>() {
                 level.next = if what.is_empty() {
@@ -257,8 +257,8 @@ pub(super) fn perform(
             }
             return;
         }
-        Deed::Save => return Me::new(world, own, &[], [false; 2]).save_game(what),
-        Deed::Load => return Me::new(world, own, &[], [false; 2]).load_game(what),
+        Deed::Save => return Me::fresh(world, own).save_game(what),
+        Deed::Load => return Me::fresh(world, own).load_game(what),
         Deed::Rebind => {
             if let Some(mut binds) = world.resource_mut::<Binds>().filter(|_| !what.is_empty()) {
                 binds.wait_for(what);

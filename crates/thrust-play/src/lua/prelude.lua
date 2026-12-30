@@ -1,4 +1,4 @@
-local base = _G
+local base, pcall = _G, pcall
 local vector, methods, getters, setters = {}, {}, {}, {}
 local files, current = {}, nil
 local now, take, put = {}, nil, nil

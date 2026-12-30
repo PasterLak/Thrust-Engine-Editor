@@ -1,6 +1,6 @@
-use crate::blocks::Me;
+use crate::blocks::{Me, first_called, forget_names};
 use crate::lua::slots::find_part;
-use crate::{Binds, Name, Saves, is_exactly, resource};
+use crate::{Binds, Saves, resource};
 use std::sync::{LazyLock, OnceLock};
 use thrust_ecs::{Entity, World};
 use thrust_reflect::{Registry, Value};
@@ -95,16 +95,6 @@ pub fn variable(name: &str) -> String {
     name.trim().to_lowercase().replace(' ', "_")
 }
 
-fn thing_named(world: &World, name: &str) -> Option<Entity> {
-    let same = |entity: &Entity| {
-        world
-            .get::<Name>(*entity)
-            .is_some_and(|own| own.text.eq_ignore_ascii_case(name))
-            || is_exactly(world, *entity, name)
-    };
-    world.entities().find(same)
-}
-
 fn shared(world: &World, registry: &Registry, name: &str) -> Option<Value> {
     let kind = registry.find_resource(EVERYONE).ok();
     let own = kind.and_then(|kind| (kind.pick)(world, &[name]));
@@ -121,7 +111,7 @@ pub fn look_up(world: &World, registry: &Registry, name: &str) -> Option<Value> 
     if rest.is_empty() {
         return shared(world, registry, &variable(first));
     }
-    if let Some(entity) = thing_named(world, first)
+    if let Some(entity) = first_called(world, first)
         && let Some(value) = find_part(registry, rest[0])
             .ok()
             .and_then(|kind| (kind.pick)(world, entity, &rest[1..]))
@@ -185,6 +175,9 @@ fn set_part(
     let mut value = (kind.pick)(world, entity, &[field])?;
     put_deep(&mut value, rest, new)?;
     let value = Value::Object([((*field).to_owned(), value)].into_iter().collect());
+    if kind.name == "Name" {
+        forget_names(world);
+    }
     (kind.patch)(world, entity, &value).ok()
 }
 
@@ -233,7 +226,7 @@ pub fn write_back(world: &mut World, registry: &Registry, name: &str, value: &Va
             Some(())
         }
         [thing, part, ref rest @ ..] if !rest.is_empty() => {
-            let entity = thing_named(world, thing)?;
+            let entity = first_called(world, thing)?;
             set_part(world, registry, (entity, part, rest), &value)
         }
         [resource, own] => (registry.find_resource(resource).ok()?.patch)(world, &field(own)).ok(),
@@ -297,7 +290,7 @@ fn one_holds(world: &mut World, registry: &Registry, own: Entity, words: &str) -
         .filter_map(|sign| Some((words.find(sign)?, sign)))
         .min_by_key(|(place, sign)| (*place, 2 - sign.len()));
     if words.contains('(') && sign.is_none() {
-        return Me::new(world, own, &[], [false; 2]).is_true(words);
+        return Me::fresh(world, own).is_true(words);
     }
     let Some((place, sign)) = sign else {
         let word = words.trim();
@@ -339,7 +332,7 @@ pub fn holds(world: &mut World, registry: &Registry, own: Entity, words: &str) -
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{Bar, engine_types};
+    use crate::{Bar, Name, engine_types};
 
     #[test]
     fn values_need_no_script_and_conditions_read_them() {

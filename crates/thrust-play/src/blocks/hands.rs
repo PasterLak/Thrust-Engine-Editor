@@ -1,4 +1,5 @@
 use super::Me;
+use super::numbers::{of_promise, promised};
 use crate::{Body, Motion, Place, Thing, is_meant};
 use thrust_core::math::Vec3;
 use thrust_ecs::Entity;
@@ -7,7 +8,7 @@ const CLOSEST: f32 = 0.3;
 const CALM: f32 = 0.7;
 
 impl Me<'_> {
-    fn loose_bodies(&self, but: &str) -> impl Iterator<Item = (u32, Vec3, f32)> {
+    fn loose_bodies(&self, but: &str) -> impl Iterator<Item = ((u32, Entity), Vec3, f32)> {
         let free = |entity: &Entity| {
             let body = self.world.get::<Body>(*entity);
             *entity != self.own
@@ -17,7 +18,7 @@ impl Me<'_> {
         let about = |entity: Entity| {
             let id = self.world.get::<Thing>(entity)?.id;
             let place = self.world.get::<Place>(entity)?;
-            (id != 0).then_some((id, place.position, place.scale.max_element()))
+            Some(((id, entity), place.position, place.scale.max_element()))
         };
         self.world.entities().filter(free).filter_map(about)
     }
@@ -26,8 +27,8 @@ impl Me<'_> {
         let own = self.position();
         let near = self.loose_bodies(but).map(|(id, at, _)| (id, at.distance(own)));
         let near = near.filter(|(_, far)| *far < reach);
-        near.min_by(|one, two| one.1.total_cmp(&two.1))
-            .map_or(0, |(id, _)| id)
+        let found = near.min_by(|one, two| one.1.total_cmp(&two.1));
+        self.number_of(found.map(|(own, _)| own))
     }
 
     pub fn body_ahead(&self, reach: f32, but: &str) -> u32 {
@@ -44,17 +45,20 @@ impl Me<'_> {
             let hit = along > CLOSEST && along < reach && aside < size.clamp(0.3, 1.2) * 0.7;
             hit.then_some((id, along))
         });
-        met.min_by(|one, two| one.1.total_cmp(&two.1))
-            .map_or(0, |(id, _)| id)
+        let found = met.min_by(|one, two| one.1.total_cmp(&two.1));
+        self.number_of(found.map(|(own, _)| own))
+    }
+
+    fn number_of(&self, found: Option<(u32, Entity)>) -> u32 {
+        match found {
+            Some((0, copy)) => promised(self.world, copy),
+            Some((id, _)) => id,
+            None => 0,
+        }
     }
 
     fn body_of(&self, id: u32) -> Option<Entity> {
-        let same = |entity: &Entity| {
-            self.world
-                .get::<Thing>(*entity)
-                .is_some_and(|thing| thing.id == id)
-        };
-        (id != 0).then(|| self.world.entities().find(same)).flatten()
+        self.thing_of(id).or_else(|| of_promise(self.world, id))
     }
 
     pub fn body_position(&self, id: u32) -> Option<Vec3> {

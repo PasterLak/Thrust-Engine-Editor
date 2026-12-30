@@ -1207,6 +1207,7 @@ public static class HoverScript
 - `game.Send("lit")` tells all scripts a message, `game.Heard("lit")` is true in the step in which one arrives.
 - Parts and enums of your own cannot take a name of the engine, such as `Car` or `Side`.
 - C# sees the simple parts of Rust scripts and Rust scripts see the C# ones: `crate::hover::Hover`.
+- An exception stops the game in the editor and names its line. An exported game writes it down once for each script and goes on, the same is true for an `Err` of a Rust script.
 - `game.Me(self)` has every command of ThrustScript, see [Commands in C# and Rust](#commands-in-c-and-rust).
 - Code that several scripts use is an ordinary `static` method of a class: `Tools.Mix(1, 2)`.
 - `game.Say`, `game.Tell`, `game.Ask` and `game.Talk` let things speak, see [Talks in C#](#talks-in-c).
@@ -1371,7 +1372,7 @@ Everybody hears the first one, only `enemy` the second. `message` is the record 
 
 **Who owns what.** A value belongs to one script. Changing the shared value of another ThrustScript is a mistake: send it a message, or write `shared open` where the value begins. For the other languages the editor makes a remark. It also tells when two values become the same fact for the rules, when a rule has the name of a fact that the scene gives by itself, and when a value hides a script of the same name.
 
-**Things for the whole game.** Give a thing the part **Stays in every scene**, for example the player or the music. It goes along to the next scene with everything inside it. If that scene has a lasting thing with the same name, the one that comes along takes its place.
+**Things for the whole game.** Give a thing the part **Stays in every scene**, for example the player or the music. It goes along to the next scene with everything inside it. If that scene has a lasting thing with the same name, the one that comes along takes its place. Things that go along keep pointing at each other; a field that pointed at a thing left behind becomes empty.
 
 **Build on a component.** `extends Joint` at the top makes the values of that component the script's own words. A door needs only what is new about it:
 
@@ -1590,7 +1591,7 @@ end
 - `common("Tools").mix(self, 1, 2)` calls a [shared function](#thrustscript) of another file, written in ThrustScript, Lua, Rust or C#. `function common.mix(self, one, two)` offers one.
 - A list inside a record is a copy for Lua. After `table.insert` or a direct change put it back: `local bag = self.hero.bag table.insert(bag, "key") self.hero.bag = bag`.
 - `require "tools"` gives what `scripts/tools.lua` returns. A file without `part` is only such a helper.
-- A mistake stops the game in the editor and names its line. An endless loop is stopped as well. An exported game writes the mistake down and goes on.
+- A mistake stops the game in the editor and names its line. An endless loop is stopped as well, also inside `pcall`, and so are scripts that take more than 512 MB of memory together. An exported game writes the mistake down and goes on.
 - Files, processes and the network cannot be reached from a script.
 - One step of 1000 things with a short `update` takes about 2 ms on the test PC. For many thousands of things take Rust or C#.
 
@@ -1601,7 +1602,7 @@ What `self` has besides its own values: `x`, `y`, `z`, `direction`, `size`, `wor
 | Move | `move(x, y, z)`, `put(x, y, z)` or `put("Door")`, `position()`, `forward(steps)`, `turn(degrees)`, `rotate(degrees, "x")`, `rotation_of("y")`, `set_turn("y", degrees)`, `turn_all(x, y, z)`, `way_to(name)`, `face(name)`, `look_at(name)`, `turn_towards(name, degrees)`, `follow(name, speed)`, `trail(name, softness)`, `walk_to(name)`, `stop_walking()`, `has_arrived()` |
 | Body | `velocity()`, `set_velocity(x, y, z)`, `push(x, y, z)`, `jump_up(speed)`, `grounded()`, `walk(speed)`, `run_and_jump(speed, jump)`, `hold_still(yes)`, `bounce()`, `stay_on_screen()` |
 | Player | `steer()` is the way of the keys, `holds("shift")`, `pressed("space")`, `released("K")`, `clicked()`, `mouse_on("held down")`, `mouse_at()`. Keys: `up`, `down`, `left`, `right`, `space`, `shift`, `E`, `enter`, `mouse`, `right mouse` |
-| Hands | `body_ahead(reach)` and `nearest_body(reach)` give the number of a free body in the way this thing looks or around it, 0 if there is none; a name as the second value leaves that thing out. `pull_body(number, vec(x, y, z), strength)` draws it to a place, `throw_body(number, vec(x, y, z))` gives it a speed, `body_position(number)` tells where it is. `from_own(0, 0, -2)` is the place two units in front of this thing, `into_own(x, y, z)` the way back. `pull_ahead(number, away)` and `throw_ahead(number, speed)` do it straight ahead. The script `grab.lua` of the starting scene `VR with a player` shows them |
+| Hands | `body_ahead(reach)` and `nearest_body(reach)` give the number of a free body in the way this thing looks or around it, 0 if there is none; copies made in the game have numbers too; a name as the second value leaves that thing out. `pull_body(number, vec(x, y, z), strength)` draws it to a place, `throw_body(number, vec(x, y, z))` gives it a speed, `body_position(number)` tells where it is. `from_own(0, 0, -2)` is the place two units in front of this thing, `into_own(x, y, z)` the way back. `pull_ahead(number, away)` and `throw_ahead(number, speed)` do it straight ahead. The script `grab.lua` of the starting scene `VR with a player` shows them |
 | Look | `paint(red, green, blue)`, `see_through(percent)`, `grow(percent)`, `hide()`, `show()`, `set_picture(file)`, `set_figure(name)`, `set_frame(number)`, `next_frame()`, `animate(first, last, pace)`, `mirror(yes)`, `set_layer(number)`, `set_sparks(rate)`, `burst(count)`, `write(words)`, `say(words, seconds)`, `camera_height(height)`, `shake_camera(strength, seconds)`: the strength is a length in the scene, 0.3 is a good hit |
 | Animation | `act(clip)`, `act_once(clip)`, `act_over(clip)`, `act_over_once(clip)`, `has_acted()`, `start_track()`, `stop_track()` |
 | Sound | `play_sound()` its own, `play_sound(file)`, `set_volume(percent)`, `stop_sounds()`, `tune("music", percent)` |

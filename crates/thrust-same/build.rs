@@ -124,6 +124,27 @@ fn mixed() -> Value {
     })
 }
 
+fn paths() -> Value {
+    let read = |id: &str, path: &str| json!({ "is": id, "slots": [path] });
+    let set = |name: &str, value: Value| json!({ "is": "set", "slots": [name, value] });
+    let put = |path: &str, value: &str| json!({ "is": "put_value", "slots": [path, value] });
+    json!({
+        "variables": [
+            { "name": "count", "kind": "number", "start": "0" }, { "name": "told", "kind": "text", "start": "" },
+            { "name": "sure", "kind": "yes or no", "start": "false" }, { "name": "words", "kind": "text", "start": "" },
+            { "name": "coins", "kind": "number", "start": "1", "shared": true },
+        ],
+        "stacks": [{ "blocks": [
+            { "is": "when_start" }, set("count", json!("5")), set("told", read("value_at", "Paths.count")),
+            put("my.Paths.count", "7"), { "is": "change", "slots": ["count", "1"] },
+            { "is": "change", "slots": ["coins", "2"] }, set("words", read("value_at", "coins")),
+            put("coins", "9"), { "is": "change", "slots": ["coins", "1"] },
+            set("words", json!({ "is": "join", "slots": [{ "is": "variable", "slots": ["words"] }, read("value_at", "coins")] })),
+            set("sure", read("is_on", "Paths.Paths.count")),
+        ] }],
+    })
+}
+
 fn main() -> io::Result<()> {
     let root = Path::new(&env::var("OUT_DIR").unwrap_or_default()).join("project");
     let scripts = root.join("scripts");
@@ -142,6 +163,7 @@ fn main() -> io::Result<()> {
         fs::write(scripts.join(format!("group_{index:02}.blocks")), program.show())?;
     }
     fs::write(scripts.join("mixed.blocks"), mixed().to_string())?;
+    fs::write(scripts.join("paths.blocks"), paths().to_string())?;
     println!("cargo::rustc-env=SAME_PROJECT={}", root.display());
     thrust_play_build::scan(&scripts.to_string_lossy())
 }

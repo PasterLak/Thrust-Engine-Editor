@@ -1,5 +1,4 @@
 use super::Me;
-use crate::Body;
 use crate::seek::{is_yes, look_up, plain, recalled, value_of, write_back};
 use thrust_core::EventLog;
 use thrust_core::math::Vec3;
@@ -33,7 +32,6 @@ impl Me<'_> {
     }
 
     pub(super) fn put_data(&mut self, path: &str, value: &Value) {
-        self.forget_names();
         let registry = crate::seek::known_types();
         let own = crate::seek::set_own(self.world, registry, (self.own, path), value);
         if own
@@ -50,7 +48,7 @@ impl Me<'_> {
 
     pub fn push_deep(&mut self, z: f32) {
         self.push(0.0, 0.0);
-        self.change::<Body>(|body| body.velocity.z += z);
+        self.drive(|body| body.velocity.z += z);
     }
 
     pub fn pull_ahead(&mut self, id: f32, away: f32) -> bool {

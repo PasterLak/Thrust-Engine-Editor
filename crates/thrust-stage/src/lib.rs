@@ -6,9 +6,12 @@ mod boards;
 mod chase;
 mod cloths;
 mod coarse;
+#[cfg(test)]
+mod crowd;
 mod curtain;
 mod each;
 mod eye;
+mod faults;
 mod films;
 mod finish;
 mod flat;

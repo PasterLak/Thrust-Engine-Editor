@@ -3,6 +3,7 @@ use crate::{
     Body, Button, Controls, Figure, Name, Place, Press, Radio, SCREEN, Sprite, Stroke, Text, Thing, TileKind,
     Tiles, Touches, anchored, is_meant,
 };
+use std::cmp::Ordering;
 use thrust_core::math::{Affine3A, Mat3, Vec2, Vec3};
 use thrust_ecs::Entity;
 
@@ -50,12 +51,7 @@ impl Me<'_> {
             if above == 0 {
                 break;
             }
-            let same = |entity: &Entity| {
-                self.world
-                    .get::<Thing>(*entity)
-                    .is_some_and(|thing| thing.id == above)
-            };
-            let Some(parent) = self.world.entities().find(same) else {
+            let Some(parent) = self.thing_of(above) else {
                 break;
             };
             matrix = self
@@ -154,8 +150,23 @@ impl Me<'_> {
                 Vec3::from(matrix.translation).distance_squared(own)
             })
         };
-        self.named(name)
-            .min_by(|one, two| away(one).total_cmp(&away(two)))
+        let (mut nearest, mut same) = (None, false);
+        for entity in self.named(name) {
+            let far = away(&entity);
+            match nearest.map_or(Ordering::Less, |(_, least): (_, f32)| far.total_cmp(&least)) {
+                Ordering::Less => (nearest, same) = (Some((entity, far)), false),
+                Ordering::Equal => same = true,
+                Ordering::Greater => {}
+            }
+        }
+        let (entity, least) = nearest?;
+        if !same {
+            return Some(entity);
+        }
+        let mut all = self.world.entities();
+        all.find(|other| {
+            *other != self.own && is_meant(self.world, *other, name) && away(other).total_cmp(&least).is_eq()
+        })
     }
 
     pub(super) fn away(&self, name: &str) -> Option<f32> {

@@ -52,6 +52,15 @@ impl Resource for Controls {}
 thrust_reflect::reflect!(struct Controls { held, pressed, look, wheel, stick, right_stick, point, middle, half, aimed, names, released, keys, keys_pressed, keys_released });
 
 impl Controls {
+    pub fn still_held(&self) -> Self {
+        Self {
+            held: self.held,
+            keys: self.keys,
+            names: self.names,
+            ..Self::default()
+        }
+    }
+
     pub fn feed(&mut self, held: u32, look: Vec2) {
         self.pressed |= held & !self.held;
         self.released |= self.held & !held;
@@ -167,6 +176,22 @@ mod tests {
         assert!(controls.pressed(Button::Jump));
         controls.settle();
         assert!(!controls.pressed(Button::Jump) && controls.held(Button::Jump));
+    }
+
+    #[test]
+    fn a_key_held_through_a_change_of_scene_is_not_pressed_again() {
+        let mut controls = Controls::default();
+        let keys = crate::Binds::default().down(&["R"]);
+        controls.feed(1 << Button::Jump as u32, Vec2::ONE);
+        controls.feed_keys(keys);
+        let mut next = controls.still_held();
+        assert_eq!(next.look, Vec2::ZERO);
+        for _ in 0..2 {
+            next.feed(1 << Button::Jump as u32, Vec2::ZERO);
+            next.feed_keys(keys);
+            assert!(!next.pressed(Button::Jump) && next.held(Button::Jump));
+            assert!(!next.key("R", Stroke::Pressed) && next.key("R", Stroke::Held));
+        }
     }
 
     #[test]

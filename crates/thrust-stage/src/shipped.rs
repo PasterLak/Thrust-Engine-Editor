@@ -303,16 +303,8 @@ impl Host for Game {
         while self.owed >= STEP {
             self.owed -= STEP;
             self.struck = 0;
-            self.session.step()?;
-            if self.session.wants_out() {
+            if self.session.advance()? {
                 return Ok(Flow::Exit);
-            }
-            match self.session.travel() {
-                Ok(went) => went
-                    .iter()
-                    .flat_map(|(_, problems)| problems)
-                    .for_each(|problem| eprintln!("{problem}")),
-                Err(error) => eprintln!("{error}"),
             }
         }
         let stepped = begun.elapsed().as_secs_f32();
@@ -410,6 +402,7 @@ pub fn run(open: impl FnOnce(&Path) -> Result<Session>) -> Result<()> {
     let scene = settings_scene(&folder.join(first.unwrap_or("scenes/main.scene.json")))?;
     let title = settings.get("name").and_then(Value::as_str).unwrap_or("Game");
     let mut session = open(&folder)?;
+    session.forgive_scripts();
     if let Some(home) = home(title) {
         session.keep_in(home);
     }

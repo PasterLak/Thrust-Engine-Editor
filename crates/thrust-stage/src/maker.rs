@@ -6,6 +6,7 @@ use thrust_core::math::Vec3;
 use thrust_core::{EventLog, Result};
 use thrust_ecs::World;
 use thrust_play::Thing;
+use thrust_play::blocks::is_numbered_copy;
 use thrust_play::copies::{Prefabs, id_of, repoint};
 use thrust_reflect::Registry;
 
@@ -27,7 +28,7 @@ impl Maker {
     pub fn make(&mut self, world: &mut World, registry: &Registry, due: &[(String, Vec3)]) -> Result<()> {
         let all = world.entities();
         let ids = all.filter_map(|entity| world.get::<Thing>(entity).map(|thing| thing.id));
-        let mut last = ids.max().unwrap_or(0);
+        let mut last = ids.filter(|id| !is_numbered_copy(*id)).max().unwrap_or(0);
         for (name, place) in due {
             let Some(things) = self.prefabs.get(name) else {
                 if let Some(mut log) = world.resource_mut::<EventLog>() {

@@ -346,15 +346,7 @@ impl Game {
         self.owed = (self.owed + passed).min(STEP * MOST_STEPS);
         while self.owed >= STEP {
             self.owed -= STEP;
-            self.session.step()?;
-            self.leaving |= self.session.wants_out();
-            match self.session.travel() {
-                Ok(went) => went
-                    .iter()
-                    .flat_map(|(_, problems)| problems)
-                    .for_each(|problem| eprintln!("{problem}")),
-                Err(error) => eprintln!("{error}"),
-            }
+            self.leaving |= self.session.advance()?;
         }
         Ok(())
     }

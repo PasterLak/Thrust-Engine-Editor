@@ -56,9 +56,6 @@ impl Desk<'_> {
                 .answer(lua, me, &format!("set_{key}"), &Given::new(values))
                 .map(|_| ());
         }
-        if key == "text" {
-            me.forget_names();
-        }
         let goal = self.cache.borrow_mut().field(self.registry, me, &key);
         let found = goal.and_then(|goal| Some((goal.pick(me.world, &[&key])?, goal)));
         let (old, goal) = found.ok_or_else(|| format!("{} has no value `{key}`", me.shown()))?;

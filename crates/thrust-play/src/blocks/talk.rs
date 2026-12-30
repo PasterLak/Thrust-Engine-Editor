@@ -42,7 +42,7 @@ resource!(TalkState {
 });
 
 pub fn talk_of(world: &mut World, own: Entity, what: &str, given: &[&str]) -> String {
-    let mut me = Me::new(world, own, &[], [false; 2]);
+    let mut me = Me::fresh(world, own);
     let text = |place: usize| given.get(place).copied().unwrap_or_default();
     let seconds = || text(0).parse::<f32>().unwrap_or_default();
     match what {

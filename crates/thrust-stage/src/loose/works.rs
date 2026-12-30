@@ -581,10 +581,12 @@ pub fn work(id: &str) -> Option<Work> {
         "list_item" => |stand, given| Text(blocks::item(list(stand, given, 1), number(given, 0))),
         "list_count" => |stand, given| Number(list(stand, given, 0).len() as f32),
         "list_has" => |stand, given| Flag(blocks::holds(list(stand, given, 0), text(given, 1))),
-        "value_at" => |stand, given| Text(stand.me.value_at(text(given, 0))),
-        "is_on" => |stand, given| Flag(stand.me.is_on(text(given, 0))),
+        "value_at" => |stand, given| Text(stand.cells.lent(stand.me, |me| me.value_at(text(given, 0)))),
+        "is_on" => |stand, given| Flag(stand.cells.lent(stand.me, |me| me.is_on(text(given, 0)))),
         "put_value" => |stand, given| {
-            stand.me.put_value(text(given, 0), text(given, 1));
+            stand
+                .cells
+                .lent(stand.me, |me| me.put_value(text(given, 0), text(given, 1)));
             Nothing
         },
         "heard" => |stand, given| Flag(stand.me.heard(text(given, 0))),

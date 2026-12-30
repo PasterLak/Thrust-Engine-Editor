@@ -1,3 +1,4 @@
+mod bounds;
 pub mod flows;
 mod heads;
 pub mod lexer;
@@ -17,10 +18,10 @@ pub use mlua::{Lua, Result as Done, Table, Value};
 pub use offers::{Handed, Offer, Said, offer};
 pub use rows::{Rows, give, pull, push, take, width};
 
-use crate::blocks::{COPIED, CopyPart, Flow, MADE, Me, Memory, twin};
+use crate::blocks::{COPIED, CopyPart, Flow, MADE, Me, Memory, indexed, twin};
 use crate::{Name, Radio, Touches};
 use heads::{Heads, Row};
-use mlua::{Function, HookTriggers, IntoLua, IntoLuaMulti, LuaOptions, MultiValue, StdLib, VmState};
+use mlua::{Function, IntoLua, IntoLuaMulti, LuaOptions, MultiValue, StdLib};
 use ops::{Desk, Roads};
 use rows::Bridge;
 use std::cell::RefCell;
@@ -37,7 +38,6 @@ const KIT: &str = include_str!("lua/kit.lua");
 const RECORDS: &str = include_str!("lua/records.lua");
 pub const BROKEN: &str = "check.broken";
 const LOOK: Duration = Duration::from_millis(250);
-const PIECE: u32 = 100_000;
 const PIECES: u32 = 500;
 const RUNNING: u32 = 1;
 
@@ -96,6 +96,7 @@ fn plain(error: &mlua::Error) -> String {
         mlua::Error::CallbackError { cause, .. } => return plain(cause),
         mlua::Error::SyntaxError { message, .. } => message.clone(),
         mlua::Error::RuntimeError(text) => text.clone(),
+        mlua::Error::MemoryError(_) => return bounds::too_much(),
         error => error.to_string(),
     };
     text.lines().next().unwrap_or_default().to_owned()
@@ -119,17 +120,6 @@ impl Machine {
     fn open(files: &[File], texts: &[String], live: bool) -> Done<Self> {
         let parts = StdLib::TABLE | StdLib::STRING | StdLib::MATH | StdLib::UTF8;
         let lua = Lua::new_with(parts, LuaOptions::default())?;
-        let pieces = Arc::new(AtomicU32::new(0));
-        let count = pieces.clone();
-        let often = HookTriggers::new().every_nth_instruction(PIECE);
-        lua.set_hook(often, move |_, spot| {
-            if count.fetch_add(1, Ordering::Relaxed) < PIECES {
-                return Ok(VmState::Continue);
-            }
-            let name = spot.source().short_src.unwrap_or_default().into_owned();
-            let line = spot.current_line().unwrap_or(1);
-            Err(mlua::Error::runtime(format!("{name}:{line}: this never ends")))
-        })?;
         let whole = |text: &str| match live {
             true => text.replace("--watch ", ""),
             false => text.to_owned(),
@@ -137,6 +127,7 @@ impl Machine {
         let tools: Table = lua.load(whole(PRELUDE)).set_name("=thrust").call(())?;
         lua.load(whole(KIT)).set_name("=thrust").call::<()>(&tools)?;
         lua.load(RECORDS).set_name("=thrust").call::<()>(&tools)?;
+        let pieces = bounds::watch(&lua, PIECES)?;
         let (mut broken, mut woven) = (Vec::new(), Vec::new());
         for (file, text) in files.iter().zip(texts) {
             let place: Table = tools
@@ -329,6 +320,7 @@ fn work<T: Script>(engine: &Engine, world: &mut World, mine: &[Entity]) -> Done<
         heads,
         ..
     } = &engine.machine;
+    pieces.store(0, Ordering::Relaxed);
     let file = &engine.kit.files[T::file()];
     let kept: Table = tools.get::<Function>("file")?.call(file.name)?;
     let (Some(own), Some(row)) = (
@@ -346,7 +338,10 @@ fn work<T: Script>(engine: &Engine, world: &mut World, mine: &[Entity]) -> Done<
         .resource_mut::<T::Shared>()
         .map(|mut all| std::mem::take(&mut *all))
         .unwrap_or_default();
-    all.give(lua, &shared)?;
+    if let Err(error) = all.give(lua, &shared) {
+        world.insert_resource(all);
+        return Err(error);
+    }
     let heard = world.resource::<Radio>().map(|radio| radio.heard.clone());
     let heard = heard.unwrap_or_default();
     let desk = Desk {
@@ -433,6 +428,10 @@ fn work<T: Script>(engine: &Engine, world: &mut World, mine: &[Entity]) -> Done<
             } else {
                 Vec::new()
             };
+            let told: Vec<String> = match now.world.resource::<Radio>() {
+                Some(radio) if hooks.message.is_some() => radio.told(entity).map(str::to_owned).collect(),
+                _ => Vec::new(),
+            };
             let delta = value::number(now.delta);
             drop(now);
             pieces.store(0, Ordering::Relaxed);
@@ -452,7 +451,7 @@ fn work<T: Script>(engine: &Engine, world: &mut World, mine: &[Entity]) -> Done<
                     hook(&hooks.start)?;
                 }
                 if hooks.message.is_some() {
-                    for message in &heard {
+                    for message in heard.iter().chain(&told) {
                         call(hooks.message.as_ref(), (line.on()?, message.as_str()))?;
                     }
                 }
@@ -562,7 +561,7 @@ pub fn run<T: Script>(world: &mut World, kit: &'static Kit) -> Result<()> {
     engine.look();
     let text = match &engine.machine.broken[T::file()] {
         Some(text) => Some(text.clone()),
-        None => work::<T>(engine, world, &mine).map_err(failed)?,
+        None => indexed(world, |world| work::<T>(engine, world, &mine)).map_err(failed)?,
     };
     match text {
         Some(text) if kit.live => Err(Error::new("script.error", text)),
