@@ -69,7 +69,11 @@ pub fn offers(ui: &mut Ui, desk: &mut Desk, paper: &Paper) {
     offer.first = offer.first.clamp(last, offer.chosen.max(last));
     let text = &page.text;
     let line = text.line_of(text.caret);
-    let left = paper.x(text.column(text.word_at(text.caret)[0])) - 8.0;
+    let left = paper.x(text.column(
+        offer
+            .range
+            .map_or_else(|| text.word_at(text.caret)[0], |[from, _]| from),
+    )) - 8.0;
     let longest = |letters: &dyn Fn(&super::think::Word) -> usize| offer.words.iter().map(letters).max();
     let long = longest(&|word| word.text.chars().count()).unwrap_or(0);
     let about = longest(&|word| word.detail.chars().count().min(48)).unwrap_or(0);
@@ -90,13 +94,23 @@ pub fn offers(ui: &mut Ui, desk: &mut Desk, paper: &Paper) {
     for (index, word) in offer.words.iter().enumerate().skip(offer.first).take(count) {
         let row = rest.take_top(paper.row);
         if index == offer.chosen {
-            ui.draw.fill(row, 4.0, with_alpha(Theme::accent(), 70));
+            let strength = if offer.sure { 70 } else { 26 };
+            ui.draw.fill(row, 4.0, with_alpha(Theme::accent(), strength));
         }
         let (icon, ink) = sign(word.kind, &word.text);
         ui.icon(icon, [row.x + 12.0, row.center()[1]], 11.0, color(ink));
         let baseline = row.center()[1] + paper.size * 0.34;
         ui.draw
             .code(&word.text, [row.x + 26.0, baseline], paper.size, Theme::text());
+        for (place, letter) in word.text.chars().enumerate() {
+            if word.marks.contains(&place) {
+                let left = row.x + 26.0 + place as f32 * paper.cell;
+                let mut own = [0; 4];
+                let letter = letter.encode_utf8(&mut own);
+                ui.draw
+                    .code(letter, [left, baseline], paper.size, Theme::accent());
+            }
+        }
         let detail = cut(&word.detail, 48);
         let left = row.right() - 8.0 - detail.chars().count() as f32 * paper.cell;
         ui.draw

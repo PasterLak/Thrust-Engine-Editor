@@ -14,7 +14,8 @@ pub use rules::wrong;
 mod safe;
 mod scene;
 mod shades;
-mod swap;
+mod shelf;
+pub mod swap;
 mod tries;
 mod turns;
 
@@ -99,6 +100,7 @@ pub enum Act {
     Peek(usize),
     Focus,
     Rename,
+    RenameHere,
     Game,
     Ask(Mode),
     MakeScript(String, &'static str, Tongue),
@@ -371,7 +373,7 @@ pub struct Work {
     pub limb: Option<(String, serde_json::Value)>,
     pub recent_colors: Vec<[f32; 3]>,
     controls: (Vec<&'static str>, bool, [f32; 2]),
-    stick: [f32; 2],
+    stick: [f32; 4],
     pub mouse: [f32; 2],
     pub flat: bool,
     pub brush: Option<char>,
@@ -584,7 +586,7 @@ impl Work {
             limb: None,
             recent_colors: Vec::new(),
             controls: (Vec::new(), false, [0.5; 2]),
-            stick: [0.0; 2],
+            stick: [0.0; 4],
             mouse: [0.5; 2],
             flat: false,
             bench: crate::blocks::Bench::default(),
@@ -763,9 +765,9 @@ impl Work {
         }
     }
 
-    pub fn control(&mut self, down: Vec<&'static str>, look: [f32; 2], stick: [f32; 2], wheel: f32) {
+    pub fn control(&mut self, down: Vec<&'static str>, look: [f32; 2], stick: [f32; 4], wheel: f32) {
         let wanted = self.playing && self.through_game;
-        let stick = if wanted { stick } else { [0.0; 2] };
+        let stick = if wanted { stick } else { [0.0; 4] };
         let held = if wanted { down } else { Vec::new() };
         let moved = wanted && self.captured && look != [0.0; 2];
         let middle = self.captured && !self.flat;
@@ -807,6 +809,7 @@ impl Work {
         let busy = self.easel.wakes(now)
             | self.poll_rooms()
             | self.poll_hunt()
+            | self.fill_shelf()
             | self.poll_checks()
             | self.shells.poll(ended)
             | self.poll_stage()

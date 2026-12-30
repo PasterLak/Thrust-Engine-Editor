@@ -23,6 +23,7 @@ pub enum What {
     Math(&'static str, Box<Expr>, Box<Expr>),
     Compare(Vec<Expr>, Vec<&'static str>),
     In(Box<Expr>, Box<Expr>),
+    Where(Box<Expr>, Box<Expr>),
     Joined(&'static str, Vec<Expr>),
     Not(Box<Expr>),
     Minus(Box<Expr>),
@@ -111,6 +112,8 @@ pub struct Own {
 #[derive(Clone, Debug, PartialEq)]
 pub struct Value {
     pub name: String,
+    pub open: bool,
+    pub private: bool,
     pub start: Option<Expr>,
     pub shared: bool,
     pub given: bool,

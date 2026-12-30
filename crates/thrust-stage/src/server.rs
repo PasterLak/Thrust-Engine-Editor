@@ -206,7 +206,7 @@ impl Server {
                 self.struck |= held & !self.held;
                 self.held = held;
                 self.session
-                    .lean(numbers::<2>(message.get("stick")).unwrap_or_default());
+                    .lean(numbers::<4>(message.get("stick")).unwrap_or_default());
                 let [x, y] = numbers::<2>(message.get("look")).unwrap_or_default();
                 self.look[0] += x;
                 self.look[1] += y;

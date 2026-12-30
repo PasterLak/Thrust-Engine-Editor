@@ -30,9 +30,10 @@ impl Repeats {
 }
 
 impl Session {
-    pub fn lean(&mut self, stick: [f32; 2]) {
+    pub fn lean(&mut self, [x, y, right, up]: [f32; 4]) {
         if let Some(mut controls) = self.world.resource_mut::<Controls>() {
-            controls.stick = Vec2::from(stick);
+            controls.stick = Vec2::new(x, y);
+            controls.right_stick = Vec2::new(right, up);
         }
     }
 

@@ -25,7 +25,7 @@ Blocks, ThrustScript, Lua, Rust and C# · live code · a timeline that goes back
 - **Minds.** What a character does next, in a few readable lines: conditions that interrupt, wishes that compete, deeds done by the engine or by a script in any language. The line a character is at lights up while the game runs, a misspelt deed is marked at once, and functions that a mind calls stand out in every script. Values, facts and messages that go from one language to another show where they begin and [who else uses them](docs/manual.md#words-from-other-languages). Links keep one value equal to a formula of others. The example game **The Quiet Thief** is [made of minds alone](docs/manual.md#a-game-made-of-minds). In **The Living Valley** rabbits, foxes and people live, trade and evolve, and [rules, minds and scripts each do what they are best at](docs/manual.md#a-game-made-of-everything).
 - **Minds as a tree, rules as cards.** The same file as text or as a picture, one click apart. Change, add and move nodes and conditions with the usual suggestions; notes and layout of the text stay, and the branch a character is at [glows while the game runs](docs/manual.md#minds-and-rules-as-pictures).
 - **Maps by sample.** Draw a small tile map and get new ones of any size that look like it.
-- **ThrustScript.** A small language of its own: `when touch("Player") { coins += 1 }`. No types, no semicolons, one `=`, and mistakes that say what to write instead. `extends Joint` builds a script on a ready component. Records hold texts, numbers and lists, and heavy work goes into a function in Rust or C# that is called like an own one: `Tools.mix(1, 2)`.
+- **ThrustScript.** A small language of its own: `when touch("Player") { coins += 1 }`. No types, no semicolons, one `=`, and mistakes that say what to write instead. `extends Joint` builds a script on a ready component. `for fox in all("Fox") where fox.hungry` picks from a list, `private` keeps a value to its script. Records hold texts, numbers and lists, and heavy work goes into a function in Rust or C# that is called like an own one: `Tools.mix(1, 2)`.
 - **Talks, lessons and scenes.** `tell("Walk to the door", until: ...)` and `talk { "You lied." if known(lies(me)) { } }` bring their own window, and rules decide which answers there are.
 - **Lua and ThrustScript without a build.** Save the file, and a quarter of a second later the running game does something else.
 - **Keys you know from Blender.** `G X 2`, `R Z 45`, `Shift+D`, middle button to look around. F1 shows them all.
@@ -73,7 +73,9 @@ Blocks, ThrustScript, Lua, Rust and C# · live code · a timeline that goes back
 - **They find their way.** Characters follow, stroll and walk around walls without a line of code.
 - **Fire, smoke, fountains.** Particles on the GPU, seen while you change them.
 - **Prefabs that are scenes.** Open one alone, put prefabs into prefabs, change one and all copies in all scenes follow. In the main scene each is one row.
-- **Files that stay connected.** Rename or move anything with a right click, scenes and materials follow.
+- **Names that stay connected.** Rename a file, a script or a thing, and scenes, materials, code and rules follow; `F2` in the code does the same the other way round.
+- **Texts that know what they name.** Between the quotes of `hear("")`, `pressed("")` or `load_scene("")` the editor offers what the game really has.
+- **Mods.** Players add rules and minds to a finished game as plain text files in a folder `mods`.
 - **A game that crashes does not take the editor along.** The game runs in its own process.
 - **Opens games written purely in code** too: build, run, tests, output.
 - **Costs shipped games nothing.** Exported programs hold no editor code.

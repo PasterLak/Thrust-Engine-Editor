@@ -62,7 +62,7 @@ fn pieces(text: &str) -> Vec<&str> {
     let (mut found, mut start, mut inside) = (Vec::new(), 0, false);
     for (at, letter) in text.char_indices() {
         match letter {
-            '\'' => inside = !inside,
+            '\'' | '"' => inside = !inside,
             ',' if !inside => {
                 found.push(&text[start..at]);
                 start = at + 1;
@@ -79,10 +79,14 @@ fn term(text: &str) -> Result<Term> {
     if text == "me" {
         return Ok(Term::Me);
     }
-    if let Some(name) = text.strip_prefix('\'') {
-        let name = name.strip_suffix('\'').filter(|name| !name.contains('\''));
+    if let Some(sign) = text.chars().next().filter(|sign| matches!(sign, '\'' | '"')) {
+        let name = text[1..].strip_suffix(sign).filter(|name| !name.contains(sign));
         let name = name.ok_or_else(|| wrong(format!("{text} does not end")))?;
-        return Ok(Term::Name(name.to_owned()));
+        return Ok(Term::Name(if sign == '"' {
+            super::plain(name)
+        } else {
+            name.to_owned()
+        }));
     }
     if text.starts_with(|first: char| first.is_ascii_digit() || first == '-')
         && let Ok(number) = text.parse::<f64>()

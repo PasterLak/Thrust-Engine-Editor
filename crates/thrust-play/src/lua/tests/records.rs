@@ -153,3 +153,39 @@ fn a_wrong_extension_is_told_with_its_line() {
     }
     assert!(crate::lua::thrust::speak("extends = 3").is_ok());
 }
+
+#[test]
+fn where_picks_from_a_list() {
+    let seen = last(
+        "when start {\n    bag = [{ name: \"Hat\", price: 5 }, { name: \"Axe\", price: 9 }, { name: \"Egg\", price: 1 }]\n\
+         most = 6\n    wait(0.1)\n    cheap = bag where one.price < most\n    names = \"\"\n\
+         for item in bag where item.price > 1 and item.name != \"Hat\" { names = \"{names}{item.name}\" }\n\
+         for item in cheap { names = \"{names}{item.name}\" }\n\
+         rich = length(bag where one.price > most)\n    most = 0\n\
+         few = (bag where not (one.price > most)).count\n\
+         inner = length(bag where length([1, 2, 3] where one > 2) = one.price)\n\
+         seen = \"{names} {cheap.count} {rich} {few} {inner}\"\n}",
+        20,
+    );
+    assert_eq!(seen, "AxeHatEgg 2 1 0 1");
+    let wrong = |text: &str| crate::lua::thrust::speak(text).unwrap_err().text;
+    assert!(wrong("when start { x = 5 where one > 2 }").contains("where picks from a list"));
+    assert!(wrong("when start { x = [1] where }").contains("a question after where"));
+    assert!(wrong("when start { x = one }").contains("there is no value `one`"));
+}
+
+#[test]
+fn where_picks_things_and_the_nearest_of_them() {
+    let seen = last(
+        "when start {\n    near = nearest(all(\"Twin\") where one.x > 0)\n\
+         none = nearest(all(\"Twin\") where one.x > 900)\n    seen = \"{length(all(\"Twin\"))} {near = nothing} {none = nothing}\"\n}",
+        1,
+    );
+    assert_eq!(seen, "0 true true");
+}
+
+#[test]
+fn this_and_self_lead_to_me() {
+    let wrong = crate::lua::thrust::speak("when start { a = this.x }").unwrap_err();
+    assert!(wrong.text.contains("is called `me` here"), "{}", wrong.text);
+}

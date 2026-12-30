@@ -128,9 +128,9 @@ pub fn scan(files: &[(&Path, &str)], others: &[(&Path, &str)]) -> Result<(Loose,
         tales.push(tale.map_err(|trouble| (index, trouble.line as u32, trouble.text))?);
     }
     let paths = files.iter().map(|(path, _)| *path);
-    if let Some((index, trouble)) =
-        told::lost_call(&paths.zip(&tales).collect::<Vec<_>>(), &told::outer(others))
-    {
+    let told: Vec<_> = paths.zip(&tales).collect();
+    let trouble = told::foreign(&told).or_else(|| told::lost_call(&told, &told::outer(others)));
+    if let Some((index, trouble)) = trouble {
         return Err((index, trouble.line as u32, trouble.text));
     }
     let own: Vec<_> = files
@@ -225,6 +225,25 @@ mod tests {
             text.starts_with("`Tools` has no shared function `mixx`") && text.contains("`mix`"),
             "{text}"
         );
+    }
+
+    #[test]
+    fn a_shared_value_is_changed_by_its_owner_or_when_it_is_open() {
+        let told = |owner: &str, other: &str| {
+            let other = format!("shared coins\nmine = 1\nwhen start {{\n    {other}\n}}");
+            let files = [
+                (Path::new("shop.thrust"), owner),
+                (Path::new("hero.thrust"), &other),
+            ];
+            read(&files).map(|found| found.shared.len())
+        };
+        let shop = "shared coins = 0\nwhen start { coins += 1 }";
+        assert_eq!(told(shop, "mine = coins"), Ok(1));
+        assert_eq!(told(&shop.replace("shared", "shared open"), "coins = 5"), Ok(1));
+        let (file, line, text) = told(shop, "coins -= 1").unwrap_err();
+        assert_eq!((file, line), (1, 4));
+        assert!(text.starts_with("`coins` belongs to shop.thrust"), "{text}");
+        assert_eq!(told("shared open = 0\nshared coins = 1", "mine = coins"), Ok(2));
     }
 
     #[test]

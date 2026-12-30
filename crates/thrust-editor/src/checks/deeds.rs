@@ -1,5 +1,6 @@
 use super::bridges::{Bridges, Sources};
 use super::{Finding, Place};
+use crate::tongue::Tongue;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::Path;
 use thrust_play::minds::{DEEDS, Wanted, own_deeds};
@@ -35,6 +36,7 @@ pub struct Deeds {
     broken: BTreeSet<String>,
     pub bridges: Bridges,
     pub commons: Vec<Common>,
+    pub said: BTreeMap<String, BTreeSet<String>>,
 }
 
 #[derive(Clone, PartialEq, Eq, Debug)]
@@ -152,6 +154,9 @@ impl Deeds {
             .iter()
             .flat_map(|(file, text)| commons(file, text))
             .collect();
+        for (file, text) in scripts.iter().chain(&blocks) {
+            crate::mentions::said(Tongue::of(Path::new(file)), text, &mut own.said);
+        }
         own.bridges = Bridges::read(&Sources {
             scripts: &scripts,
             blocks: &blocks,

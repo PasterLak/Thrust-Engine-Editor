@@ -1,3 +1,4 @@
+use super::guess;
 use super::mind::{Ask, Mind, Spot, State, path_of};
 use super::near::near;
 use super::text::{Text, is_word};
@@ -9,7 +10,6 @@ use thrust_core::Result;
 use thrust_ui::Rect;
 
 const REST: f64 = 0.45;
-const MOST: usize = 60;
 pub(super) const FUNCTIONS: [u64; 2] = [2, 3];
 
 #[derive(Clone, Default, PartialEq, Eq, Debug)]
@@ -17,7 +17,8 @@ pub struct Word {
     pub text: String,
     pub detail: String,
     pub kind: u64,
-    order: String,
+    pub(super) order: String,
+    pub marks: Vec<usize>,
 }
 
 #[derive(Default)]
@@ -26,6 +27,8 @@ pub struct Offer {
     pub chosen: usize,
     pub first: usize,
     pub place: Option<Rect>,
+    pub sure: bool,
+    pub range: Option<[usize; 2]>,
 }
 
 pub struct Aim {
@@ -47,6 +50,7 @@ pub struct Thought {
     pub call: Option<Call>,
     pool: Option<(PathBuf, usize, Vec<Word>)>,
     pub past: Vec<(PathBuf, u32)>,
+    pub(super) habits: Vec<String>,
     warm: bool,
     look: bool,
 }
@@ -79,6 +83,7 @@ impl Word {
                 .to_owned(),
             kind: item.get("kind").and_then(Value::as_u64).unwrap_or(0),
             order: text("sortText").unwrap_or(label).to_owned(),
+            marks: Vec::new(),
         })
     }
 
@@ -93,21 +98,6 @@ impl Word {
 fn list(value: &Value) -> &[Value] {
     let list = value.get("items").unwrap_or(value).as_array();
     list.map(Vec::as_slice).unwrap_or_default()
-}
-
-fn fitting(pool: &[Word], start: &str) -> Vec<Word> {
-    let low = start.to_lowercase();
-    let fits = |word: &&Word| word.text != start && word.text.to_lowercase().starts_with(&low);
-    let mut words: Vec<_> = pool.iter().filter(fits).cloned().collect();
-    words.sort_by(|one, other| {
-        let key = |word: &Word| !word.text.starts_with(start);
-        key(one)
-            .cmp(&key(other))
-            .then_with(|| one.order.cmp(&other.order))
-    });
-    words.dedup_by(|one, other| one.text == other.text);
-    words.truncate(MOST);
-    words
 }
 
 fn read_call(value: &Value) -> Option<Call> {
@@ -297,17 +287,15 @@ impl Desk {
         if start != *from {
             return false;
         }
-        let words = fitting(pool, &page.text.text[start..page.text.caret]);
-        if !words.is_empty() {
-            self.offer = Some(Offer {
-                words,
-                ..Offer::default()
-            });
-        }
+        let typed = &page.text.text[start..page.text.caret];
+        self.offer = guess::offer(pool.iter().cloned(), typed, &self.thought.habits);
         true
     }
 
     pub fn offer(&mut self) {
+        if self.offer_quoted() {
+            return;
+        }
         if self.is_told() {
             return self.offer_told();
         }
@@ -336,6 +324,9 @@ impl Desk {
     }
 
     pub fn offer_all(&mut self) {
+        if self.offer_quoted() {
+            return;
+        }
         if let Some(caret) = self.pages.get(self.shown).map(|page| page.text.caret) {
             self.ask(Ask::Words, caret);
         }
@@ -355,17 +346,16 @@ impl Desk {
         let around = [&text.text[..from], &text.text[to..]];
         let known = self.words.iter().map(String::as_str);
         let common = Tongue::of(&page.path).common().iter().copied();
-        let words = near(start, around, known.chain(common));
-        let words: Vec<Word> = words
-            .iter()
-            .map(|word| super::told::hinted(word, Tongue::of(&page.path)))
-            .collect();
-        if !words.is_empty() {
-            self.offer = Some(Offer {
-                words,
-                ..Offer::default()
-            });
-        }
+        let tongue = Tongue::of(&page.path);
+        let pool = near(around, known.chain(common));
+        let pool = pool.into_iter().map(|mut word| {
+            let order = std::mem::take(&mut word.order);
+            Word {
+                order,
+                ..super::told::hinted(&word.text, tongue)
+            }
+        });
+        self.offer = guess::offer(pool, start, &self.thought.habits);
     }
 
     pub fn accept(&mut self, now: f64) -> bool {
@@ -376,6 +366,13 @@ impl Desk {
             return false;
         };
         let word = &offer.words[offer.chosen];
+        guess::remember(&mut self.thought.habits, &word.text);
+        if let Some([from, to]) = offer.range {
+            page.text.choose([from, to]);
+            page.text.put(&word.text, now);
+            (page.touched, page.follow) = (now, true);
+            return true;
+        }
         let text = &mut page.text;
         let brought = text.line(text.line_of(text.caret)).trim_start();
         let brought = brought.starts_with("use ") || brought.starts_with("pub use ");
@@ -494,7 +491,8 @@ mod tests {
             word("elapsed", "", "a"), word("first", "", "0")] });
         let pool: Vec<_> = list(&value).iter().filter_map(Word::read).collect();
         let names = |start: &str| {
-            let words = fitting(&pool, start).into_iter();
+            let offer = guess::offer(pool.iter().cloned(), start, &[]);
+            let words = offer.map(|offer| offer.words).unwrap_or_default().into_iter();
             words.map(|word| word.text).collect::<Vec<_>>()
         };
         assert_eq!(names("e"), ["elapsed", "each", "Eager"]);

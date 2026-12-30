@@ -589,3 +589,5 @@ fn a_shape_without_a_body_stands_still_and_a_look_alone_stops_nothing() {
     assert!((height - 0.5).abs() < 0.02, "{height}");
     assert_eq!(world.get::<Place>(shelf).unwrap().position.y, 1.0);
 }
+
+mod pieces;

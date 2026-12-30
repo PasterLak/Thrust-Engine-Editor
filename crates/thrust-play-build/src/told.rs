@@ -8,6 +8,8 @@ use std::path::Path;
 pub struct Told<'t> {
     pub text: Cow<'t, str>,
     pub wanted: Vec<(String, usize)>,
+    pub changed: Vec<(String, usize)>,
+    pub owned: Vec<(String, bool)>,
     pub asked: Vec<thrust::Asked>,
     pub gives: Vec<(String, usize)>,
     pub needs: Vec<thrust::Need>,
@@ -28,6 +30,8 @@ pub fn tell<'t>(path: &Path, text: &'t str) -> Result<Told<'t>, Trouble> {
         return Ok(Told {
             text: Cow::Borrowed(text),
             wanted: Vec::new(),
+            changed: Vec::new(),
+            owned: Vec::new(),
             asked,
             gives,
             needs: Vec::new(),
@@ -40,6 +44,8 @@ pub fn tell<'t>(path: &Path, text: &'t str) -> Result<Told<'t>, Trouble> {
     Ok(Told {
         text: Cow::Owned(spoken.lua),
         wanted: spoken.wanted,
+        changed: spoken.changed,
+        owned: spoken.owned,
         asked: spoken.asked,
         gives: spoken.gives,
         needs: spoken.needs,
@@ -55,6 +61,27 @@ pub fn missing(wanted: &[(String, usize)], known: &[String]) -> Option<Trouble> 
         format!("no script has a shared `{name}`{hint}")
     };
     Some(Trouble { line: *line, text })
+}
+
+pub fn foreign(tales: &[(&Path, &Told)]) -> Option<(usize, Trouble)> {
+    for (index, (_, tale)) in tales.iter().enumerate() {
+        for (name, line) in &tale.changed {
+            let owners = || {
+                let all = tales.iter();
+                all.flat_map(|(path, own)| own.owned.iter().map(move |own| (path, own)))
+                    .filter(|(_, (own, _))| own == name)
+            };
+            let Some((path, _)) = owners().next().filter(|_| !owners().any(|(_, (_, open))| *open)) else {
+                continue;
+            };
+            let file = path.file_name().unwrap_or_default().to_string_lossy();
+            let text = format!(
+                "`{name}` belongs to {file}: send it a message, or write `shared open {name}` there so that all may change it"
+            );
+            return Some((index, Trouble { line: *line, text }));
+        }
+    }
+    None
 }
 
 pub type Outer = (String, String, usize);

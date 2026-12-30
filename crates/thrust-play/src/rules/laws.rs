@@ -30,14 +30,22 @@ fn is_word(letter: char) -> bool {
     letter.is_alphanumeric() || letter == '_'
 }
 
+fn turned(quoted: Option<char>, sign: char) -> Option<char> {
+    match quoted {
+        None => Some(sign),
+        Some(open) if open == sign => None,
+        open => open,
+    }
+}
+
 fn clean(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
-    let (mut quoted, mut note) = (false, false);
+    let (mut quoted, mut note) = (None, false);
     for letter in text.chars() {
         match letter {
-            '\n' => (quoted, note) = (false, false),
-            '\'' if !note => quoted = !quoted,
-            '%' if !quoted => note = true,
+            '\n' => (quoted, note) = (None, false),
+            '\'' | '"' if !note => quoted = turned(quoted, letter),
+            '%' if quoted.is_none() => note = true,
             _ => {}
         }
         let bare = !note || letter == '\n';
@@ -51,13 +59,13 @@ fn clean(text: &str) -> String {
 }
 
 fn ends(text: &str) -> impl Iterator<Item = usize> {
-    let mut quoted = false;
+    let mut quoted = None;
     text.char_indices().filter_map(move |(at, letter)| {
-        if letter == '\'' {
-            quoted = !quoted;
+        if matches!(letter, '\'' | '"') {
+            quoted = turned(quoted, letter);
         }
         let next = text[at + letter.len_utf8()..].chars().next();
-        let stops = letter == '.' && !quoted && next.is_none_or(|next| !next.is_ascii_digit());
+        let stops = letter == '.' && quoted.is_none() && next.is_none_or(|next| !next.is_ascii_digit());
         stops.then_some(at + 1)
     })
 }

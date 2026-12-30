@@ -9,6 +9,8 @@ use std::process::{Child, Command, Stdio};
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::thread;
 use std::time::{Duration, Instant};
+
+const FRESH: Duration = Duration::from_secs(120);
 use thrust_core::{Error, Result};
 use thrust_wire::{ADDRESS, Link, Making, Message, TOKEN, listen};
 
@@ -110,7 +112,9 @@ impl Stage {
         };
         let program = sdk::lasting_copy(&source).map_err(wrap("copy the stage"))?;
         for old in std::fs::read_dir(sdk::stages()).into_iter().flatten().flatten() {
-            if old.path() != program && !is_used(&old.file_name().to_string_lossy()) {
+            let made = old.metadata().and_then(|about| about.modified());
+            let is_fresh = made.is_ok_and(|made| made.elapsed().is_ok_and(|age| age < FRESH));
+            if old.path() != program && !is_fresh && !is_used(&old.file_name().to_string_lossy()) {
                 let _ = std::fs::remove_file(old.path());
             }
         }

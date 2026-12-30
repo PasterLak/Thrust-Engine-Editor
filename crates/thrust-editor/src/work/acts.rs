@@ -66,6 +66,7 @@ impl Work {
                 self.listed.shown = 0;
                 self.rename = Some(self.selection);
             }
+            Act::RenameHere => self.rename_here(),
             Act::Board(craft) => self.craft(craft),
             Act::Game => {
                 self.board = None;

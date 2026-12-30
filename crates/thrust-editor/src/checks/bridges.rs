@@ -11,16 +11,18 @@ use scene::Scenes;
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::sync::OnceLock;
 use thrust_play::rules::{plain, snake};
+use thrust_play::{is_same_message, message_letters};
 use thrust_play_build::blocks::part_name;
 use thrust_play_build::script::thrust::near;
 
 const ASKED: [&str; 6] = ["heard", "near", "part_of", "scene", "thing", "touches"];
 
-pub const TOLD: [&str; 11] = [
+pub const TOLD: [&str; 12] = [
     "check.shared.stranger",
     "check.fact.twice",
     "check.fact.taken",
     "check.word.thing",
+    "check.value.private",
     "check.value.script",
     "check.shared.twice",
     "check.shared.other",
@@ -177,6 +179,7 @@ impl Bridges {
         }
         own.twice();
         own.strangers();
+        own.secrets();
         own.clashes();
         own.twins(from.rules);
         own.unheard();
@@ -216,7 +219,8 @@ impl Bridges {
 
     fn put(&mut self, spot: Spot, met: &Met) {
         let keys = match met.kind {
-            Kind::Message | Kind::Shared | Kind::Mind | Kind::Deed => vec![(met.kind, met.name.clone())],
+            Kind::Message => vec![(met.kind, message_letters(&met.name).collect())],
+            Kind::Shared | Kind::Mind | Kind::Deed => vec![(met.kind, met.name.clone())],
             Kind::Value | Kind::Path | Kind::Field | Kind::Fact => self.resolve(&spot.file, met),
             _ => return,
         };
@@ -233,7 +237,22 @@ impl Bridges {
     }
 
     pub fn word(&self, key: &Key) -> Option<&Word> {
+        if key.0 == Kind::Message {
+            return self.words.get(&(key.0, message_letters(&key.1).collect()));
+        }
         self.words.get(key)
+    }
+
+    pub fn parts(&self) -> impl Iterator<Item = &str> {
+        let own = self.scripts.iter().map(String::as_str);
+        own.chain(engine().keys().map(String::as_str))
+    }
+
+    pub fn fields(&self, part: &str) -> Vec<String> {
+        let own = self.values.iter().filter(|(_, parts)| parts.contains(part));
+        let own = own.map(|(name, _)| name.clone());
+        own.chain(engine().get(part).into_iter().flatten().cloned())
+            .collect()
     }
 
     fn is_value(&self, part: &str, name: &str) -> bool {
@@ -356,7 +375,11 @@ impl Bridges {
                 };
                 known(met.kind, name, yes)
             }
-            Kind::Shared | Kind::Message | Kind::Mind => {
+            Kind::Message => {
+                let key = (met.kind, message_letters(&met.name).collect());
+                self.words.contains_key(&key).then_some(key).into_iter().collect()
+            }
+            Kind::Shared | Kind::Mind => {
                 let key = (met.kind, met.name.clone());
                 let yes = self.words.contains_key(&key);
                 known(met.kind, met.name.clone(), yes)
@@ -428,7 +451,8 @@ impl Bridges {
                 (&word.used, open.is_some_and(|open| !open.born.is_empty()))
             };
             let answered = sent && !word.used.is_empty();
-            let loose = self.foreign.contains(&bare(name)) || !sent && self.scenes.words.contains(name);
+            let loose = self.foreign.contains(&bare(name))
+                || !sent && self.scenes.words.iter().any(|own| is_same_message(own, name));
             if free || answered || loose {
                 continue;
             }

@@ -135,7 +135,10 @@ fn names(own: &Expr, out: &mut BTreeSet<String>) {
         What::List(list) | What::Compare(list, _) | What::Joined(_, list) => {
             list.iter().for_each(|own| names(own, out));
         }
-        What::Item(one, other) | What::Math(_, one, other) | What::In(one, other) => {
+        What::Item(one, other)
+        | What::Math(_, one, other)
+        | What::In(one, other)
+        | What::Where(one, other) => {
             names(one, out);
             names(other, out);
         }
@@ -144,6 +147,7 @@ fn names(own: &Expr, out: &mut BTreeSet<String>) {
         | What::Minus(inner)
         | What::PerSecond(inner)
         | What::Group(inner) => names(inner, out),
+        What::Call(name, _) if super::known::OF_FACTS.contains_key(name.as_str()) => {}
         What::Call(_, given) => given.iter().for_each(|own| names(&own.value, out)),
         What::Method(from, _, given) => {
             names(from, out);

@@ -519,7 +519,9 @@ pub fn scan(folder: &str) -> io::Result<()> {
             }
         }
         let paths = tables.iter().map(|source| source.path.as_path());
-        if let Some((index, trouble)) = told::lost_call(&paths.zip(&tales).collect::<Vec<_>>(), &outer) {
+        let told: Vec<_> = paths.zip(&tales).collect();
+        let trouble = told::foreign(&told).or_else(|| told::lost_call(&told, &outer));
+        if let Some((index, trouble)) = trouble {
             return Err(fail(&tables[index], &trouble));
         }
         shared = everyone(first, &programs, !tables.is_empty(), &mut scripts)?;

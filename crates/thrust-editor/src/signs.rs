@@ -389,7 +389,7 @@ pub fn of_act(act: &Act) -> Option<Icon> {
         Act::StopBake => Icon::Stop,
         Act::Shape => Icon::Weight,
         Act::Focus | Act::Select(_) | Act::Show(_) => Icon::Target,
-        Act::Rename => Icon::Pen,
+        Act::Rename | Act::RenameHere => Icon::Pen,
         Act::Game | Act::Camera => Icon::Camera,
         Act::Ask(mode) => of_mode(mode),
         Act::MakeScript(_, _, Tongue::Blocks) => Icon::Blocks,

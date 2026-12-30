@@ -346,9 +346,12 @@ impl Me<'_> {
     }
 
     pub fn heard(&self, message: &str) -> bool {
-        self.world
-            .resource::<Radio>()
-            .is_some_and(|radio| radio.heard(message) || radio.told(self.own).any(|own| own == message))
+        self.world.resource::<Radio>().is_some_and(|radio| {
+            radio.heard(message)
+                || radio
+                    .told(self.own)
+                    .any(|own| crate::is_same_message(own, message))
+        })
     }
 
     pub fn grounded(&self) -> bool {

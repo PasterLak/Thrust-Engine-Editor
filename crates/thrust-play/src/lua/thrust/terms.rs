@@ -55,6 +55,20 @@ impl Reader {
     }
 
     fn any(&mut self) -> Read<Expr> {
+        let found = self.truth()?;
+        if !self.says("where") || self.ends() {
+            return Ok(found);
+        }
+        self.at += 1;
+        if ["{", "}", ")", "]", ","].iter().any(|sign| self.is(sign)) || self.ends() {
+            return self.wrong("a question after where");
+        }
+        let line = found.line;
+        let what = What::Where(Box::new(found), Box::new(self.truth()?));
+        Ok(Expr { what, line })
+    }
+
+    fn truth(&mut self) -> Read<Expr> {
         self.joined("or", "||", |own| own.joined("and", "&&", Self::turned))
     }
 

@@ -7,6 +7,8 @@ use super::words::trouble;
 
 type Found = (String, Kind);
 
+const ONE: &str = "one";
+
 fn shown(own: &Expr) -> Option<String> {
     match &own.what {
         What::Name(name) => Some(name.clone()),
@@ -40,6 +42,7 @@ impl Speaker<'_> {
                 if things { Kind::Things } else { Kind::List }
             }
             What::List(_) => Kind::List,
+            What::Where(list, _) => self.kind(list),
             What::Record(_) => Kind::Record,
             What::Item(list, _) if self.kind(list) == Kind::Things => Kind::Thing,
             What::Item(..) => Kind::Any,
@@ -72,7 +75,34 @@ impl Speaker<'_> {
         }
     }
 
+    fn chosen(&self, list: &Expr, test: &Expr) -> Read<String> {
+        let (text, kind) = self.expr(list)?;
+        let own = match kind {
+            Kind::Things => Kind::Thing,
+            Kind::List | Kind::Any => Kind::Any,
+            _ => {
+                let text = format!("where picks from a list, not from {}", kind.called());
+                return trouble(list.line, text);
+            }
+        };
+        self.scope.ones.borrow_mut().push(own);
+        let test = self.condition(test);
+        self.scope.ones.borrow_mut().pop();
+        Ok(format!(
+            "kit.where({text}, function({}) return {} end)",
+            local(ONE),
+            test?
+        ))
+    }
+
+    fn one(&self, name: &str) -> Option<Kind> {
+        self.scope.ones.borrow().last().copied().filter(|_| name == ONE)
+    }
+
     fn kind_of(&self, name: &str) -> Kind {
+        if let Some(kind) = self.one(name) {
+            return kind;
+        }
         if let Some((kind, _)) = self.scope.locals.get(name) {
             return *kind;
         }
@@ -88,6 +118,9 @@ impl Speaker<'_> {
             return self.expr(own);
         };
         let kind = self.kind_of(name);
+        if self.one(name).is_some() {
+            return Ok((local(name), kind));
+        }
         if self.scope.locals.contains_key(name) {
             self.scope.read.borrow_mut().insert(name.clone());
             return Ok((local(name), kind));
@@ -111,6 +144,10 @@ impl Speaker<'_> {
             return trouble(own.line, format!("a command needs brackets: {name}()"));
         }
         self.is_free(name, own.line)?;
+        if matches!(name.as_str(), "this" | "self") {
+            let text = format!("`{name}` is called `me` here. Values of this thing need nothing before them");
+            return trouble(own.line, text);
+        }
         if matches!(name.as_str(), "other" | "message") {
             let event = if name == "other" { "touch" } else { "hear" };
             let text = format!("`{name}` is known only inside when {event} {{ }}");
@@ -339,6 +376,7 @@ impl Speaker<'_> {
                 }
                 format!("kit.has({list}, {item})")
             }
+            What::Where(list, test) => self.chosen(list, test)?,
             What::Joined(word, list) => self.joined(word, list)?,
             What::Not(inner) => format!("(not {})", self.condition(inner)?),
             What::Minus(inner) => {

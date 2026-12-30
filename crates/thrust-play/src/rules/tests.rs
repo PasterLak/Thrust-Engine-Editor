@@ -172,3 +172,27 @@ fn a_finished_game_has_no_laws_and_keeps_its_lines() {
     let wrong = check(&["a(b).", "\nnever open(D), not key(E)."]).unwrap();
     assert_eq!((wrong.file, wrong.line), (1, 2));
 }
+
+#[test]
+fn a_label_in_quotes_comes_back_as_written_even_if_a_thing_has_its_name() {
+    let (mut world, registry) = world();
+    thing(&mut world, 1, 0, "Portal", 1.0);
+    let text = "unlocks(stick, \"portal\").\nunlocks(stone, \"North Gate\").\nopens(X) :- unlocks(_, X), thing(X).\n";
+    refresh(&mut world, &registry, text, 1).unwrap();
+    {
+        let mut book = world.resource_mut::<Rulebook>().unwrap();
+        assert_eq!(book.find("unlocks(stick, What)").unwrap(), ["portal"]);
+        assert_eq!(book.find("unlocks(stone, What)").unwrap(), ["North Gate"]);
+        assert!(book.is_true("unlocks(_, north_gate)").unwrap());
+        assert!(book.is_true("opens(\"Portal\")").unwrap());
+    }
+    refresh(
+        &mut world,
+        &registry,
+        &text.replace('"', "'").replace("North Gate", "north_gate"),
+        2,
+    )
+    .unwrap();
+    let mut book = world.resource_mut::<Rulebook>().unwrap();
+    assert_eq!(book.find("unlocks(stick, What)").unwrap(), ["Portal"]);
+}

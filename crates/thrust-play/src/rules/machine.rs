@@ -114,7 +114,11 @@ pub fn placed(error: &Error) -> (u32, String) {
 }
 
 pub fn check(texts: &[&str]) -> Option<Wrong> {
-    let error = Rules::new(&super::laws::with(&texts.join("\n")).0, Limits::default()).err()?;
+    let error = Rules::new(
+        &super::laws::with(&super::labels::read(&texts.join("\n")).0).0,
+        Limits::default(),
+    )
+    .err()?;
     let (mut line, text) = placed(&error);
     for (file, own) in texts.iter().enumerate() {
         let count = own.matches('\n').count() as u32 + 1;
@@ -128,7 +132,8 @@ pub fn check(texts: &[&str]) -> Option<Wrong> {
 
 impl Machine {
     pub fn new(text: &str, edition: u64, known: &[String], gone: &[String]) -> Result<Self> {
-        let (text, laws) = super::laws::with(text);
+        let (text, labels) = super::labels::read(text);
+        let (text, laws) = super::laws::with(&text);
         let text = text.as_str();
         let rules = Rules::new(text, Limits::default())?;
         let missing: Vec<_> = rules.undefined().map(str::to_owned).collect();
@@ -151,6 +156,10 @@ impl Machine {
             laws: Vec::new(),
         };
         machine.swear(laws);
+        for label in labels {
+            let value = machine.rules.name(&super::plain(&label));
+            machine.spoken.entry(value).or_insert(label);
+        }
         for name in missing {
             let mut widths = 1..=WIDEST;
             let found = widths.find_map(|width| Some((machine.rules.relation(&name, width).ok()?, width)));

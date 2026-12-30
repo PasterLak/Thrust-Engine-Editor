@@ -102,7 +102,7 @@ impl Swap {
         matches!(self, Self::Files { assets, .. } if !assets.is_empty())
     }
 
-    fn asset(&self, path: &str) -> Option<String> {
+    pub fn asset(&self, path: &str) -> Option<String> {
         let Self::Files { folder, assets, .. } = self else {
             return None;
         };

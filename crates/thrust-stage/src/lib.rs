@@ -25,6 +25,8 @@ mod loader;
 mod loose;
 mod maker;
 mod menu_keys;
+#[cfg(any(test, not(feature = "live")))]
+mod mods;
 #[cfg(feature = "rays")]
 mod needs;
 mod paths;

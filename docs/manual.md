@@ -471,7 +471,7 @@ The part `When… then…` ties things together without code: the button is pres
 | Blocks | the action stands in the list of keys |
 | When… then… | `A key is pressed` |
 
-What the mouse did in this step stands in `Controls.look`, in pixels, and `Controls.wheel`, in notches, up is above 0. ThrustScript and Lua read them with `get("Controls.wheel")`, Rust as `controls.wheel`.
+What the mouse did in this step stands in `Controls.look`, in pixels, and `Controls.wheel`, in notches, up is above 0. The right stick of a gamepad counts as mouse movement there, gently near its middle, so a game that looks around with the mouse can be played with a gamepad too. How far the sticks are pushed stands in `Controls.stick` and `Controls.right_stick`, from -1 to 1. ThrustScript and Lua read them with `get("Controls.wheel")`, Rust as `controls.wheel`.
 
 To let the player change a key, give a button the part `When… then…` with `Let the player change a key` and the action. After a click the next key counts; when another action had it, the two swap. `{Keys.Jump}` in a text shows the present key. The choice is kept with the saved games.
 
@@ -489,6 +489,7 @@ To let the player change a key, give a button the part `When… then…` with `L
 - `Rests until touched` starts a thing asleep, so hundreds of small things on uneven ground neither slide nor cost time before somebody pushes them.
 - Without a **Body** the shape stands still and stops others, also when nothing is seen there. With a **Body** it moves with it and can be a trigger.
 - A scene begins only when the models that things can stand on or bump into are loaded, so nobody falls through a floor that is still coming. The game waits 20 seconds at most. A hidden model stops others too.
+- **Shapes of several pieces.** Put things with a **Collision shape** and without a **Body** inside a thing whose body is `Free`: they become one solid body with it. A barrier is a board with two legs, a hammer a stick with a head. The weight spreads over all pieces by their size, so the thing tips over as it should, and a touch of any piece is a touch of the thing.
 - A character controller, a landscape and tiles keep their own shapes. In 2D the shapes are a rectangle, a circle for `Ball` and a triangle for `Cone`.
 
 ## Joints
@@ -614,6 +615,7 @@ The program holds no folder names of the PC that built it, and so no name of its
 
 Windows also exports for Linux, and Linux for Windows. A game with C# gets the .NET runtime of the other system in the version of the installed SDK.
 
+- Players can change the rules and minds of an exported game without the editor, see [Mods](#mods).
 - A game for Linux needs glibc 2.28 or newer (Debian 10, Ubuntu 20.04, Fedora 29) and an OpenGL driver.
 - Windows files cannot carry the right to run. So an export from Windows for Linux also makes `dist/<game> linux.tar`: give this one to players.
 - Settings in the same window: start on the whole screen, an icon for the program, a largest side for all pictures, leaving out files nobody uses, and **Models and textures**.
@@ -626,6 +628,19 @@ Windows also exports for Linux, and Linux for Windows. A game with C# gets the .
 - The icon is any picture in `assets`. It is put only into programs for Windows that are exported on Windows.
 - A file counts as used when a scene, a material, a prefab or a script names its whole path in quotes. A path that a script puts together from pieces is not found: leave the switch off then.
 - Without a window: `thrust-editor --export linux <folder of the project>`. `--check <folder of the project>` runs its [checks](#checks-rules-about-your-own-project) first.
+
+### Mods
+
+An exported game reads a folder `mods` beside its program. Rules and minds in it are plain text, so anyone can write them:
+
+```
+mods/more_recipes/rules/recipes.rules
+mods/more_recipes/rules/snow.rules
+```
+
+- A file with the same path as one of the game replaces it, any other is added. `data/rules` of the game shows what is there. Files may also lie in `mods` itself.
+- A file with a mistake is left out, the game starts all the same. `mods/log.txt` tells what was taken and what was wrong, and the game hears the message `mods.error`.
+- `"mods": false` in `thrust.json` switches this off, for example for a game with a high score table.
 
 ## Versions
 
@@ -779,7 +794,8 @@ The Files window shows the folders of the project as they are on the disk. A new
 - Only the name of a folder the editor itself uses cannot be taken at the top of a project: `cache`, `code`, `dist`, `renders`, `saves`, `target` and the like. Checks and rules of the game do not change places, since both end with `.rules`.
 - `New file` asks for a name with its ending. `notes.txt`, `data.json` or any other ending makes an empty file in the open folder. `door.lua`, `.thrust`, `.blocks`, `.rs` and `.cs` make a script, `.glsl` a shader, `.scene.json` a scene, each with a first content and opened at once.
 - Drag a file or folder onto a folder, or onto the path above, to move it. A plus at the mouse shows that it will land there.
-- Renaming and moving keep the game whole: all scenes, prefabs and materials get the new name, also those in the undo history. Buttons and connections that lead to a renamed scene follow it, and so do animations, bars, texts and connections that use a value of a renamed Lua or block script. Scripts are not rewritten; the editor names those that still use the old name.
+- Renaming and moving keep the game whole: all scenes, prefabs and materials get the new name, also those in the undo history. Buttons and connections that lead to a renamed scene follow it, and so do animations, bars, texts and connections that use a value of a renamed Lua or block script. Scripts, rules and minds follow as well: `Door.speed`, `"Door.speed"`, `door_speed(X, Y)`, `load_scene("cave")`, `make("coin")`, `"sounds/hop.wav"`. A text that only happens to be the same word stays as it is, and the editor names the scripts where one is left. Undo takes all of it back.
+- It also works from the code: put the cursor on the name of a script, a scene, a prefab or a file and press `F2`.
 - Files that a glTF model needs stay together: move or rename the whole folder of the model.
 - Deleted files go to `.thrust/bin` in the project. `Bring back` returns the last one until the editor is closed. Ctrl+Z takes back the last action with files, in turn with the changes of the scene.
 - Files dropped from Explorer or Finder land in the folder that is open.
@@ -793,7 +809,7 @@ The Files window shows the folders of the project as they are on the disk. A new
 - `Aa` tells large and small letters apart, `ab|` finds only whole words, `"…"` only whole texts in quotes, such as names of things.
 - A click on a line opens the file there. In a scene it opens the scene and picks the thing, a prefab is shown in the file manager.
 - **Replace** changes scripts, blocks and shaders written by hand. Scenes, prefabs and shaders made of nodes stay as they are. **Undo replacing** takes the last replacement back, except in files that changed since.
-- When a thing gets a new name and scripts or blocks still use the old one, the editor says how often. `Ctrl+Shift+F` then has both names filled in.
+- When a thing gets a new name, scripts, blocks, rules and minds follow where the name surely means the thing: `touch("Fox")`, `get("Fox.Legs.speed")`, `near(fox, X)`. Undo brings both back. Nothing changes in the code while another thing of the game still has the old name, since the script speaks of all of them. If the old name is left somewhere else, the editor says how often. `Ctrl+Shift+F` then has both names filled in.
 
 ## Code
 
@@ -802,15 +818,22 @@ Scripts open beside the running game. A pause in typing saves the file, the game
 | Key | Action |
 | --- | --- |
 | Ctrl+F, F3, Shift+F3 | find, next, previous |
-| Tab or Enter | take the offered word |
+| Tab or Enter | take the offered word. Enter does it only when the word surely fits, or after an arrow key |
 | Ctrl+L | everything that fits here |
 | Right click | menu for the word under the pointer |
 | Alt+F12 | the code of a function or a fact, in a small window over your own |
+| F2 | rename the script, scene, prefab or file under the cursor everywhere |
 | F12 or Ctrl+click, Shift+F12 | go to that code, and back |
 | Ctrl+Q, Ctrl+D | comment, repeat the line |
 | Tab, Shift+Tab | move lines in and out |
 | Ctrl+W, Ctrl+Tab | close the file, next file |
 | Escape | back to the scene |
+
+**Words are found by any of their parts**, large and small letters are the same: `fact` finds `find_fact` and `nearest_fact`, `plso` and `sound_play` find `play_sound`, `destroy` finds `remove`, and a slip of the finger is forgiven. What you used last comes first.
+
+**Texts in quotes know what they name.** Messages in `send` and `hear`, actions and keys in `pressed` and `when key`, scenes, prefabs, things, menus, sounds, pictures, and paths such as `Door.speed` are offered between the quotes. `if stage = "` offers what `stage` is compared with or set to anywhere in the project. This works in ThrustScript, Lua, C# and Rust.
+
+![Messages offered in quotes](pictures/quotes.jpg)
 
 Another program can be named in the editor settings.
 
@@ -1260,7 +1283,8 @@ Three rules carry the whole language: a command always has brackets, `when` and 
 | | |
 | --- | --- |
 | Values of the thing | `speed = 5` at the top of the file. They are seen and changed in the properties: numbers, texts, `true`, `false`, `vec(1, 2, 3)`, lists |
-| Values of the whole game | `shared coins = 0` in one file, `shared coins` in every other one that uses it. The file with the value owns it. If a second file repeats the same value, the editor makes a remark, another value is a mistake; the game runs all the same. They are the shared variables of blocks and Lua |
+| Values of the whole game | `shared coins = 0` in one file, `shared coins` in every other one that uses it. The file with the value owns it: only this script changes it, the others read. If all may change it, write `shared open coins = 0`. If a second file repeats the same value, the editor makes a remark, another value is a mistake; the game runs all the same. They are the shared variables of blocks and Lua |
+| Own values | `private rage = 0`: not in the properties, and no other script reaches it |
 | Values of an event | a name that is first set inside of an event belongs to it, also while the event waits |
 | Texts | `"Coins: {coins}"`, a plain bracket is `\{` |
 | Records | `item = { name: "Sword", price: 10 }`: several values under one name, `item.price += 5`. A list may hold them: `bag.add({ name: "Bread", price: 2 })`, `bag[1].price` |
@@ -1269,6 +1293,7 @@ Three rules carry the whole language: a command always has brackets, `when` and 
 | Again and again | `every step { }` in each step, `every 3 { }` every three seconds |
 | Choose | `if coins > 3 { } else if coins = 0 { } else { }`, `=  !=  <  >  <=  >=`, also `6 < hour < 20`, joined by `and`, `or`, `not` and `in`: `if other in ["Spikes", "Fire"] { }` |
 | Repeat | `repeat 3 { }`, `for n in 1 to 3 { }`, `for n in 3 down to 1 { }`, `for item in bag { }`, `while y < 5 { }`, `forever { }`. `break` leaves the loop, `stop` ends the event |
+| Choose from a list | `for one in all("Rabbit") where one.hungry { }`, `cheap = goods where one.price < 5`, `length(all("Fox") where one.awake)`, `nearest(all("Rabbit") where not one.hidden)`. Behind `where` the word `one` is the entry in question, in a `for` it is the name of the loop: `for fox in all("Fox") where fox.awake { }` |
 | Time | `wait(2)`, `wait_until(grounded())`, `90 per second` is the same speed on every PC |
 | Own commands | `function heal(amount) { health += amount }`, `return` gives a value back, also after waiting: `answer = ask_name()` on a line of its own |
 | Talk | `tell("Hello!")`, `talk { "Yes." { } "No." { } }`, see [below](#talks-lessons-and-scenes) |
@@ -1295,7 +1320,7 @@ Three rules carry the whole language: a command always has brackets, `when` and 
 
 `other.health -= 10` changes a value of its scripts, `other.x` its place, `other.remove()` gives it a command, and `if other = "Player"` compares its name.
 
-**Messages.** Whoever sends does not have to know who listens.
+**Messages.** Whoever sends does not have to know who listens. Large and small letters are the same in the name of a message, and a space is the same as `_`.
 
 ```
 send("noise", { loud: 8, x: x, y: y })
@@ -1314,7 +1339,7 @@ Everybody hears the first one, only `enemy` the second. `message` is the record 
 | C# | `me.Send("hit", new { power = 5 }, to: "Enemy")` | `foreach (var letter in me.Letters("hit")) health -= letter.GetProperty("power").GetSingle();` |
 | Rust | `me.send_to("Enemy", "hit", r#"{"power":5}"#)`, `me.send_with("hit", ...)` for everybody | `me.letters("hit")` gives the texts |
 
-**Who owns what.** A value belongs to one script. Better than changing the shared value of another script is a message to it, and the editor makes a remark where a script does it. It also tells when two values become the same fact for the rules, when a rule has the name of a fact that the scene gives by itself, and when a value hides a script of the same name.
+**Who owns what.** A value belongs to one script. Changing the shared value of another ThrustScript is a mistake: send it a message, or write `shared open` where the value begins. For the other languages the editor makes a remark. It also tells when two values become the same fact for the rules, when a rule has the name of a fact that the scene gives by itself, and when a value hides a script of the same name.
 
 **Things for the whole game.** Give a thing the part **Stays in every scene**, for example the player or the music. It goes along to the next scene with everything inside it. If that scene has a lasting thing with the same name, the one that comes along takes its place.
 
@@ -1594,7 +1619,7 @@ can_open(Who, Door) :- has_key(Who, Key), fits(Key, Door), not locked_by_magic(D
 strong(Who) :- hero_health(Who, H), H >= 20.
 ```
 
-- Words that start small are names, words that start big (or `_`) stand for anything. The name of a thing is written small with `_` for spaces: `Red Door` is `red_door`. Things with the same name count as one here, and a script that asks gets the name as it stands in the scene: `Red Door`. So a word that is only a label, such as `portal` in `unlocks(last_trick, portal)`, should not also name a thing or a folder; the checks point at such a word. `%` starts a note.
+- Words that start small are names, words that start big (or `_`) stand for anything. The name of a thing is written small with `_` for spaces: `Red Door` is `red_door`. Things with the same name count as one here, and a script that asks gets the name as it stands in the scene: `Red Door`. So a word that is only a label, such as `portal` in `unlocks(last_trick, portal)`, should not also name a thing or a folder; the checks point at such a word. In double quotes it is always a label: `unlocks(last_trick, "portal")` gives back `portal`, whatever stands in the scene. `%` starts a note.
 - Conditions can be `not` and the comparisons `< <= > >= = !=`. Numbers are whole. There is no arithmetic: a script counts and tells the result.
 - Saving the file changes the running game at once, without a build. A mistake is shown with its line, and the game keeps the last good rules.
 - A slip of the pen is noticed: a question about `can_opne` or `red_dor` writes to the output that nobody has said it so far and names the word that is meant. While typing, the words of all rules and the names of the things are offered, also in Lua.

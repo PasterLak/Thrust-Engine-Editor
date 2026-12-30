@@ -45,7 +45,7 @@ pub struct Moment {
     pub held: u32,
     pub down: Vec<&'static str>,
     pub look: [f32; 2],
-    pub stick: [f32; 2],
+    pub stick: [f32; 4],
     pub size: [u32; 2],
     pub scale: f32,
     pub now: f64,
@@ -97,7 +97,7 @@ impl Moment {
             held: held.fold(0, |held, (_, bit)| held | 1 << bit),
             down: Vec::new(),
             look: input.look,
-            stick: [0.0; 2],
+            stick: [0.0; 4],
             size,
             scale,
             now,
@@ -409,7 +409,14 @@ impl App {
             (8, Act::Log),
             (9, Act::Open(Tab::Files)),
             (10, Act::Step),
-            (2, Act::Rename),
+            (
+                2,
+                if work.desk.focused {
+                    Act::RenameHere
+                } else {
+                    Act::Rename
+                },
+            ),
         ] {
             if ui.take(Typed::Function(key)) {
                 work.act(act);
@@ -588,7 +595,7 @@ impl App {
             || work.desk.focused
             || work.shells.focused;
         let down = if typing { Vec::new() } else { moment.down.clone() };
-        let stick = if typing { [0.0; 2] } else { moment.stick };
+        let stick = if typing { [0.0; 4] } else { moment.stick };
         work.control(down, moment.look, stick, moment.pointer.scroll);
     }
 

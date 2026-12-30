@@ -54,6 +54,9 @@ fn arranged<'g>(command: &Command, given: &'g [Given], line: usize) -> Read<Vec<
 impl Speaker<'_> {
     fn given(&self, input: Input, own: &Expr, command: &Command) -> Read<String> {
         let (text, kind) = self.expr(own)?;
+        if command.name == "nearest" && kind == Kind::Things {
+            return Ok(text);
+        }
         let odd = || {
             let (name, kind) = (input.name, kind.called());
             let wanted = match input.wants {

@@ -33,6 +33,7 @@ pub(super) struct Scope {
     lists: usize,
     pub(super) picks: usize,
     pub(super) guests: Vec<String>,
+    pub(super) ones: RefCell<Vec<Kind>>,
     gives: bool,
     pub(super) promise: Option<String>,
 }
@@ -46,6 +47,7 @@ pub(super) struct Speaker<'p> {
     pub(super) hidden: BTreeSet<&'p str>,
     pub(super) in_common: bool,
     pub(super) asked: RefCell<Vec<super::Asked>>,
+    changed: RefCell<Vec<(String, usize)>>,
     pub(super) scope: Scope,
     pub(super) guards: bool,
     pub(super) ranges: BTreeMap<&'p str, Range>,
@@ -181,6 +183,7 @@ pub fn speak(page: &Page, guards: bool) -> Read<Spoken> {
         hidden: BTreeSet::new(),
         in_common: false,
         asked: RefCell::default(),
+        changed: RefCell::default(),
         scope: Scope::new(Place::Event, false),
         guards,
         ranges: BTreeMap::new(),
@@ -201,11 +204,22 @@ pub fn speak(page: &Page, guards: bool) -> Read<Spoken> {
         speaker.event(own, steps == 1)?;
     }
     let wanted = page.values.iter().filter(|own| own.start.is_none());
+    let is_foreign = |(name, _): &(String, usize)| {
+        let mut own = page.values.iter().filter(|own| own.shared && own.name == *name);
+        own.all(|own| own.start.is_none())
+    };
+    let owned = page.values.iter().filter(|own| own.shared && own.start.is_some());
+    let private = page.values.iter().filter(|own| own.private);
+    let mut changed = speaker.changed.into_inner();
+    changed.retain(is_foreign);
     let gives = page.functions.iter().filter(|own| own.shared);
     Ok(Spoken {
         lua: speaker.out,
         extends: page.extends.as_ref().map(|(name, _)| name.clone()),
         wanted: wanted.map(|own| (own.name.clone(), own.line)).collect(),
+        changed,
+        owned: owned.map(|own| (own.name.clone(), own.open)).collect(),
+        private: private.map(|own| own.name.clone()).collect(),
         asked: speaker.asked.into_inner(),
         gives: gives.map(|own| (own.name.clone(), own.inputs.len())).collect(),
         needs: guards::needs(page),
@@ -230,6 +244,7 @@ impl Scope {
             lists: 0,
             picks: 0,
             guests: Vec::new(),
+            ones: RefCell::default(),
             gives: false,
             promise: None,
         }
@@ -580,6 +595,9 @@ impl<'p> Speaker<'p> {
                 trouble(line, format!("`{name}` cannot be changed"))
             }
             What::Name(name) => {
+                if self.shared.contains_key(name.as_str()) && !self.scope.locals.contains_key(name) {
+                    self.changed.borrow_mut().push((name.clone(), line));
+                }
                 let seen = self.scope.read.borrow().contains(name);
                 let (old, known) = self.name_of(target)?;
                 if !seen {

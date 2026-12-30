@@ -1,8 +1,9 @@
 use super::text::{Text, is_word};
 use super::think::{Call, FUNCTIONS, Offer, Word};
-use super::{Desk, OFFERS};
+use super::{Desk, guess};
 use crate::checks::deeds::Common;
 use crate::tongue::Tongue;
+use std::collections::HashSet;
 use thrust_play_build::commands;
 use thrust_play_build::script::thrust::base;
 use thrust_play_build::script::thrust::known::{self, Command};
@@ -85,14 +86,14 @@ pub fn is_double(text: &Text) -> bool {
     text.caret == text.mark && single && !in_text(line)
 }
 
-pub fn words(text: &Text, commons: &[Common]) -> Vec<Word> {
+pub fn offer(text: &Text, commons: &[Common], habits: &[String]) -> Option<Offer> {
     let line = plain_line(text);
     let from = line
         .rfind(|letter| !is_word(letter))
         .map_or(0, |at| at + line[at..].chars().next().map_or(1, char::len_utf8));
     let (before, start) = line.split_at(from);
     if in_text(line) || start.starts_with(|letter: char| letter.is_ascii_digit()) {
-        return Vec::new();
+        return None;
     }
     let mut all: Vec<Word> = Vec::new();
     if before.trim() == "when" || before.trim() == "every" {
@@ -103,7 +104,7 @@ pub fn words(text: &Text, commons: &[Common]) -> Vec<Word> {
     }
     if before.trim_start() == "extends " {
         all.extend(base::parts().map(|name| Word::made(name, "", 0)));
-        return fitting(all, start);
+        return sorted(all, &text.text, start, habits);
     }
     let owner = before.strip_suffix('.').unwrap_or_default();
     let owner = owner.rsplit(|letter| !is_word(letter)).next().unwrap_or_default();
@@ -113,7 +114,7 @@ pub fn words(text: &Text, commons: &[Common]) -> Vec<Word> {
     } else if before.ends_with('.') && base::fields_of(owner).next().is_some() {
         all.extend(base::fields_of(owner).map(|name| Word::made(name, owner, 0)));
     } else if owner == "message" {
-        return all;
+        return guess::offer(all, start, habits);
     } else if before.ends_with('.') {
         let lists = OF_LISTS.iter().filter_map(|name| known::OF_VALUES.get(name));
         all.extend(lists.map(of_command));
@@ -121,7 +122,7 @@ pub fn words(text: &Text, commons: &[Common]) -> Vec<Word> {
         all.extend(known::OF_THINGS.values().map(of_command));
         all.extend(known::PROPERTIES.iter().map(|(name, ..)| Word::made(name, "", 0)));
     } else if start.is_empty() {
-        return all;
+        return guess::offer(all, start, habits);
     } else {
         let [from, to] = text.word_at(text.caret);
         let around = [&text.text[..from], &text.text[to..]];
@@ -139,21 +140,21 @@ pub fn words(text: &Text, commons: &[Common]) -> Vec<Word> {
             all.extend(Tongue::Thrust.keys().iter().map(|word| Word::made(word, "", 0)));
         }
     }
-    fitting(all, start)
+    sorted(all, &text.text, start, habits)
 }
 
-fn fitting(all: Vec<Word>, start: &str) -> Vec<Word> {
-    let low = start.to_lowercase();
-    let mut found: Vec<Word> = Vec::new();
-    for word in all {
-        let fits = word.text != start && word.text.to_lowercase().starts_with(&low);
-        if fits && !found.iter().any(|known| known.text == word.text) {
-            found.push(word);
+fn sorted(all: Vec<Word>, whole: &str, start: &str, habits: &[String]) -> Option<Offer> {
+    let used: HashSet<_> = whole.split(|letter| !is_word(letter)).collect();
+    let all = all.into_iter().map(|mut word| {
+        word.order = if used.contains(word.text.as_str()) {
+            "0"
+        } else {
+            "1"
         }
-    }
-    found.sort_by_key(|word| (!word.text.starts_with(start), word.text.chars().count()));
-    found.truncate(OFFERS);
-    found
+        .to_owned();
+        word
+    });
+    guess::offer(all, start, habits)
 }
 
 pub fn call(text: &Text, tongue: Tongue) -> Option<Call> {
@@ -208,12 +209,9 @@ impl Desk {
         let Some(page) = self.pages.get(self.shown) else {
             return;
         };
-        let words = words(&page.text, &self.thoughts.deeds.commons);
+        let commons = &self.thoughts.deeds.commons;
+        self.offer = offer(&page.text, commons, &self.thought.habits);
         self.thought.call = call(&page.text, Tongue::Thrust);
-        self.offer = (!words.is_empty()).then(|| Offer {
-            words,
-            ..Offer::default()
-        });
     }
 }
 
@@ -225,6 +223,12 @@ mod tests {
         let mut text = Text::new(line.to_owned());
         text.place(line.len(), false);
         text
+    }
+
+    fn words(text: &Text, commons: &[Common]) -> Vec<Word> {
+        offer(text, commons, &[])
+            .map(|offer| offer.words)
+            .unwrap_or_default()
     }
 
     fn names(line: &str) -> Vec<String> {

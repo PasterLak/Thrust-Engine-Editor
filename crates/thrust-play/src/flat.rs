@@ -504,6 +504,15 @@ resource!(Radio {
     copied: Vec::new()
 });
 
+pub fn is_same_message(one: &str, other: &str) -> bool {
+    one == other || message_letters(one).eq(message_letters(other))
+}
+
+pub fn message_letters(text: &str) -> impl Iterator<Item = char> {
+    let small = text.chars().flat_map(char::to_lowercase);
+    small.map(|letter| if letter == ' ' { '_' } else { letter })
+}
+
 impl Radio {
     pub fn send(&mut self, message: &str) {
         self.said.push(message.to_owned());
@@ -526,10 +535,11 @@ impl Radio {
     }
 
     pub fn letters(&self, to: thrust_ecs::Entity, message: &str) -> Vec<String> {
-        let mine = |own: &(u64, &str, &str)| (own.0 == 0 || own.0 == to.to_bits()) && own.1 == message;
+        let same = |own: &str| is_same_message(own, message);
+        let mine = |own: &(u64, &str, &str)| (own.0 == 0 || own.0 == to.to_bits()) && same(own.1);
         let mut all: Vec<_> = self.opened().filter(mine).map(|own| own.2.to_owned()).collect();
-        let open = self.opened().filter(|own| own.0 == 0 && own.1 == message).count();
-        if self.heard.iter().filter(|heard| *heard == message).count() > open {
+        let open = self.opened().filter(|own| own.0 == 0 && same(own.1)).count();
+        if self.heard.iter().filter(|heard| same(heard)).count() > open {
             all.push(EMPTY.to_owned());
         }
         all
@@ -541,7 +551,7 @@ impl Radio {
     }
 
     pub fn heard(&self, message: &str) -> bool {
-        self.heard.iter().any(|heard| heard == message)
+        self.heard.iter().any(|heard| is_same_message(heard, message))
     }
 
     pub fn turn(&mut self) {

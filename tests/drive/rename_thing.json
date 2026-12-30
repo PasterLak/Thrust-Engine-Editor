@@ -1,0 +1,23 @@
+[
+  {"new": {"folder": "@ROOT@", "name": "Named", "template": "blocks"}},
+  {"wait": {"at": "/pictures", "above": 0}, "seconds": 50},
+  {"write": {"file": "@ROOT@/Named/scripts/hunter.thrust", "text": "when touch(\"Slime\") {\n    say(\"Slime\")\n    look_at(\"Slime\")\n}\n"}},
+  {"write": {"file": "@ROOT@/Named/rules/food.rules", "text": "eats(fox, slime).\n"}},
+  {"wait": {"at": "/events", "has": "Live"}, "seconds": 60},
+  {"frames": 400},
+  {"wait": {"at": "/problems", "is": []}, "seconds": 20},
+  {"file": {"path": "scripts/hunter.thrust", "line": 1}},
+  {"frames": 10},
+  {"press": "Slime", "after": "Things"},
+  {"frames": 3},
+  {"key": "f2"},
+  {"frames": 3},
+  {"shortcut": "a"},
+  {"type": "Green Blob"},
+  {"key": "enter"},
+  {"frames": 30},
+  {"expect": {"at": "/desk/text", "is": "when touch(\"Green Blob\") {\n    say(\"Slime\")\n    look_at(\"Green Blob\")\n}\n"}},
+  {"shortcut": "z"},
+  {"frames": 30},
+  {"expect": {"at": "/desk/text", "is": "when touch(\"Slime\") {\n    say(\"Slime\")\n    look_at(\"Slime\")\n}\n"}}
+]

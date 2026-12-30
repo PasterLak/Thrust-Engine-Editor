@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::Path;
 use thrust_play_build::script::thrust;
 use thrust_ui::{Rect, Theme, Ui, id};
@@ -11,6 +11,7 @@ const PARTS: f64 = 200.0;
 pub struct Ranges {
     pub fields: HashMap<String, [f64; 2]>,
     pub bases: HashMap<String, String>,
+    pub hidden: HashSet<String>,
 }
 
 pub fn gather(path: &Path, text: &str, parts: &[String], out: &mut Ranges) {
@@ -20,6 +21,10 @@ pub fn gather(path: &Path, text: &str, parts: &[String], out: &mut Ranges) {
     let Ok(own) = thrust::speak(text) else { return };
     if let (Some(base), Some(part)) = (own.extends, parts.first()) {
         out.bases.insert(part.clone(), base);
+    }
+    if let Some(part) = parts.first() {
+        out.hidden
+            .extend(own.private.iter().map(|name| format!("{part}.{name}")));
     }
     for (name, range, shared) in own.ranges {
         let part = if shared {

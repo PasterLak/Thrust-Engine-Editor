@@ -37,6 +37,7 @@ impl SharpControls {
 #[allow(dead_code)]
 fn sharp_heard(world: &::thrust_play::ecs::World, wanted: u64) -> i32 {
     let hash = |text: &String| {
+        let text: String = ::thrust_play::message_letters(text).collect();
         text.bytes().fold(0xCBF2_9CE4_8422_2325, |hash: u64, one| {
             (hash ^ u64::from(one)).wrapping_mul(0x0100_0000_01B3)
         })

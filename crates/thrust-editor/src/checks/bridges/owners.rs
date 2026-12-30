@@ -29,16 +29,50 @@ impl Bridges {
         let mut found: Vec<Remark> = Vec::new();
         for ((_, name), word) in self.words.iter().filter(|(key, _)| key.0 == Kind::Shared) {
             let Some(owner) = word.born.first() else { continue };
+            if word.born.iter().any(|own| own.text.starts_with("shared open ")) {
+                continue;
+            }
+            let by_build = owner.file.ends_with(".thrust");
             let mine = |spot: &Spot| word.born.iter().any(|own| own.file == spot.file);
             let told = |spot: &Spot| spot.file.ends_with(".thrust") || spot.file.ends_with(".lua");
-            for spot in word.used.iter().filter(|spot| told(spot) && !mine(spot)) {
+            for spot in word
+                .used
+                .iter()
+                .filter(|spot| told(spot) && !mine(spot) && !(by_build && spot.file.ends_with(".thrust")))
+            {
                 let about = format!("{name}, {}", home(owner));
                 let known = found
                     .iter()
                     .any(|own| own.file == spot.file && own.about == about);
                 if !known && changes(&spot.text, name) {
-                    found.push(remark(spot, "check.shared.stranger", about));
+                    found.push(Remark {
+                        severe: true,
+                        ..remark(spot, "check.shared.stranger", about)
+                    });
                 }
+            }
+        }
+        self.remarks.extend(found);
+    }
+
+    pub(super) fn secrets(&mut self) {
+        let values = || self.words.iter().filter(|(key, _)| key.0 == Kind::Value);
+        let field = |name: &str| name.rsplit('.').next().unwrap_or_default().to_owned();
+        let mut found = Vec::new();
+        for ((_, name), word) in values() {
+            let own = word.born.iter().find(|spot| spot.text.starts_with("private "));
+            let Some(own) = own else { continue };
+            let is_other = |spot: &&Spot| {
+                let mut others =
+                    values().filter(|((_, other), _)| other != name && field(other) == field(name));
+                spot.file != own.file && !others.any(|(_, word)| word.used.contains(spot))
+            };
+            for spot in word.used.iter().filter(is_other) {
+                let about = format!("{name}, {}", home(own));
+                found.push(Remark {
+                    severe: true,
+                    ..remark(spot, "check.value.private", about)
+                });
             }
         }
         self.remarks.extend(found);

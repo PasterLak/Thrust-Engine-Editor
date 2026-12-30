@@ -310,6 +310,9 @@ pub fn menu(work: &Work, at: [f32; 2]) -> Option<Menu> {
         first.push(own("desk.go", "F12", Typed::Function(12), [false; 3]));
         first.push(item(work.t("desk.uses"), "", Act::Hunt(word)));
     }
+    if work.file_here().is_some() {
+        first.push(item(work.t("desk.rename"), "F2", Act::RenameHere));
+    }
     if desk.has_past() {
         first.push(own(
             "desk.back",

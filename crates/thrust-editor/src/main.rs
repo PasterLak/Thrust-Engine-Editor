@@ -50,6 +50,7 @@ mod limits;
 mod links;
 mod lists;
 mod making;
+mod mentions;
 mod menu;
 mod motion;
 mod names;
@@ -165,7 +166,9 @@ impl Host for Editor {
         }
         let mut moment = Moment::read(input, size, window.scale() as f32 * self.app.zoom(), now);
         moment.down = self.watch.down(input);
-        moment.stick = input.any_gamepad().left();
+        let pad = input.any_gamepad();
+        let ([x, y], [right, up]) = (pad.left(), pad.right());
+        moment.stick = [x, y, right, up];
         if let Some(dropped) = drops::poll() {
             moment.pointer.at = dropped.at.map(|side| side / moment.scale);
             self.app.drop_files(dropped.files);

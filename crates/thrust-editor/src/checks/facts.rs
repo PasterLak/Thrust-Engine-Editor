@@ -8,7 +8,7 @@ use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use thrust_core::Result;
 use thrust_core::math::{Vec2, Vec3};
-use thrust_play::rules::{plain, snake};
+use thrust_play::rules::{labels, laws, plain, snake};
 use thrust_play::split_reference;
 use thrust_rules::{Limits, Relation, Rules, Value as Word};
 use thrust_wire::{numbers, text};
@@ -106,7 +106,7 @@ pub struct Book {
 
 impl Book {
     pub fn new(text: &str) -> Result<Self> {
-        let mut rules = Rules::new(&thrust_play::rules::laws::without(text), Limits::default())?;
+        let mut rules = Rules::new(&labels::read(&laws::without(text)).0, Limits::default())?;
         let missing: Vec<_> = rules.undefined().map(str::to_owned).collect();
         let mut wanted = HashMap::new();
         for name in missing {

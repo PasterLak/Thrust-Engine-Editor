@@ -245,6 +245,10 @@ fn strangers_and_clashing_names_are_told() {
             "open = 1\nshared won\nwhen start {\n    won = true\n    won = false\n}\n",
         ),
         (
+            "scripts/dog.lua",
+            "local Dog = part { speed = 1 }\nfunction Dog:start()\n    shared.won = true\nend\n",
+        ),
+        (
             "scripts/blue.thrust",
             "shared won\nwhen start { if won = true { x = 1 } }\n",
         ),
@@ -259,7 +263,7 @@ fn strangers_and_clashing_names_are_told() {
             "check.fact.taken rules/a.rules:2 red_door (RedDoor)",
             "check.fact.taken rules/a.rules:3 near (near)",
             "check.fact.twice scripts/red_door.thrust:1 red_door_open: Red.door_open, RedDoor.open",
-            "check.shared.stranger scripts/red_door.thrust:4 won, scripts/red.thrust:2",
+            "check.shared.stranger scripts/dog.lua:3 won, scripts/red.thrust:2",
             "check.value.script scripts/red.thrust:3 Blue",
         ]
     );
@@ -305,4 +309,29 @@ fn a_label_that_names_a_thing_or_a_folder_is_noticed() {
     assert_eq!(found, ["check.word.thing rules/a.rules:1 portal = \"Portal\""]);
     assert_eq!(told("unlocks(stick, forest).").len(), 1);
     assert!(told("fits(red_key, red_door).\nneeds(stick, twig).").is_empty());
+}
+
+#[test]
+fn a_private_value_is_used_only_by_its_own_script() {
+    let guard = "private rage = 0\nbreath = 1\nwhen start { rage = 5 }\n";
+    let told = |other: &str, rules: &str| {
+        let files = [("scripts/guard.thrust", guard), ("scripts/hero.thrust", other)];
+        let own = game(&files, &[], &[("rules/a.rules", rules)], &scene());
+        let mut said = said(&own);
+        said.retain(|line| line.starts_with("check.value.private"));
+        said
+    };
+    let about = "Guard.rage, scripts/guard.thrust:1";
+    assert!(told("when start { x = thing(\"Gustav\").breath }", "").is_empty());
+    assert_eq!(
+        told(
+            "when start { x = thing(\"Gustav\").rage }",
+            "angry(X) :- guard_rage(X, N), N > 3."
+        ),
+        [
+            format!("check.value.private rules/a.rules:1 {about}"),
+            format!("check.value.private scripts/hero.thrust:1 {about}"),
+        ]
+    );
+    assert!(told("rage = 1\nwhen start { x = thing(\"Player\").rage }", "").is_empty());
 }

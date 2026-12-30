@@ -169,7 +169,7 @@ impl Work {
         }
     }
 
-    fn put_text(&mut self, path: &Path, before: &str, after: &str) -> thrust_core::Result<bool> {
+    pub(crate) fn put_text(&mut self, path: &Path, before: &str, after: &str) -> thrust_core::Result<bool> {
         let now = self.now;
         if let Some(page) = self.desk.pages.iter_mut().find(|page| page.path == path) {
             if page.text.text != before.replace("\r\n", "\n") {
@@ -185,7 +185,7 @@ impl Work {
         crate::home::write(path, after.as_bytes()).map(|()| true)
     }
 
-    fn text_of(&self, path: &Path) -> Option<String> {
+    pub(crate) fn text_of(&self, path: &Path) -> Option<String> {
         let page = self.desk.pages.iter().find(|page| page.path == path);
         page.map(|page| page.text.text.clone())
             .or_else(|| std::fs::read_to_string(path).ok())

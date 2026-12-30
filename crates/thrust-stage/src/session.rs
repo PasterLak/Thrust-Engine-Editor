@@ -316,6 +316,9 @@ impl Session {
         if self.is_paused()? {
             return self.stand();
         }
+        if let Some(mut controls) = self.world.resource_mut::<Controls>() {
+            controls.look_around(STEP);
+        }
         let pace = self.pace();
         #[cfg(feature = "live")]
         self.laps.start();

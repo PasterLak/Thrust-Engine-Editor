@@ -63,6 +63,7 @@ pub use flat::{
     Align, Backdrop, EMPTY_CELL, Figure, MOST_TILES, Radio, SCREEN, Space, Sparks, Speech, Sprite, Text,
     TileKind, Tiles, anchored,
 };
+pub use flat::{is_same_message, message_letters};
 pub use gadgets::{Appear, Choice, Drag, Each, Entry, Feel, Holder, Tick, Tip, Toggle};
 pub use graph::{Graph, Graphs, Ways};
 pub use graphics::{Filter, FrameRate, Grade, Graphics, GraphicsState, Upscaling};

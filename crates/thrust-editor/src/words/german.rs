@@ -55,7 +55,7 @@ pub const WORDS: &[(&str, &str)] = &[
     ),
     (
         "check.shared.stranger",
-        "dieser gemeinsame Wert gehört einem anderen Skript; besser eine Nachricht senden, als ihn hier zu ändern",
+        "dieser gemeinsame Wert gehört einem anderen Skript: sende ihm eine Nachricht oder schreib dort `shared open`",
     ),
     (
         "check.fact.twice",
@@ -66,8 +66,12 @@ pub const WORDS: &[(&str, &str)] = &[
         "diesen Fakt gibt die Szene selbst, die Regel braucht einen anderen Namen",
     ),
     (
+        "check.value.private",
+        "dieser Wert ist privat, nur sein eigenes Skript darf ihn benutzen",
+    ),
+    (
         "check.word.thing",
-        "dieses Wort ist auch der Name eines Dings oder Ordners, Skripte bekommen diesen Namen zurück; ist es nur eine Marke, benenne eins davon um",
+        "dieses Wort ist auch der Name eines Dings oder Ordners, Skripte bekommen diesen Namen zurück; ist es nur eine Marke, schreib sie in Anführungszeichen",
     ),
     (
         "check.value.script",
@@ -501,6 +505,12 @@ pub const WORDS: &[(&str, &str)] = &[
     ("act.duplicate", "Duplizieren"),
     ("act.focus", "Auswahl ansehen"),
     ("act.rename", "Umbenennen"),
+    ("desk.rename", "Diese Datei überall umbenennen"),
+    (
+        "desk.rename.none",
+        "Hier gibt es nichts umzubenennen: den Cursor auf den Namen eines Skripts, einer Szene, einer Vorlage oder Datei setzen",
+    ),
+    ("desk.renamed", "In Skripten geändert"),
     ("act.game", "Spielkamera oder freie Kamera"),
     ("act.palette", "Alle Befehle"),
     ("act.script", "Neues Skript"),

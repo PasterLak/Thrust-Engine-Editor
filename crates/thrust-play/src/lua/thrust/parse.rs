@@ -16,7 +16,9 @@ pub(super) const COMPARES: [(&str, &str); 8] = [
     (">=", ">="),
 ];
 const CHANGES: [(&str, &str); 4] = [("+=", "+"), ("-=", "-"), ("*=", "*"), ("/=", "/")];
-const TOPS: [&str; 6] = ["when", "every", "function", "shared", "given", "extends"];
+const TOPS: [&str; 7] = [
+    "when", "every", "function", "shared", "given", "private", "extends",
+];
 const STARTS: [&str; 9] = [
     "talk", "choose", "if", "repeat", "for", "while", "forever", "return", "stop",
 ];
@@ -161,6 +163,8 @@ impl Reader {
                 self.at += 2;
                 page.functions.push(self.own(line, true)?);
             } else if self.eat("shared") {
+                let open = self.says("open") && self.after(1).sort == Sort::Name && !self.after(1).first;
+                self.at += usize::from(open);
                 let name = self.name("a name")?;
                 let (start, range) = if self.eat("=") {
                     let (start, range) = self.start()?;
@@ -170,6 +174,8 @@ impl Reader {
                 };
                 page.values.push(Value {
                     name,
+                    open,
+                    private: false,
                     start,
                     shared: true,
                     given: false,
@@ -177,15 +183,18 @@ impl Reader {
                     line,
                 });
             } else if self.now().sort == Sort::Name && self.after(1).text == "=" && !self.after(1).first
-                || self.is_given()
+                || self.is_marked("given")
+                || self.is_marked("private")
             {
-                let given = self.is_given();
-                self.at += usize::from(given);
+                let [given, private] = ["given", "private"].map(|word| self.is_marked(word));
+                self.at += usize::from(given || private);
                 let name = self.now().text.clone();
                 self.at += 2;
                 let (start, range) = self.start()?;
                 page.values.push(Value {
                     name,
+                    open: false,
+                    private,
                     start: Some(start),
                     shared: false,
                     given,
@@ -236,10 +245,10 @@ impl Reader {
         Ok(Some(Promise { test, words }))
     }
 
-    fn is_given(&self) -> bool {
+    fn is_marked(&self, word: &str) -> bool {
         let [name, sign] = [self.after(1), self.after(2)];
         let one_line = !name.first && !sign.first;
-        self.now().text == "given"
+        self.now().text == word
             && self.now().sort == Sort::Name
             && one_line
             && name.sort == Sort::Name
@@ -473,6 +482,11 @@ impl Reader {
         if down {
             return self.wrong("to");
         }
-        Ok(Do::Each(name, first, self.body()?))
+        let What::Where(list, test) = first.what else {
+            return Ok(Do::Each(name, first, self.body()?));
+        };
+        let line = test.line;
+        let what = Do::If(vec![(*test, self.body()?)], None);
+        Ok(Do::Each(name, *list, vec![Stat { what, line }]))
     }
 }

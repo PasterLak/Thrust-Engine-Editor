@@ -88,6 +88,8 @@ pub struct Library {
     minds: Texts,
     thoughts: Minds,
     told: String,
+    #[cfg(not(feature = "live"))]
+    troubles: Vec<String>,
     #[cfg(feature = "live")]
     looked: Instant,
     #[cfg(feature = "live")]
@@ -103,14 +105,28 @@ impl Library {
             minds: Texts::open(root, "minds", minds::check),
             thoughts: Minds::default(),
             told: String::new(),
+            #[cfg(not(feature = "live"))]
+            troubles: Vec::new(),
             #[cfg(feature = "live")]
             looked: Instant::now(),
             #[cfg(feature = "live")]
             walk: Walk::of(root),
         };
+        #[cfg(not(feature = "live"))]
+        library.take_mods(root);
         library.take_rules();
         library.thoughts.take(&Texts::texts(&library.minds.files));
         library
+    }
+
+    #[cfg(not(feature = "live"))]
+    fn take_mods(&mut self, data: &Path) {
+        let (rules, minds) = (&mut self.rules, &mut self.minds);
+        let kinds = [
+            (&mut rules.files, "rules", rules.check),
+            (&mut minds.files, "mind", minds.check),
+        ];
+        self.troubles = crate::mods::take(data, kinds);
     }
 
     fn take_rules(&mut self) {
@@ -143,6 +159,12 @@ impl Library {
     }
 
     pub fn start(&self, world: &mut World) {
+        #[cfg(not(feature = "live"))]
+        if let Some(mut log) = world.resource_mut::<EventLog>() {
+            for text in &self.troubles {
+                log.push("mods.error", text.clone());
+            }
+        }
         if let Some(text) = self.minds.mistake()
             && let Some(mut log) = world.resource_mut::<EventLog>()
         {

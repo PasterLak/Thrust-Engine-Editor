@@ -233,6 +233,16 @@ function kit.all_of(list)
     return copy
 end
 
+function kit.where(list, test)
+    local found = {}
+    for _, item in ipairs(kit.all_of(list)) do
+        if test(item) then
+            found[#found + 1] = item
+        end
+    end
+    return found
+end
+
 function kit.number(value)
     local found = type(value) == "boolean" and (value and 1 or 0) or tonumber(value)
     if not found then
@@ -379,6 +389,16 @@ function kit.me()
 end
 
 function kit.nearest(name)
+    if type(name) == "table" and not is_thing(name) then
+        local best, least
+        for _, one in ipairs(name) do
+            local far = ask("distance_to", kit.who(one))
+            if far and (not least or far < least) then
+                best, least = one, far
+            end
+        end
+        return best
+    end
     return made(near.seek(kit.who(name)))
 end
 

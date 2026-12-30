@@ -4,6 +4,7 @@ mod joints;
 mod layers;
 mod near;
 mod oneway;
+mod pieces;
 mod reading;
 mod solid;
 mod stride;
@@ -58,6 +59,7 @@ pub(crate) struct Key {
     one_way: bool,
     layers: InteractionGroups,
     edition: u32,
+    pieces: Vec<pieces::Piece>,
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -303,6 +305,7 @@ impl Physics {
         };
         let mut query = world.query::<Row, ()>()?;
         let mut found: Vec<_> = query.on(world)?.iter().map(|row| reader.read(row)).collect();
+        let bodies = found.len();
         if !reader.shapes.is_empty() {
             let mut query = world.query::<Loose, Without<Body>>()?;
             let fixed = Body {
@@ -320,6 +323,9 @@ impl Physics {
         let nested = reader.nested;
         self.layers = reader.layers;
         let known = if nested { places(world)? } else { Known::default() };
+        if nested && found.len() > bodies {
+            pieces::join(world, &known, &mut found, bodies);
+        }
         let mut above = Above::default();
         for found in found.iter_mut().filter(|_| nested) {
             if world
@@ -382,6 +388,11 @@ impl Physics {
         let colliders: Vec<_> = own
             .into_iter()
             .chain(open.map(|collider| (collider, true)))
+            .chain(
+                pieces::build(key, &self.solids)
+                    .into_iter()
+                    .map(|own| (own, key.one_way)),
+            )
             .collect();
         if colliders.is_empty() {
             return None;
@@ -414,9 +425,11 @@ impl Physics {
         if rests && key.motion == Motion::Free {
             self.dozing.push(handle);
         }
-        for (collider, open) in colliders {
+        let shapes: Vec<_> = colliders.iter().map(|(own, _)| own.clone()).collect();
+        let shares = pieces::weigh(&shapes, mass);
+        for ((collider, open), share) in colliders.into_iter().zip(shares) {
             let collider = if mass > 0.0 {
-                collider.mass(mass)
+                collider.mass(share)
             } else {
                 collider.density(density.max(SMALLEST))
             };

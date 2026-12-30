@@ -297,10 +297,11 @@ fn thrust(part: &str, lines: &[&str], inks: &[Vec<Piece>]) -> Mets {
     let mut shared = BTreeSet::new();
     let mut hands: HashMap<&str, &str> = HashMap::new();
     for own in &all {
-        if let [first, name, ..] = &own[..]
+        if let [first, name, rest @ ..] = &own[..]
             && first.text == "shared"
         {
-            shared.insert(name.text);
+            let open = rest.first().filter(|next| name.text == "open" && next.is_word());
+            shared.insert(open.unwrap_or(name).text);
         }
         for at in 1..own.len() {
             if matches!(own[at].text, "=" | "in")
@@ -337,7 +338,13 @@ fn thrust(part: &str, lines: &[&str], inks: &[Vec<Piece>]) -> Mets {
                 continue;
             } else if last == "when" && token.text == "hear" && next != "(" {
                 token.met(Kind::Message, "")
-            } else if at == 1 && last == "shared" {
+            } else if at == 1
+                && last == "shared"
+                && token.text == "open"
+                && own.get(2).is_some_and(Token::is_word)
+            {
+                continue;
+            } else if at == 1 && last == "shared" || at == 2 && last == "open" && own[0].text == "shared" {
                 Met {
                     makes: next == "=",
                     gives: (next == "=").then(|| rest(at)).flatten(),
@@ -372,7 +379,8 @@ fn thrust(part: &str, lines: &[&str], inks: &[Vec<Piece>]) -> Mets {
                 }
             } else if shared.contains(token.text) && next != ":" {
                 token.met(Kind::Shared, token.text)
-            } else if depth == 0 && next == "=" && (at == 0 || at == 1 && last == "given") {
+            } else if depth == 0 && next == "=" && (at == 0 || at == 1 && matches!(last, "given" | "private"))
+            {
                 Met {
                     of: part.to_owned(),
                     makes: true,

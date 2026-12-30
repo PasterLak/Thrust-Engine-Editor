@@ -194,7 +194,7 @@ namespace Thrust
         public unsafe bool Heard(string message)
         {
             var hash = 0xCBF29CE484222325;
-            foreach (var one in Encoding.UTF8.GetBytes(message ?? "")) hash = (hash ^ one) * 0x100000001B3;
+            foreach (var one in Encoding.UTF8.GetBytes((message ?? "").ToLowerInvariant().Replace(' ', '_'))) hash = (hash ^ one) * 0x100000001B3;
             return Bridge.Now->Get(Bridge.Now->World, Bridge.Radio, hash, null) != 0;
         }
 

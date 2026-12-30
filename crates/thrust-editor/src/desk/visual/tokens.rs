@@ -43,6 +43,7 @@ pub fn tokens(text: &str, dialect: Dialect) -> (Vec<Token>, Vec<Span>) {
     } else {
         ('\'', &RULES[..])
     };
+    let is_quote = |letter: char| letter == quote || !minds && letter == '"';
     while let Some(first) = text[at..].chars().next() {
         let rest = &text[at..];
         if first.is_whitespace() || first == '\u{feff}' {
@@ -60,9 +61,9 @@ pub fn tokens(text: &str, dialect: Dialect) -> (Vec<Token>, Vec<Span>) {
             rest[from..].find(other).map_or(rest.len(), |end| end + from)
         };
         let below = !minds && first == '-' && rest[1..].starts_with(|next: char| next.is_ascii_digit());
-        let (sort, length) = if first == quote {
-            let end = rest[1..].find([quote, '\n']);
-            let closed = end.filter(|end| rest[1 + end..].starts_with(quote));
+        let (sort, length) = if is_quote(first) {
+            let end = rest[1..].find([first, '\n']);
+            let closed = end.filter(|end| rest[1 + end..].starts_with(first));
             let open = end.map_or(rest.len(), |end| end + 1);
             (Sort::Quoted, closed.map_or(open, |end| end + 2))
         } else if first.is_ascii_digit() || below {

@@ -241,7 +241,9 @@ impl Host for Game {
         let binding = self.session.awaits_key();
         let pressed = self.session.keys(&keys::down(input));
         self.struck |= pressed;
-        self.session.lean(input.any_gamepad().left());
+        let pad = input.any_gamepad();
+        let ([x, y], [right, up]) = (pad.left(), pad.right());
+        self.session.lean([x, y, right, up]);
         let held = pressed | self.struck;
         let Some(show) = &mut self.show else {
             return Ok(Flow::Exit);

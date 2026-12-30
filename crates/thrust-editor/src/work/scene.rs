@@ -167,7 +167,7 @@ impl Work {
             }
         });
         if let Some([old, new]) = &names {
-            self.mind_scripts([old, new]);
+            self.rename_in_code([old, new]);
         }
     }
 

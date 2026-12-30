@@ -122,6 +122,16 @@ fn card(name: &str, kind: &str, blank: &Value, value: &Value, removable: bool) -
 }
 
 fn cards(work: &Work) -> Vec<Card> {
+    let mut all = all_cards(work);
+    for card in all.iter_mut().filter(|_| !work.ranges.hidden.is_empty()) {
+        let hidden = &work.ranges.hidden;
+        card.fields
+            .retain(|(field, ..)| !hidden.contains(&format!("{}.{field}", card.name)));
+    }
+    all
+}
+
+fn all_cards(work: &Work) -> Vec<Card> {
     if let Some(value) = work.material_value() {
         let mut material = card("Material", MATERIAL, &blank_material(), &value, false);
         let names = std::iter::once(String::new()).chain(work.shaders.keys().cloned());

@@ -1,10 +1,12 @@
 mod bridge;
 mod deeds;
 mod float;
+mod guess;
 pub mod ink;
 mod mind;
 mod near;
 mod peek;
+pub mod quotes;
 mod roots;
 pub mod text;
 mod think;
@@ -31,7 +33,6 @@ pub use view::show;
 const LARGEST: u64 = 2_000_000;
 const IDLE: f64 = 1.2;
 const LOOK: f64 = 1.0;
-const OFFERS: usize = 8;
 
 pub struct Page {
     pub path: PathBuf,
@@ -86,6 +87,8 @@ pub struct Desk {
     told: Option<peek::Told>,
     due: Vec<Stroke>,
     asks_menu: bool,
+    shelf: Option<quotes::Shelf>,
+    wants_shelf: bool,
 }
 
 fn load(path: &Path) -> Result<(String, bool)> {
@@ -424,8 +427,13 @@ impl Desk {
         if let Some(offer) = &mut self.offer {
             let count = offer.words.len();
             match typed {
+                Typed::Down if !offer.sure => offer.sure = true,
                 Typed::Down => offer.chosen = (offer.chosen + 1) % count,
-                Typed::Up => offer.chosen = (offer.chosen + count - 1) % count,
+                Typed::Up => (offer.chosen, offer.sure) = ((offer.chosen + count - 1) % count, true),
+                Typed::Enter if !offer.sure => {
+                    self.offer = None;
+                    return self.edit(stroke, rows, clipboard, now);
+                }
                 Typed::Tab | Typed::Enter => {
                     self.accept(now);
                 }

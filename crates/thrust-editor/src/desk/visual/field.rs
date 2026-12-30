@@ -2,8 +2,10 @@ use super::edits::{self, Done, Outcome};
 use super::plan::FIELD;
 use super::read::{Is, Sheet, Trail};
 use super::tokens::{Dialect, tokens};
+use crate::desk::guess;
 use crate::desk::near::near;
 use crate::desk::text::is_word;
+use crate::desk::think::Word;
 use crate::tongue::Tongue;
 use thrust_play::minds::DEEDS;
 use thrust_ui::{Rect, Theme, Typed, Ui, with_alpha};
@@ -218,10 +220,10 @@ impl Field {
             }
         };
         let plain = |all: &[String]| -> Vec<String> {
-            let fits = all
-                .iter()
-                .filter(|word| word.starts_with(start) && *word != start);
-            fits.take(8).cloned().collect()
+            let pool = all.iter().map(|word| Word::made(word, "", 0));
+            let found = guess::offer(pool, start, &[]).map(|offer| offer.words);
+            let words = found.unwrap_or_default().into_iter().take(8);
+            words.map(|word| word.text).collect()
         };
         (self.chosen, self.moved) = (0, false);
         self.offers = if is_use {
@@ -233,7 +235,12 @@ impl Field {
             let tongue = if minds { Tongue::Minds } else { Tongue::Rules };
             let around = [known.sheet.text.as_str()];
             let words = known.words.iter().map(String::as_str);
-            near(start, around, words.chain(tongue.common().iter().copied()))
+            let pool = near(around, words.chain(tongue.common().iter().copied()));
+            let found = (start.chars().count() > 1)
+                .then(|| guess::offer(pool, start, &[]))
+                .flatten();
+            let found = found.map(|offer| offer.words).unwrap_or_default();
+            found.into_iter().take(8).map(|word| word.text).collect()
         };
     }
 

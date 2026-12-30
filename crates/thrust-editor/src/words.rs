@@ -135,8 +135,8 @@ const WORDS: &[(&str, &str, &str)] = &[
     ),
     (
         "check.shared.stranger",
-        "this shared value belongs to another script; better send it a message than change it here",
-        "эта общая переменная принадлежит другому скрипту; лучше послать ему сообщение, чем менять её здесь",
+        "this shared value belongs to another script: send it a message, or write `shared open` there",
+        "эта общая переменная принадлежит другому скрипту: пошлите ему сообщение или напишите там `shared open`",
     ),
     (
         "check.fact.twice",
@@ -149,9 +149,14 @@ const WORDS: &[(&str, &str, &str)] = &[
         "этот факт даёт сама сцена, выберите правилу другое имя",
     ),
     (
+        "check.value.private",
+        "this value is private, only its own script may use it",
+        "эта переменная закрыта (private), она доступна только своему скрипту",
+    ),
+    (
         "check.word.thing",
-        "this word is also the name of a thing or folder, so scripts get that name back; if it is only a label, rename one of them",
-        "это слово совпадает с именем вещи или папки, и скрипты получат её имя; если это просто метка, переименуйте что-то одно",
+        "this word is also the name of a thing or folder, so scripts get that name back; if it is only a label, write it in quotes",
+        "это слово совпадает с именем вещи или папки, и скрипты получат её имя; если это просто метка, возьмите её в кавычки",
     ),
     (
         "check.value.script",
@@ -773,6 +778,17 @@ const WORDS: &[(&str, &str, &str)] = &[
     ("act.duplicate", "Duplicate", "Дублировать"),
     ("act.focus", "Look at the selection", "Показать выбранное"),
     ("act.rename", "Rename", "Переименовать"),
+    (
+        "desk.rename",
+        "Rename this file everywhere",
+        "Переименовать этот файл везде",
+    ),
+    (
+        "desk.rename.none",
+        "Nothing to rename here: put the cursor on the name of a script, a scene, a prefab or a file",
+        "Здесь нечего переименовать: поставьте курсор на имя скрипта, сцены, префаба или файла",
+    ),
+    ("desk.renamed", "Changed in scripts", "Исправлено в скриптах"),
     (
         "act.game",
         "Game camera or free camera",

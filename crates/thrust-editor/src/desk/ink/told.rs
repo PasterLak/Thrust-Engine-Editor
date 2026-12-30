@@ -16,6 +16,11 @@ pub fn kept<'a>(lines: impl Iterator<Item = &'a str>) -> BTreeSet<&'a str> {
             let own = own
                 .strip_prefix("shared ")
                 .or(own.strip_prefix("given "))
+                .or(own.strip_prefix("private "))
+                .map_or(own, str::trim_start);
+            let own = own
+                .strip_prefix("open ")
+                .filter(|rest| rest.trim_start().starts_with(is_word))
                 .map_or(own, str::trim_start);
             let end = own.find(|letter| !is_word(letter)).unwrap_or(own.len());
             let rest = own[end..].trim_start();

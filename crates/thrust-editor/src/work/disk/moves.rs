@@ -59,8 +59,9 @@ impl Work {
             Spot::Script(path) => self.rename_script(&path, name),
             Spot::Prefab(path) => {
                 let new = format!("{}.json", file_name(name));
+                self.relocate(&own, &inside(above(&own), &new))?;
                 self.mention(&[stem(&path)]);
-                self.relocate(&own, &inside(above(&own), &new))
+                Ok(())
             }
         }
     }
@@ -111,7 +112,12 @@ impl Work {
         } else if tongue.is_named_by_file() {
             let part = |path: &Path| thrust_play_build::blocks::part_name(&stem(path));
             self.renamed = true;
-            self.replace(&Swap::Part(part(path), part(goal)))?;
+            let names = [part(path), part(goal)];
+            self.replace(&Swap::Part(names[0].clone(), names[1].clone()))?;
+            self.mend_code(None, &[], Some([path, goal]))?;
+            self.mention(&names[..1]);
+        } else {
+            self.mend_code(None, &[], Some([path, goal]))?;
         }
         self.steps.fresh = Some(Trace::Script(path.to_owned(), goal.to_owned()));
         Ok(())
@@ -164,7 +170,10 @@ impl Work {
                 self.set_project("imports", value);
             }
         }
-        self.mention(&swap.olds());
+        if !matches!(swap, Swap::Part(..)) {
+            self.mend_code(Some(swap), &[], None)?;
+            self.mention(&swap.olds());
+        }
         Ok(())
     }
 

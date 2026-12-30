@@ -44,12 +44,23 @@ impl Work {
 
     pub(in crate::work) fn travel(&mut self, back: bool) {
         if !self.is_file_next(back) {
+            let names = self.names();
             let messages = if back {
                 self.document.undo()
             } else {
                 self.document.redo()
             };
-            return self.commit(messages);
+            self.commit(messages);
+            let now = self.names();
+            let other = |(id, old): (u32, String)| {
+                let new = now.get(&id).filter(|new| **new != old)?;
+                Some([old, new.clone()])
+            };
+            let changed: Vec<_> = names.into_iter().filter_map(other).collect();
+            if let [[old, new]] = &changed[..] {
+                self.rename_in_code([old, new]);
+            }
+            return;
         }
         let steps = &mut self.steps;
         steps.fresh = None;
@@ -83,6 +94,11 @@ impl Work {
         to.push((order, trace));
         let word = self.t(if back { "undo.file" } else { "redo.file" });
         self.tell(format!("{word}: {name}"), Mood::Good);
+    }
+
+    fn names(&self) -> std::collections::HashMap<u32, String> {
+        let things = self.document.state.things.iter();
+        things.map(|thing| (thing.id, thing.name().to_owned())).collect()
     }
 
     fn take_back(&mut self, trace: &Trace) -> Result<()> {

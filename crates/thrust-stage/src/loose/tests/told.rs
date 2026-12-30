@@ -1,6 +1,6 @@
 use super::*;
 
-const COIN: &str = "shared coins = 0
+const COIN: &str = "shared open coins = 0
 speed = 60
 marks = \"\"
 

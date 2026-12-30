@@ -183,6 +183,9 @@ impl Work {
         for (old, new) in &route.prefabs {
             self.relink(old, new)?;
         }
+        if !route.prefabs.is_empty() {
+            self.mend_code(None, &route.prefabs, None)?;
+        }
         let ids = [before.id_at("assets", old), after.id_at("assets", new)];
         let inner = !route.assets.is_empty() && !is_within(before.short("assets"), old);
         let folder = inner

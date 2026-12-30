@@ -1,4 +1,5 @@
 mod doubt;
+pub mod labels;
 pub mod laws;
 mod machine;
 mod pace;

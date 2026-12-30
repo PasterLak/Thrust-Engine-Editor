@@ -7,9 +7,9 @@ pub fn paint(line: &str) -> Vec<Piece> {
         let rest = &line[at..];
         let (end, ink) = if first == '%' {
             (line.len(), Ink::Note)
-        } else if first == '\'' {
+        } else if matches!(first, '\'' | '"') {
             (
-                rest[1..].find('\'').map_or(line.len(), |end| at + end + 2),
+                rest[1..].find(first).map_or(line.len(), |end| at + end + 2),
                 Ink::Words,
             )
         } else if rest.starts_with(":-") {

@@ -28,7 +28,7 @@ struct Driver {
     held: u32,
     down: Vec<&'static str>,
     look: [f32; 2],
-    stick: [f32; 2],
+    stick: [f32; 4],
     times: Vec<[f32; 2]>,
 }
 
@@ -508,7 +508,11 @@ impl Driver {
                     .unwrap_or(Tongue::Rust),
             )),
             "look" => self.look = numbers::<2>(Some(value)).unwrap_or_default(),
-            "stick" => self.stick = numbers::<2>(Some(value)).unwrap_or_default(),
+            "stick" | "right_stick" => {
+                let from = if name == "stick" { 0 } else { 2 };
+                let pushed = numbers::<2>(Some(value)).unwrap_or_default();
+                self.stick[from..from + 2].copy_from_slice(&pushed);
+            }
             "fill" => self.fill(value.as_u64().unwrap_or(0) as u32)?,
             "press" => self.press(step)?,
             "scroll" => {
@@ -669,7 +673,7 @@ pub fn run(script: &Path, size: [u32; 2], (font, mono): (&[u8], Option<&[u8]>)) 
         held: 0,
         down: Vec::new(),
         look: [0.0; 2],
-        stick: [0.0; 2],
+        stick: [0.0; 4],
         times: Vec::new(),
     };
     let steps = steps

@@ -20,6 +20,8 @@ pub enum Button {
     Click = 31,
 }
 
+const LOOKING: f32 = 1500.0;
+
 #[derive(Clone, Copy, Default, Debug, PartialEq)]
 pub struct Controls {
     held: u32,
@@ -27,6 +29,7 @@ pub struct Controls {
     pub look: Vec2,
     pub wheel: f32,
     pub stick: Vec2,
+    pub right_stick: Vec2,
     pub point: Vec2,
     pub middle: Vec2,
     pub half: Vec2,
@@ -46,7 +49,7 @@ pub enum Stroke {
 }
 
 impl Resource for Controls {}
-thrust_reflect::reflect!(struct Controls { held, pressed, look, wheel, stick, point, middle, half, aimed, names, released, keys, keys_pressed, keys_released });
+thrust_reflect::reflect!(struct Controls { held, pressed, look, wheel, stick, right_stick, point, middle, half, aimed, names, released, keys, keys_pressed, keys_released });
 
 impl Controls {
     pub fn feed(&mut self, held: u32, look: Vec2) {
@@ -54,6 +57,11 @@ impl Controls {
         self.released |= self.held & !held;
         self.held = held;
         self.look += look;
+    }
+
+    pub fn look_around(&mut self, delta: f32) {
+        let stick = self.right_stick.clamp_length_max(1.0);
+        self.look += Vec2::new(stick.x, -stick.y) * stick.length() * LOOKING * delta;
     }
 
     pub fn feed_keys(&mut self, down: [u32; 4]) {
@@ -159,6 +167,20 @@ mod tests {
         assert!(controls.pressed(Button::Jump));
         controls.settle();
         assert!(!controls.pressed(Button::Jump) && controls.held(Button::Jump));
+    }
+
+    #[test]
+    fn the_right_stick_looks_around_like_a_mouse_and_gently_near_its_middle() {
+        let mut controls = Controls {
+            right_stick: Vec2::new(0.0, 1.0),
+            ..Controls::default()
+        };
+        controls.look_around(0.1);
+        assert_eq!(controls.look, Vec2::new(0.0, -150.0));
+        controls.settle();
+        controls.right_stick = Vec2::new(0.5, 0.0);
+        controls.look_around(0.1);
+        assert_eq!(controls.look, Vec2::new(37.5, 0.0));
     }
 
     #[test]
