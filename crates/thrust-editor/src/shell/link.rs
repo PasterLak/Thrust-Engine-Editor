@@ -9,7 +9,11 @@ use thrust_core::{Error, Result};
 const PIECE: usize = 16 * 1024;
 const WAITING: usize = 64;
 #[cfg(unix)]
-const LEADER: &str = "POSIX::setsid(); ioctl(STDIN, 0x20007461, 0); exec {$ARGV[0]} @ARGV";
+const LEADER: &str =
+    "POSIX::setsid(); ioctl(STDIN, 0x20007461, 0); $SIG{INT} = $SIG{QUIT} = 'DEFAULT'; exec {$ARGV[0]} @ARGV";
+#[cfg(unix)]
+const AWAKE: &str = "env --default-signal=INT,QUIT true 2>/dev/null \
+    && exec env --default-signal=INT,QUIT \"$0\"; exec \"$0\"";
 
 pub struct Link {
     child: Child,
@@ -53,7 +57,7 @@ fn command() -> Command {
     let leader = Path::new("/usr/bin/setsid");
     if cfg!(target_os = "linux") && leader.exists() {
         let mut command = Command::new(leader);
-        command.arg("--ctty").arg(own);
+        command.args(["--ctty", "/bin/sh", "-c", AWAKE]).arg(own);
         command
     } else if cfg!(target_os = "macos") {
         let mut command = Command::new("/usr/bin/perl");

@@ -10,7 +10,7 @@ use thrust_ui::{Icon, Rect, Theme, Tone, Typed, Ui};
 const TURN: f32 = PI / 12.0;
 const ROW: f32 = 23.0;
 
-const GENERAL: [(&str, &str); 22] = [
+const GENERAL: [(&str, &str); 24] = [
     ("Ctrl K", "act.palette"),
     ("Ctrl Shift F", "drawer.search"),
     ("Ctrl S", "act.save"),
@@ -33,6 +33,17 @@ const GENERAL: [(&str, &str); 22] = [
     ("Ctrl A", "act.all"),
     ("Ctrl G", "set.snap"),
     ("Ctrl ,", "set.editor"),
+    ("Ctrl `", "keys.shell"),
+    ("Ctrl =  ·  -  ·  0", "keys.size"),
+];
+const CODE: [(&str, &str); 7] = [
+    ("F12  ·  Shift F12", "keys.go"),
+    ("Alt F12", "desk.peek"),
+    ("F2", "desk.rename"),
+    ("Ctrl F  ·  F3", "keys.find"),
+    ("Ctrl Q", "desk.comment"),
+    ("Ctrl D", "desk.twice"),
+    ("Ctrl W  ·  Ctrl Tab", "keys.pages"),
 ];
 const VIEW: [(&str, &str); 6] = [
     ("keys.hand.right", "keys.fly"),
@@ -231,15 +242,24 @@ pub fn show(ui: &mut Ui, work: &mut Work) {
     shut |= ui.icon_button("keys-close", cross, Icon::Cross, Tone::Quiet, "");
     ui.draw.label(head, work.t("keys"), 17.0, Theme::text(), 0.0);
     let blender = if work.prefs.blender { BLENDER.len() } else { 0 };
-    let usual = GENERAL.len() + VIEW.len();
-    let tall = (76.0 + ROW * usual as f32).max(38.0 + ROW * blender as f32);
+    let usual = GENERAL.len() + VIEW.len() + CODE.len();
+    let tall = (114.0 + ROW * usual as f32).max(38.0 + ROW * blender as f32);
     let view = rest;
     let offset = ui.scroll("keys-rows", view, tall);
     ui.draw.push_clip(view);
     rest = Rect::new(view.x, view.y - offset, view.w - 12.0, tall);
     let left = rest.take_left(rest.w * 0.5);
-    let (general, view): (&[_], &[_]) = (&GENERAL, &VIEW);
-    column(ui, work, left, &[("keys.general", general), ("keys.view", view)]);
+    let (general, view, code): (&[_], &[_], &[_]) = (&GENERAL, &VIEW, &CODE);
+    column(
+        ui,
+        work,
+        left,
+        &[
+            ("keys.general", general),
+            ("keys.view", view),
+            ("keys.code", code),
+        ],
+    );
     if work.prefs.blender {
         column(ui, work, rest, &[("keys.blender", &BLENDER)]);
     } else {
@@ -254,7 +274,7 @@ pub fn show(ui: &mut Ui, work: &mut Work) {
 
 #[cfg(test)]
 pub fn words() -> impl Iterator<Item = &'static str> {
-    let lists = GENERAL.iter().chain(&VIEW).chain(&BLENDER);
+    let lists = GENERAL.iter().chain(&VIEW).chain(&CODE).chain(&BLENDER);
     lists
         .flat_map(|(keys, key)| [Some(*key), keys.starts_with("keys.").then_some(*keys)])
         .flatten()

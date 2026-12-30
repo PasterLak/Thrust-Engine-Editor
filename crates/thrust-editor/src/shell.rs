@@ -568,6 +568,9 @@ mod tests {
             }
             std::thread::sleep(Duration::from_millis(5));
         }
-        assert!(shell.link.is_none());
+        let lines: Vec<_> = (0..shell.screen.count())
+            .map(|line| shell.screen.words(line, 0, usize::MAX))
+            .collect();
+        assert!(shell.link.is_none(), "{lines:?}");
     }
 }
