@@ -556,21 +556,22 @@ mod tests {
     #[test]
     fn control_c_stops_a_program() {
         let mut shell = Shell::new(1, Path::new("/"), [60, 10]);
-        shell.send(b"grep Sig /proc/self/status; ps -o pid,ppid,pgid,sid,tpgid,stat,args; cat\r".to_vec());
+        shell.send(b"cat\r".to_vec());
         let begun = Instant::now();
         let mut last = begun;
+        let mut keys = [&b"\x03"[..], &b"exit\r"[..]].into_iter().cycle();
         while shell.link.is_some() && begun.elapsed() < Duration::from_secs(20) {
             shell.poll("over");
             if last.elapsed() > Duration::from_secs(1) {
                 last = Instant::now();
-                shell.send(b"\x03".to_vec());
-                shell.send(b"exit\r".to_vec());
+                shell.send(keys.next().unwrap().to_vec());
             }
             std::thread::sleep(Duration::from_millis(5));
         }
         let lines: Vec<_> = (0..shell.screen.count())
             .map(|line| shell.screen.words(line, 0, usize::MAX))
             .collect();
-        assert!(shell.link.is_none(), "{lines:?}");
+        let last = &lines[lines.len().saturating_sub(12)..];
+        assert!(shell.link.is_none(), "{last:?}");
     }
 }
