@@ -11,6 +11,8 @@ pub enum Follows {
     RightAim,
     LeftPalm,
     RightPalm,
+    LeftFinger,
+    RightFinger,
 }
 reflect!(
     enum Follows {
@@ -21,6 +23,8 @@ reflect!(
         RightAim,
         LeftPalm,
         RightPalm,
+        LeftFinger,
+        RightFinger,
     }
 );
 
@@ -32,6 +36,8 @@ pub struct Tracked {
     pub stick: Vec2,
     pub primary: bool,
     pub secondary: bool,
+    pub menu: bool,
+    pub bare: bool,
     pub shake: f32,
     pub beam: f32,
     pub finger: bool,
@@ -44,6 +50,8 @@ part!(Tracked {
     stick: Vec2::ZERO,
     primary: false,
     secondary: false,
+    menu: false,
+    bare: false,
     shake: 0.0,
     beam: 0.0,
     finger: false,

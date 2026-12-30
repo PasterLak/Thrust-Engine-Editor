@@ -8,6 +8,7 @@ pub struct Grasp {
     pub far: f32,
     pub middle: Vec3,
     pub near: u32,
+    pub away: f32,
     pub holds: u32,
 }
 part!(Grasp {
@@ -17,6 +18,7 @@ part!(Grasp {
     far: 5.0,
     middle: Vec3::ZERO,
     near: 0,
+    away: 0.0,
     holds: 0,
 });
 

@@ -9,6 +9,8 @@ const GRASP: f32 = 0.027;
 const BEHIND: f32 = 0.022;
 const HOLD: Vec3 = Vec3::new(0.0, 0.0, -0.012);
 const FLAT: f32 = 0.05;
+const FINGER: Vec3 = Vec3::new(0.0, 0.0, -0.045);
+const INDEX_TIP: usize = 10;
 
 fn matrix(pose: Pose) -> Affine3A {
     Affine3A::from_rotation_translation(pose.rotation, pose.position)
@@ -36,6 +38,17 @@ pub(super) fn palm(head: &Head, hand: usize) -> Option<Pose> {
     Some(Pose {
         position: grip.position + grip.rotation * HOLD + up * GRASP + back * BEHIND,
         rotation: Quat::from_mat3(&Mat3::from_cols(up.cross(back), up, back)).normalize(),
+    })
+}
+
+pub(super) fn finger(head: &Head, hand: usize) -> Option<Pose> {
+    let own = &head.hands[hand];
+    if let Some(joints) = own.joints.filter(|_| own.bare) {
+        return Some(joints[INDEX_TIP]);
+    }
+    own.aim.map(|aim| Pose {
+        position: aim.position + aim.rotation * FINGER,
+        rotation: aim.rotation,
     })
 }
 

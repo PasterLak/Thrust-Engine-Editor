@@ -15,6 +15,9 @@ const MOST: usize = 12;
 const TORN: f32 = 0.25;
 const AROUND: f32 = 0.3;
 const FASTEST: f32 = 0.05;
+const ROUNDS: usize = 2;
+const LEAP: f32 = 0.35;
+const HASTE: f32 = 6.0;
 const FAR: Vec3 = Vec3::new(0.0, -900.0, 0.0);
 
 struct Woven {
@@ -24,12 +27,14 @@ struct Woven {
     weave: Weave,
     room: RigidBodies,
     known: HashMap<Entity, (usize, Vec3)>,
+    led: Vec<(usize, Vec3, Vec3)>,
     middle: Vec3,
 }
 
 struct Hold {
     cloth: Entity,
     points: Vec<(usize, Vec3)>,
+    from: Vec3,
 }
 
 #[derive(Default)]
@@ -71,6 +76,7 @@ impl Woven {
             weave,
             room: empty_room(),
             known: HashMap::new(),
+            led: Vec::new(),
             middle: desc.hoist + (desc.edge * desc.size.y + desc.fly * desc.size.x) * 0.5,
         };
         own.tie();
@@ -123,17 +129,32 @@ impl Woven {
             self.room.put(index, body.place.1, body.place.0);
         }
         self.room.rest();
-        for body in near.iter() {
-            let Some((index, _)) = self.known.get(&body.entity).copied() else {
-                continue;
-            };
-            self.room.release(index, body.velocity, body.spin);
-            if !body.free {
-                self.room.hold(index, body.place.1, body.place.0);
+        let mut speeds: Vec<_> = near.iter().map(|body| (body.velocity, body.spin)).collect();
+        for round in 1..=ROUNDS {
+            let share = round as f32 / ROUNDS as f32;
+            for (body, (speed, spin)) in near.iter().zip(&speeds) {
+                let Some((index, _)) = self.known.get(&body.entity).copied() else {
+                    continue;
+                };
+                let place = body.place.0 - body.velocity * (delta * (1.0 - share));
+                self.room.put(index, body.place.1, place);
+                self.room.release(index, *speed, *spin);
+                if !body.free {
+                    self.room.hold(index, body.place.1, place);
+                }
+            }
+            for (index, from, to) in &self.led {
+                self.weave.pin(*index, Some(from.lerp(*to, share)));
+            }
+            self.weave
+                .advance_among(delta / ROUNDS as f32, Drape::breeze(own), &mut self.room);
+            for (body, (speed, _)) in near.iter().zip(&mut speeds) {
+                if let Some((index, _)) = self.known.get(&body.entity) {
+                    *speed = self.room.velocity(*index);
+                }
             }
         }
-        self.weave
-            .advance_among(delta, Drape::breeze(own), &mut self.room);
+        self.led.clear();
         for body in near.iter().filter(|body| body.free) {
             let Some((index, _)) = self.known.get(&body.entity) else {
                 continue;
@@ -190,7 +211,7 @@ impl Cloths {
         for entity in &solid {
             self.hang(world, &known, *entity);
         }
-        self.pinch(world, &known)?;
+        self.pinch(world, &known, delta)?;
         let mut near = std::mem::take(&mut self.near);
         let mut weaves = world.remove_resource::<Weaves>().unwrap_or_default();
         weaves.0.retain(|entity, _| self.list.contains_key(entity));
@@ -231,7 +252,7 @@ impl Cloths {
         }
     }
 
-    fn pinch(&mut self, world: &mut World, known: &Known) -> Result<()> {
+    fn pinch(&mut self, world: &mut World, known: &Known, delta: f32) -> Result<()> {
         let fingers = crate::widgets::all::<Pinch>(world)?;
         let gone: Vec<_> = self.holds.keys().filter(|own| !fingers.contains(own)).collect();
         for finger in gone.into_iter().copied().collect::<Vec<_>>() {
@@ -244,6 +265,7 @@ impl Cloths {
                 continue;
             };
             let hand = Affine3A::from_rotation_translation(turn.normalize(), place);
+            own.near = hand.is_finite() && self.touched(place, own.reach).is_some();
             if !own.on || !hand.is_finite() {
                 self.let_go(finger);
                 (own.holds, own.load) = (false, 0.0);
@@ -253,21 +275,26 @@ impl Cloths {
                 own.holds = self.take(finger, &hand, own.reach);
             }
             if own.holds {
-                own.load = self.carry(finger, &hand);
+                own.load = self.carry(finger, &hand, delta);
                 own.holds = self.holds.contains_key(&finger);
             }
         }
         Ok(())
     }
 
-    fn take(&mut self, finger: Entity, hand: &Affine3A, reach: f32) -> bool {
-        let point = Vec3::from(hand.translation);
+    fn touched(&self, point: Vec3, reach: f32) -> Option<(Entity, Vec3)> {
         let found = self.list.iter().filter_map(|(entity, woven)| {
             let index = woven.weave.nearest(point, reach)?;
             let place = woven.weave.positions()[index];
             Some((*entity, place, place.distance(point)))
         });
-        let Some((cloth, middle, _)) = found.min_by(|one, two| one.2.total_cmp(&two.2)) else {
+        let found = found.min_by(|one, two| one.2.total_cmp(&two.2));
+        found.map(|(cloth, place, _)| (cloth, place))
+    }
+
+    fn take(&mut self, finger: Entity, hand: &Affine3A, reach: f32) -> bool {
+        let from = Vec3::from(hand.translation);
+        let Some((cloth, middle)) = self.touched(from, reach) else {
             return false;
         };
         let back = hand.inverse();
@@ -277,14 +304,19 @@ impl Cloths {
             .map(|(index, place)| (index, back.transform_point3(*place)))
             .take(MOST);
         let points = points.collect();
-        self.holds.insert(finger, Hold { cloth, points });
+        self.holds.insert(finger, Hold { cloth, points, from });
         true
     }
 
-    fn carry(&mut self, finger: Entity, hand: &Affine3A) -> f32 {
-        let Some(hold) = self.holds.get(&finger) else {
+    fn carry(&mut self, finger: Entity, hand: &Affine3A, delta: f32) -> f32 {
+        let Some(hold) = self.holds.get_mut(&finger) else {
             return 0.0;
         };
+        let place = Vec3::from(hand.translation);
+        if place.distance(std::mem::replace(&mut hold.from, place)) > LEAP {
+            self.let_go(finger);
+            return 0.0;
+        }
         let Some(woven) = self.list.get_mut(&hold.cloth) else {
             self.holds.remove(&finger);
             return 0.0;
@@ -295,7 +327,9 @@ impl Cloths {
             .collect();
         let slack = woven.weave.slack(&goals);
         for (index, goal) in goals {
-            woven.weave.pin(index, Some(goal + slack));
+            let now = woven.weave.positions()[index];
+            let way = (goal + slack - now).clamp_length_max(HASTE * delta);
+            woven.led.push((index, now, now + way));
         }
         let load = slack.length();
         if load > TORN {

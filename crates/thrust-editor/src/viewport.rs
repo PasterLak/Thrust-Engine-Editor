@@ -274,6 +274,19 @@ fn transport(ui: &mut Ui, work: &mut Work, rect: Rect) {
     {
         work.act(Act::PlayHere);
     }
+    let worn = work.project.settings.get("vr").and_then(Value::as_bool) == Some(true);
+    let extra = if worn { extra + 38.0 } else { extra };
+    if worn && rect.w >= 176.0 + extra {
+        let (key, tone, act) = if work.goggles.is_busy() {
+            ("act.unwear", thrust_ui::Tone::Stop, Act::TakeOff)
+        } else {
+            ("act.wear", thrust_ui::Tone::Quiet, Act::Wear)
+        };
+        rest.take_left(4.0);
+        if ui.icon_button("wear", rest.take_left(34.0), Icon::Goggles, tone, work.t(key)) {
+            work.act(act);
+        }
+    }
     let tone = if work.through_game {
         thrust_ui::Tone::Plain
     } else {

@@ -1,4 +1,4 @@
-use super::{Game, PUSHED, joined, shakes};
+use super::{Game, PUSHED, joined, palms, shakes};
 use crate::boards::{self, Aim};
 use crate::eye::places;
 use crate::widgets::Pointer;
@@ -8,7 +8,6 @@ use thrust_ecs::Entity;
 use thrust_play::{Follows, Press, Tracked};
 use thrust_xr::Head;
 
-const FINGER: Vec3 = Vec3::new(0.0, 0.0, -0.045);
 const TOUCH: f32 = 0.012;
 const OVER: f32 = 0.15;
 const CLICK: f32 = 0.5;
@@ -45,8 +44,8 @@ impl Game {
                 continue;
             };
             let way = pose.rotation * Vec3::NEG_Z;
-            let finger = pose.position + pose.rotation * FINGER;
-            let aim = boards::aim(world, &things, (pose.position, way), Some(finger))?;
+            let finger = palms::finger(head, hand).map(|pose| joined(base, pose).position);
+            let aim = boards::aim(world, &things, (pose.position, way), finger)?;
             let hidden =
                 |aim: &Aim| aim.away > 0.0 && self.session.physics.hides(pose.position, way, aim.away);
             found[hand] = aim.filter(|aim| !hidden(aim));
@@ -62,8 +61,10 @@ impl Game {
             if let Some(mut own) = world.get_mut::<Tracked>(entity) {
                 let side = match own.follows {
                     Follows::Head => None,
-                    Follows::LeftHand | Follows::LeftAim | Follows::LeftPalm => Some(0),
-                    Follows::RightHand | Follows::RightAim | Follows::RightPalm => Some(1),
+                    Follows::LeftHand | Follows::LeftAim | Follows::LeftPalm | Follows::LeftFinger => Some(0),
+                    Follows::RightHand | Follows::RightAim | Follows::RightPalm | Follows::RightFinger => {
+                        Some(1)
+                    }
                 };
                 let aim = side.and_then(|side| found[side]);
                 own.beam = aim.map_or(0.0, |aim| aim.away);

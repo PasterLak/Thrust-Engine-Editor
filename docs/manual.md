@@ -373,16 +373,17 @@ A material file has more fields for such worlds. In the properties of a material
 | --- | --- |
 | Starts in the headset | the exported game for Windows looks for a headset first; without one it opens a window |
 | Headset program | which of the installed programs is used from the editor, when there are several |
-| Play in the headset | runs the scene as it is now, saved or not. Scripts that you save reach the running game |
+| Play in the headset | runs the scene as it is now, saved or not. A game that starts in the headset has this button beside Play as well. Scripts that you save reach the running game |
 | Look without a headset | runs two seconds at roughly the picture size, view and rate of a headset, saves what both eyes see into `renders` and compares the time of the graphics card with the time the headset gives it |
 
 - `Create`, `Characters and cars`, `Hands for VR` adds two hands, and a camera if there is none. The part `Follows the headset` moves its thing with the head, the left or the right hand.
-- The camera of the game is where the player stands and which way is ahead. The head moves freely around it. The menu button makes the present place of the head the middle again.
+- The camera of the game is where the player stands and which way is ahead. The head moves freely around it. Holding the menu button for a moment makes the present place of the head the middle again. A short press belongs to the game: `Tracked.menu`.
 - `Tracked` tells a script what the hand does: `seen`, `trigger`, `squeeze`, `stick`, `primary`, `secondary`. Write a number from 0 to 1 into `shake` and the controller vibrates once.
 - Controllers also press the usual buttons, so an ordinary game can be played: left stick walks, right stick looks around, right trigger fires, left trigger aims, first button of the right hand jumps, second one uses.
 - `Follows` also knows the aim of each hand, for pointing, and its palm, for a hand that is seen.
 - `Create`, `Interface`, `Interface in the world` is a flat interface that stands in the scene. Text, sprites, buttons, bars, choices and text fields inside of it work as on the screen: with the mouse, with the middle of the screen while the mouse turns the view, and in a headset with a finger tip or by aiming and pulling the trigger. The panel is always 10 units high inside, `Width` says how wide, and the size of the thing says how large it stands in the room. `Tracked.beam` is the way to the panel a hand aims at, 0 without one; `Tracked.finger` tells that the hand is near enough to touch.
-- **Grasp** on a tracked hand takes loose bodies: what lies at the hand, or what it points at. Letting go throws. `near` and `holds` are the numbers of the things, `on` closes the hand without a button. With **Handheld** on a thing it knows the hand that holds it and its trigger; `Tool` lays it straight into the hand.
+- Hands without controllers work too: a fist is the side button, thumb and index finger together are the trigger, thumb and middle finger push the stick up, and the left palm turned to the face with a pinch is the menu button. `Tracked.bare` tells that a hand is empty. A thing that follows `Left fingertip` or `Right fingertip` is at the tip of the index finger, with a controller at its front.
+- **Grasp** on a tracked hand takes loose bodies: what lies at the hand, or what it points at. Letting go throws. `near` and `holds` are the numbers of the things, `away` is the way to the near one, `on` closes the hand without a button. With **Handheld** on a thing it knows the hand that holds it and its trigger; `Tool` lays it straight into the hand.
 - **Fingers** bend a hand with the 26 joints of OpenXR by five values from 0 to 1. The thing needs an `Actor`. When the headset sees bare hands, the real fingers are shown and `seen` is true.
 - Text and buttons fixed on the screen are not shown in a headset, put them on a panel. 2D scenes and traced light do not work there.
 - The times of `Look without a headset` are too long while other programs use the card.
@@ -581,7 +582,7 @@ The part `Finds its way` (`Walker` in scripts) walks around walls, other walkers
 - `Wind` is its speed in metres a second in the directions of the world, `Gusts` how uneven it is. A script may change both: `cloth.wind = Vec3::X * 8.0`.
 - Beyond `Reach` from the camera the cloth stands still. Many cells cost time: 24 by 24 is enough for most things.
 - `Hung by` chooses what keeps the cloth: an edge, two corners, or nothing, then it falls and lies on what is below. `Touches bodies` lets it lie on bodies and be pushed by them. Such a cloth does not turn with its thing. A script that sets `Cloth.renew` hangs it anew.
-- The part **Pinch** takes the nearest points of such a cloth while `on` is true, within `reach`: a hand pulls a sheet off a table.
+- The part **Pinch** takes the nearest points of such a cloth while `on` is true, within `reach`: a hand pulls a sheet off a table. `near` tells that there is cloth to take.
 - Any other cloth does not bump into anything but its pole. When its thing is turned or resized it is hung anew.
 
 ### Footprints, splashes and ripples

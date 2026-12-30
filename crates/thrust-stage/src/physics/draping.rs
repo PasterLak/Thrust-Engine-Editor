@@ -8,6 +8,7 @@ use thrust_play::Motion;
 
 const SIDES: usize = 16;
 const ASLEEP: f32 = 0.3;
+const LEAP: f32 = 12.0;
 
 pub struct Near {
     pub entity: Entity,
@@ -87,14 +88,16 @@ impl Physics {
                 continue;
             }
             let place = collider.position();
+            let leaps = kept.key.motion != Motion::Free && body.linvel().length() > LEAP;
+            let still = |speed: Vec3| if leaps { Vec3::ZERO } else { speed };
             found.push(Near {
                 entity: *entity,
                 place: (
                     plain(place.translation),
                     Quat::from_array(place.rotation.to_array()).normalize(),
                 ),
-                velocity: plain(body.linvel()),
-                spin: plain(body.angvel()),
+                velocity: still(plain(body.linvel())),
+                spin: still(plain(body.angvel())),
                 mass: body.mass(),
                 free: kept.key.motion == Motion::Free && !kept.key.upright,
                 size: kept.key.size,

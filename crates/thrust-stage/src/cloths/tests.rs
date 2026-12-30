@@ -127,3 +127,54 @@ fn fingers_lift_a_sheet_and_drop_it() {
     run(&mut world, &mut physics, &mut cloths, 120);
     assert!(heights(&world, cloth)[1] < 0.5);
 }
+
+#[test]
+fn a_crumpled_sheet_comes_to_rest() {
+    let (mut world, mut physics, mut cloths) = (room(), Physics::default(), Cloths::default());
+    let cloth = sheet(&mut world, 0.05, Hung::Loose);
+    let fingers = [-0.4, 0.4].map(|x| {
+        let own = Thing { id: 30, parent: 0 };
+        let place = Place::at(Vec3::new(x, 0.05, x));
+        world.spawn((own, place, Pinch::default())).unwrap()
+    });
+    for step in 0..360 {
+        let time = step as f32 * STEP;
+        for (finger, side) in fingers.into_iter().zip([-1.0, 1.0]) {
+            world.get_mut::<Place>(finger).unwrap().position = Vec3::new(
+                (time * 5.0 + side).sin() * 0.45 * side,
+                0.36 + (time * 7.0).sin() * 0.33,
+                (time * 4.0).cos() * 0.45 * side,
+            );
+            world.get_mut::<Pinch>(finger).unwrap().on = step % 200 > 5;
+        }
+        run(&mut world, &mut physics, &mut cloths, 1);
+    }
+    for finger in fingers {
+        world.get_mut::<Pinch>(finger).unwrap().on = false;
+    }
+    run(&mut world, &mut physics, &mut cloths, 240);
+    let places = |world: &World| world.resource::<Weaves>().unwrap().0[&cloth].positions.clone();
+    let before = places(&world);
+    run(&mut world, &mut physics, &mut cloths, 6);
+    let moved = before.iter().zip(places(&world));
+    let farthest = moved.map(|(then, now)| then.distance(now)).fold(0.0, f32::max);
+    assert!(farthest < 0.03, "{farthest}");
+}
+
+#[test]
+fn a_hand_that_leaps_lets_the_cloth_go() {
+    let (mut world, mut physics, mut cloths) = (room(), Physics::default(), Cloths::default());
+    sheet(&mut world, 0.05, Hung::Loose);
+    let own = Thing { id: 30, parent: 0 };
+    let pinch = Pinch {
+        on: true,
+        ..Pinch::default()
+    };
+    let finger = world.spawn((own, Place::at(Vec3::Y * 0.05), pinch)).unwrap();
+    run(&mut world, &mut physics, &mut cloths, 10);
+    assert!(world.get::<Pinch>(finger).unwrap().holds);
+    world.get_mut::<Place>(finger).unwrap().position = Vec3::new(3.0, 1.0, 0.0);
+    run(&mut world, &mut physics, &mut cloths, 1);
+    let pinch = world.get::<Pinch>(finger).unwrap();
+    assert!(!pinch.holds && !pinch.near);
+}

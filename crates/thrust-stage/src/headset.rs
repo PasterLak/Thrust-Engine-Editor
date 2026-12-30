@@ -22,6 +22,7 @@ use thrust_xr::{Hand, Head, Headset, Phase, Side};
 
 const MOST_STEPS: f32 = 5.0;
 const PUSHED: f32 = 0.5;
+const RECALL: f32 = 0.7;
 const IDLE: f32 = 0.2;
 const TURNING: f32 = 700.0;
 const SHAKE_SECONDS: f32 = 0.05;
@@ -175,6 +176,8 @@ fn follow(world: &mut World, base: Pose, head: &Head) -> Result<()> {
             Follows::RightAim => (head.hands[1].aim, head.hands[1]),
             Follows::LeftPalm => (palms::palm(head, 0), head.hands[0]),
             Follows::RightPalm => (palms::palm(head, 1), head.hands[1]),
+            Follows::LeftFinger => (palms::finger(head, 0), head.hands[0]),
+            Follows::RightFinger => (palms::finger(head, 1), head.hands[1]),
         };
         if let Some(mut tracked) = world.get_mut::<Tracked>(entity) {
             tracked.seen = pose.is_some();
@@ -183,6 +186,8 @@ fn follow(world: &mut World, base: Pose, head: &Head) -> Result<()> {
             tracked.stick = stick(&hand);
             tracked.primary = hand.primary;
             tracked.secondary = hand.secondary;
+            tracked.menu = hand.menu;
+            tracked.bare = hand.bare;
         }
         let Some(pose) = pose.map(|pose| joined(base, pose)) else {
             continue;
@@ -218,8 +223,12 @@ fn shakes(world: &mut World) -> Result<[f32; 2]> {
         }
         let shake = std::mem::take(&mut tracked.shake).min(1.0);
         match follows {
-            Follows::LeftHand | Follows::LeftAim | Follows::LeftPalm => wanted[0] = wanted[0].max(shake),
-            Follows::RightHand | Follows::RightAim | Follows::RightPalm => wanted[1] = wanted[1].max(shake),
+            Follows::LeftHand | Follows::LeftAim | Follows::LeftPalm | Follows::LeftFinger => {
+                wanted[0] = wanted[0].max(shake);
+            }
+            Follows::RightHand | Follows::RightAim | Follows::RightPalm | Follows::RightFinger => {
+                wanted[1] = wanted[1].max(shake);
+            }
             Follows::Head => {}
         }
     }
@@ -300,6 +309,7 @@ struct Game {
     home: Option<Pose>,
     pointing: pointing::Pointing,
     owed: f32,
+    recall: f32,
     leaving: bool,
 }
 
@@ -315,8 +325,8 @@ impl Game {
 
     fn base(&mut self, head: &Head) -> Result<Pose> {
         let own = middle(head);
-        if head.hands.iter().any(|hand| hand.menu) {
-            self.home = None;
+        if self.recall > RECALL {
+            (self.home, self.recall) = (None, f32::NEG_INFINITY);
         }
         let home = *self
             .home
@@ -409,6 +419,7 @@ pub fn wear(
         home: None,
         pointing: pointing::Pointing::default(),
         owed: 0.0,
+        recall: 0.0,
         leaving: false,
     };
     loop {
@@ -421,6 +432,8 @@ pub fn wear(
         if let Err(error) = game.session.poll() {
             eprintln!("{error}");
         }
+        let menu = head.hands.iter().any(|hand| hand.menu);
+        game.recall = if menu { game.recall + head.delta } else { 0.0 };
         let base = game.base(&head)?;
         follow(&mut game.session.world, base, &head)?;
         game.steps(&head)?;

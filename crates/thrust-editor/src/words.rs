@@ -4125,6 +4125,8 @@ const WORDS: &[(&str, &str, &str)] = &[
     ("field.on", "On", "Включено"),
     ("add.LeftPalm", "Left palm", "Левая ладонь"),
     ("add.RightPalm", "Right palm", "Правая ладонь"),
+    ("add.LeftFinger", "Left fingertip", "Кончик левого пальца"),
+    ("add.RightFinger", "Right fingertip", "Кончик правого пальца"),
     ("part.Grasp", "Hand that takes things", "Рука, которая берёт вещи"),
     (
         "about.part.Grasp",

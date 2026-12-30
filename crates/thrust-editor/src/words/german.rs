@@ -2634,6 +2634,8 @@ pub const WORDS: &[(&str, &str)] = &[
     ("field.on", "An"),
     ("add.LeftPalm", "Linke Handfläche"),
     ("add.RightPalm", "Rechte Handfläche"),
+    ("add.LeftFinger", "Linke Fingerspitze"),
+    ("add.RightFinger", "Rechte Fingerspitze"),
     ("part.Grasp", "Hand, die Dinge greift"),
     (
         "about.part.Grasp",

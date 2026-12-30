@@ -32,12 +32,14 @@ impl thrust_ecs::Resource for Weaves {}
 pub struct Pinch {
     pub on: bool,
     pub reach: f32,
+    pub near: bool,
     pub holds: bool,
     pub load: f32,
 }
 part!(Pinch {
     on: false,
     reach: 0.07,
+    near: false,
     holds: false,
     load: 0.0,
 });

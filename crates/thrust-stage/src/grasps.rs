@@ -163,13 +163,15 @@ impl Grasps {
         {
             self.drop(world, hand, true);
         }
-        let mut near = None;
+        let (mut near, mut away) = (None, 0.0);
         if !self.held.contains_key(&hand) {
             let palm = place.0 + place.1 * middle;
             let close = physics.loose_near(palm, reach);
             let ahead = || physics.loose_ahead(place.0, place.1 * Vec3::NEG_Z, far);
             near = close.or_else(|| if busy { None } else { ahead() });
             near = near.filter(|body| is_loose(world, *body));
+            let spot = near.map(|body| pose(world, known, body).0);
+            away = spot.map_or(0.0, |spot| spot.distance(place.0));
             if let Some(body) = near.filter(|_| closed && !before) {
                 self.take(world, known, (hand, place), (body, close.is_some()));
             }
@@ -189,6 +191,7 @@ impl Grasps {
         let numbers = (number(world, near), number(world, holds));
         if let Some(mut own) = world.get_mut::<Grasp>(hand) {
             (own.near, own.holds) = numbers;
+            own.away = away;
         }
     }
 
