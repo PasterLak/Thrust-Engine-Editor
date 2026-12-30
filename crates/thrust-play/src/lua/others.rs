@@ -69,6 +69,12 @@ impl Desk<'_> {
         done.map_err(|error| error.to_string())
     }
 
+    pub fn own_field(&self, given: &Given) -> Option<String> {
+        let path = given.text(0).ok()?;
+        let (part, field) = path.split_once('.')?;
+        (part == self.own && !field.contains('.')).then(|| field.to_owned())
+    }
+
     pub fn other(
         &self,
         lua: &Lua,
@@ -81,6 +87,18 @@ impl Desk<'_> {
         let (own, gone, twins) = (me.own, me.gone, me.twins.len());
         (me.own, me.gone) = (entity, false);
         let answer = match name {
+            "=own" if self.own_field(given).is_some() => {
+                let field = self.own_field(given).unwrap_or_default();
+                self.read(lua, me, &field)
+            }
+            "=put" if self.own_field(given).is_some() => {
+                let field = self.own_field(given).unwrap_or_default();
+                let put = vec![
+                    field.into_lua(lua).map_err(|error| error.to_string())?,
+                    given.any(1).clone(),
+                ];
+                self.write(lua, me, &Given::new(put.into())).map(|()| Value::Nil)
+            }
             "=own" if given.text(0).is_ok_and(|key| key.contains('.')) => {
                 given.text(0).and_then(|path| self.get(lua, me, &path))
             }

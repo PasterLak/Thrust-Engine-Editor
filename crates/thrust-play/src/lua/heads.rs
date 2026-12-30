@@ -464,7 +464,7 @@ fn table(own: &Table) -> Done<Option<String>> {
     if let Some(id) = own.raw_get::<Option<i64>>("id")? {
         return Ok(Some(format!("{THING}{}", id as u64)));
     }
-    if let Some(text) = own.raw_get::<Option<String>>("text")? {
+    if let Some(text) = own.raw_get::<Option<String>>("=text")? {
         return Ok(Some(text));
     }
     if let Some(axes) = super::value::axes(&Value::Table(own.clone())) {

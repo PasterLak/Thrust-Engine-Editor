@@ -7,6 +7,7 @@ use crate::saves::{album, home};
 use crate::screen::{Screen, is_flat};
 use crate::session::{STEP, Session};
 use crate::settings::{read, scene as settings_scene};
+use crate::widgets::pointer_of;
 use serde_json::Value;
 use std::path::{Path, PathBuf};
 use thrust_core::math::Vec3;
@@ -263,7 +264,8 @@ impl Host for Game {
         let cursor = if self.free { input.cursor } else { [0.5; 2] };
         let fed = (held, input.look, cursor);
         self.session.wheel(show, frame.point(cursor), input.scroll)?;
-        let buttons = self.session.hover(show, &frame, fed, &typed(input))?;
+        let pointer = pointer_of(&self.session.world, &eye, cursor, window.size());
+        let buttons = self.session.hover(show, &frame, fed, (&typed(input), pointer))?;
         self.session.aim(&eye, cursor, window.size());
         self.free = buttons || is_flat(&self.session.world);
         self.keyed = self.session.has_menu()?;

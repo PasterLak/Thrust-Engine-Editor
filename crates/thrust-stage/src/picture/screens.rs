@@ -1,7 +1,7 @@
 use super::Show;
 use crate::eye::{matrix_of, through};
 use crate::loader::Wanted;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use thrust_core::Result;
 use thrust_core::math::Vec3;
 use thrust_ecs::{Entity, World};
@@ -54,6 +54,8 @@ pub struct Screens {
     reels: HashMap<String, Option<Reel>>,
     round: u64,
     unsettled: usize,
+    lent: HashSet<usize>,
+    edition: u32,
 }
 
 fn begin(reel: &Reel, again: bool) -> Result<Playing> {
@@ -88,6 +90,12 @@ impl Screens {
     #[cfg(feature = "live")]
     pub fn forget(&mut self) {
         self.shown.clear();
+        self.lent.clear();
+        self.edition += 1;
+    }
+
+    pub fn edition(&self) -> u32 {
+        self.edition
     }
 
     #[cfg(feature = "live")]
@@ -103,11 +111,33 @@ impl Screens {
     }
 
     fn free_slot(&self) -> Option<usize> {
-        (0..MOST).find(|slot| self.shown.values().all(|shown| shown.slot != *slot))
+        let free = |slot: &usize| self.shown.values().all(|shown| shown.slot != *slot);
+        (0..MOST).find(|slot| free(slot) && !self.lent.contains(slot))
     }
 }
 
 impl Show {
+    pub fn lend_board(&mut self) -> Option<usize> {
+        let slot = self.screens.free_slot()?;
+        self.screens.lent.insert(slot);
+        Some(slot)
+    }
+
+    pub fn paint_board(&mut self, slot: usize, canvas: &Canvas) -> Result<()> {
+        self.screens.unsettled = MOST;
+        self.renderer.paint_board(slot, canvas)
+    }
+
+    pub fn lay_board(&mut self, slot: usize, board: Board) -> Result<()> {
+        self.screens.unsettled = MOST;
+        self.renderer.place_board(slot, Some(board))
+    }
+
+    pub fn lift_board(&mut self, slot: usize) -> Result<()> {
+        self.screens.lent.remove(&slot);
+        self.renderer.place_board(slot, None)
+    }
+
     pub(super) fn lay_screens(&mut self, world: &mut World, places: &crate::eye::Known) -> Result<()> {
         self.screens.round += 1;
         self.screens.unsettled = self.screens.unsettled.saturating_sub(1);

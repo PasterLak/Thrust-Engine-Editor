@@ -9,6 +9,8 @@ pub const KINDS: [&str; 8] = [
 ];
 pub const LAYER: i32 = 50;
 const IN_MENU: i64 = 152;
+const BOARD_SPAN: f64 = 16.0;
+const BOARD_SCALE: f32 = 0.05;
 const ORANGE: [f64; 3] = [1.0, 0.55, 0.25];
 pub const DARK: [f64; 3] = [0.13, 0.14, 0.18];
 
@@ -135,6 +137,11 @@ impl Work {
             things[0].parts["Place"]["position"] = json!([count, 0.0, 0.0]);
         }
         let menu = self.menu_of(self.selection).filter(|_| kind != "menu");
+        if let Some(board) = self.around(self.selection, "WorldPanel") {
+            for thing in things.iter_mut().filter(|thing| thing.parent == 0) {
+                thing.parent = board;
+            }
+        }
         if let Some(menu) = menu {
             for thing in &mut things {
                 if thing.parent == 0 {
@@ -150,6 +157,46 @@ impl Work {
         }
         self.edit("", |state| state.things.extend(things.into_iter().map(Arc::new)));
         self.select(id);
+    }
+
+    pub fn add_board(&mut self, title: &str) {
+        let mut board = self.blank("WorldPanel");
+        board["span"] = json!(BOARD_SPAN);
+        self.add(title, Parts::from_iter([("WorldPanel".into(), board)]), None, 1.5);
+        let board = self.selection;
+        let scale = crate::work::triple(thrust_core::math::Vec3::splat(BOARD_SCALE));
+        self.set_field(board, "Place", "scale", scale, "");
+        let id = self.document.fresh_id();
+        let mut words = self.label(self.t("add.words"), 1.2, LAYER + 1);
+        words["align"] = "Center".into();
+        let rows = [
+            ("panel", [0.0, 0.0], [BOARD_SPAN, 10.0], {
+                Parts::from_iter([("Sprite".into(), self.sheet(DARK, LAYER - 1))])
+            }),
+            (
+                "label",
+                [0.0, 2.0],
+                [1.0, 1.0],
+                Parts::from_iter([("Text".into(), words)]),
+            ),
+            ("button", [0.0, -2.0], [6.0, 2.0], {
+                let mut parts = self.button(self.t("add.play"), LAYER);
+                parts["Text"]["size"] = json!(1.0);
+                parts
+            }),
+        ];
+        let rows = (id..).zip(rows).map(|(id, (kind, place, size, parts))| {
+            Arc::new(self.piece(id, board, &self.word("add", kind), place, size, parts))
+        });
+        let rows: Vec<_> = rows.collect();
+        self.edit("", |state| state.things.extend(rows));
+        self.select(board);
+    }
+
+    pub fn show_interface(&mut self) {
+        if self.around(self.selection, "WorldPanel").is_none() {
+            self.open_board();
+        }
     }
 
     fn pause(&mut self, id: u32, name: &str) -> Vec<Thing> {

@@ -182,6 +182,7 @@ mod tests {
             half: Vec2::new(8.0, 5.0),
             game: true,
             only_screen: false,
+            anchors: true,
             glass: (Vec2::new(x, 0.0), 1.0),
         }
     }

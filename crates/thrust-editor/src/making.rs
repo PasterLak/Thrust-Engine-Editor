@@ -11,6 +11,14 @@ pub struct Group {
     parts: &'static [&'static str],
 }
 
+const SOLID_INTERFACE: &[&[&str]] = &[
+    &["button", "switch", "checkbox", "radio", "choice", "dropdown"],
+    &["slider", "field", "hinted"],
+    &["label", "typing", "image", "panel", "notice"],
+    &["bar", "ring", "hearts", "corner"],
+    &["menu", "tabs", "list", "grid", "bag", "data"],
+    &["board"],
+];
 const INTERFACE: &[&[&str]] = &[
     &["button", "switch", "checkbox", "radio", "choice", "dropdown"],
     &["slider", "field", "hinted"],
@@ -42,11 +50,26 @@ pub const GROUPS: [Group; 8] = [
     Group {
         name: "interface",
         icon: Icon::Button,
-        rows: INTERFACE,
+        rows: SOLID_INTERFACE,
         flat: INTERFACE,
         parts: &[
-            "Text", "Press", "Toggle", "Choice", "Bar", "Field", "Menu", "Rows", "Each", "Dock", "Style",
-            "Feel", "Tip", "Drag", "Holder", "Appear",
+            "Text",
+            "Press",
+            "Toggle",
+            "Choice",
+            "Bar",
+            "Field",
+            "Menu",
+            "Rows",
+            "Each",
+            "Dock",
+            "Style",
+            "Feel",
+            "Tip",
+            "Drag",
+            "Holder",
+            "Appear",
+            "WorldPanel",
         ],
     },
     Group {
@@ -79,10 +102,14 @@ pub const GROUPS: [Group; 8] = [
             "CharacterController",
             "Actor",
             "Bones",
+            "Fingers",
             "Walker",
             "Car",
             "Wheel",
             "Tracked",
+            "Pinch",
+            "Grasp",
+            "Handheld",
         ],
     },
     Group {
@@ -205,7 +232,7 @@ mod tests {
             wanted.extend(["person", "car", "lamp", "camera", "sound", "empty", "text"]);
             if !flat {
                 wanted.extend(crate::effects::KINDS);
-                wanted.extend(["land", "screen", "bakery", "hands"]);
+                wanted.extend(["land", "screen", "board", "bakery", "hands"]);
             }
             let missing: Vec<_> = wanted.iter().filter(|kind| !own.contains(*kind)).collect();
             assert!(missing.is_empty(), "{missing:?}");

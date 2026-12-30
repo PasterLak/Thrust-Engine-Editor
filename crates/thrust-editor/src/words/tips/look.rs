@@ -176,6 +176,30 @@ pub const TIPS: &[Tip] = &[
         "Ein Scan behält das Licht seiner Fotos. 1 lässt es, 0,5 macht es halb so hell. Bis 16.",
     ),
     (
+        "WorldPanel.span",
+        "Width in units of the interface. The height is always 10, as on the screen of the game.",
+        "Ширина в единицах интерфейса. Высота всегда 10, как у экрана игры.",
+        "Breite in Einheiten der Oberfläche. Die Höhe ist immer 10, wie beim Bildschirm des Spiels.",
+    ),
+    (
+        "WorldPanel.dots",
+        "Sharpness: how many dots a metre has. 1000 is good for reading close by, 400 for a sign on a wall.",
+        "Чёткость: сколько точек в метре. 1000 хватает для чтения вблизи, 400 — для таблички на стене.",
+        "Schärfe: wie viele Punkte ein Meter hat. 1000 reichen zum Lesen aus der Nähe, 400 für ein Schild.",
+    ),
+    (
+        "WorldPanel.opacity",
+        "1 is solid, 0 is invisible and cannot be pressed.",
+        "1 — непрозрачно, 0 — не видно и не нажимается.",
+        "1 ist deckend, 0 ist unsichtbar und nicht zu drücken.",
+    ),
+    (
+        "WorldPanel.reach",
+        "From how many metres it can be used with the mouse or the ray of a hand.",
+        "С какого расстояния в метрах можно нажимать мышью или лучом руки.",
+        "Aus wie vielen Metern Maus oder Strahl der Hand sie bedienen.",
+    ),
+    (
         "Screen.file",
         "A film from the project (.ivf). Drop any film on the window and it is converted.",
         "Видео из проекта (.ivf). Любое видео, брошенное в окно, само преобразуется.",
@@ -342,6 +366,30 @@ pub const TIPS: &[Tip] = &[
         "How uneven the wind is. 0 blows steadily, 1 in strong gusts.",
         "Насколько ветер неровный. 0 — ровный, 1 — сильные порывы.",
         "Wie ungleichmäßig der Wind ist. 0 weht stetig, 1 in starken Böen.",
+    ),
+    (
+        "Cloth.hung",
+        "What holds the cloth: the edge at its start, only its four corners, or nothing.",
+        "Что держит ткань: край, с которого она начинается, только четыре угла или ничего.",
+        "Was den Stoff hält: die Kante am Anfang, nur seine vier Ecken oder nichts.",
+    ),
+    (
+        "Cloth.touches",
+        "The cloth lies on bodies, is pushed by them and pushes loose ones. A cloth that hangs by its corners or by nothing always does.",
+        "Ткань ложится на тела, они толкают её, а она — свободные тела. Если она держится за углы или ни за что, это включено всегда.",
+        "Der Stoff liegt auf Körpern, wird von ihnen geschoben und schiebt lose. An den Ecken oder lose tut er das immer.",
+    ),
+    (
+        "Pinch.on",
+        "Takes hold now. Scripts switch it, for example with the button of a hand in VR.",
+        "Держать сейчас. Переключают скрипты, например по кнопке руки в VR.",
+        "Hält jetzt fest. Skripte schalten es, zum Beispiel mit der Taste einer Hand in VR.",
+    ),
+    (
+        "Pinch.reach",
+        "How far from this thing, in metres, the cloth may be.",
+        "На каком расстоянии от объекта, в метрах, может быть ткань.",
+        "Wie weit weg, in Metern, der Stoff sein darf.",
     ),
     (
         "Cloth.reach",

@@ -1,4 +1,5 @@
 pub(crate) mod colliders;
+pub mod draping;
 mod float;
 mod joints;
 mod layers;

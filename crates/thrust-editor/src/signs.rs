@@ -119,7 +119,7 @@ pub fn of_part(part: &str) -> Icon {
         "Actor" | "Bones" => Icon::Person,
         "Land" => Icon::Floor,
         "Walker" => Icon::Pin,
-        "Effect" | "Plume" | "Stir" | "Cloth" => Icon::Spark,
+        "Effect" | "Plume" | "Stir" | "Cloth" | "Pinch" => Icon::Spark,
         "Space" => Icon::Plane,
         "Backdrop" => Icon::Picture,
         "Polygon" => Icon::Plane,
@@ -131,6 +131,7 @@ pub fn of_part(part: &str) -> Icon {
         "Baked" | "bakery" => Icon::Sun,
         "Scan" => Icon::Eye,
         "Screen" | "screen" => Icon::Picture,
+        "WorldPanel" | "board" => Icon::Button,
         "Scatter" => Icon::Grid,
         "Decals" => Icon::Picture,
         "Rooms" => Icon::Grid,
@@ -204,6 +205,8 @@ pub fn of_thing(thing: &Thing) -> Icon {
         Icon::Camera
     } else if has("Lamp") && !has("Sprite") {
         Icon::Lamp
+    } else if has("WorldPanel") {
+        Icon::Button
     } else if has("Screen") {
         Icon::Picture
     } else if has("Scan") {

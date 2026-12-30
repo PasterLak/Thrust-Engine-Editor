@@ -380,6 +380,11 @@ fn work<T: Script>(engine: &Engine, world: &mut World, mine: &[Entity]) -> Done<
             if others::of_id(id) == Some(me.own) && !matches!(&*name, "=own" | "=put") {
                 return Ok((Value::Nil, Value::Nil, true));
             }
+            if others::of_id(id) == Some(me.own)
+                && let Some(field) = desk.own_field(&given)
+            {
+                return Ok((Value::Nil, field.into_lua(lua)?, true));
+            }
             let answer = desk.other(lua, &mut me, (id, &name), &given);
             let (bad, found) = match answer {
                 Ok(found) => (Value::Nil, found),

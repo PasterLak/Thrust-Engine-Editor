@@ -334,4 +334,9 @@ fn a_private_value_is_used_only_by_its_own_script() {
         ]
     );
     assert!(told("rage = 1\nwhen start { x = thing(\"Player\").rage }", "").is_empty());
+    assert!(told("when start { rage = thing(\"Player\").Tracked.rage }", "").is_empty());
+    assert_eq!(
+        told("when start { x = thing(\"Player\").Guard.rage }", "").len(),
+        1
+    );
 }

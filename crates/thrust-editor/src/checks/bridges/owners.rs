@@ -20,6 +20,22 @@ fn changes(line: &str, name: &str) -> bool {
     false
 }
 
+fn of_another_part(line: &str, name: &str) -> bool {
+    let Some((part, field)) = name.split_once('.') else {
+        return false;
+    };
+    let mut places = line
+        .match_indices(field)
+        .filter(|(at, _)| !line[..*at].ends_with(is_word) && !line[at + field.len()..].starts_with(is_word))
+        .filter_map(|(at, _)| line[..at].strip_suffix('.'))
+        .peekable();
+    places.peek().is_some()
+        && places.all(|before| {
+            let word = before.rsplit(|sign| !is_word(sign)).next().unwrap_or_default();
+            word.starts_with(char::is_uppercase) && word != part
+        })
+}
+
 fn home(spot: &Spot) -> String {
     format!("{}:{}", spot.file, spot.line)
 }
@@ -65,7 +81,9 @@ impl Bridges {
             let is_other = |spot: &&Spot| {
                 let mut others =
                     values().filter(|((_, other), _)| other != name && field(other) == field(name));
-                spot.file != own.file && !others.any(|(_, word)| word.used.contains(spot))
+                spot.file != own.file
+                    && !of_another_part(&spot.text, name)
+                    && !others.any(|(_, word)| word.used.contains(spot))
             };
             for spot in word.used.iter().filter(is_other) {
                 let about = format!("{name}, {}", home(own));

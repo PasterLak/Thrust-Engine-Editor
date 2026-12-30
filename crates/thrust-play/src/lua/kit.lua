@@ -42,6 +42,42 @@ local function deed(name)
     return own
 end
 
+local side = {}
+
+local function part_of(other, key)
+    local paths = rawget(other, key)
+    if not paths then
+        paths = setmetatable({ id = rawget(other, "id"), part = key .. "." }, side)
+        rawset(other, key, paths)
+    end
+    return paths
+end
+
+side.__index = function(own, key)
+    local path = rawget(own, "part") .. key
+    local bad, found, self = on(rawget(own, "id"), "=own", path)
+    if bad then
+        error(bad, 2)
+    elseif self then
+        return mine[found]
+    end
+    return type(found) == "string" and kit.unpacked(found, own, key) or found
+end
+
+side.__newindex = function(own, key, value)
+    if is_thing(value) then
+        value = tostring(value)
+    end
+    value = kit.packed(value) or value
+    local path = rawget(own, "part") .. key
+    local bad, found, self = on(rawget(own, "id"), "=put", path, value)
+    if bad then
+        error(bad, 2)
+    elseif self then
+        mine[found] = value
+    end
+end
+
 thing.__index = function(other, key)
     local axis = axes[key] and near.see(rawget(other, "id"), axes[key])
     if axis then
@@ -49,6 +85,8 @@ thing.__index = function(other, key)
     end
     if methods[key] then
         return deed(key)
+    elseif type(key) == "string" and key:find("^%u") then
+        return part_of(other, key)
     end
     local bad, found, self = on(rawget(other, "id"), "=get", key)
     if bad then
@@ -287,6 +325,14 @@ end
 
 function kit.cos(degrees)
     return math.cos(math.rad(degrees))
+end
+
+function kit.asin(share)
+    return math.deg(math.asin(math.max(-1, math.min(share, 1))))
+end
+
+function kit.atan2(up, along)
+    return math.deg(math.atan2(up, along))
 end
 
 function kit.print(value)

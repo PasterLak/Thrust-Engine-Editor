@@ -121,6 +121,7 @@ fn both_ways_draw_the_same_picture() {
         half: Vec2::new(8.0, 4.5),
         game: true,
         only_screen: false,
+        anchors: true,
         glass: (Vec2::ZERO, 0.9),
     };
     let view = View {

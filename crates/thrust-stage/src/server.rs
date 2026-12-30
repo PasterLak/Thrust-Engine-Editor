@@ -6,6 +6,7 @@ use crate::probes::{Probes, drops};
 use crate::screen::{Screen, is_flat};
 use crate::session::{STEP, Session};
 use crate::tries::Replay;
+use crate::widgets::pointer_of;
 use crate::{scene, settings};
 use serde_json::{Value, json};
 use std::collections::HashMap;
@@ -308,9 +309,9 @@ impl Server {
         let fed = (held, std::mem::take(&mut self.look), self.cursor);
         let turned = std::mem::take(&mut self.wheel);
         self.session.wheel(&self.show, frame.point(self.cursor), turned)?;
-        self.buttons = self
-            .session
-            .hover(&self.show, frame, fed, &std::mem::take(&mut self.typed))?;
+        let typed = std::mem::take(&mut self.typed);
+        let pointer = pointer_of(&self.session.world, eye, self.cursor, self.show.size());
+        self.buttons = self.session.hover(&self.show, frame, fed, (&typed, pointer))?;
         self.session.aim(eye, self.cursor, self.show.size());
         Ok(())
     }

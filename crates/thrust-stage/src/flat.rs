@@ -11,7 +11,6 @@ mod scenery;
 mod sheets;
 mod sparks;
 mod strands;
-#[cfg(feature = "rays")]
 mod strokes;
 mod talk;
 mod umbra;
@@ -20,11 +19,10 @@ use crate::eye::{Eye, camera_height, matrix_of};
 use crate::solids::Solids;
 use gpu::{Gpu, Mood, Quad};
 use letters::Letters;
-#[cfg(feature = "rays")]
 pub use pictures::Pixels;
 use pictures::{Pictures, Shown};
+use std::collections::HashSet;
 use std::path::Path;
-#[cfg(feature = "rays")]
 pub use strokes::{Ink, Stroke};
 use thrust_core::math::{Affine3A, Vec2, Vec3};
 use thrust_core::{Error, Result};
@@ -41,7 +39,6 @@ const LINE: f32 = 1.2;
 const LIST_CORNER: f32 = 0.35;
 const GAP: f32 = 0.4;
 const PLAIN: f32 = 0.0;
-#[cfg(feature = "rays")]
 const CIRCLE: f32 = 1.0;
 const PICTURE: f32 = 3.0;
 const LETTER: f32 = 4.0;
@@ -57,7 +54,7 @@ struct Piece {
 }
 
 #[cfg_attr(not(feature = "live"), allow(dead_code))]
-struct Item {
+pub struct Item {
     entity: Entity,
     matrix: Affine3A,
     low: Vec2,
@@ -80,15 +77,18 @@ pub struct Flat {
     begun: std::time::Instant,
     entries: gadgets::Entries,
     pub near: Option<Entity>,
+    pub only: Option<HashSet<Entity>>,
+    pub without: HashSet<Entity>,
     pub problems: Vec<String>,
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq)]
 pub struct Frame {
     pub middle: Vec2,
     pub half: Vec2,
     pub game: bool,
     pub only_screen: bool,
+    pub anchors: bool,
     pub glass: (Vec2, f32),
 }
 
@@ -101,6 +101,7 @@ impl Frame {
             half: Vec2::new(wide, high),
             game,
             only_screen: false,
+            anchors: true,
             glass: if game {
                 (eye.from.truncate(), high / (SCREEN * 0.5))
             } else {
@@ -130,6 +131,7 @@ impl Frame {
             half: Vec2::new(half * size[0] as f32 / size[1].max(1) as f32, half),
             game: true,
             only_screen: true,
+            anchors: true,
             glass: (Vec2::ZERO, 1.0),
         }
     }
@@ -179,6 +181,8 @@ impl Flat {
             begun: std::time::Instant::now(),
             entries: gadgets::Entries::default(),
             near: None,
+            only: None,
+            without: HashSet::new(),
             problems: Vec::new(),
         })
     }
@@ -254,7 +258,13 @@ impl Flat {
         let mut corner = 0.0;
         if kind == Figure::Rounded as u32 as f32 && sprite.picture.is_empty() {
             let sides = [Vec3::X, Vec3::Y].map(|side| matrix.transform_vector3(side).length());
-            (kind, corner) = (ROUND, (sides[0].min(sides[1]) * 0.25).min(roundest));
+            let least = sides[0].min(sides[1]);
+            corner = if sprite.corner > 0.0 {
+                sprite.corner.min(least * 0.5)
+            } else {
+                (least * 0.25).min(roundest)
+            };
+            kind = ROUND;
         }
         let quad = quad(
             matrix,
@@ -423,7 +433,11 @@ impl Flat {
                 let still = sprite.is_some() || text.is_some() || tiles.is_some() || polygon.is_some();
                 still || speech.is_some() || sparks.is_some()
             });
-        let entities: Vec<_> = found.map(|(entity, ..)| entity).collect();
+        let entities = found.map(|(entity, ..)| entity).filter(|entity| {
+            let mine = self.only.as_ref().is_none_or(|only| only.contains(entity));
+            mine && !self.without.contains(entity)
+        });
+        let entities: Vec<_> = entities.collect();
         let clock = world.resource::<Clock>().map_or(0, |clock| clock.step);
         let mut menus = world.query::<(Entity, &Menu), ()>()?;
         let menus = menus.on(world)?;
@@ -444,7 +458,7 @@ impl Flat {
         closed.extend(absent.iter().copied());
         self.entries.begin(world)?;
         let mut entries = std::mem::take(&mut self.entries);
-        if !frame.only_screen {
+        if !frame.only_screen && self.only.is_none() {
             self.strands(world, places)?;
         }
         let laid = lists::laid(world, places, frame)?;
@@ -691,7 +705,9 @@ impl Flat {
         }
         self.entries = entries;
         self.sort(by_height);
-        self.talk(world, time, frame, pixel);
+        if self.only.is_none() {
+            self.talk(world, time, frame, pixel);
+        }
         Ok(!self.pieces.is_empty())
     }
 
@@ -725,13 +741,11 @@ impl Flat {
         )
     }
 
-    #[cfg(feature = "rays")]
     pub fn strokes(&self, frame: &Frame, size: [u32; 2], back: Option<Vec3>) -> Vec<Stroke> {
         let crisp = |page| self.pictures.is_crisp(page);
         strokes::strokes(&self.pieces, (frame, size), &self.mood, back, crisp)
     }
 
-    #[cfg(feature = "rays")]
     pub fn pixels(&self) -> std::collections::HashMap<u32, std::sync::Arc<Pixels>> {
         self.pictures.pixels()
     }
@@ -788,32 +802,15 @@ impl Flat {
             return None;
         }
         let point = from - way * (from.z / way.z);
-        let holds = |item: &&Item| {
-            let own = item.matrix.inverse().transform_point3(point).truncate();
-            let inside = own.cmpge(item.low).all() && own.cmple(item.high).all();
-            let solid = |map: &String| Tiles::holds(map, own);
-            let whole = item.corners.is_empty() || inside_of(&item.corners, own);
-            inside && whole && fits(item.entity) && item.cells.as_ref().is_none_or(solid)
-        };
-        let mut best: Option<&Item> = None;
-        for item in self.items.iter().filter(holds) {
-            if best.is_none_or(|best| item.layer >= best.layer) {
-                best = Some(item);
-            }
-        }
-        best.map(|item| (item.entity, point))
+        pick(&self.items, point, fits).map(|entity| (entity, point))
     }
 
     pub fn spots(&self, point: Vec2) -> impl Iterator<Item = Widget> + '_ {
-        self.items.iter().map(move |item| {
-            let own = item.matrix.inverse().transform_point3(point.extend(0.0));
-            Widget {
-                entity: item.entity,
-                at: item.matrix.translation.truncate(),
-                share: own.x + 0.5,
-                rise: own.y + 0.5,
-            }
-        })
+        spots(&self.items, point)
+    }
+
+    pub fn hand_over(&mut self) -> Vec<Item> {
+        std::mem::take(&mut self.items)
     }
 
     #[cfg(feature = "live")]
@@ -825,6 +822,35 @@ impl Flat {
             high: item.high.extend(0.0),
         })
     }
+}
+
+pub fn pick(items: &[Item], point: Vec3, fits: impl Fn(Entity) -> bool) -> Option<Entity> {
+    let holds = |item: &&Item| {
+        let own = item.matrix.inverse().transform_point3(point).truncate();
+        let inside = own.cmpge(item.low).all() && own.cmple(item.high).all();
+        let solid = |map: &String| Tiles::holds(map, own);
+        let whole = item.corners.is_empty() || inside_of(&item.corners, own);
+        inside && whole && fits(item.entity) && item.cells.as_ref().is_none_or(solid)
+    };
+    let mut best: Option<&Item> = None;
+    for item in items.iter().filter(holds) {
+        if best.is_none_or(|best| item.layer >= best.layer) {
+            best = Some(item);
+        }
+    }
+    best.map(|item| item.entity)
+}
+
+pub fn spots(items: &[Item], point: Vec2) -> impl Iterator<Item = Widget> + '_ {
+    items.iter().map(move |item| {
+        let own = item.matrix.inverse().transform_point3(point.extend(0.0));
+        Widget {
+            entity: item.entity,
+            at: item.matrix.translation.truncate(),
+            share: own.x + 0.5,
+            rise: own.y + 0.5,
+        }
+    })
 }
 
 fn seen_by(matrix: &Affine3A, frame: &Frame) -> [Vec2; 2] {

@@ -10,6 +10,7 @@ use thrust_play::{CharacterController, Mind, Thing, Walker};
 const FAR: f32 = 1000.0;
 const KIN: u32 = 16;
 const AROUND_EYE: usize = 4;
+const SKIN: f32 = 0.03;
 
 impl Physics {
     pub fn free_way(&self, own: Entity, radius: f32, [from, to]: [Vec3; 2]) -> f32 {
@@ -30,6 +31,45 @@ impl Physics {
             .world
             .cast_shape(&place, vector(to - from), &ball, options, filter);
         hit.map_or(1.0, |(_, hit)| hit.time_of_impact.clamp(0.0, 1.0))
+    }
+
+    pub fn hides(&self, from: Vec3, way: Vec3, away: f32) -> bool {
+        let ray = Ray::new(vector(from), vector(way.normalize_or_zero()));
+        let filter = QueryFilter::only_fixed().exclude_sensors();
+        let hit = self
+            .world
+            .cast_ray_and_get_normal(&ray, away - SKIN, true, filter);
+        hit.is_some_and(|(_, hit)| hit.time_of_impact > 0.0)
+    }
+
+    pub fn loose_near(&self, spot: Vec3, reach: f32) -> Option<Entity> {
+        let point = vector(spot);
+        let away = |handle: &ColliderHandle| {
+            let collider = self.world.colliders.get(*handle)?;
+            let shape = collider.shape();
+            Some(shape.distance_to_point(collider.position(), point, true))
+        };
+        let free = self.kept.iter().filter_map(|(entity, kept)| {
+            let body = self.world.bodies.get(kept.handle)?;
+            if !body.is_dynamic() || kept.key.trigger || kept.key.upright {
+                return None;
+            }
+            let near = body.colliders().iter().filter_map(away).min_by(f32::total_cmp)?;
+            (near <= reach).then_some((*entity, near))
+        });
+        free.min_by(|one, two| one.1.total_cmp(&two.1))
+            .map(|(entity, _)| entity)
+    }
+
+    pub fn loose_ahead(&self, from: Vec3, way: Vec3, reach: f32) -> Option<Entity> {
+        let ray = Ray::new(vector(from), vector(way.normalize_or_zero()));
+        let others = |handle: ColliderHandle, _: &Collider| {
+            let owner = self.owners.get(&handle).and_then(|owner| self.kept.get(owner));
+            owner.is_none_or(|kept| !kept.key.upright)
+        };
+        let filter = QueryFilter::default().exclude_sensors().predicate(&others);
+        let (collider, _) = self.world.cast_ray_and_get_normal(&ray, reach, true, filter)?;
+        self.owners.get(&collider).copied()
     }
 
     pub fn aimed(&self, from: Vec3, way: Vec3) -> Option<Entity> {

@@ -233,6 +233,8 @@ to_json value:any > text = blocks.to_json
 from_json words:text > any = blocks.from_json
 sin degrees > number = kit.sin
 cos degrees > number = kit.cos
+asin share > number = kit.asin
+atan2 up along > number = kit.atan2
 ";
 
 const TIMES: &str = "
@@ -264,7 +266,9 @@ pub const PROPERTIES: [(&str, Kind, bool); 11] = [
     ("flat", Kind::Flag, false),
 ];
 
-pub const LATER: [&str; 55] = [
+pub const LATER: [&str; 57] = [
+    "asin",
+    "atan2",
     "is_on",
     "pull_ahead",
     "throw_ahead",

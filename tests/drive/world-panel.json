@@ -1,0 +1,11 @@
+[
+  {"new": {"folder": "@ROOT@", "name": "Panel", "template": "empty"}},
+  {"wait": {"at": "/pictures", "above": 0}, "seconds": 40},
+  {"add": "board"},
+  {"frames": 10},
+  {"see": "Interface in the world"},
+  {"say": "/tree"},
+  {"act": "play"},
+  {"frames": 60},
+  {"expect": {"at": "/problems", "is": []}}
+]

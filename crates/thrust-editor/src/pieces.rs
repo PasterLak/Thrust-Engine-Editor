@@ -26,15 +26,18 @@ fn released(x: f32, half: f32) -> f32 {
 
 impl Work {
     pub fn is_piece(&self, id: u32) -> bool {
-        ["Sprite", "Text"]
-            .iter()
-            .any(|part| is_fixed(self.part(id, part).as_ref()))
+        let fixed = |part: &&str| is_fixed(self.part(id, part).as_ref());
+        ["Sprite", "Text"].iter().any(fixed) && self.around(id, "WorldPanel").is_none()
     }
 
     pub fn menu_of(&self, id: u32) -> Option<u32> {
+        self.around(id, "Menu")
+    }
+
+    pub fn around(&self, id: u32, part: &str) -> Option<u32> {
         let mut own = id;
         for _ in 0..64 {
-            if self.part(own, "Menu").is_some() {
+            if self.part(own, part).is_some() {
                 return Some(own);
             }
             own = self.document.state.find(own)?.parent;

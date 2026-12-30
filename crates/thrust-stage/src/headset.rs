@@ -1,3 +1,6 @@
+mod palms;
+mod pointing;
+
 use crate::eye::{Eye, matrix_of, places};
 use crate::screen::{Screen, is_flat};
 use crate::session::{STEP, Session};
@@ -124,7 +127,7 @@ fn stick(hand: &Hand) -> Vec2 {
     if stick.length() < IDLE { Vec2::ZERO } else { stick }
 }
 
-fn held([left, right]: &[Hand; 2]) -> u32 {
+fn held([left, right]: &[Hand; 2], clicks: bool) -> u32 {
     let walk = stick(left);
     let buttons = [
         (Button::Forward, walk.y > PUSHED),
@@ -135,7 +138,7 @@ fn held([left, right]: &[Hand; 2]) -> u32 {
         (Button::Down, left.primary),
         (Button::Aim, left.trigger > PUSHED),
         (Button::Fire, right.trigger > PUSHED),
-        (Button::Click, right.trigger > PUSHED),
+        (Button::Click, clicks),
         (Button::Jump, right.primary),
         (Button::Accept, right.primary),
         (Button::Use, right.secondary),
@@ -158,6 +161,7 @@ fn follow(world: &mut World, base: Pose, head: &Head) -> Result<()> {
     if found.is_empty() {
         return Ok(());
     }
+    palms::tell(world, head)?;
     let known = places(world)?;
     for (entity, follows) in found {
         if world.get::<Camera>(entity).is_some() {
@@ -167,6 +171,10 @@ fn follow(world: &mut World, base: Pose, head: &Head) -> Result<()> {
             Follows::Head => (Some(middle(head)), Hand::default()),
             Follows::LeftHand => (head.hands[0].grip, head.hands[0]),
             Follows::RightHand => (head.hands[1].grip, head.hands[1]),
+            Follows::LeftAim => (head.hands[0].aim, head.hands[0]),
+            Follows::RightAim => (head.hands[1].aim, head.hands[1]),
+            Follows::LeftPalm => (palms::palm(head, 0), head.hands[0]),
+            Follows::RightPalm => (palms::palm(head, 1), head.hands[1]),
         };
         if let Some(mut tracked) = world.get_mut::<Tracked>(entity) {
             tracked.seen = pose.is_some();
@@ -210,8 +218,8 @@ fn shakes(world: &mut World) -> Result<[f32; 2]> {
         }
         let shake = std::mem::take(&mut tracked.shake).min(1.0);
         match follows {
-            Follows::LeftHand => wanted[0] = wanted[0].max(shake),
-            Follows::RightHand => wanted[1] = wanted[1].max(shake),
+            Follows::LeftHand | Follows::LeftAim | Follows::LeftPalm => wanted[0] = wanted[0].max(shake),
+            Follows::RightHand | Follows::RightAim | Follows::RightPalm => wanted[1] = wanted[1].max(shake),
             Follows::Head => {}
         }
     }
@@ -290,6 +298,7 @@ struct Game {
     session: Session,
     show: Screen,
     home: Option<Pose>,
+    pointing: pointing::Pointing,
     owed: f32,
     leaving: bool,
 }
@@ -319,7 +328,9 @@ impl Game {
         let eye = self.eye()?;
         let frame = self.show.look(&self.session.world, &eye, true);
         let look = [stick(&head.hands[1]).x * TURNING * head.delta, 0.0];
-        self.session.feed(held(&head.hands), look, [0.0; 2], &frame);
+        let (pointer, clicks) = self.point(head)?;
+        let fed = (held(&head.hands, clicks), look, [0.0; 2]);
+        self.session.hover(&self.show, &frame, fed, ("", pointer))?;
         let waits = self.session.waits(&mut self.show)?;
         let passed = if waits { 0.0 } else { head.delta };
         self.owed = (self.owed + passed).min(STEP * MOST_STEPS);
@@ -396,6 +407,7 @@ pub fn wear(
         session,
         show: Screen::new(context, None, size, folder, cache)?,
         home: None,
+        pointing: pointing::Pointing::default(),
         owed: 0.0,
         leaving: false,
     };
@@ -414,7 +426,8 @@ pub fn wear(
         game.steps(&head)?;
         game.learn();
         game.draw(&head, &layers)?;
-        source.shake(shakes(&mut game.session.world)?)?;
+        let felt = game.felt()?;
+        source.shake(felt)?;
         if let (Source::Worn(session), Some(frame)) = (&mut source, frame) {
             session.finish(*frame)?;
         }
@@ -500,7 +513,7 @@ mod tests {
             primary: true,
             ..Hand::default()
         };
-        let bits = held(&[left, right]);
+        let bits = held(&[left, right], true);
         let down = |button: Button| bits & 1 << button as u32 != 0;
         assert!(down(Button::Forward) && down(Button::Fire) && down(Button::Jump));
         assert!(!down(Button::Left) && !down(Button::Use) && !down(Button::Back));

@@ -1,3 +1,4 @@
+use crate::boards::Boards;
 use crate::eye::{Eye, camera, places};
 use crate::flat::{self, Flat, Frame};
 #[cfg(feature = "rays")]
@@ -26,6 +27,7 @@ pub struct Screen {
     solid: Option<Show>,
     patient: bool,
     flat: Flat,
+    pub boards: Boards,
     size: [u32; 2],
     is_flat: bool,
     frame: Frame,
@@ -72,6 +74,7 @@ impl Screen {
     ) -> Result<Self> {
         Ok(Self {
             flat: Flat::new(context.clone(), root)?,
+            boards: Boards::new(),
             context,
             album: root.join(".cache").join("photos"),
             films: false,
@@ -211,7 +214,7 @@ impl Screen {
     }
 
     fn gather(&mut self) -> bool {
-        let mut changed = self.flat.collect();
+        let mut changed = self.flat.collect() | self.boards.collect(&mut self.problems);
         if let Some(solid) = &mut self.solid {
             changed |= solid.collect();
             self.shapes.append(&mut solid.shapes);
@@ -261,6 +264,9 @@ impl Screen {
             self.frame = self.frame.behind(flat::eye(world)?, size);
         }
         let shown = self.is_flat || game || playing;
+        if !self.is_flat {
+            self.lay_boards(world, &known, (eye.from, !playing))?;
+        }
         let any = self.flat.sync(world, &known, &self.frame, size)?;
         self.over = !self.is_flat && shown && any;
         if self.is_flat {
@@ -298,6 +304,22 @@ impl Screen {
         Ok(())
     }
 
+    fn lay_boards(
+        &mut self,
+        world: &mut World,
+        known: &crate::eye::Known,
+        wanted: (Vec3, bool),
+    ) -> Result<()> {
+        let mut boards = std::mem::replace(&mut self.boards, Boards::new());
+        let root = self.root.clone();
+        let laid = self
+            .solid()
+            .and_then(|show| boards.sync(world, known, (show, &root), wanted));
+        self.boards = boards;
+        self.flat.without = laid?;
+        Ok(())
+    }
+
     #[cfg(feature = "live")]
     pub fn rewound(&mut self) {
         if let Some(solid) = &mut self.solid {
@@ -327,6 +349,9 @@ impl Screen {
         view: &thrust_gl::Eyes<'_>,
         layers: &[thrust_core::HostLayer; 2],
     ) -> Result<()> {
+        let known = places(world)?;
+        let eye = view.eyes.first().map_or(Vec3::ZERO, |eye| eye.pose.position);
+        self.lay_boards(world, &known, (eye, false))?;
         let show = self.solid()?;
         show.sync(world, view.delta)?;
         show.render_eyes(world, view, layers)?;
@@ -447,6 +472,7 @@ mod live {
 
         pub fn assets_changed(&mut self, touched: &[&str]) {
             self.flat.assets_changed(touched);
+            self.boards.assets_changed(touched);
             if let Some(solid) = &mut self.solid {
                 solid.assets_changed(touched);
             }
@@ -500,6 +526,7 @@ mod live {
 
         pub fn attend(&mut self, near: Option<Entity>) {
             self.flat.near = near;
+            self.boards.attend(near);
             if let Some(solid) = &mut self.solid {
                 solid.near = near;
             }

@@ -1,6 +1,7 @@
 mod actor;
 mod binds;
 pub mod blocks;
+mod board;
 mod bones;
 mod car;
 mod character;
@@ -10,11 +11,13 @@ mod controls;
 pub mod copies;
 mod effect;
 mod fields;
+mod fingers;
 mod flat;
 mod gadgets;
 pub mod goal;
 pub mod graph;
 mod graphics;
+mod grasp;
 mod joint;
 mod land;
 mod layout;
@@ -51,14 +54,16 @@ mod wide;
 pub use actor::{Actor, soft};
 pub use binds::{ALL_BACK, Bind, Binds, KEYS, PADS, USUAL};
 pub use blocks::Sight;
+pub use board::WorldPanel;
 pub use bones::{Bone, Bones};
 pub use car::{Car, Chase, Wheel};
 pub use character::{CameraArm, CharacterController};
-pub use cloth::Cloth;
+pub use cloth::{Cloth, Folds, Hung, Pinch, Weaves};
 pub use collider::Collider;
 pub use controls::{Button, Controls, Stroke};
 pub use effect::{Effect, Grain, Landing};
 pub use fields::engine_fields;
+pub use fingers::{FINGER_JOINTS, Fingers, RealFingers};
 pub use flat::{
     Align, Backdrop, EMPTY_CELL, Figure, MOST_TILES, Radio, SCREEN, Space, Sparks, Speech, Sprite, Text,
     TileKind, Tiles, anchored,
@@ -67,6 +72,7 @@ pub use flat::{is_same_message, message_letters};
 pub use gadgets::{Appear, Choice, Drag, Each, Entry, Feel, Holder, Tick, Tip, Toggle};
 pub use graph::{Graph, Graphs, Ways};
 pub use graphics::{Filter, FrameRate, Grade, Graphics, GraphicsState, Upscaling};
+pub use grasp::{Grasp, Handheld};
 pub use joint::{Bond, Joint};
 pub use land::{Land, Relief};
 pub use layout::{
@@ -106,12 +112,13 @@ pub mod prelude {
     pub use crate::{
         Actor, Align, Appear, Backdrop, Baked, Bar, Body, Bond, Bone, Bones, Button, Camera, CameraArm, Car,
         CharacterController, Chase, Choice, Clock, Cloth, Collider, Controls, Decals, Drag, Each, Effect,
-        Entry, Feel, Field, Figure, Filter, Follows, Frame, FrameRate, Gauge, Grade, Grain, Graph, Graphics,
-        GraphicsState, Graphs, Gravity, Holder, Joint, Lamp, Land, Landing, Lasting, Lens, Level, Look,
-        Marks, Menu, Mix, Motion, Name, Outline, Photo, Picture, Place, Plume, Press, Print, Profile, Radio,
-        Reel, Repeat, Rooms, Rulebook, Saves, Scan, Scatter, Screen, Shape, Sight, Signals, Sound, Space,
-        Sparks, Speech, Splash, Sprite, Stir, Stream, Studio, Text, Thing, Tick, Tiles, Tip, Toggle, Touch,
-        Touches, Track, Tracked, Tunes, Upscaling, Values, Walker, Ways, Weather, Wheel, part, resource,
+        Entry, Feel, Field, Figure, Filter, Fingers, Follows, Frame, FrameRate, Gauge, Grade, Grain, Graph,
+        Graphics, GraphicsState, Graphs, Grasp, Gravity, Handheld, Holder, Hung, Joint, Lamp, Land, Landing,
+        Lasting, Lens, Level, Look, Marks, Menu, Mix, Motion, Name, Outline, Photo, Picture, Pinch, Place,
+        Plume, Press, Print, Profile, Radio, Reel, Repeat, Rooms, Rulebook, Saves, Scan, Scatter, Screen,
+        Shape, Sight, Signals, Sound, Space, Sparks, Speech, Splash, Sprite, Stir, Stream, Studio, Text,
+        Thing, Tick, Tiles, Tip, Toggle, Touch, Touches, Track, Tracked, Tunes, Upscaling, Values, Walker,
+        Ways, Weather, Wheel, WorldPanel, part, resource,
     };
     pub use thrust_core::math::{EulerRot, Quat, Vec2, Vec3, Vec4};
     pub use thrust_core::{EventLog, Result};

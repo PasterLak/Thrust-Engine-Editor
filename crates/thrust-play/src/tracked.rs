@@ -7,12 +7,20 @@ pub enum Follows {
     Head,
     LeftHand,
     RightHand,
+    LeftAim,
+    RightAim,
+    LeftPalm,
+    RightPalm,
 }
 reflect!(
     enum Follows {
         Head,
         LeftHand,
         RightHand,
+        LeftAim,
+        RightAim,
+        LeftPalm,
+        RightPalm,
     }
 );
 
@@ -25,6 +33,8 @@ pub struct Tracked {
     pub primary: bool,
     pub secondary: bool,
     pub shake: f32,
+    pub beam: f32,
+    pub finger: bool,
 }
 part!(Tracked {
     follows: Follows::RightHand,
@@ -35,4 +45,6 @@ part!(Tracked {
     primary: false,
     secondary: false,
     shake: 0.0,
+    beam: 0.0,
+    finger: false,
 });

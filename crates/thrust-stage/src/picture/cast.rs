@@ -8,7 +8,7 @@ use thrust_asset::{Channel, Rig};
 use thrust_core::math::{Affine3A, Vec3};
 use thrust_ecs::Entity;
 use thrust_gl::{Instance, Material, Motion, SceneDesc, SceneMesh, Skin, Visibility};
-use thrust_play::{Actor, Bone, Bones, Look, soft};
+use thrust_play::{Actor, Bone, Bones, Fingers, Look, RealFingers, soft};
 
 const AWAY: Vec3 = Vec3::new(0.0, -5000.0, 0.0);
 
@@ -144,6 +144,12 @@ impl Playing {
 
     pub fn bend(&mut self, own: &Bones) {
         self.bones.extend(own.list.iter().map(Bone::matrix));
+    }
+
+    pub fn bend_fingers(&mut self, own: &Fingers, body: &Body, real: Option<&RealFingers>) {
+        let binds = body.rig.skeleton.binds.iter();
+        let rest: Vec<_> = binds.map(|bind| bind.inverse.inverse()).collect();
+        self.bones = own.bones(&rest, real);
     }
 
     pub fn preview(&mut self, actor: &Actor, time: f32, body: &Body) {

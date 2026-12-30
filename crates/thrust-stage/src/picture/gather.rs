@@ -6,7 +6,7 @@ use crate::eye::matrix_of;
 use crate::loader::Wanted;
 use thrust_core::Result;
 use thrust_ecs::{Entity, World};
-use thrust_play::{Actor, Bones, Camera, Clock, Cloth, Look, Shape};
+use thrust_play::{Actor, Bones, Camera, Clock, Cloth, Fingers, Look, RealFingers, Shape};
 
 impl Show {
     pub(super) fn gather_cloths(&mut self, world: &mut World, places: &crate::eye::Known) -> Result<()> {
@@ -83,6 +83,8 @@ impl Show {
         let active = active.map(|(entity, _)| entity);
         let eye = active.map(|entity| matrix_of(world, places, entity).translation.into());
         let delta = if editing { 0.0 } else { delta };
+        self.drapes
+            .take(world.resource::<thrust_play::Weaves>().filter(|_| !editing));
         self.previews |= self
             .drapes
             .play(&mut self.renderer, eye.unwrap_or_default(), delta);
@@ -126,6 +128,8 @@ impl Show {
             let mut playing = Playing::new(entity, matrix, look, edition, actor);
             if let Some(bones) = world.get::<Bones>(entity) {
                 playing.bend(bones);
+            } else if let Some(fingers) = world.get::<Fingers>(entity) {
+                playing.bend_fingers(fingers, &body, world.resource::<RealFingers>());
             }
             if editing {
                 let moves = self.near == Some(entity) && actor.playing;

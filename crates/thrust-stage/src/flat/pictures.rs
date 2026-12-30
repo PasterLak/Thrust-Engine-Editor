@@ -29,7 +29,6 @@ pub struct Way {
 struct Kept {
     pixels: Arc<Pixels>,
     own: Option<Texture>,
-    #[cfg(feature = "rays")]
     crisp: bool,
     page: u32,
     source: [f32; 4],
@@ -185,7 +184,6 @@ impl Pictures {
             return Ok(Kept {
                 pixels,
                 own: None,
-                #[cfg(feature = "rays")]
                 crisp,
                 page: sheet as u32 * 2 + 1,
                 source,
@@ -195,7 +193,6 @@ impl Pictures {
         let own = gpu.map(|gpu| gpu.picture(pixels.size, &pixels.rgba, crisp, way.shrinks));
         Ok(Kept {
             own: own.transpose()?,
-            #[cfg(feature = "rays")]
             crisp,
             pixels,
             page: self.pages * 2,
@@ -267,13 +264,11 @@ impl Pictures {
             .collect()
     }
 
-    #[cfg(feature = "rays")]
     pub fn is_crisp(&self, page: u32) -> bool {
         let mut known = self.known.values().flatten();
         known.any(|kept| kept.page == page && kept.crisp)
     }
 
-    #[cfg(feature = "rays")]
     pub fn pixels(&self) -> HashMap<u32, Arc<Pixels>> {
         let known = self.known.values().flatten();
         known.map(|kept| (kept.page, kept.pixels.clone())).collect()

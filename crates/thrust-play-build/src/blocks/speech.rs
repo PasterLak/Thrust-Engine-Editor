@@ -401,6 +401,8 @@ mod tests {
             "round",
             "sin",
             "cos",
+            "asin",
+            "atan2",
             "sqrt",
             "number",
             "text",

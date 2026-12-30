@@ -167,7 +167,7 @@ pub(super) fn aside(
     (matrix, is_laid): (&Affine3A, bool),
     frame: &Frame,
 ) -> f32 {
-    if is_laid || !frame.game || !is_fixed(world, entity) {
+    if is_laid || !(frame.game && frame.anchors) || !is_fixed(world, entity) {
         return 0.0;
     }
     let holds = |own: &Entity| {

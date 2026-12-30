@@ -172,7 +172,7 @@ end
 
 local function bare(value)
     if is_record(value) then
-        return copied(rawget(value, "data"))
+        return copied(rawget(value, "=data"))
     elseif type(value) == "table" and base.kit.is_thing(value) then
         return tostring(value)
     elseif type(value) == "table" and not getmetatable(value) then
@@ -199,7 +199,7 @@ local function made(data, at, key, text)
     if getmetatable(data) == vector then
         return copied(data)
     end
-    return setmetatable({ data = data, at = at, key = key, text = text }, record)
+    return setmetatable({ ["=data"] = data, ["=at"] = at, ["=key"] = key, ["=text"] = text }, record)
 end
 
 function kit.changed(list)
@@ -211,14 +211,14 @@ function kit.changed(list)
 end
 
 local function told(own)
-    local at, key = rawget(own, "at"), rawget(own, "key")
+    local at, key = rawget(own, "=at"), rawget(own, "=key")
     if is_record(at) then
         at[key] = own
         return
     end
-    local old = rawget(own, "text")
-    local text = packed(rawget(own, "data"), 0)
-    rawset(own, "text", text)
+    local old = rawget(own, "=text")
+    local text = packed(rawget(own, "=data"), 0)
+    rawset(own, "=text", text)
     if at and at[key] == old then
         at[key] = text
         kit.changed(at)
@@ -235,7 +235,7 @@ local function listed(data, own, key)
 end
 
 record.__index = function(own, key)
-    local found = rawget(own, "data")[key]
+    local found = rawget(own, "=data")[key]
     if getmetatable(found) == array then
         return listed(found, own, key)
     elseif getmetatable(found) == vector then
@@ -247,19 +247,19 @@ record.__index = function(own, key)
 end
 
 record.__newindex = function(own, key, value)
-    local data = copied(rawget(own, "data"))
+    local data = copied(rawget(own, "=data"))
     data[key] = bare(value)
-    rawset(own, "data", data)
+    rawset(own, "=data", data)
     told(own)
 end
 
 record.__eq = function(one, two)
-    return rawget(one, "text") == rawget(two, "text")
+    return rawget(one, "=text") == rawget(two, "=text")
 end
 
 record.__tostring = function(own)
     local names, words = {}, {}
-    for name in pairs(rawget(own, "data")) do
+    for name in pairs(rawget(own, "=data")) do
         names[#names + 1] = name
     end
     table.sort(names)
@@ -278,7 +278,7 @@ function kit.record(fields)
 end
 
 function kit.packed(value)
-    return is_record(value) and rawget(value, "text") or nil
+    return is_record(value) and rawget(value, "=text") or nil
 end
 
 function kit.unpacked(text, at, key)

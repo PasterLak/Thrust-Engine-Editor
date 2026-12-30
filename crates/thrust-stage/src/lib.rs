@@ -2,7 +2,9 @@ mod actors;
 mod arm;
 #[cfg(feature = "live")]
 mod bakery;
+mod boards;
 mod chase;
+mod cloths;
 mod coarse;
 mod curtain;
 mod each;
@@ -13,6 +15,7 @@ mod flat;
 mod flat_ways;
 mod footing;
 mod gadgets;
+mod grasps;
 #[cfg(feature = "vr")]
 mod headset;
 #[cfg(feature = "live")]

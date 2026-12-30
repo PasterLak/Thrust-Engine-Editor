@@ -173,11 +173,11 @@ impl Work {
             "button" | "label" | "image" | "panel" | "bar" | "slider" | "field" | "menu" | "list"
             | "grid" | "corner" => {
                 self.add_gui(kind);
-                self.open_board();
+                self.show_interface();
             }
             _ if crate::gadgets::KINDS.contains(&kind) => {
                 self.add_gui(kind);
-                self.open_board();
+                self.show_interface();
             }
             "fire" | "smoke" | "fountain" => {
                 let effect = crate::effects::preset(kind, self.blank("Effect"));
@@ -206,6 +206,7 @@ impl Work {
             "empty" => self.add(&title, Map::new(), None, 0.0),
             "lamp" => self.add(&title, one("Lamp", self.blank("Lamp")), None, 2.5),
             "screen" => self.add(&title, one("Screen", self.blank("Screen")), None, 1.2),
+            "board" => self.add_board(&title),
             "bakery" => self.add(&title, one("Baked", self.blank("Baked")), None, 2.0),
             "hands" => self.add_hands(),
             "car" => self.add_car(),

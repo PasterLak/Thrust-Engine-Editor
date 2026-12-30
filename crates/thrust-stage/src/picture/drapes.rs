@@ -1,5 +1,6 @@
 use super::key::Key;
 use super::painter::Painter;
+use std::sync::Arc;
 use std::sync::mpsc::{Receiver, Sender, TryRecvError, channel};
 use thrust_asset::{Mesh, Vertex, encode_normal};
 use thrust_core::Result;
@@ -7,7 +8,7 @@ use thrust_core::math::{Affine3A, Mat3, Vec2, Vec3};
 use thrust_ecs::Entity;
 use thrust_gl::{Instance, Material, Motion, SceneDesc, SceneMesh, Visibility};
 use thrust_physics::{Cloth as Weave, ClothDesc, Wind};
-use thrust_play::{Cloth, Shape};
+use thrust_play::{Cloth, Folds, Shape, Weaves};
 
 const AWAY: Vec3 = Vec3::new(0.0, -5000.0, 0.0);
 const SETTLING: u32 = 240;
@@ -30,6 +31,7 @@ enum Sim {
     Settles(Receiver<Weave>),
     Hangs(Box<Weave>),
     Sways(Receiver<Box<Weave>>),
+    Given(Arc<Folds>),
     Lost,
 }
 
@@ -66,6 +68,7 @@ pub struct Drape {
     seen: bool,
     fresh: bool,
     ready: bool,
+    solid_sim: bool,
 }
 
 #[derive(Default)]
@@ -80,7 +83,7 @@ pub struct Bolt {
     pub parts: Vec<(usize, Mesh)>,
 }
 
-fn describe(own: &Cloth, matrix: &Affine3A) -> Option<ClothDesc> {
+pub fn describe(own: &Cloth, matrix: &Affine3A) -> Option<ClothDesc> {
     let [hoist, edge, fly] = [own.hoist, own.edge, own.fly].map(|way| matrix.transform_vector3(way));
     let size = Vec2::new(fly.length(), edge.length());
     let sound = size.min_element() > SHORTEST && size.is_finite() && hoist.is_finite();
@@ -97,7 +100,7 @@ fn describe(own: &Cloth, matrix: &Affine3A) -> Option<ClothDesc> {
     (sound && desc.edge.cross(desc.fly).length() > 0.5).then_some(desc)
 }
 
-fn same(one: &ClothDesc, two: &ClothDesc) -> bool {
+pub fn same(one: &ClothDesc, two: &ClothDesc) -> bool {
     let near = |a: Vec3, b: Vec3| a.abs_diff_eq(b, TURNED);
     one.cells == two.cells
         && one.size.abs_diff_eq(two.size, TURNED)
@@ -178,7 +181,7 @@ impl Drape {
         self.solid.clone()
     }
 
-    fn breeze(own: &Cloth) -> Wind {
+    pub fn breeze(own: &Cloth) -> Wind {
         Wind {
             velocity: own.wind,
             turbulence: own.turbulence.max(0.0),
@@ -210,13 +213,13 @@ impl Drape {
                 self.fresh = true;
                 false
             }
-            Sim::Hangs(_) | Sim::Lost => false,
+            Sim::Hangs(_) | Sim::Given(_) | Sim::Lost => false,
         }
     }
 
     fn sway(&mut self, eye: Vec3, delta: f32, loom: &Sender<Gust>) {
         let near = eye.distance(self.matrix.translation.into()) <= self.reach;
-        if !near || self.hidden || delta <= 0.0 {
+        if !near || self.solid_sim || self.hidden || delta <= 0.0 {
             return;
         }
         self.sim = match std::mem::replace(&mut self.sim, Sim::Lost) {
@@ -239,8 +242,13 @@ impl Drape {
     }
 
     fn show(&mut self, renderer: &mut Painter) {
-        let (Sim::Hangs(weave), Some([mesh, _]), true) = (&self.sim, self.slot, self.fresh) else {
+        let (Some([mesh, _]), true) = (self.slot, self.fresh) else {
             return;
+        };
+        let weave = match &self.sim {
+            Sim::Hangs(weave) => (weave.positions(), weave.normals()),
+            Sim::Given(folds) => (&folds.positions[..], &folds.normals[..]),
+            _ => return,
         };
         for (part, own) in self.parts.iter().enumerate() {
             if let Some(vertices) = renderer.pose(mesh, part) {
@@ -251,8 +259,7 @@ impl Drape {
     }
 }
 
-fn bend(vertices: &mut [Vertex], knots: &[Knot], weave: &Weave, stride: usize) {
-    let (positions, normals) = (weave.positions(), weave.normals());
+fn bend(vertices: &mut [Vertex], knots: &[Knot], (positions, normals): (&[Vec3], &[Vec3]), stride: usize) {
     for (vertex, knot) in vertices.iter_mut().zip(knots) {
         let first = knot.first as usize;
         let mix = |list: &[Vec3]| {
@@ -277,6 +284,7 @@ impl Drapes {
             return false;
         };
         let fits = drape.ready
+            && drape.solid_sim == own.is_solid()
             && drape.key == *key
             && describe(own, &matrix).is_some_and(|desc| same(&desc, &drape.desc));
         if fits {
@@ -310,7 +318,8 @@ impl Drapes {
         #[cfg(not(feature = "live"))]
         drop(solid);
         let sim = match old {
-            Some(old) if same(&old.desc, &desc) => old.sim,
+            Some(old) if same(&old.desc, &desc) && old.solid_sim == own.is_solid() => old.sim,
+            _ if own.is_solid() => Sim::Hangs(Box::new(Weave::new(desc))),
             _ => settle(desc, wind),
         };
         self.list.push(Drape {
@@ -333,6 +342,7 @@ impl Drapes {
             seen: true,
             fresh: true,
             ready: bolt.ready,
+            solid_sim: own.is_solid(),
         });
         true
     }
@@ -388,6 +398,23 @@ impl Drapes {
         Ok(())
     }
 
+    pub fn take(&mut self, weaves: Option<&Weaves>) {
+        for drape in self.list.iter_mut().filter(|drape| drape.solid_sim) {
+            let given = weaves.and_then(|weaves| weaves.0.get(&drape.entity));
+            let count = drape.stride * (drape.desc.cells[1] + 1);
+            let Some(given) = given.filter(|given| given.positions.len() == count) else {
+                if matches!(drape.sim, Sim::Given(_)) {
+                    drape.sim = Sim::Hangs(Box::new(Weave::new(drape.desc)));
+                    drape.fresh = true;
+                }
+                continue;
+            };
+            if !matches!(&drape.sim, Sim::Given(old) if old.step == given.step) {
+                (drape.sim, drape.fresh) = (Sim::Given(given.clone()), true);
+            }
+        }
+    }
+
     pub fn play(&mut self, renderer: &mut Painter, eye: Vec3, delta: f32) -> bool {
         let mut coming = false;
         if self.looms.is_empty() && !self.list.is_empty() {
@@ -428,7 +455,12 @@ mod tests {
         let knots = tie(&desc, &mesh, &frame);
         let weave = Weave::new(desc);
         let before = mesh.vertices.clone();
-        bend(&mut mesh.vertices, &knots, &weave, desc.cells[0] + 1);
+        bend(
+            &mut mesh.vertices,
+            &knots,
+            (weave.positions(), weave.normals()),
+            desc.cells[0] + 1,
+        );
         for (vertex, old) in mesh.vertices.iter().zip(&before) {
             let place = frame * Vec3::from(old.position);
             assert!(place.distance(Vec3::from(vertex.position)) < 0.03);
@@ -461,6 +493,7 @@ mod tests {
             seen: true,
             fresh: false,
             ready: true,
+            solid_sim: false,
         };
         let loom = loom();
         drape.sway(Vec3::ZERO, 0.0, &loom);

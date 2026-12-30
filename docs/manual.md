@@ -380,8 +380,14 @@ A material file has more fields for such worlds. In the properties of a material
 - The camera of the game is where the player stands and which way is ahead. The head moves freely around it. The menu button makes the present place of the head the middle again.
 - `Tracked` tells a script what the hand does: `seen`, `trigger`, `squeeze`, `stick`, `primary`, `secondary`. Write a number from 0 to 1 into `shake` and the controller vibrates once.
 - Controllers also press the usual buttons, so an ordinary game can be played: left stick walks, right stick looks around, right trigger fires, left trigger aims, first button of the right hand jumps, second one uses.
-- Text and buttons fixed on the screen are not shown in a headset. 2D scenes and traced light do not work there.
+- `Follows` also knows the aim of each hand, for pointing, and its palm, for a hand that is seen.
+- `Create`, `Interface`, `Interface in the world` is a flat interface that stands in the scene. Text, sprites, buttons, bars, choices and text fields inside of it work as on the screen: with the mouse, with the middle of the screen while the mouse turns the view, and in a headset with a finger tip or by aiming and pulling the trigger. The panel is always 10 units high inside, `Width` says how wide, and the size of the thing says how large it stands in the room. `Tracked.beam` is the way to the panel a hand aims at, 0 without one; `Tracked.finger` tells that the hand is near enough to touch.
+- **Grasp** on a tracked hand takes loose bodies: what lies at the hand, or what it points at. Letting go throws. `near` and `holds` are the numbers of the things, `on` closes the hand without a button. With **Handheld** on a thing it knows the hand that holds it and its trigger; `Tool` lays it straight into the hand.
+- **Fingers** bend a hand with the 26 joints of OpenXR by five values from 0 to 1. The thing needs an `Actor`. When the headset sees bare hands, the real fingers are shown and `seen` is true.
+- Text and buttons fixed on the screen are not shown in a headset, put them on a panel. 2D scenes and traced light do not work there.
 - The times of `Look without a headset` are too long while other programs use the card.
+
+![A menu that stands in the room](pictures/world-interface.jpg)
 
 The starting scene `VR with a player` has hands that pick up and throw things, turning in steps with the right stick, and walking where you look.
 
@@ -574,7 +580,9 @@ The part `Finds its way` (`Walker` in scripts) walks around walls, other walkers
 - With a model the points of the model lie on the cloth, so a flag may have several materials. Without a model the cloth is a sheet with the material of the look.
 - `Wind` is its speed in metres a second in the directions of the world, `Gusts` how uneven it is. A script may change both: `cloth.wind = Vec3::X * 8.0`.
 - Beyond `Reach` from the camera the cloth stands still. Many cells cost time: 24 by 24 is enough for most things.
-- A cloth does not bump into anything but its pole. When its thing is turned or resized it is hung anew.
+- `Hung by` chooses what keeps the cloth: an edge, two corners, or nothing, then it falls and lies on what is below. `Touches bodies` lets it lie on bodies and be pushed by them. Such a cloth does not turn with its thing. A script that sets `Cloth.renew` hangs it anew.
+- The part **Pinch** takes the nearest points of such a cloth while `on` is true, within `reach`: a hand pulls a sheet off a table.
+- Any other cloth does not bump into anything but its pole. When its thing is turned or resized it is hung anew.
 
 ### Footprints, splashes and ripples
 
@@ -1307,7 +1315,7 @@ Three rules carry the whole language: a command always has brackets, `when` and 
 - `forever` never hangs the game, it goes on in the next step at the latest.
 - The commands and questions are [those of Lua](#lua) without `self:`, `glide` and `turn_slowly` among them. The values may be named, then their order does not matter: `glide(x: 5, y: 3, seconds: 2)`. `x`, `y`, `z`, `direction`, `size`, `words`, `value`, `name` and `time` are there without being written at the top.
 - Commands that joined the language later, like `sees`, `tell` or `known`, do not take names away: a value `sees = false` of your own keeps working and wins. The command `sees(...)` cannot be used in that script then, and the editor says so. With a function of your own it is the same, except for commands that wait.
-- More tools: `random(1, 6)`, `round`, `floor`, `ceil`, `abs`, `sqrt`, `min`, `max`, `limit(value, low, high)`, `mix(one, other, share)`, `closer(now, goal, step)`, `pick(list)` for a random entry, `sin` and `cos` in degrees, `length`, `text`, `number`, `print`.
+- More tools: `random(1, 6)`, `round`, `floor`, `ceil`, `abs`, `sqrt`, `min`, `max`, `limit(value, low, high)`, `mix(one, other, share)`, `closer(now, goal, step)`, `pick(list)` for a random entry, `sin` and `cos` in degrees, `atan2(y, x)` and `asin(share)` back into degrees, `length`, `text`, `number`, `print`.
 
 **Other things.** A thing can be held in a name like any other value:
 
@@ -1316,6 +1324,7 @@ Three rules carry the whole language: a command always has brackets, `when` and 
 | `other` | what was touched, inside of `when touch` |
 | `Legs.speed` | a value of another script or part of the same thing: `Legs.speed = 2`, `if Living.hunger > 50 { }`. A word without a point is always this script's own |
 | `thing("Red door")` | the thing with this name; a mistake if there is none |
+| `door.Lamp.power` | a value of any part of that thing, to read and to change: `door.Lamp.power = 3`, `door.Place.scale.y` |
 | `nearest("Robot")` | the nearest of them, or `nothing` |
 | `all("Robot")` | a list of all: `for robot in all("Robot") { robot.remove() }` |
 | `me` | this thing itself |

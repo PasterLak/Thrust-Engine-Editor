@@ -27,7 +27,7 @@ mod cover;
 pub mod darkroom;
 #[cfg(feature = "live")]
 mod draft;
-mod drapes;
+pub mod drapes;
 mod dresses;
 mod effects;
 mod extras;
@@ -198,7 +198,7 @@ pub struct Show {
     skies: skies::Skies,
     plain: graphics::Plain,
     scans: scans::Scans,
-    screens: screens::Screens,
+    pub screens: screens::Screens,
     #[cfg(feature = "live")]
     pub light: light::Light,
     #[cfg(feature = "live")]

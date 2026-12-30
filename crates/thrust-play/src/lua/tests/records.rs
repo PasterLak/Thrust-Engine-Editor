@@ -189,3 +189,30 @@ fn this_and_self_lead_to_me() {
     let wrong = crate::lua::thrust::speak("when start { a = this.x }").unwrap_err();
     assert!(wrong.text.contains("is called `me` here"), "{}", wrong.text);
 }
+
+#[test]
+fn a_part_of_another_thing_is_read_and_changed_by_its_name() {
+    let mut world = world_with(1);
+    let name = Name { text: "Box".into() };
+    let place = Place::at(Vec3::new(1.0, 0.0, 0.0));
+    let other = world.spawn((name, place, Hero::default())).unwrap();
+    let kit = kit(
+        "when start {\n    crate_one = thing(\"Box\")\n    crate_one.Place.scale = vec(2, 3, 4)\n    crate_one.Hero.speed = 7\n\
+         crate_one.Hero.speed += 1\n    own = me\n    own.Hero.speed = 5\n    seen = \"{crate_one.Place.scale.y} {crate_one.Hero.speed} {speed}\"\n}",
+    );
+    let seen = play(&mut world, kit, 1);
+    assert!(seen.iter().any(|(_, text)| text == "3 8 5"), "{seen:?}");
+    let place = world.get::<Place>(other).unwrap();
+    assert_eq!(place.scale, Vec3::new(2.0, 3.0, 4.0));
+}
+
+#[test]
+fn records_hold_places() {
+    let seen = last(
+        "when start {\n    spots = []\n    for n in 0 to 2 { spots.add({ at: vec(n, 1, 0) }) }\n\
+         at = vec(0, 0, 0)\n    up = vec(0, 1, 0)\n    for n in 1 to 2 {\n        spots[n].at = at\n\
+         at = at + up * 2\n    }\n    way = (spots[2].at - spots[1].at).unit()\n    note = { text: \"a\", key: 1, data: 2 }\n    note.text = \"b\"\n    note.key += 4\n    seen = \"{at.y} {way.y} {note.text} {note.key} {note.data}\"\n}",
+        1,
+    );
+    assert_eq!(seen, "4 1 b 5 2");
+}

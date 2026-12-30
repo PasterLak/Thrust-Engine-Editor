@@ -1,5 +1,46 @@
 use crate::part;
+use std::collections::HashMap;
+use std::sync::Arc;
 use thrust_core::math::Vec3;
+use thrust_ecs::Entity;
+use thrust_reflect::reflect;
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+pub enum Hung {
+    Edge,
+    Corners,
+    Loose,
+}
+reflect!(
+    enum Hung {
+        Edge,
+        Corners,
+        Loose,
+    }
+);
+
+pub struct Folds {
+    pub positions: Vec<Vec3>,
+    pub normals: Vec<Vec3>,
+    pub step: u32,
+}
+
+#[derive(Default)]
+pub struct Weaves(pub HashMap<Entity, Arc<Folds>>);
+impl thrust_ecs::Resource for Weaves {}
+
+pub struct Pinch {
+    pub on: bool,
+    pub reach: f32,
+    pub holds: bool,
+    pub load: f32,
+}
+part!(Pinch {
+    on: false,
+    reach: 0.07,
+    holds: false,
+    load: 0.0,
+});
 
 pub struct Cloth {
     pub hoist: Vec3,
@@ -13,6 +54,9 @@ pub struct Cloth {
     pub wind: Vec3,
     pub turbulence: f32,
     pub reach: f32,
+    pub hung: Hung,
+    pub touches: bool,
+    pub renew: bool,
 }
 part!(Cloth {
     hoist: Vec3::new(-0.5, 0.5, 0.0),
@@ -26,4 +70,13 @@ part!(Cloth {
     wind: Vec3::new(4.0, 0.0, 0.0),
     turbulence: 0.25,
     reach: 100.0,
+    hung: Hung::Edge,
+    touches: false,
+    renew: false,
 });
+
+impl Cloth {
+    pub fn is_solid(&self) -> bool {
+        self.touches || self.hung != Hung::Edge
+    }
+}

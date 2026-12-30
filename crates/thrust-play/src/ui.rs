@@ -229,6 +229,7 @@ pub struct Widgets {
     pub tipped: Option<Entity>,
     pub holder: Option<Entity>,
     pub glass: f32,
+    pub on_board: Option<Entity>,
 }
 
 impl Widgets {

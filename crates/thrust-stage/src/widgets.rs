@@ -1,3 +1,4 @@
+use crate::boards::Aim;
 use crate::eye::Eye;
 use crate::screen::Screen;
 use crate::session::Session;
@@ -7,10 +8,18 @@ use thrust_ecs::{Entity, World};
 use thrust_play::seek::{look_up, plain, recalled, write_back};
 use thrust_play::{
     Answers, Bar, Button, Choice, Controls, Drag, Field, Gauge, Holder, Menu, Mix, Photo, Press, Radio, Rows,
-    Sprite, Text, Thing, Tip, Widgets, asked,
+    Sprite, Text, Thing, Tip, Widgets, WorldPanel, asked,
 };
 
 const PULL: f32 = 0.05;
+
+#[derive(Clone, Copy, PartialEq)]
+pub enum Pointer {
+    Nothing,
+    Ray(Vec3, Vec3),
+    #[cfg_attr(not(feature = "vr"), allow(dead_code))]
+    Found(Aim),
+}
 
 pub fn all<T: thrust_ecs::Component>(world: &mut World) -> Result<Vec<Entity>> {
     let mut query = world.query::<Entity, thrust_ecs::With<T>>()?;
@@ -34,38 +43,73 @@ pub fn above(world: &World, things: &crate::eye::Known, entity: Entity) -> Vec<E
     path
 }
 
+pub fn way_through(eye: &Eye, [x, y]: [f32; 2], [wide, high]: [u32; 2]) -> Vec3 {
+    let tall = (eye.angle * 0.5).tan();
+    let side = tall * wide as f32 / high.max(1) as f32;
+    let right = eye.forward.cross(Vec3::Y).normalize_or(Vec3::X);
+    let up = right.cross(eye.forward).normalize_or(Vec3::Y);
+    let way =
+        eye.forward.normalize_or(Vec3::NEG_Z) + right * (x * 2.0 - 1.0) * side + up * (1.0 - y * 2.0) * tall;
+    way.normalize_or(Vec3::NEG_Z)
+}
+
+pub fn pointer_of(world: &World, eye: &Eye, cursor: [f32; 2], size: [u32; 2]) -> Pointer {
+    if crate::screen::is_flat(world) {
+        return Pointer::Nothing;
+    }
+    Pointer::Ray(eye.from, way_through(eye, cursor, size))
+}
+
 impl Session {
     pub fn hover(
         &mut self,
         screen: &Screen,
         frame: &crate::flat::Frame,
         (held, look, cursor): (u32, [f32; 2], [f32; 2]),
-        typed: &str,
+        (typed, pointer): (&str, Pointer),
     ) -> Result<bool> {
-        let point = frame.point(cursor);
-        let open = self.open_menus()?;
         let things = crate::eye::places(&mut self.world)?;
+        let covered = screen.widget(frame.point(cursor), |own| usable(&self.world, own));
+        let board = if covered.is_some() || pointer == Pointer::Nothing {
+            None
+        } else {
+            self.board_at(&things, pointer)?
+        };
+        let (frame, cursor) = board
+            .as_ref()
+            .map_or((frame, cursor), |aim| (&aim.frame, aim.cursor));
+        let point = frame.point(cursor);
+        let widget = |fits: &dyn Fn(Entity) -> bool| match &board {
+            Some(aim) => screen.boards.pick(aim, fits),
+            None => screen.widget(point, fits),
+        };
+        let spots: Vec<_> = match &board {
+            Some(aim) => screen.boards.spots(aim).collect(),
+            None => screen.spots(point).collect(),
+        };
+        let open = self.open_menus()?;
         let world = &self.world;
         let fits = |entity: Entity| {
             let inside = || {
                 let path = above(world, &things, entity);
                 path.iter().any(|parent| open.contains(parent))
             };
-            usable(world, entity) && (open.is_empty() || inside())
+            usable(world, entity) && (open.is_empty() || board.is_some() || inside())
         };
-        let list: Vec<_> = screen.spots(point).filter(|widget| fits(widget.entity)).collect();
-        let under = screen.widget(point, fits);
+        let list: Vec<_> = spots.into_iter().filter(|widget| fits(widget.entity)).collect();
+        let under = widget(&fits);
         let inside = |entity: Entity| {
             open.is_empty()
                 || above(world, &things, entity)
                     .iter()
                     .any(|parent| open.contains(parent))
         };
-        let tipped = screen.widget(point, |own| world.get::<Tip>(own).is_some() && inside(own));
-        let holder = screen.widget(point, |own| world.get::<Holder>(own).is_some() && inside(own));
+        let tipped = widget(&|own| world.get::<Tip>(own).is_some() && inside(own));
+        let holder = widget(&|own| world.get::<Holder>(own).is_some() && inside(own));
         let mut widgets = std::mem::take(&mut self.widgets);
         (widgets.tipped, widgets.holder, widgets.glass) = (tipped, holder, frame.glass.1);
-        if widgets.cursor != cursor {
+        widgets.on_board = board.map(|aim| aim.board);
+        if widgets.cursor != cursor || board.is_some() {
             (widgets.cursor, widgets.by_keys) = (cursor, false);
         }
         widgets.typed.push_str(typed);
@@ -106,10 +150,27 @@ impl Session {
         } else {
             held
         };
-        let any = !widgets.list.is_empty();
+        let any = !widgets.list.is_empty() && board.is_none();
         self.widgets = widgets;
         self.feed(held, look, cursor, frame);
         Ok(any)
+    }
+
+    fn board_at(&mut self, things: &crate::eye::Known, pointer: Pointer) -> Result<Option<Aim>> {
+        let aim = match pointer {
+            Pointer::Nothing => None,
+            Pointer::Found(aim) => Some(aim),
+            Pointer::Ray(from, way) => {
+                let aim = crate::boards::aim(&mut self.world, things, (from, way), None)?;
+                aim.filter(|aim| !self.physics.hides(from, way, aim.away))
+            }
+        };
+        for entity in crate::boards::list(&mut self.world)? {
+            if let Some(mut board) = self.world.get_mut::<WorldPanel>(entity) {
+                board.over = aim.is_some_and(|aim| aim.board == entity);
+            }
+        }
+        Ok(aim)
     }
 
     pub fn wheel(&mut self, screen: &Screen, point: Vec2, lines: f32) -> Result<()> {
@@ -149,7 +210,7 @@ impl Session {
         Ok(rows.first != old)
     }
 
-    pub fn aim(&mut self, eye: &Eye, [x, y]: [f32; 2], [wide, high]: [u32; 2]) {
+    pub fn aim(&mut self, eye: &Eye, cursor: [f32; 2], size: [u32; 2]) {
         let clicks = self.world.resource::<Controls>();
         if clicks.is_none_or(|controls| !controls.pressed(Button::Click)) {
             return;
@@ -158,14 +219,7 @@ impl Session {
         let aimed = if covered {
             None
         } else {
-            let tall = (eye.angle * 0.5).tan();
-            let side = tall * wide as f32 / high.max(1) as f32;
-            let right = eye.forward.cross(Vec3::Y).normalize_or(Vec3::X);
-            let up = right.cross(eye.forward).normalize_or(Vec3::Y);
-            let way = eye.forward.normalize_or(Vec3::NEG_Z)
-                + right * (x * 2.0 - 1.0) * side
-                + up * (1.0 - y * 2.0) * tall;
-            self.physics.aimed(eye.from, way)
+            self.physics.aimed(eye.from, way_through(eye, cursor, size))
         };
         if let Some(mut controls) = self.world.resource_mut::<Controls>() {
             controls.aimed = aimed;
@@ -248,7 +302,7 @@ impl Session {
         let Some((_, way)) = ways.into_iter().find(|(button, _)| controls.pressed(*button)) else {
             return Ok(());
         };
-        if widgets.list.len() < 2 && !widgets.by_keys {
+        if widgets.on_board.is_some() || widgets.list.len() < 2 && !widgets.by_keys {
             return Ok(());
         }
         let slides = widgets.chosen.filter(|_| widgets.by_keys && way.x != 0.0);

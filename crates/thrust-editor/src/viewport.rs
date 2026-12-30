@@ -60,6 +60,8 @@ fn mark_of(thing: &Thing) -> Option<Icon> {
     let has = |name: &str| thing.parts.contains_key(name);
     if has("Lamp") {
         Some(Icon::Lamp)
+    } else if has("WorldPanel") {
+        Some(Icon::Button)
     } else if has("Screen") {
         Some(Icon::Picture)
     } else if has("Scan") {

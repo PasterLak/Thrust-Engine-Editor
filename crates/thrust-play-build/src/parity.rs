@@ -10,14 +10,16 @@ const MANUAL: &str = include_str!("../../../docs/manual.md");
 const WAITS: &str = "a method runs to its end in each step, so it counts the seconds in a value of its part";
 const MATH: &str = "the language has its own";
 
-const NOT_IN_LUA: [(&str, &str); 4] = [
+const NOT_IN_LUA: [(&str, &str); 6] = [
     ("wait_until", "while not ... do wait() end"),
     ("length", "#list, and vectors have length()"),
     ("sin", "math.sin takes radians"),
     ("cos", "math.cos takes radians"),
+    ("asin", "math.asin gives radians"),
+    ("atan2", "math.atan2 gives radians"),
 ];
 
-const NOT_IN_OTHERS: [(&str, &str); 24] = [
+const NOT_IN_OTHERS: [(&str, &str); 26] = [
     ("changes", "compare with a value of the part"),
     ("wait", WAITS),
     ("wait_until", WAITS),
@@ -31,6 +33,8 @@ const NOT_IN_OTHERS: [(&str, &str); 24] = [
     ("floor", MATH),
     ("ceil", MATH),
     ("abs", MATH),
+    ("asin", MATH),
+    ("atan2", MATH),
     ("sqrt", MATH),
     ("min", MATH),
     ("max", MATH),

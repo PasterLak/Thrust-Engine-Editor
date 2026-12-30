@@ -62,6 +62,12 @@ pub const TIPS: &[Tip] = &[
         "Vertauscht links und rechts: Die Figur schaut in die andere Richtung.",
     ),
     (
+        "Sprite.corner",
+        "How far the corners of the rounded figure are rounded, in units of the scene. 0 chooses a quarter of the shorter side.",
+        "Насколько скруглены углы у скруглённой фигуры, в единицах сцены. 0: четверть короткой стороны.",
+        "Wie weit die Ecken der runden Figur gerundet sind, in Einheiten der Szene. 0 nimmt ein Viertel der kürzeren Seite.",
+    ),
+    (
         "Sprite.border",
         "Edge of the picture, in its pixels, that keeps its size when the sprite is stretched. For panels and buttons. 0 stretches everything.",
         "Край картинки в её пикселях, который не растягивается. Для панелей и кнопок. 0 — тянется всё.",

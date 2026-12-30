@@ -32,11 +32,11 @@ fn words_of<'p, 's>(rest: &'p [String], short: &'s mut [&'p str; SHORT]) -> &'s 
 fn packed(lua: &Lua, value: &Value) -> Result<Option<String>, String> {
     match value {
         Value::Nil => Ok(None),
-        Value::Table(own) if let Ok(Some(text)) = own.raw_get::<Option<String>>("text") => Ok(Some(text)),
+        Value::Table(own) if let Ok(Some(text)) = own.raw_get::<Option<String>>("=text") => Ok(Some(text)),
         Value::Table(own) => {
             let pack = lua.globals().raw_get::<mlua::Function>("record");
             let own = pack.and_then(|pack| pack.call::<mlua::Table>(own.clone()));
-            let text = own.and_then(|own| own.raw_get::<String>("text"));
+            let text = own.and_then(|own| own.raw_get::<String>("=text"));
             text.map(Some).map_err(|error| error.to_string())
         }
         _ => Err("the second value is a record: { power: 5 }".into()),

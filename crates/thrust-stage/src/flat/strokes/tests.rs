@@ -30,6 +30,7 @@ fn made(piece: Piece) -> Vec<Stroke> {
         half: vec2(16.0, 9.0),
         game: true,
         only_screen: true,
+        anchors: true,
         glass: (Vec2::ZERO, 1.8),
     };
     strokes(&[piece], (&frame, [1600, 900]), &mood(1.0), None, |_| false)

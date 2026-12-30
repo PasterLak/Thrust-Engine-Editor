@@ -73,6 +73,8 @@ pub struct Session {
     pub(crate) shelf: Shelf,
     pub(crate) footing: Footing,
     maker: Maker,
+    cloths: crate::cloths::Cloths,
+    grasps: crate::grasps::Grasps,
 }
 
 fn jobs() -> Result<Jobs> {
@@ -110,6 +112,8 @@ impl Session {
             shelf,
             footing: Footing::default(),
             maker: Maker::new(root),
+            cloths: crate::cloths::Cloths::default(),
+            grasps: crate::grasps::Grasps::default(),
         })
     }
 
@@ -197,6 +201,8 @@ impl Session {
         #[cfg(feature = "live")]
         self.history.clear();
         self.physics.clear();
+        self.cloths.clear(&mut self.world);
+        self.grasps.clear();
         self.footing = Footing::default();
         self.ways.clear();
         self.sounds.silence();
@@ -362,7 +368,9 @@ impl Session {
         self.ways.step(&mut self.world, &self.physics, pace)?;
         #[cfg(feature = "live")]
         self.laps.lap("ways");
+        self.grasps.step(&mut self.world, &self.physics, pace)?;
         self.physics.step(&mut self.world, pace)?;
+        self.cloths.step(&mut self.world, &mut self.physics, pace)?;
         #[cfg(feature = "live")]
         self.laps.lap("physics");
         crate::chase::step(&mut self.world, pace)?;
