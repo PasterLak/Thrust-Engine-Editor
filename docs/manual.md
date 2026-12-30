@@ -771,7 +771,7 @@ The Output window (F8) shows what scripts print and what goes wrong, and also ev
 | Thing in the list | a field that means a thing, a hole of a block, another thing, between two things, the scene (moves it there), Files (makes a prefab), the folder `materials` |
 | Color swatch | another color field, a thing |
 | Title of a part | another place in the properties, another thing (moves it, Ctrl copies it) |
-| Files from Explorer (Windows) | the scene, a thing, a field, a window: glTF, PNG, JPEG, WAV, OGG, Tiled maps, scripts are copied into the project. A folder comes with all its pictures, sounds and models |
+| Files from Explorer (Windows) | the scene, a thing, a field, a window: glTF, OBJ, PNG, JPEG, WAV, OGG, MP3, FLAC, Tiled maps, scripts are copied into the project. A folder comes with all its pictures, sounds and models |
 | Any of these with a name | the code, which gets the name as text |
 
 ## Files and right click
@@ -1076,7 +1076,7 @@ World properties, `2D`: `2D scene` turns the scene flat, with a background color
 - `When… then…` also knows: its value changes, the mouse comes over it or leaves it, something is put into it, a condition becomes true. `Only if` adds a condition: `coins >= 10 and door = open`, `not Lamp.Toggle.on`, `my.Bar.value < 0.2`, `can_open(me, red_door)`. Values in braces work in what it does: `best = {coins}`.
 - Blocks reach every value of every thing: `value of %`, `is % on?`, `change % to %` with paths such as `Door.Place.position.y`, or `Bar.value` for the own part. Scripts do the same with `get`, `is_on` and `set`.
 - On wide screens a piece keeps to its side together with everything inside it.
-- `Is music` in a `Sound` puts it under the music volume, everything else is effects. Sounds are 16-bit WAV or OGG Vorbis.
+- `Is music` in a `Sound` puts it under the music volume, everything else is effects. Sounds are WAV, OGG Vorbis, MP3 or FLAC.
 
 ### Sound made by a script
 

@@ -1,7 +1,7 @@
 use lewton::inside_ogg::OggStreamReader;
 use std::io::Cursor;
 use std::sync::Arc;
-use thrust_audio::Frame;
+use thrust_audio::{Frame, Track};
 use thrust_core::{Error, Result};
 
 const LONG: f32 = 10.0;
@@ -68,6 +68,8 @@ impl Wave {
     pub fn read(bytes: Vec<u8>) -> Result<Self> {
         if bytes.starts_with(b"OggS") {
             Self::from_ogg(bytes.into())
+        } else if !bytes.starts_with(b"RIFF") {
+            Self::from_packed(bytes)
         } else {
             Self::from_wav(&bytes)
         }
@@ -108,9 +110,17 @@ impl Wave {
         Self::new(samples, channels, rate)
     }
 
+    fn from_packed(bytes: Vec<u8>) -> Result<Self> {
+        let track = Track::open(bytes).map_err(|_| broken("not a WAV, OGG, MP3 or FLAC file"))?;
+        let frames = track.decode()?;
+        let whole = |level: f32| (level.clamp(-1.0, 1.0) * 32767.0) as i16;
+        let samples = frames.into_iter().flatten().map(whole).collect();
+        Self::new(samples, 2, track.rate() as f32)
+    }
+
     fn from_wav(bytes: &[u8]) -> Result<Self> {
         if bytes.len() < 12 || &bytes[..4] != b"RIFF" || &bytes[8..12] != b"WAVE" {
-            return Err(broken("not a WAV or OGG file"));
+            return Err(broken("a damaged WAV file"));
         }
         let (mut format, mut rest) = (None, &bytes[12..]);
         while let Some((header, body)) = rest.split_first_chunk::<8>() {

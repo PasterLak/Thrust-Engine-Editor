@@ -51,7 +51,8 @@ The editor holds nothing for export, so it stays small and a new game plays at o
 | `thrust-editor --mcp <dir>` | the same as tools for AI agents |
 | `thrust-editor --agents <dir>` | let AI agents in an older project use these tools by themselves |
 | `tools/release.sh` | build the editor and its ready engine |
-| `tools/check.sh`, `tools/test.sh` | checks and tests |
+| `tools/check.sh`, `tools/test.sh` | checks and tests, GitHub runs them too |
+| `tools/pin-engine.sh` | name the commit of the engine this version belongs to, in `engine.commit` |
 
 `sdk/` is renewed when the game crates of this repository change, or with `thrust-editor --prepare`.
 

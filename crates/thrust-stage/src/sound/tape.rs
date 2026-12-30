@@ -192,6 +192,17 @@ mod tests {
         assert!(!tape.ended);
     }
 
+    #[test]
+    fn mp3_and_flac_are_read_too() {
+        for (bytes, seconds) in [
+            (&include_bytes!("tone.mp3")[..], 0.4),
+            (include_bytes!("tone.flac"), 0.1),
+        ] {
+            let wave = Wave::read(bytes.to_vec()).unwrap();
+            assert!((wave.seconds - seconds).abs() < 0.1, "{}", wave.seconds);
+        }
+    }
+
     fn loud(at: f32, seconds: f32) -> (f32, f32, bool) {
         let wave = Arc::new(Wave::read(include_bytes!("long.ogg").to_vec()).unwrap());
         assert!(matches!(wave.body, Body::Long(_)) && (wave.seconds - 14.0).abs() < 0.1);

@@ -137,7 +137,9 @@ pub fn is_sky(path: &str) -> bool {
 
 pub fn is_sound(path: &str) -> bool {
     let path = path.to_lowercase();
-    path.ends_with(".wav") || path.ends_with(".ogg")
+    [".wav", ".ogg", ".mp3", ".flac"]
+        .iter()
+        .any(|end| path.ends_with(end))
 }
 
 fn additions(work: &Work, out: &mut Vec<Entry>) {

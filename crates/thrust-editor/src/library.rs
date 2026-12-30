@@ -1,5 +1,6 @@
 use crate::palette::{is_film, is_foreign_film, is_model, is_picture, is_scan, is_sky, is_sound};
 use crate::tiled::{Chart, is_map};
+use crate::wavefront::is_wavefront;
 use serde_json::Value;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
@@ -147,7 +148,10 @@ fn import(file: &Path, assets: &Path, scripts: &Path, own: &str) -> Result<Optio
         let inner = std::fs::read_dir(file).map_err(failed())?.flatten();
         let mut inner: Vec<_> = inner.map(|entry| entry.path()).collect();
         inner.sort();
-        if let Some(model) = inner.iter().find(|path| is_model(&path.to_string_lossy())) {
+        if let Some(model) = inner
+            .iter()
+            .find(|path| is_model(&path.to_string_lossy()) || is_wavefront(&path.to_string_lossy()))
+        {
             return import(model, assets, scripts, own);
         }
         if let Some(map) = inner.iter().find(|path| is_map(&path.to_string_lossy())) {
@@ -185,6 +189,11 @@ fn import(file: &Path, assets: &Path, scripts: &Path, own: &str) -> Result<Optio
         }
         put(file, &folder.join(&*name))?;
         return Ok(Some(Cargo::Model(format!("{group}/{stem}/{name}"))));
+    }
+    if is_wavefront(&name) {
+        let group = group("models");
+        let model = crate::wavefront::convert(file, &assets.join(&group).join(&*stem), &stem)?;
+        return Ok(Some(Cargo::Model(format!("{group}/{stem}/{model}"))));
     }
     if is_map(&name) {
         let path = format!("{}/{stem}", group("tiles"));
@@ -240,17 +249,15 @@ fn import(file: &Path, assets: &Path, scripts: &Path, own: &str) -> Result<Optio
 fn advice(name: &str) -> &'static str {
     let end = name.rsplit('.').next().unwrap_or_default().to_lowercase();
     match end.as_str() {
-        "fbx" | "obj" | "blend" | "dae" | "3ds" | "max" | "stl" | "usd" | "usdz" => {
+        "fbx" | "blend" | "dae" | "3ds" | "max" | "stl" | "usd" | "usdz" => {
             "this kind of model cannot be read, save it as glTF (.glb), for example with Blender"
         }
-        "mp3" | "flac" | "aac" | "m4a" | "wma" | "opus" => {
-            "this kind of sound cannot be read, save it as OGG or WAV"
-        }
+        "aac" | "m4a" | "wma" | "opus" => "this kind of sound cannot be read, save it as OGG, MP3 or WAV",
         "ase" | "aseprite" | "psd" | "kra" | "xcf" | "webp" | "gif" | "tga" | "bmp" | "tif" | "tiff"
         | "dds" | "exr" | "svg" => "this kind of picture cannot be read, save it as PNG",
         "avi" | "mkv" | "mov" | "webm" | "wmv" => "this kind of film cannot be read, save it as MP4",
         _ => {
-            "this kind of file cannot be read. These can: glTF, PLY, SPLAT, PNG, JPEG, HDR, WAV, OGG, MP4, IVF, TMX and scripts"
+            "this kind of file cannot be read. These can: glTF, OBJ, PLY, SPLAT, PNG, JPEG, HDR, WAV, OGG, MP3, FLAC, MP4, IVF, TMX and scripts"
         }
     }
 }

@@ -104,6 +104,7 @@ mod versions;
 mod view;
 mod viewport;
 mod watch;
+mod wavefront;
 mod words;
 mod work;
 

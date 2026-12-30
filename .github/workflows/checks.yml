@@ -1,0 +1,43 @@
+name: checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  CARGO_TERM_COLOR: never
+jobs:
+  checks:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+        working-directory: ThrustEditor
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: ThrustEditor
+      - run: echo "commit=$(tr -d '\r\n' < engine.commit)" >> "$GITHUB_OUTPUT"
+        id: engine
+      - uses: actions/checkout@v4
+        with:
+          repository: PasterLak/Thrust-Engine
+          ref: ${{ steps.engine.outputs.commit }}
+          path: ThrustEngine
+      - run: rustup toolchain install stable --component clippy,rustfmt
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: ThrustEditor
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libasound2-dev libudev-dev libwayland-dev libxkbcommon-dev
+      - run: cargo fetch
+      - run: bash tools/ci.sh bash tools/check.sh
+      - run: bash tools/ci.sh bash tools/test.sh --no-fail-fast

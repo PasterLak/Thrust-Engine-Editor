@@ -8,7 +8,6 @@ See the reports of `tools/drive.sh`. The list in `docs/manual.md` holds only wha
 
 | What | Why, and what it needs |
 | --- | --- |
-| Checks on a server for Linux, Windows and macOS | No workflow yet. It needs the engine beside the editor at a fixed commit and a software renderer |
 | Migrations of old projects | `thrust.json` holds `format`, and newer formats are refused. There is no second format yet. `code/` is written once and not renewed when the glue changes |
 | Saved games through `thrust_platform::Saves` | `thrust-stage/src/saves.rs` keeps the file before the last one, but has no upgrade of old versions |
 | One measure for the size of text | `size_of_words` in `thrust-play/src/layout.rs` is an estimate, so frames do not fit wide words exactly |
