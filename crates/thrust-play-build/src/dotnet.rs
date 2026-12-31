@@ -154,7 +154,7 @@ impl Dotnet {
         let _ = fs::remove_file(&stamp);
         let fresh = target.join(format!("{name}.dll"));
         let mut lines = vec![
-            format!("-optimize{}", if live { "-" } else { "+" }),
+            "-optimize+".to_owned(),
             "-nostdlib -target:library -unsafe -debug:embedded -deterministic -nullable:annotations"
                 .to_owned(),
             "-langversion:latest -nowarn:0169,0649,8632 -warn:0".to_owned(),

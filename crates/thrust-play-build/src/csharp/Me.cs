@@ -28,13 +28,85 @@ namespace Thrust
         static string Line(string name, string[] given) =>
             string.Join(Apart, given.Select(one => (one ?? "").Replace(Apart, ' ')).Prepend(name));
 
-        unsafe void Do(string name, params string[] given)
+        const int Room = 512;
+
+        static bool Fits(string name, string text) => (name.Length + text.Length) * 3 + 32 <= Room && !text.Contains(Apart);
+
+        unsafe bool Short(string name, string text, ref Vector4 numbers, uint count)
+        {
+            text ??= "";
+            if (!Fits(name, text)) return false;
+            var place = stackalloc byte[Room];
+            var first = System.Text.Encoding.UTF8.GetBytes(name, new Span<byte>(place, Room));
+            var second = System.Text.Encoding.UTF8.GetBytes(text, new Span<byte>(place + first, Room - first));
+            var brief = new Brief
+            {
+                Name = place,
+                Text = place + first,
+                NameLength = (uint)first,
+                TextLength = (uint)second,
+                Numbers = numbers,
+                Count = count,
+            };
+            if (Bridge.Now->Get(Bridge.Now->World, Bridge.Short, Entity.Bits, &brief) == 0) return false;
+            numbers = brief.Numbers;
+            return true;
+        }
+
+        unsafe bool Order(string name, string text, Vector4 numbers, uint count)
+        {
+            text ??= "";
+            if (!Fits(name, text)) return false;
+            var place = stackalloc byte[Room];
+            *(Vector4*)place = numbers;
+            var used = 16 + System.Text.Encoding.UTF8.GetBytes(name, new Span<byte>(place + 16, Room - 16));
+            place[used++] = (byte)Apart;
+            used += System.Text.Encoding.UTF8.GetBytes(text, new Span<byte>(place + used, Room - used));
+            Bridge.Put(Bridge.Brief, count, Entity.Bits, place, used);
+            return true;
+        }
+
+        void Do(string name, float one) => Order(name, "", new Vector4(one, 0f, 0f, 0f), 1);
+        void Do(string name, float one, float two) => Order(name, "", new Vector4(one, two, 0f, 0f), 2);
+        void Do(string name, float one, float two, float three) => Order(name, "", new Vector4(one, two, three, 0f), 3);
+        void Do(string name) => Order(name, "", default, 0);
+        void Do(string name, string text)
+        {
+            if (!Order(name, text, default, 0)) Post(name, text);
+        }
+        void Do(string name, string text, float one)
+        {
+            if (!Order(name, text, new Vector4(0f, one, 0f, 0f), 2)) Post(name, text, Of(one));
+        }
+        void Do(string name, params string[] given) => Post(name, given);
+
+        unsafe void Post(string name, params string[] given)
         {
             var bytes = System.Text.Encoding.UTF8.GetBytes(Line(name, given));
             fixed (byte* start = bytes) Bridge.Put(Bridge.Order, 0, Entity.Bits, start, bytes.Length);
         }
 
         string Text(string name, params string[] given) => Bridge.Ask(14, Entity.Bits + "\n" + Line(name, given));
+        bool Flag(string name, string text = "")
+        {
+            Vector4 found = default;
+            return Short(name, text, ref found, 0) ? found.X != 0f : Text(name, text) == "1";
+        }
+        float Number(string name, string text = "")
+        {
+            Vector4 found = default;
+            return Short(name, text, ref found, 0) ? found.X : Read(Text(name, text));
+        }
+        float Number(string name, float one, float two = 0f)
+        {
+            var found = new Vector4(one, two, 0f, 0f);
+            return Short(name, "", ref found, 2) ? found.X : Read(Text(name, Of(one), Of(two)));
+        }
+        Vector3 Spot(string name)
+        {
+            Vector4 found = default;
+            return Short(name, "", ref found, 0) ? new Vector3(found.X, found.Y, found.Z) : Spot(name, []);
+        }
         bool Flag(string name, params string[] given) => Text(name, given) == "1";
         float Number(string name, params string[] given) => Read(Text(name, given));
         static float Read(string text) => float.TryParse(text, System.Globalization.NumberStyles.Float, Plain, out var value) ? value : 0f;
@@ -51,13 +123,13 @@ namespace Thrust
             return all.Length < 3 ? default : new Vector3(Read(all[0]), Read(all[1]), Read(all[2]));
         }
 
-        public float X { get => Number("x"); set => Do("set_x", Of(value)); }
-        public float Y { get => Number("y"); set => Do("set_y", Of(value)); }
-        public float Z { get => Number("z"); set => Do("set_z", Of(value)); }
-        public float Direction { get => Number("direction"); set => Do("set_direction", Of(value)); }
-        public float Size { get => Number("size"); set => Do("set_size", Of(value)); }
+        public float X { get => Number("x"); set => Do("set_x", value); }
+        public float Y { get => Number("y"); set => Do("set_y", value); }
+        public float Z { get => Number("z"); set => Do("set_z", value); }
+        public float Direction { get => Number("direction"); set => Do("set_direction", value); }
+        public float Size { get => Number("size"); set => Do("set_size", value); }
         public string Words { get => Text("words"); set => Do("set_words", value); }
-        public float Value { get => Number("value"); set => Do("set_value", Of(value)); }
+        public float Value { get => Number("value"); set => Do("set_value", value); }
         public string Name => Text("name");
         public float Time => Number("time");
         public float Delta => Number("delta");
@@ -68,61 +140,61 @@ namespace Thrust
         /// <summary>All messages that were sent in the last step.</summary>
         public string[] Messages => List("messages");
 
-        public void Move(float x, float y, float z = 0f) => Do("move", Of(x), Of(y), Of(z));
-        public void Put(float x, float y, float z = 0f) => Do("put", Of(x), Of(y), Of(z));
+        public void Move(float x, float y, float z = 0f) => Do("move", x, y, z);
+        public void Put(float x, float y, float z = 0f) => Do("put", x, y, z);
         public void Put(Vector3 place) => Put(place.X, place.Y, place.Z);
         public void Put(Who who) => GoTo(who);
         public void GoTo(Who who) => Do("go_to", who.Text);
-        public void Forward(float steps) => Do("forward", Of(steps));
-        public void Turn(float degrees) => Do("turn", Of(degrees));
+        public void Forward(float steps) => Do("forward", steps);
+        public void Turn(float degrees) => Do("turn", degrees);
         public void Face(Who who) => Do("face", who.Text);
-        public void Follow(Who who, float speed) => Do("follow", who.Text, Of(speed));
+        public void Follow(Who who, float speed) => Do("follow", who.Text, speed);
         public void WalkTo(Who who) => Do("walk_to", who.Text);
         public void StopWalking() => Do("stop_walking");
         public bool HasArrived() => Flag("has_arrived");
-        public void Trail(Who who, float softness = 0.2f) => Do("trail", who.Text, Of(softness));
-        public void Walk(float speed) => Do("walk", Of(speed));
+        public void Trail(Who who, float softness = 0.2f) => Do("trail", who.Text, softness);
+        public void Walk(float speed) => Do("walk", speed);
         public Vector3 Steer() => Spot("steer");
-        public void RunAndJump(float speed, float jump) => Do("run_and_jump", Of(speed), Of(jump));
-        public void Push(float x, float y, float z = 0f) => Do("push", Of(x), Of(y), Of(z));
-        public void SetVelocity(float x, float y) => Do("set_velocity", Of(x), Of(y));
-        public void SetVelocity(float x, float y, float z) => Do("set_velocity", Of(x), Of(y), Of(z));
+        public void RunAndJump(float speed, float jump) => Do("run_and_jump", speed, jump);
+        public void Push(float x, float y, float z = 0f) => Do("push", x, y, z);
+        public void SetVelocity(float x, float y) => Do("set_velocity", x, y);
+        public void SetVelocity(float x, float y, float z) => Do("set_velocity", x, y, z);
         public Vector3 Velocity() => Spot("velocity");
         public Vector3 Position() => Spot("position");
-        public void JumpUp(float speed) => Do("jump_up", Of(speed));
+        public void JumpUp(float speed) => Do("jump_up", speed);
         public void HoldStill(bool still = true) => Do("hold_still", Of(still));
         public void Bounce() => Do("bounce");
         public void StayOnScreen() => Do("stay_on_screen");
         public bool Grounded() => Flag("grounded");
         public void Rotate(float degrees, string axis) => Do("rotate", Of(degrees), axis);
-        public void SetTurn(string axis, float degrees) => Do("set_turn", axis, Of(degrees));
-        public void TurnAll(float x, float y, float z) => Do("turn_all", Of(x), Of(y), Of(z));
+        public void SetTurn(string axis, float degrees) => Do("set_turn", axis, degrees);
+        public void TurnAll(float x, float y, float z) => Do("turn_all", x, y, z);
         public float RotationOf(string axis) => Number("rotation_of", axis);
         public void LookAt(Who who) => Do("look_at", who.Text);
-        public void TurnTowards(Who who, float degrees) => Do("turn_towards", who.Text, Of(degrees));
+        public void TurnTowards(Who who, float degrees) => Do("turn_towards", who.Text, degrees);
         public float WayTo(Who who) => Number("way_to", who.Text);
         public void SpinBody(float degrees, string axis) => Do("spin_body", Of(degrees), axis);
         /// <summary>One step of the way. Call it in each step, with the seconds that are left.</summary>
-        public void Glide(float seconds, float x, float y) => Do("glide", Of(seconds), Of(x), Of(y));
+        public void Glide(float seconds, float x, float y) => Do("glide", seconds, x, y);
         /// <summary>One step of the turn. Call it in each step, with the degrees and the seconds that are left.</summary>
         public void TurnSlowly(float degrees, string axis, float seconds) => Do("turn_slowly", Of(degrees), axis, Of(seconds));
 
-        public void Paint(float red, float green, float blue) => Do("paint", Of(red), Of(green), Of(blue));
-        public void SeeThrough(float percent) => Do("see_through", Of(percent));
-        public void Grow(float percent) => Do("grow", Of(percent));
+        public void Paint(float red, float green, float blue) => Do("paint", red, green, blue);
+        public void SeeThrough(float percent) => Do("see_through", percent);
+        public void Grow(float percent) => Do("grow", percent);
         public void Hide() => Do("hide");
         public void Show() => Do("show");
         public void SetPicture(string file) => Do("set_picture", file);
         public void SetFigure(string name) => Do("set_figure", name);
-        public void SetFrame(float frame) => Do("set_frame", Of(frame));
+        public void SetFrame(float frame) => Do("set_frame", frame);
         public void NextFrame() => Do("next_frame");
-        public void Animate(float first, float last, float pace) => Do("animate", Of(first), Of(last), Of(pace));
+        public void Animate(float first, float last, float pace) => Do("animate", first, last, pace);
         public void Mirror(bool on = true) => Do("mirror", Of(on));
-        public void SetLayer(float layer) => Do("set_layer", Of(layer));
-        public void SetSparks(float rate) => Do("set_sparks", Of(rate));
-        public void Burst(float count) => Do("burst", Of(count));
+        public void SetLayer(float layer) => Do("set_layer", layer);
+        public void SetSparks(float rate) => Do("set_sparks", rate);
+        public void Burst(float count) => Do("burst", count);
         public void Write(string text) => Do("write", text);
-        public void CameraHeight(float height) => Do("camera_height", Of(height));
+        public void CameraHeight(float height) => Do("camera_height", height);
         public void Act(string clip) => Do("act", clip);
         public void ActOnce(string clip) => Do("act_once", clip);
         public void ActOver(string clip = "") => Do("act_over", clip);
@@ -130,7 +202,7 @@ namespace Thrust
         public bool HasActed() => Flag("has_acted");
         public void StartTrack() => Do("start_track");
         public void StopTrack() => Do("stop_track");
-        public void StartFilm(float seconds = 0f) => Do("start_film", Of(seconds));
+        public void StartFilm(float seconds = 0f) => Do("start_film", seconds);
         public void StopFilm() => Do("stop_film");
         public float FilmTime() => Number("film_time");
         /// <summary>Fills the tile map of this thing with a map like the one of the sample.</summary>
@@ -144,7 +216,7 @@ namespace Thrust
         public void Print(string text) => Do("print", text);
         public void PlaySound(string file = "") => Do("play_sound", file);
         public void StopSounds() => Do("stop_sounds");
-        public void SetVolume(float percent) => Do("set_volume", Of(percent));
+        public void SetVolume(float percent) => Do("set_volume", percent);
 
         public void Send(string message) => Do("send", message);
         /// <summary>Sends values along: me.Send("hit", new { power = 5 }, to: enemy). Without to everybody gets it.</summary>
@@ -171,7 +243,7 @@ namespace Thrust
         }
         public bool Heard(string message) => Flag("heard", message);
         /// <summary>The luck of the game, the same as in the other languages.</summary>
-        public float Random(float low, float high) => Number("random", Of(low), Of(high));
+        public float Random(float low, float high) => Number("random", low, high);
         public void GoToScene(string name) => Do("go_to_scene", name);
         /// <summary>Loads the scene of this file: me.LoadScene("cave").</summary>
         public void LoadScene(string name) => Do("load_scene", name);
@@ -190,17 +262,17 @@ namespace Thrust
         public void Make(string prefab, float x, float y, float z = 0f) => Do("make", prefab, Of(x), Of(y), Of(z));
         public void Make(string prefab, Vector3 place) => Make(prefab, place.X, place.Y, place.Z);
         /// <summary>100 is the usual speed of time, 5 the slowest and 200 the fastest.</summary>
-        public void GameSpeed(float percent) => Do("game_speed", Of(percent));
-        public void ShakeCamera(float strength, float seconds = 0.3f) => Do("shake_camera", Of(strength), Of(seconds));
-        public void ShakePad(float percent, float seconds = 0.2f) => Do("shake_pad", Of(percent), Of(seconds));
+        public void GameSpeed(float percent) => Do("game_speed", percent);
+        public void ShakeCamera(float strength, float seconds = 0.3f) => Do("shake_camera", strength, seconds);
+        public void ShakePad(float percent, float seconds = 0.2f) => Do("shake_pad", percent, seconds);
         public void Remove() => Do("remove");
         public void OpenMenu(string name) => Do("open_menu", name);
         public void CloseMenu(string name) => Do("close_menu", name);
-        public void Tune(string what, float percent) => Do("tune", what, Of(percent));
+        public void Tune(string what, float percent) => Do("tune", what, percent);
         public void SaveGame(string name) => Do("save_game", name);
         public void LoadGame(string name) => Do("load_game", name);
         public bool HasSave(string name) => Flag("has_save", name);
-        public void Remember(string name, float number) => Do("remember", name, Of(number));
+        public void Remember(string name, float number) => Do("remember", name, number);
         public float Recall(string name) => Number("recall", name);
         public void RememberText(string name, string words) => Do("remember_text", name, words);
         public string RecallText(string name) => Text("recall_text", name);
@@ -212,7 +284,7 @@ namespace Thrust
         /// <summary>The name of the first solid thing in the way this thing looks, or an empty text.</summary>
         public string ThingAhead(float reach) => Text("thing_ahead", Of(reach));
         /// <summary>How far the way ahead is free, at most `reach`.</summary>
-        public float FreeAhead(float reach) => Number("free_ahead", Of(reach));
+        public float FreeAhead(float reach) => Number("free_ahead", reach);
         public int CountOf(Who who) => (int)Number("count_of", who.Text);
         /// <summary>The nearest thing with this name, or `Entity.None`.</summary>
         public Entity Nearest(Who who) => All("nearest", who).FirstOrDefault();

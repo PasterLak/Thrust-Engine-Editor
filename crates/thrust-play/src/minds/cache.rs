@@ -1,7 +1,7 @@
 use crate::blocks::{Me, is_called};
 use crate::goal::Goal;
 use crate::lua::slots::part_name;
-use crate::rules::plain;
+use crate::rules::is_plain;
 use crate::{Name, Place};
 use thrust_core::QuickMap;
 use thrust_core::math::Vec3;
@@ -156,7 +156,7 @@ impl Cache {
             let world: &World = me.world;
             let same = |entity: &Entity| {
                 let own = world.get::<Name>(*entity);
-                own.is_some_and(|own| is_called(&own.text, name) || plain(&own.text) == name)
+                own.is_some_and(|own| is_called(&own.text, name) || is_plain(&own.text, name))
             };
             let found = world
                 .entities()
@@ -208,6 +208,19 @@ impl Cache {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_name_is_compared_without_being_written_down() {
+        for name in ["Red Door", " red  door ", "Tür 3", "a_b", "__a", "", "Red-Door!"] {
+            for other in ["red_door", "tür_3", "a_b", "_a", "", "red_door_", "red"] {
+                assert_eq!(
+                    is_plain(name, other),
+                    crate::rules::plain(name) == other,
+                    "{name} {other}"
+                );
+            }
+        }
+    }
 
     #[test]
     fn only_own_fields_are_found() {

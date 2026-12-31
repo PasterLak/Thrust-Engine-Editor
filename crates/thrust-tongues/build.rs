@@ -8,6 +8,8 @@ mod given {
     include!("given.rs");
 }
 
+include!("cost.rs");
+
 const RUST: &[(&str, &str)] = &[
     ("put", "me.put(Vec3::new(1.0, 2.0, 3.0))"),
     ("move", "me.shift(1.0, 0.5, 0.25)"),
@@ -294,6 +296,9 @@ fn main() -> io::Result<()> {
     for (name, text) in self::scripts()? {
         fs::write(scripts.join(name), text)?;
     }
+    for (name, line) in COST {
+        fs::write(scripts.join(name).with_extension("blocks"), cost_script(line))?;
+    }
     let sharp = dotnet::find().is_some();
     if !sharp {
         for file in fs::read_dir(&scripts)?.flatten() {
@@ -307,6 +312,7 @@ fn main() -> io::Result<()> {
         }
     }
     println!("cargo::rerun-if-changed=given.rs");
+    println!("cargo::rerun-if-changed=cost.rs");
     println!("cargo::rerun-if-changed=project");
     println!("cargo::rustc-env=TONGUES_PROJECT={}", root.display());
     println!("cargo::rustc-env=TONGUES_SHARP={sharp}");

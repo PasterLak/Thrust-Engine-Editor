@@ -392,11 +392,14 @@ fn work<T: Script>(engine: &Engine, world: &mut World, mine: &[Entity]) -> Done<
         let lay = scope.create_function(|_, (id, what, value): (i64, u8, Value)| {
             Ok(near::lay(&mut me.borrow_mut(), id, what, &value))
         })?;
+        let quick = scope.create_function(|_, (word, first, second): (u8, Value, Value)| {
+            Ok(near::quick(&mut me.borrow_mut(), word, &first, &second))
+        })?;
         let seek = scope
             .create_function(|_, name: mlua::LuaString| Ok(near::seek(&me.borrow(), &name.to_str()?)))?;
         tools
             .get::<Function>("near")?
-            .call::<()>((&see, &lay, seek, &get, &set))?;
+            .call::<()>((&see, &lay, seek, &get, &set, quick))?;
         tools.get::<Function>("hands")?.call::<()>((other, &row))?;
         tools.get::<Function>("bind")?.call::<()>((
             ask,

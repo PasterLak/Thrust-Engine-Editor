@@ -10,6 +10,7 @@ thrust-play.workspace = true
 
 [dev-dependencies]
 serde_json.workspace = true
+thrust-jobs.workspace = true
 thrust-play-build.workspace = true
 thrust-stage = { path = "../thrust-stage", features = ["trial"] }
 

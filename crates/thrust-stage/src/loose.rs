@@ -194,6 +194,7 @@ mod tests {
     use std::time::Duration;
 
     mod castle;
+    mod cost;
     mod decisions;
     mod detective;
     mod gadgets;

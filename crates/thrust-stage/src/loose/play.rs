@@ -15,8 +15,35 @@ pub struct Stand<'a, 'w> {
     pub cells: Cells<'a>,
 }
 
+pub const MOST: usize = 6;
+#[cfg(test)]
+pub const QUICK: [&str; 10] = [
+    "add", "subtract", "multiply", "divide", "less", "more", "and", "or", "same", "not",
+];
+
+#[derive(Clone, Copy)]
+enum Sum {
+    Add,
+    Subtract,
+    Multiply,
+    Divide,
+}
+
+#[derive(Clone, Copy)]
+enum Test {
+    Less,
+    More,
+    And,
+    Or,
+    Same,
+    Alike,
+}
+
 enum Ask {
-    Known(Worth),
+    Known(Worth<'static>),
+    Sum(Sum, Box<[Ask; 2]>),
+    Test(Test, Box<[Ask; 2]>),
+    Not(Box<Ask>),
     Variable(Home),
     Work(Work, Vec<Ask>),
     Turned(Type, Box<Ask>),
@@ -90,9 +117,11 @@ impl Stand<'_, '_> {
         cells.get_mut(home.place)
     }
 
-    fn worth(&mut self, ask: &Ask) -> Worth {
+    fn worth<'k>(&mut self, ask: &'k Ask) -> Worth<'k> {
         match ask {
-            Ask::Known(worth) => worth.clone(),
+            Ask::Known(worth) => worth.lent(),
+            Ask::Sum(..) => Worth::Number(self.number(ask)),
+            Ask::Test(..) | Ask::Not(_) => Worth::Flag(self.flag(ask)),
             Ask::Variable(home) => match self.cell(*home) {
                 Some(Cell::Number(value)) => Worth::Number(*value),
                 Some(Cell::Text(text)) => Worth::Text(text.clone()),
@@ -101,25 +130,78 @@ impl Stand<'_, '_> {
                 _ => Worth::Number(0.0),
             },
             Ask::Work(work, asks) => {
-                let given: Vec<_> = asks.iter().map(|ask| self.worth(ask)).collect();
-                work(self, &given)
+                let mut given = [const { Worth::Nothing }; MOST];
+                for (place, ask) in given.iter_mut().zip(asks) {
+                    *place = self.worth(ask);
+                }
+                work(self, &given[..asks.len().min(MOST)])
             }
             Ask::Turned(kind, ask) => self.worth(ask).into_type(*kind),
         }
     }
 
     fn number(&mut self, ask: &Ask) -> f32 {
-        number(&[self.worth(ask)], 0)
+        match ask {
+            Ask::Known(Worth::Number(value)) => *value,
+            Ask::Variable(home) => match self.cell(*home) {
+                Some(Cell::Number(value)) => *value,
+                _ => 0.0,
+            },
+            Ask::Sum(sum, sides) => {
+                let (one, other) = (self.number(&sides[0]), self.number(&sides[1]));
+                match sum {
+                    Sum::Add => one + other,
+                    Sum::Subtract => one - other,
+                    Sum::Multiply => one * other,
+                    Sum::Divide => run::divide(one, other),
+                }
+            }
+            _ => number(&[self.worth(ask)], 0),
+        }
     }
 
     fn flag(&mut self, ask: &Ask) -> bool {
-        self.worth(ask) == Worth::Flag(true)
+        match ask {
+            Ask::Test(test, sides) => {
+                let [one, other] = &**sides;
+                match test {
+                    Test::Less => self.number(one) < self.number(other),
+                    Test::More => self.number(one) > self.number(other),
+                    Test::Same => self.same(one, other),
+                    Test::Alike => run::alike(self.number(one), self.number(other)),
+                    Test::And => self.flag(one) & self.flag(other),
+                    Test::Or => self.flag(one) | self.flag(other),
+                }
+            }
+            Ask::Not(inner) => !self.flag(inner),
+            _ => self.worth(ask) == Worth::Flag(true),
+        }
+    }
+
+    fn seen<'k>(&'k self, ask: &'k Ask) -> Option<&'k str> {
+        match ask {
+            Ask::Known(Worth::Text(text)) => Some(text),
+            Ask::Variable(home) => match self.cell(*home) {
+                Some(Cell::Text(text)) => Some(text),
+                _ => None,
+            },
+            _ => None,
+        }
+    }
+
+    fn same(&mut self, one: &Ask, other: &Ask) -> bool {
+        if let (Some(one), Some(other)) = (self.seen(one), self.seen(other)) {
+            return one == other;
+        }
+        let (one, other) = ([self.worth(one)], [self.worth(other)]);
+        text(&one, 0) == text(&other, 0)
     }
 
     fn set(&mut self, home: Home, worth: Worth) {
         match (self.cell_mut(home), worth) {
             (Some(Cell::Number(own)), Worth::Number(value)) => *own = value,
             (Some(Cell::Text(own)), Worth::Text(text)) => *own = text,
+            (Some(Cell::Text(own)), Worth::Said(text)) => text.clone_into(own),
             (Some(Cell::Flag(own)), Worth::Flag(flag)) => *own = flag,
             (Some(Cell::List(own)), Worth::List(list)) => *own = list,
             _ => {}
@@ -211,10 +293,8 @@ impl Stand<'_, '_> {
             }
             Deed::Swing([degrees, axis, seconds], kept, next) => {
                 self.flow.wait = run::moment(self.number(seconds));
-                let axis = match self.worth(axis) {
-                    Worth::Text(name) => self.me.axis(&name),
-                    _ => 1,
-                };
+                let axis = [self.worth(axis)];
+                let axis = self.me.axis(text(&axis, 0));
                 self.flow.keep(*kept, axis as f32);
                 let speed = self.number(degrees) / self.flow.wait;
                 self.flow.keep(kept + 1, speed);
@@ -400,6 +480,26 @@ impl Maker<'_> {
         })
     }
 
+    fn quick(&self, block: &Block) -> Option<Ask> {
+        let sides = |kind: Type| Box::new([0, 1].map(|place| self.slot(block, place, kind)));
+        let sum = |sum: Sum| Some(Ask::Sum(sum, sides(Type::Number)));
+        let test = |test: Test, kind: Type| Some(Ask::Test(test, sides(kind)));
+        match block.is.id {
+            "add" => sum(Sum::Add),
+            "subtract" => sum(Sum::Subtract),
+            "multiply" => sum(Sum::Multiply),
+            "divide" => sum(Sum::Divide),
+            "less" => test(Test::Less, Type::Number),
+            "more" => test(Test::More, Type::Number),
+            "and" => test(Test::And, Type::Flag),
+            "or" => test(Test::Or, Type::Flag),
+            "same" if blocks::compares_numbers(self.program, block) => test(Test::Alike, Type::Number),
+            "same" => test(Test::Same, Type::Text),
+            "not" => Some(Ask::Not(Box::new(self.slot(block, 0, Type::Flag)))),
+            _ => None,
+        }
+    }
+
     fn filled(&self, block: &Block) -> Ask {
         let empty = Ask::Known(match block.is.form {
             Form::Value(Type::Text) => Worth::Text(String::new()),
@@ -407,6 +507,9 @@ impl Maker<'_> {
             Form::Value(_) => Worth::Number(0.0),
             _ => Worth::Nothing,
         });
+        if let Some(ask) = self.quick(block) {
+            return ask;
+        }
         let Some(work) = work(block.is.id) else {
             return empty;
         };

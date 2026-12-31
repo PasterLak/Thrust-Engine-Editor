@@ -140,10 +140,6 @@ impl<'w> Me<'w> {
         (self.own, self.made, self.copied, self.gone) = (own, made, copied, false);
     }
 
-    pub(super) fn finish(self) -> (bool, Vec<Entity>) {
-        (self.gone, self.twins)
-    }
-
     pub(crate) fn change<T: Component>(&mut self, work: impl FnOnce(&mut T)) -> bool {
         match self.world.get_mut::<T>(self.own) {
             Some(mut part) => {

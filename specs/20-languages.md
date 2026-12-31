@@ -59,6 +59,12 @@ The code of a language enters an exported game only if `scripts/` has files of t
 
 The C# compiler of the installed SDK is called directly (under a second). The assembly is put into the game library, so reloading that library reloads C# too; each build has its own assembly name, old ones stay in memory until the stage ends. The runtime starts at the first call, from `dotnet/` beside an exported game or from the SDK in the editor.
 
+`game.Me(self)` sends most commands without text: `Bridge.Short` asks at once and `Bridge.Brief` keeps an order for later, both with the name, one text and up to four numbers. `blocks/orders.rs` answers them with the same functions as the way through text, which is left for lists, long texts and answers in words. A question costs 0.04 to 0.16 us and an order 0.06 to 0.2 us, three to ten times less than through text.
+
+Scripts are compiled with optimization in the editor too.
+
+`thrust-tongues/tests/cost.rs` (ignored) prints the price of C# commands and of compiled blocks, `loose/tests/cost.rs` of `thrust-stage` the price of interpreted blocks. The first needs a folder `dotnet` beside the test program in a release build.
+
 NativeAOT would remove the runtime from exports. It needs the ILCompiler package from NuGet and a platform linker.
 
 ## Lua as built
@@ -67,6 +73,7 @@ NativeAOT would remove the runtime from exports. It needs the ILCompiler package
 - `thrust-play-build/src/lua.rs` runs the head of each script while the game is built and reads `part { }` and `shared { }`. The part becomes a Rust part with a `Memory`, shared values become fields of `Everyone`, together with those of blocks.
 - `thrust-play/src/lua.rs` runs the scripts: one virtual machine for the game, one system for each script. Values of a thing are put into the table `self` before the calls and taken back after them, so nothing lives in the machine between steps.
 - `lua/prelude.lua` is used by both crates: names of actions, vectors, and the messages for mistakes. `lua/ops.rs` does the actions, mostly through `Me` of the blocks.
+- Words that are called often (`turn`, `forward`, `random`, `distance_to`, `is_doing`, `holds`, `pressed`, `grounded`, `count_of`) and the axes go through `lua/near.rs`, a call with a number and two plain values. What does not fit there takes the usual way through `Desk::answer`, which also makes the message. The ignored test `what_words_cost` prints the price of each word: `turn` 0.3 us, `random` 0.2 us, `distance_to` 0.5 us, two to four times less than the usual way.
 - In the editor the game library looks at the files four times a second. New text is taken when it runs and declares the same values (`shape`). `thrust-editor/src/builder/quick.rs` decides the same way that no build is needed. First values are compared only there, because the library holds them.
 - Waiting has no coroutine, which could not be saved or rewound. `lua/flows.rs` cuts a function given to `when` into states before the machine reads the file, `lua/heads.rs` runs them with the same `Flow` as blocks: a number, a timer and a few kept numbers in `Memory`.
 - The linker leaves the virtual machine out of a game without Lua: checked by searching an exported program.

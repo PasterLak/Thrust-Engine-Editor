@@ -43,6 +43,29 @@ pub fn lay(me: &mut Me, id: i64, what: u8, value: &Value) -> bool {
     true
 }
 
+pub fn quick(me: &mut Me, word: u8, first: &Value, second: &Value) -> Value {
+    let done = |done: Option<()>| done.map_or(Value::Nil, |()| Value::Boolean(true));
+    let named = |work: &dyn Fn(&str) -> Value| match first {
+        Value::String(text) => text.to_str().map_or(Value::Nil, |text| work(&text)),
+        _ => Value::Nil,
+    };
+    match word {
+        1 => done(float(first).map(|degrees| me.turn(degrees))),
+        2 => done(float(first).map(|steps| me.forward(steps))),
+        3 => match (float(first), float(second)) {
+            (Some(low), Some(high)) => number(me.random(low, high)),
+            _ => Value::Nil,
+        },
+        4 => named(&|name| number(me.distance(name))),
+        5 => named(&|deed| Value::Boolean(me.is_doing(deed))),
+        6 => named(&|key| Value::Boolean(me.holds(key))),
+        7 => named(&|key| Value::Boolean(me.pressed(key))),
+        8 => Value::Boolean(me.grounded()),
+        9 => named(&|name| number(me.count(name))),
+        _ => Value::Nil,
+    }
+}
+
 pub fn seek(me: &Me, name: &str) -> Value {
     let found = me.find(name).or_else(|| me.itself(name));
     found.map_or(Value::Nil, id_of)

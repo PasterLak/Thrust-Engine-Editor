@@ -7,19 +7,52 @@ use thrust_reflect::Value;
 
 const APART: &str = "\u{1f}";
 
-struct Given<'g>(&'g [&'g str]);
+struct Given<'g> {
+    words: &'g [&'g str],
+    numbers: &'g [f32],
+}
+
+enum Answer {
+    Number(f32),
+    Flag(bool),
+    Spot(Vec3),
+    Words(String),
+}
+
+impl Answer {
+    fn text(self) -> String {
+        match self {
+            Self::Number(value) => said(value),
+            Self::Flag(yes) => flag(yes),
+            Self::Spot(place) => place.to_array().map(said).join(APART),
+            Self::Words(text) => text,
+        }
+    }
+
+    fn numbers(self) -> Option<[f32; 3]> {
+        match self {
+            Self::Number(value) => Some([sure(value), 0.0, 0.0]),
+            Self::Flag(yes) => Some([f32::from(u8::from(yes)), 0.0, 0.0]),
+            Self::Spot(place) => Some(place.to_array().map(sure)),
+            Self::Words(_) => None,
+        }
+    }
+}
 
 impl Given<'_> {
     fn has(&self, place: usize) -> bool {
-        self.0.get(place).is_some_and(|word| !word.is_empty())
+        self.numbers.len() > place || self.words.get(place).is_some_and(|word| !word.is_empty())
     }
 
     fn text(&self, place: usize) -> &str {
-        self.0.get(place).copied().unwrap_or_default()
+        self.words.get(place).copied().unwrap_or_default()
     }
 
     fn number(&self, place: usize) -> f32 {
-        number(self.text(place))
+        match self.numbers.get(place) {
+            Some(value) => sure(*value),
+            None => number(self.text(place)),
+        }
     }
 
     fn id(&self, place: usize) -> u32 {
@@ -35,7 +68,7 @@ impl Given<'_> {
     }
 
     fn words(&self, from: usize) -> Vec<String> {
-        let rest = self.0.iter().skip(from);
+        let rest = self.words.iter().skip(from);
         rest.map(|word| (*word).to_owned()).collect()
     }
 }
@@ -44,8 +77,12 @@ fn flag(yes: bool) -> String {
     if yes { "1" } else { "" }.to_owned()
 }
 
+fn sure(value: f32) -> f32 {
+    if value.is_finite() { value } else { 0.0 }
+}
+
 fn said(value: f32) -> String {
-    if value.is_finite() { value } else { 0.0 }.to_string()
+    sure(value).to_string()
 }
 
 pub(super) fn exact(value: &Value) -> String {
@@ -55,19 +92,17 @@ pub(super) fn exact(value: &Value) -> String {
     }
 }
 
-fn spot(place: Vec3) -> String {
-    place.to_array().map(said).join(APART)
-}
-
 fn ids(entities: &[Entity]) -> String {
     let all = entities.iter().map(|entity| entity.to_bits().to_string());
     all.collect::<Vec<_>>().join(APART)
 }
 
 pub fn order(world: &mut World, own: Entity, name: &str, given: &[&str]) -> Result<String> {
-    let (mut me, given) = (Me::outside(world, own), Given(given));
+    let (words, numbers) = (given, &[][..]);
+    let given = Given { words, numbers };
+    let mut me = Me::outside(world, own);
     if let Some(answer) = answered(&me, name, &given) {
-        return Ok(answer);
+        return Ok(answer.text());
     }
     if let Some(answer) = decided(&mut me, name, &given)? {
         return Ok(answer);
@@ -75,68 +110,98 @@ pub fn order(world: &mut World, own: Entity, name: &str, given: &[&str]) -> Resu
     if moved(&mut me, name, &given) || shown(&mut me, name, &given) || played(&mut me, name, &given) {
         return Ok(String::new());
     }
-    Err(Error::new("script.order", format!("`{name}` is not known")))
+    Err(unknown(name))
 }
 
-fn answered(me: &Me, name: &str, given: &Given) -> Option<String> {
+fn unknown(name: &str) -> Error {
+    Error::new("script.order", format!("`{name}` is not known"))
+}
+
+pub fn brief(world: &mut World, own: Entity, name: &str, text: &str, numbers: &[f32]) -> Option<[f32; 3]> {
+    if name == "copied" || !world.contains(own) {
+        return None;
+    }
+    let words = &[text];
+    let given = Given { words, numbers };
+    let mut me = Me::fresh(world, own);
+    if name == "random" {
+        return Answer::Number(me.random(given.number(0), given.number(1))).numbers();
+    }
+    answered(&me, name, &given)?.numbers()
+}
+
+pub fn brief_order(world: &mut World, own: Entity, name: &str, text: &str, numbers: &[f32]) -> Result<()> {
+    let words = &[text];
+    let given = Given { words, numbers };
+    let mut me = Me::outside(world, own);
+    if moved(&mut me, name, &given) || shown(&mut me, name, &given) || played(&mut me, name, &given) {
+        return Ok(());
+    }
+    Err(unknown(name))
+}
+
+fn answered(me: &Me, name: &str, given: &Given) -> Option<Answer> {
     let text = |place: usize| given.text(place);
     let number = |place: usize| given.number(place);
     Some(match name {
-        "x" => said(me.position().x),
-        "y" => said(me.position().y),
-        "z" => said(me.position().z),
-        "direction" => said(me.direction()),
-        "size" => said(me.size()),
-        "words" => me.words(),
-        "value" => said(me.value()),
-        "name" => me.name(),
-        "time" => said(me.time),
-        "delta" => said(me.delta),
-        "flat" => flag(me.flat),
-        "copied" => flag(me.copied),
-        "messages" => me.messages().join(APART),
-        "letters" => me.letters(text(0)).join(APART),
-        "position" => spot(me.position()),
-        "velocity" => spot(me.speed()),
-        "grounded" => flag(me.grounded()),
-        "steer" => spot(me.steer()),
-        "has_arrived" => flag(me.has_arrived()),
-        "has_acted" => flag(me.has_acted()),
-        "film_time" => said(me.film_time()),
-        "touches" => flag(me.touches(text(0))),
-        "distance_to" => said(me.distance(text(0))),
-        "sees" => flag(me.sees(text(0), number(1), number(2))),
-        "count_of" => said(me.count(text(0))),
-        "mouse_at" => spot(me.mouse().extend(0.0)),
-        "clicked" => flag(me.clicked()),
-        "holds" => flag(me.holds(text(0))),
-        "pressed" => flag(me.pressed(text(0))),
-        "released" => flag(me.released(text(0))),
-        "mouse_on" => flag(me.mouse_on(text(0))),
-        "keys_way" => said(me.keys_way(text(0))),
-        "heard" => flag(me.heard(text(0))),
-        "rotation_of" => said(me.rotation(me.axis(text(0)))),
-        "way_to" => said(me.way_to(text(0))),
-        "has_save" => flag(me.has_save(text(0))),
-        "recall" => said(me.recall(text(0))),
-        "scene_data" => me.scene_data(),
-        "recall_text" => me.recall_text(text(0)),
-        "thing_ahead" => me.thing_ahead(number(0)),
-        "free_ahead" => said(me.free_ahead(number(0))),
-        "nearest_body" => me.nearest_body(number(0), text(1)).to_string(),
-        "body_ahead" => me.body_ahead(number(0), text(1)).to_string(),
-        "body_position" => me.body_position(given.id(0)).map(spot).unwrap_or_default(),
-        "from_own" => spot(me.from_own(given.spot(0))),
-        "into_own" => spot(me.into_own(given.spot(0))),
-        "doing" => me.doing(),
-        "is_doing" => flag(me.is_doing(text(0))),
-        "deed_word" => me.deed_word(number(0)),
-        "talking" => flag(me.talking()),
-        "get" => me.data_at(text(0)).as_ref().map(exact).unwrap_or_default(),
-        "get_list" => me.list_at(text(0)).join(APART),
-        "is_on" => flag(me.is_on(text(0))),
-        "nearest" => ids(me.nearest(text(0)).as_slice()),
-        "all" => ids(&me.all(text(0))),
+        "x" => Answer::Number(me.position().x),
+        "y" => Answer::Number(me.position().y),
+        "z" => Answer::Number(me.position().z),
+        "direction" => Answer::Number(me.direction()),
+        "size" => Answer::Number(me.size()),
+        "words" => Answer::Words(me.words()),
+        "value" => Answer::Number(me.value()),
+        "name" => Answer::Words(me.name()),
+        "time" => Answer::Number(me.time),
+        "delta" => Answer::Number(me.delta),
+        "flat" => Answer::Flag(me.flat),
+        "copied" => Answer::Flag(me.copied),
+        "messages" => Answer::Words(me.messages().join(APART)),
+        "letters" => Answer::Words(me.letters(text(0)).join(APART)),
+        "position" => Answer::Spot(me.position()),
+        "velocity" => Answer::Spot(me.speed()),
+        "grounded" => Answer::Flag(me.grounded()),
+        "steer" => Answer::Spot(me.steer()),
+        "has_arrived" => Answer::Flag(me.has_arrived()),
+        "has_acted" => Answer::Flag(me.has_acted()),
+        "film_time" => Answer::Number(me.film_time()),
+        "touches" => Answer::Flag(me.touches(text(0))),
+        "distance_to" => Answer::Number(me.distance(text(0))),
+        "sees" => Answer::Flag(me.sees(text(0), number(1), number(2))),
+        "count_of" => Answer::Number(me.count(text(0))),
+        "mouse_at" => Answer::Spot(me.mouse().extend(0.0)),
+        "clicked" => Answer::Flag(me.clicked()),
+        "holds" => Answer::Flag(me.holds(text(0))),
+        "pressed" => Answer::Flag(me.pressed(text(0))),
+        "released" => Answer::Flag(me.released(text(0))),
+        "mouse_on" => Answer::Flag(me.mouse_on(text(0))),
+        "keys_way" => Answer::Number(me.keys_way(text(0))),
+        "heard" => Answer::Flag(me.heard(text(0))),
+        "rotation_of" => Answer::Number(me.rotation(me.axis(text(0)))),
+        "way_to" => Answer::Number(me.way_to(text(0))),
+        "has_save" => Answer::Flag(me.has_save(text(0))),
+        "recall" => Answer::Number(me.recall(text(0))),
+        "scene_data" => Answer::Words(me.scene_data()),
+        "recall_text" => Answer::Words(me.recall_text(text(0))),
+        "thing_ahead" => Answer::Words(me.thing_ahead(number(0))),
+        "free_ahead" => Answer::Number(me.free_ahead(number(0))),
+        "nearest_body" => Answer::Words(me.nearest_body(number(0), text(1)).to_string()),
+        "body_ahead" => Answer::Words(me.body_ahead(number(0), text(1)).to_string()),
+        "body_position" => match me.body_position(given.id(0)) {
+            Some(place) => Answer::Spot(place),
+            None => Answer::Words(String::new()),
+        },
+        "from_own" => Answer::Spot(me.from_own(given.spot(0))),
+        "into_own" => Answer::Spot(me.into_own(given.spot(0))),
+        "doing" => Answer::Words(me.doing()),
+        "is_doing" => Answer::Flag(me.is_doing(text(0))),
+        "deed_word" => Answer::Words(me.deed_word(number(0))),
+        "talking" => Answer::Flag(me.talking()),
+        "get" => Answer::Words(me.data_at(text(0)).as_ref().map(exact).unwrap_or_default()),
+        "get_list" => Answer::Words(me.list_at(text(0)).join(APART)),
+        "is_on" => Answer::Flag(me.is_on(text(0))),
+        "nearest" => Answer::Words(ids(me.nearest(text(0)).as_slice())),
+        "all" => Answer::Words(ids(&me.all(text(0)))),
         _ => return None,
     })
 }

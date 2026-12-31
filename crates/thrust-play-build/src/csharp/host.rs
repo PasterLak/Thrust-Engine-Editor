@@ -215,7 +215,11 @@ mod sharp_host {
             error_length: 0,
         };
         let run: Run = unsafe { ::std::mem::transmute(table[index]) };
-        unsafe { run(&mut call) };
+        let ran = &mut call;
+        ::thrust_play::blocks::indexed(world, |world| {
+            ran.world = ::std::ptr::from_mut(world).cast();
+            unsafe { run(ran) }
+        });
         if call.error_length > 0 {
             let text = unsafe { ::std::slice::from_raw_parts(call.error, call.error_length) };
             return Err(Error::new("script.error", String::from_utf8_lossy(text)));
@@ -285,6 +289,40 @@ mod sharp_host {
             unsafe { ::std::ptr::copy_nonoverlapping(answer.as_ptr(), question.answer, answer.len()) };
         }
         good
+    }
+
+    #[repr(C)]
+    struct Brief {
+        name: *const u8,
+        text: *const u8,
+        name_length: u32,
+        text_length: u32,
+        numbers: [f32; 4],
+        count: u32,
+    }
+
+    pub fn brief(world: Pointer, entity: u64, out: Pointer) -> i32 {
+        let (world, brief) = unsafe { (&mut *world.cast::<World>(), &mut *out.cast::<Brief>()) };
+        let words = |start: *const u8, length: u32| {
+            let bytes = unsafe { ::std::slice::from_raw_parts(start, length as usize) };
+            ::std::str::from_utf8(bytes).ok()
+        };
+        let Some(entity) = ::thrust_play::ecs::Entity::from_bits(entity) else {
+            return 0;
+        };
+        let numbers = brief.numbers;
+        let numbers = &numbers[..numbers.len().min(brief.count as usize)];
+        let (name, text) = (words(brief.name, brief.name_length), words(brief.text, brief.text_length));
+        let (Some(name), Some(text)) = (name, text) else {
+            return 0;
+        };
+        match ::thrust_play::blocks::brief(world, entity, name, text, numbers) {
+            Some(found) => {
+                brief.numbers[..3].copy_from_slice(&found);
+                1
+            }
+            None => 0,
+        }
     }
 
     pub fn put<T>(row: T, out: Pointer) -> i32 {

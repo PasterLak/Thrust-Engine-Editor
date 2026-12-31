@@ -9,7 +9,7 @@ pub mod to_lua;
 
 pub use catalog::{Form, Group, KEYS, KINDS, Kind, Slot, Type, all, find};
 use make::Maker;
-pub use make::{color, decimal_of, field, type_of};
+pub use make::{color, compares_numbers, decimal_of, field, type_of};
 pub use model::{
     Block, Fill, MOST_INPUTS, Note, Program, Seat, Stack, Variable, inputs_of, pairs, type_name,
 };

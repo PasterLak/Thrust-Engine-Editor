@@ -100,6 +100,20 @@ for name in ([[
         return ask(name, ...)
     end
 end
+for place, name in ipairs({
+    "turn", "forward", "random", "distance_to", "is_doing", "holds", "pressed", "grounded", "count_of",
+}) do
+    local slow = methods[name]
+    methods[name] = function(own, first, second, ...)
+        if type(own) == "table" and near.quick then
+            local found = near.quick(place, first, second)
+            if found ~= nil then
+                return found
+            end
+        end
+        return slow(own, first, second, ...)
+    end
+end
 local slow_get, slow_set = methods.get, methods.set
 local plain_data = methods.scene_data
 
@@ -390,7 +404,9 @@ local blocks = {}
 base.blocks = blocks
 
 function blocks.text(value)
-    if type(value) == "number" then
+    if math.type(value) == "integer" then
+        return tostring(value)
+    elseif type(value) == "number" then
         local near = ("%.3f"):format(value):gsub("0+$", ""):gsub("%.$", "")
         return near == "-0" and "0" or near
     elseif type(value) == "boolean" then
@@ -420,6 +436,9 @@ function blocks.list(value)
 end
 
 function blocks.same(one, other)
+    if math.type(one) == "integer" and math.type(other) == "integer" then
+        return one == other
+    end
     return blocks.text(one) == blocks.text(other)
 end
 
@@ -483,8 +502,8 @@ function blocks.has(list, wanted)
     return false
 end
 
-function tools.near(see, lay, seek, get, set)
-    near.see, near.lay, near.seek, near.get, near.set = see, lay, seek, get, set
+function tools.near(see, lay, seek, get, set, quick)
+    near.see, near.lay, near.seek, near.get, near.set, near.quick = see, lay, seek, get, set, quick
 end
 tools.axes, tools.short = axes, near
 

@@ -157,6 +157,17 @@ fn sharp_orders(world: &mut ::thrust_play::ecs::World, mut orders: &[u8]) -> ::t
                 let given: Vec<_> = text.split('\u{1f}').collect();
                 ::thrust_play::blocks::order(world, entity, given[0], &given[1..])?;
             }
+            9 => {
+                let wrong = || ::thrust_play::core::Error::new("script.error", "an order came broken");
+                let (numbers, words) = order.data.split_first_chunk::<16>().ok_or_else(wrong)?;
+                let numbers: [f32; 4] = ::std::array::from_fn(|place| {
+                    f32::from_le_bytes(::std::array::from_fn(|index| numbers[place * 4 + index]))
+                });
+                let words = ::std::str::from_utf8(words).map_err(|_| wrong())?;
+                let (name, text) = words.split_once('\u{1f}').unwrap_or((words, ""));
+                let numbers = &numbers[..numbers.len().min(order.part as usize)];
+                ::thrust_play::blocks::brief_order(world, entity, name, text, numbers)?;
+            }
             _ => {
                 world.despawn(entity);
             }

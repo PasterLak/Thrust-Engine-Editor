@@ -515,7 +515,9 @@ pub fn part_name(kind: &ComponentType) -> &'static str {
 
 pub fn find_part<'r>(registry: &'r Registry, name: &str) -> Result<&'r ComponentType> {
     let own = |kind: &&ComponentType| is_loose(kind.path) && part_name(kind) == name;
-    if let Some(kind) = registry.components().iter().find(own) {
+    if outline().is_some()
+        && let Some(kind) = registry.components().iter().find(own)
+    {
         return Ok(kind);
     }
     registry.find_component(name).map_err(|error| {

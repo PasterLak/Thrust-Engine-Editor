@@ -35,6 +35,27 @@ pub fn plain_into(name: &str, out: &mut String) {
     }
 }
 
+pub fn is_plain(name: &str, plain: &str) -> bool {
+    let (mut rest, mut line) = (plain, false);
+    for letter in name.trim().chars() {
+        if letter.is_alphanumeric() {
+            line = false;
+            for small in letter.to_lowercase() {
+                match rest.strip_prefix(small) {
+                    Some(after) => rest = after,
+                    None => return false,
+                }
+            }
+        } else if !std::mem::replace(&mut line, true) {
+            match rest.strip_prefix('_') {
+                Some(after) => rest = after,
+                None => return false,
+            }
+        }
+    }
+    rest.is_empty()
+}
+
 pub fn snake(name: &str) -> String {
     let mut out = String::new();
     for letter in name.chars() {

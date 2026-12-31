@@ -5,8 +5,9 @@ use thrust_play::lua::slots::Cell;
 use thrust_play_build::blocks::Type;
 
 #[derive(Clone, Debug, PartialEq)]
-pub enum Worth {
+pub enum Worth<'k> {
     Nothing,
+    Said(&'k str),
     Number(f32),
     Text(String),
     Flag(bool),
@@ -14,11 +15,26 @@ pub enum Worth {
     Spot(Home),
 }
 
-pub type Work = fn(&mut Stand, &[Worth]) -> Worth;
+pub type Work = fn(&mut Stand, &[Worth]) -> Worth<'static>;
 
-impl Worth {
+impl Worth<'_> {
+    pub fn lent(&self) -> Worth<'_> {
+        match self {
+            Nothing => Nothing,
+            Self::Said(text) => Worth::Said(text),
+            Text(text) => Worth::Said(text),
+            Number(value) => Number(*value),
+            Flag(flag) => Flag(*flag),
+            Self::List(list) => Worth::List(list.clone()),
+            Self::Spot(home) => Worth::Spot(*home),
+        }
+    }
+
     pub fn into_type(self, wanted: Type) -> Self {
         match (self, wanted) {
+            (Self::Said(text), Type::List) => Self::List(blocks::list(text)),
+            (Self::Said(text), Type::Number) => Number(blocks::number(text)),
+            (Self::Said(text), Type::Flag) => Flag(matches!(text, "yes" | "true" | "1")),
             (Self::List(list), Type::Text) => Text(blocks::line(&list)),
             (Self::List(list), Type::Number) => Number(list.len() as f32),
             (Self::List(list), Type::Flag) => Flag(!list.is_empty()),
@@ -43,9 +59,10 @@ pub fn number(given: &[Worth], place: usize) -> f32 {
     }
 }
 
-pub fn text(given: &[Worth], place: usize) -> &str {
+pub fn text<'a>(given: &'a [Worth], place: usize) -> &'a str {
     match given.get(place) {
         Some(Text(text)) => text,
+        Some(Worth::Said(text)) => text,
         _ => "",
     }
 }
@@ -68,7 +85,12 @@ fn list<'a>(stand: &'a Stand, given: &[Worth], place: usize) -> &'a [String] {
     }
 }
 
-fn on_list(stand: &mut Stand, given: &[Worth], place: usize, work: impl FnOnce(&mut Vec<String>)) -> Worth {
+fn on_list(
+    stand: &mut Stand,
+    given: &[Worth],
+    place: usize,
+    work: impl FnOnce(&mut Vec<String>),
+) -> Worth<'static> {
     if let Some(Cell::List(list)) = home(given, place).and_then(|home| stand.cell_mut(home)) {
         work(list);
     }
@@ -538,10 +560,6 @@ pub fn work(id: &str) -> Option<Work> {
             stand.me.log(text(given, 0));
             Nothing
         },
-        "add" => |_, given| Number(number(given, 0) + number(given, 1)),
-        "subtract" => |_, given| Number(number(given, 0) - number(given, 1)),
-        "multiply" => |_, given| Number(number(given, 0) * number(given, 1)),
-        "divide" => |_, given| Number(blocks::divide(number(given, 0), number(given, 1))),
         "limit" => |_, given| {
             Number(blocks::limit(
                 number(given, 0),
@@ -559,12 +577,6 @@ pub fn work(id: &str) -> Option<Work> {
         },
         "remainder" => |_, given| Number(blocks::remainder(number(given, 0), number(given, 1))),
         "random" => |stand, given| Number(stand.me.random(number(given, 0), number(given, 1))),
-        "less" => |_, given| Flag(number(given, 0) < number(given, 1)),
-        "same" => |_, given| Flag(text(given, 0) == text(given, 1)),
-        "more" => |_, given| Flag(number(given, 0) > number(given, 1)),
-        "and" => |_, given| Flag(flag(given, 0) && flag(given, 1)),
-        "or" => |_, given| Flag(flag(given, 0) || flag(given, 1)),
-        "not" => |_, given| Flag(!flag(given, 0)),
         "join" => |_, given| Text([text(given, 0), text(given, 1)].concat()),
         "letters" => |_, given| Number(blocks::letters(text(given, 0))),
         "letter" => |_, given| Text(blocks::letter(number(given, 0), text(given, 1))),
@@ -650,13 +662,20 @@ pub fn work(id: &str) -> Option<Work> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use thrust_play_build::blocks::KINDS;
+    use crate::loose::play::MOST;
+    use thrust_play_build::blocks::{KINDS, Slot};
 
     #[test]
     fn every_block_with_code_has_its_work() {
         for kind in KINDS {
             let own = !kind.code.is_empty() && !kind.id.starts_with("lua");
-            assert_eq!(work(kind.id).is_some(), own, "{}", kind.id);
+            let known = work(kind.id).is_some() || super::super::play::QUICK.contains(&kind.id);
+            assert_eq!(known, own, "{}", kind.id);
+            let places = kind.slots.iter().map(|slot| match slot {
+                Slot::Color(_) => 3,
+                _ => 1,
+            });
+            assert!(places.sum::<usize>() <= MOST, "{}", kind.id);
         }
     }
 }

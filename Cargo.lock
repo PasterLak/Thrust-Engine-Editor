@@ -3104,6 +3104,7 @@ name = "thrust-tongues"
 version = "0.1.0"
 dependencies = [
  "serde_json",
+ "thrust-jobs",
  "thrust-play",
  "thrust-play-build",
  "thrust-stage",

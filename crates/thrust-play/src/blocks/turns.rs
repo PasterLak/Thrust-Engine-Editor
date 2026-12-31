@@ -8,10 +8,10 @@ fn shortest(degrees: f32) -> f32 {
 
 impl Me<'_> {
     pub fn axis(&self, name: &str) -> usize {
-        match name.trim_end().chars().last() {
+        match name.trim_end().as_bytes().last() {
             _ if self.flat => 2,
-            Some('x') => 0,
-            Some('z') => 2,
+            Some(b'x') => 0,
+            Some(b'z') => 2,
             _ => 1,
         }
     }

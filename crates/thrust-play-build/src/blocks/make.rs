@@ -73,6 +73,22 @@ pub fn type_of(program: &Program, block: &Block) -> Type {
     }
 }
 
+fn is_number(program: &Program, fill: &Fill) -> bool {
+    match fill {
+        Fill::Block(inner) => type_of(program, inner) == Type::Number,
+        Fill::Plain(text) => text.parse::<f32>().is_ok_and(|value| {
+            let near = (value * 1000.0).round() / 1000.0 + 0.0;
+            near.is_finite() && near.to_string() == *text
+        }),
+    }
+}
+
+pub fn compares_numbers(program: &Program, block: &Block) -> bool {
+    let some = |fill: &Fill| matches!(fill, Fill::Block(_));
+    let sides = block.slots.get(..2).unwrap_or_default();
+    sides.iter().any(some) && sides.iter().all(|fill| is_number(program, fill))
+}
+
 pub struct Maker<'a> {
     pub program: &'a Program,
 }
@@ -127,9 +143,20 @@ impl<'a> Maker<'a> {
         self.filled(block)
     }
 
+    fn kept(&self, block: &Block) -> Option<String> {
+        let Some(Fill::Plain(name)) = block.slots.first().filter(|_| block.is.id == "variable") else {
+            return None;
+        };
+        self.program.variable(name).map(Self::place)
+    }
+
     fn slot(&self, block: &Block, index: usize, wanted: Type) -> String {
         match block.slots.get(index) {
-            Some(Fill::Block(inner)) => converted(type_of(self.program, inner), wanted, &self.value(inner)),
+            Some(Fill::Block(inner)) => {
+                let own = type_of(self.program, inner);
+                let kept = self.kept(inner).filter(|_| own != wanted);
+                converted(own, wanted, &kept.unwrap_or_else(|| self.value(inner)))
+            }
             Some(Fill::Plain(text)) => match wanted {
                 Type::Number => decimal(text),
                 Type::Text => format!("{}.to_owned()", quoted(text)),
@@ -141,7 +168,12 @@ impl<'a> Maker<'a> {
     }
 
     fn filled(&self, block: &Block) -> String {
+        if block.is.id == "same" && compares_numbers(self.program, block) {
+            let [one, other] = [0, 1].map(|index| self.slot(block, index, Type::Number));
+            return format!("blocks::alike({one}, {other})");
+        }
         let mut code = block.is.code.to_owned();
+        let lent = code.contains("(self,");
         let mut before = String::new();
         for (index, slot) in block.is.slots.iter().enumerate() {
             let mark = format!("{{{index}}}");
@@ -161,6 +193,15 @@ impl<'a> Maker<'a> {
                 (Slot::Color(_), Fill::Plain(text)) => color(text).map(|side| format!("{side:?}")).join(", "),
                 (_, Fill::Plain(text)) if slot.wants() == Type::Text => quoted(text),
                 (_, Fill::Plain(_)) => self.slot(block, index, slot.wants()),
+                (_, Fill::Block(inner))
+                    if !lent
+                        && slot.wants() == Type::Text
+                        && type_of(self.program, inner) == Type::Text
+                        && self.kept(inner).is_some() =>
+                {
+                    let place = self.kept(inner).unwrap_or_default();
+                    format!("{place}.as_str()")
+                }
                 (_, Fill::Block(_)) => {
                     let _ = write!(
                         before,
@@ -193,6 +234,19 @@ impl<'a> Maker<'a> {
         };
         let place = Self::place(variable);
         if block.is.id == "set" {
+            if let (Type::Text, Some(Fill::Plain(text))) = (variable.kind, block.slots.get(1)) {
+                return format!("{}.clone_into(&mut {place});", quoted(text));
+            }
+            if let (Type::Text | Type::List, Some(Fill::Block(inner))) = (variable.kind, block.slots.get(1))
+                && type_of(self.program, inner) == variable.kind
+                && let Some(from) = self.kept(inner)
+            {
+                return if from == place {
+                    String::new()
+                } else {
+                    format!("{place}.clone_from(&{from});")
+                };
+            }
             return format!("{place} = {};", self.slot(block, 1, variable.kind));
         }
         let more = self.slot(block, 1, Type::Number);

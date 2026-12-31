@@ -108,7 +108,23 @@ namespace Thrust
         uint Bit(string action)
         {
             var hash = 0x811C9DC5u;
-            foreach (var one in System.Text.Encoding.UTF8.GetBytes(action.Trim().ToLowerInvariant())) hash = unchecked((hash ^ one) * 0x01000193u);
+            foreach (var letter in action.AsSpan().Trim())
+            {
+                if (letter > 127) return Bit(action.Trim().ToLowerInvariant(), true);
+                hash = unchecked((hash ^ (uint)(letter is >= 'A' and <= 'Z' ? letter | 32 : letter)) * 0x01000193u);
+            }
+            return Bit(hash);
+        }
+
+        uint Bit(string action, bool _)
+        {
+            var hash = 0x811C9DC5u;
+            foreach (var one in System.Text.Encoding.UTF8.GetBytes(action)) hash = unchecked((hash ^ one) * 0x01000193u);
+            return Bit(hash);
+        }
+
+        uint Bit(uint hash)
+        {
             for (var place = 0; place < 32; place++)
                 if (names[place] == hash) return 1u << place;
             return 0;
@@ -194,7 +210,12 @@ namespace Thrust
         public unsafe bool Heard(string message)
         {
             var hash = 0xCBF29CE484222325;
-            foreach (var one in Encoding.UTF8.GetBytes((message ?? "").ToLowerInvariant().Replace(' ', '_'))) hash = (hash ^ one) * 0x100000001B3;
+            var most = Encoding.UTF8.GetMaxByteCount(message?.Length ?? 0);
+            if (most <= 512 && System.Text.Ascii.IsValid(message))
+                foreach (var letter in message.AsSpan())
+                    hash = (hash ^ (ulong)(letter == ' ' ? '_' : letter is >= 'A' and <= 'Z' ? letter | 32 : letter)) * 0x100000001B3;
+            else
+                foreach (var one in Encoding.UTF8.GetBytes((message ?? "").ToLowerInvariant().Replace(' ', '_'))) hash = (hash ^ one) * 0x100000001B3;
             return Bridge.Now->Get(Bridge.Now->World, Bridge.Radio, hash, null) != 0;
         }
 
@@ -396,10 +417,21 @@ namespace Thrust
         public nuint Used;
     }
 
+    [StructLayout(LayoutKind.Sequential)]
+    unsafe struct Brief
+    {
+        public byte* Name;
+        public byte* Text;
+        public uint NameLength;
+        public uint TextLength;
+        public Vector4 Numbers;
+        public uint Count;
+    }
+
     static unsafe partial class Bridge
     {
-        public const uint SpawnOne = 0, WithPart = 1, GivePart = 2, TakePart = 3, RemoveOne = 4, Say = 5, Tell = 6, Order = 7, Answer = 8;
-        public const uint Radio = uint.MaxValue, Rules = uint.MaxValue - 1;
+        public const uint SpawnOne = 0, WithPart = 1, GivePart = 2, TakePart = 3, RemoveOne = 4, Say = 5, Tell = 6, Order = 7, Answer = 8, Brief = 9;
+        public const uint Radio = uint.MaxValue, Rules = uint.MaxValue - 1, Short = uint.MaxValue - 2;
 
         static readonly Game game = new();
         static byte* orders;

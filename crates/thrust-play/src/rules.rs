@@ -9,7 +9,7 @@ mod ways;
 
 pub use doubt::words_of;
 pub use machine::{Wrong, check, placed};
-pub use say::{plain, plain_into, snake, word};
+pub use say::{is_plain, plain, plain_into, snake, word};
 pub use ways::Related;
 
 use crate::resource;

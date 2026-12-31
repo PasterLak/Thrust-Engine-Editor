@@ -21,7 +21,7 @@ pub use moment::{Making, Moment};
 pub use names::{Known, indexed, known_ids};
 pub(crate) use names::{NameIndex, first_called, forget_names, look};
 pub use numbers::{FIRST_GUEST, give_numbers, is_numbered_copy};
-pub use orders::order;
+pub use orders::{brief, brief_order, order};
 pub use sense::is_called;
 pub use sight::{Eyes, Sight, sees};
 pub use talk::{TalkState, talk_of};
@@ -230,50 +230,53 @@ pub fn run<T: Program>(world: &mut World, copies: &'static [CopyPart]) -> Result
         .map(|mut shared| std::mem::take(&mut *shared))
         .unwrap_or_default();
     let done = indexed(world, |world| {
-        mine.into_iter()
-            .try_for_each(|entity| turn::<T>(world, entity, copies, (code, count, &mut all)))
+        let Some(first) = mine.first() else {
+            return Ok(());
+        };
+        let mut spare = T::default();
+        let mut me = Me::new(world, *first, copies, [false; 2]);
+        mine.iter()
+            .try_for_each(|entity| turn::<T>(&mut me, *entity, &mut spare, (code, count, &mut all)))
     });
     world.insert_resource(all);
     done
 }
 
 fn turn<T: Program>(
-    world: &mut World,
+    me: &mut Me,
     entity: Entity,
-    copies: &'static [CopyPart],
+    program: &mut T,
     (code, count, all): (u32, usize, &mut T::Shared),
 ) -> Result<()> {
-    {
-        let Some(mut program) = world
-            .get_mut::<T>(entity)
-            .map(|mut own| std::mem::take(&mut *own))
-        else {
-            return Ok(());
-        };
-        let memory = program.memory();
-        if memory.code != code || memory.flows.len() != count {
-            if memory.code != code {
-                memory.fresh = MADE;
-            }
-            memory.code = code;
-            memory.flows = vec![Flow::default(); count];
+    match me.world.get_mut::<T>(entity) {
+        Some(mut own) => std::mem::swap(&mut *own, program),
+        None => return Ok(()),
+    }
+    let memory = program.memory();
+    if memory.code != code || memory.flows.len() != count {
+        if memory.code != code {
+            memory.fresh = MADE;
         }
-        let (fresh, mut flows) = (
-            std::mem::take(&mut memory.fresh),
-            std::mem::take(&mut memory.flows),
-        );
-        let mut me = Me::new(world, entity, copies, [fresh == MADE, fresh == COPIED]);
-        program.step(all, &mut me, &mut flows);
-        let (gone, own) = me.finish();
-        program.memory().flows = flows;
-        for copy in own {
-            world.insert(copy, (restarted(twin(&program)?),))?;
-        }
-        if gone {
-            world.despawn(entity);
-        } else if let Some(mut own) = world.get_mut::<T>(entity) {
-            *own = program;
-        }
+        memory.code = code;
+        memory.flows = vec![Flow::default(); count];
+    }
+    let (fresh, mut flows) = (
+        std::mem::take(&mut memory.fresh),
+        std::mem::take(&mut memory.flows),
+    );
+    me.turn_to(entity, [fresh == MADE, fresh == COPIED]);
+    program.step(all, me, &mut flows);
+    program.memory().flows = flows;
+    for copy in std::mem::take(&mut me.twins) {
+        me.world.insert(copy, (restarted(twin(program)?),))?;
+    }
+    if me.gone {
+        me.world.despawn(entity);
+        *program = T::default();
+    } else if let Some(mut own) = me.world.get_mut::<T>(entity) {
+        std::mem::swap(&mut *own, program);
+    } else {
+        *program = T::default();
     }
     Ok(())
 }
@@ -286,13 +289,25 @@ pub fn number(text: &str) -> f32 {
         .unwrap_or(0.0)
 }
 
-pub fn text(value: f32) -> String {
+const WHOLE: f32 = 16_777_216.0;
+
+fn shown(value: f32) -> f32 {
     let near = (value * 1000.0).round() / 1000.0;
-    if near.is_finite() {
-        (near + 0.0).to_string()
+    if near.is_finite() { near + 0.0 } else { 0.0 }
+}
+
+pub fn text(value: f32) -> String {
+    let near = shown(value);
+    if near.fract() == 0.0 && near.abs() < WHOLE {
+        (near as i32).to_string()
     } else {
-        "0".into()
+        near.to_string()
     }
+}
+
+#[inline]
+pub fn alike(one: f32, other: f32) -> bool {
+    shown(one) == shown(other)
 }
 
 pub fn divide(above: f32, below: f32) -> f32 {
@@ -320,6 +335,7 @@ pub fn remainder(above: f32, below: f32) -> f32 {
     }
 }
 
+#[inline]
 pub fn compare(one: f32, sign: &str, two: f32) -> bool {
     match sign {
         "≥" => one >= two,
@@ -423,6 +439,42 @@ mod tests {
             flow.call(5, 6, &[0.0; 2]);
         }
         assert_eq!([flow.calls.len(), flow.at as usize], [DEEPEST * 2, 6]);
+    }
+
+    #[test]
+    fn numbers_are_alike_when_their_texts_are() {
+        let some = [
+            0.0,
+            -0.0,
+            1.0,
+            0.1,
+            0.1004,
+            0.1006,
+            -2.5,
+            1e-9,
+            -1e-9,
+            16_777_216.0,
+            1e9,
+            2e9,
+            3e30,
+            1e37,
+            f32::NAN,
+            f32::INFINITY,
+            999_999_936.0,
+            -1e9,
+        ];
+        for one in some {
+            let near = (one * 1000.0_f32).round() / 1000.0;
+            let old = if near.is_finite() {
+                (near + 0.0).to_string()
+            } else {
+                "0".into()
+            };
+            assert_eq!(text(one), old);
+            for other in some {
+                assert_eq!(alike(one, other), text(one) == text(other), "{one} and {other}");
+            }
+        }
     }
 
     #[test]
