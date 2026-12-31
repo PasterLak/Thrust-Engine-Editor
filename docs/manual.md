@@ -1074,7 +1074,11 @@ World properties, `2D`: `2D scene` turns the scene flat, with a background color
 | Bag | cells with the part `Holds things` and items with `Can be dragged`. `Kind` and `Takes the kinds` say what fits where |
 | List from data | a row for every item of `Of what`: a variable, a number, words with `;` between them, or a question to the rules such as `has(hero, What)`. The first thing inside is the pattern, `{item}` and `{number}` work in its texts, connections and conditions |
 | Typed text, Notice, Help mark | words that appear letter by letter and wrap, a panel that slides in, a hint under the mouse |
-| Text field | takes typed text. `Tell everyone` is sent with Enter |
+| Text field | takes typed text. The arrow keys, Home, End and Delete move and erase inside of it. `Variable` keeps the text, `Tell everyone` is sent with Enter |
+| Number | a text field with `Only a number`: takes digits, keeps to `Least number` and `Greatest number`, writes the variable after Enter or a click elsewhere |
+| Notes | a text field with `Many lines`: Enter begins a new line, a click elsewhere ends the typing and tells everyone |
+| Window | a panel the player drags to any place, with a cross that hides it |
+| Long list | shows 4 of its rows, scrolls with the wheel, the keys, or pulled with a finger (`Pulled by finger`) |
 | Pause menu | shade, title, continue, save, load, volume, leave. Escape opens and closes it, the game stands still meanwhile |
 
 - What lies in the list below a thing with the part `Menu` is seen only while the menu is open. In the editor it shows while it, or something in it, is selected. While a menu is open, only its own pieces react.

@@ -37,7 +37,7 @@ pub fn is_inner(part: &str, field: &str) -> bool {
         "Mind" => matches!(field, "given" | "answer" | "memory"),
         "Walker" => matches!(field, "going" | "wish" | "rest" | "walks" | "home"),
         "Actor" => !ACTOR_SHOWN.contains(&field),
-        "Field" => field == "done",
+        "Field" => matches!(field, "done" | "behind"),
         "Joint" => !joints::is_known(field),
         "Car" | "Wheel" | "Chase" => cars::HIDDEN.contains(&field),
         "Cloth" => field == "renew",

@@ -13,18 +13,18 @@ pub struct Group {
 
 const SOLID_INTERFACE: &[&[&str]] = &[
     &["button", "switch", "checkbox", "radio", "choice", "dropdown"],
-    &["slider", "field", "hinted"],
+    &["slider", "field", "number", "notes", "hinted"],
     &["label", "typing", "image", "panel", "notice"],
     &["bar", "ring", "hearts", "corner"],
-    &["menu", "tabs", "list", "grid", "bag", "data"],
+    &["menu", "window", "tabs", "list", "roll", "grid", "bag", "data"],
     &["board"],
 ];
 const INTERFACE: &[&[&str]] = &[
     &["button", "switch", "checkbox", "radio", "choice", "dropdown"],
-    &["slider", "field", "hinted"],
+    &["slider", "field", "number", "notes", "hinted"],
     &["label", "typing", "image", "panel", "notice"],
     &["bar", "ring", "hearts", "corner"],
-    &["menu", "tabs", "list", "grid", "bag", "data"],
+    &["menu", "window", "tabs", "list", "roll", "grid", "bag", "data"],
 ];
 const JOINTS: &[&[&str]] = &[&["door", "swing", "spring", "chain"]];
 

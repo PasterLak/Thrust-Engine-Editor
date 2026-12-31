@@ -8,10 +8,10 @@ use thrust_ui::{Icon, Rect, Theme, Tone, Ui, id};
 const SHELF: f32 = 176.0;
 const BAR: f32 = 42.0;
 const ROW: f32 = 34.0;
-const PIECES: [&str; 24] = [
+const PIECES: [&str; 28] = [
     "button", "label", "image", "panel", "switch", "checkbox", "radio", "choice", "dropdown", "slider",
-    "field", "bar", "ring", "hearts", "corner", "list", "grid", "bag", "data", "tabs", "menu", "notice",
-    "hinted", "typing",
+    "field", "number", "notes", "bar", "ring", "hearts", "corner", "list", "roll", "grid", "bag", "data",
+    "tabs", "menu", "window", "notice", "hinted", "typing",
 ];
 const SCREENS: [(&str, f32); 6] = [
     ("", 0.0),

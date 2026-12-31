@@ -108,7 +108,10 @@ pub use thrust_reflect as reflect;
 pub use thrust_reload as reload;
 pub use track::{Cue, Curve, Frame, HAND, Line, Mark, Repeat, Track, play_tracks, shaped};
 pub use tracked::{Follows, Tracked};
-pub use ui::{Answers, BACK, Bar, Field, Gauge, Menu, Mix, Press, Tunes, Widget, Widgets, asked};
+pub use ui::{
+    Answers, BACK, Bar, DELETE, FIRST, Field, Gauge, LAST, LEFT, Menu, Mix, Press, RIGHT, Tunes, Widget,
+    Widgets, asked,
+};
 pub use walker::Walker;
 pub use wide::{Decals, Lens, Profile, Rooms, Scatter, TRAITS};
 

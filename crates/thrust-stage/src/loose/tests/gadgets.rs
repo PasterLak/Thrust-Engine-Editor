@@ -214,3 +214,65 @@ fn blocks_reach_every_value_of_every_thing() {
     drop(session);
     std::fs::remove_dir_all(&root).unwrap();
 }
+
+#[test]
+fn a_list_is_pulled_and_fields_keep_variables() {
+    let _turn = TURN.lock().unwrap_or_else(PoisonError::into_inner);
+    let root = project("pulled", &[]);
+    let mut session = Session::live(Path::new(""), &root).unwrap();
+    let mut things = vec![
+        thing(
+            1,
+            0,
+            "List",
+            json!({ "Rows": { "shown": 4, "pulls": true }, "Sprite": {} }),
+        ),
+        thing(
+            2,
+            0,
+            "Age",
+            json!({
+                "Text": { "words": "" }, "Field": { "numbers": true, "greatest": 50.0, "shows": "age", "active": true },
+            }),
+        ),
+    ];
+    for row in 0..10 {
+        things.push(thing(
+            10 + row,
+            1,
+            &format!("Row {row}"),
+            json!({ "Sprite": {}, "Press": {} }),
+        ));
+    }
+    assert_eq!(
+        session.load(&json!({ "things": things })).unwrap(),
+        Vec::<String>::new()
+    );
+    let (world, _) = session.parts();
+    let [list, row] = [1, 12].map(|id| scene::find(world, id).unwrap());
+    let mut widgets = thrust_play::Widgets::default();
+    let held = 1 << Button::Click as u32;
+    let mut pull = |session: &mut Session, held: u32, rise: f32| {
+        let under = Some(list);
+        session
+            .pull_list(&mut widgets, held, under, &[(list, rise)])
+            .unwrap();
+        let (world, _) = session.parts();
+        world.resource_mut::<Controls>().unwrap().feed(held, Vec2::ZERO);
+        world.get::<thrust_play::Rows>(list).unwrap().first
+    };
+    assert_eq!(pull(&mut session, held, 0.1), 0);
+    let (world, _) = session.parts();
+    world.get_mut::<Press>(row).unwrap().down = true;
+    assert_eq!(pull(&mut session, held, 0.62), 2);
+    assert!(!session.parts().0.get::<Press>(row).unwrap().down);
+    assert_eq!(pull(&mut session, held, 9.0), 6);
+    assert_eq!(pull(&mut session, held, 0.1), 0);
+    assert_eq!(pull(&mut session, 0, 0.9), 0);
+    session.widgets.typed = "7x3\n".into();
+    session.step().unwrap();
+    assert_eq!(part(&mut session, 2, "Text")["words"], "50");
+    assert_eq!(values(&mut session), json!(["50.0"]));
+    drop(session);
+    std::fs::remove_dir_all(&root).unwrap();
+}

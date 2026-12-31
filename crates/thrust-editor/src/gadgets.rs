@@ -4,9 +4,9 @@ use crate::signals::{PART, connection};
 use crate::work::Work;
 use serde_json::{Map, Value, json};
 
-pub const KINDS: [&str; 13] = [
+pub const KINDS: [&str; 17] = [
     "switch", "checkbox", "radio", "tabs", "choice", "dropdown", "ring", "hearts", "typing", "notice", "bag",
-    "data", "hinted",
+    "data", "hinted", "number", "notes", "window", "roll",
 ];
 const LINE: [f64; 2] = [4.0, 0.8];
 const PAGE: [f64; 2] = [7.0, 4.0];
@@ -14,6 +14,7 @@ const LIGHT: [f64; 3] = [0.22, 0.24, 0.3];
 const ORANGE: [f64; 3] = [1.0, 0.55, 0.25];
 const RED: [f64; 3] = [0.92, 0.26, 0.3];
 const CELLS: usize = 8;
+const LINES: usize = 10;
 
 type Parts = Map<String, Value>;
 
@@ -161,7 +162,7 @@ impl Work {
 
     fn bag(&mut self, id: u32, name: &str) -> Vec<Thing> {
         let mut top = self.column(LAYER, "Grid");
-        self.dressed(&mut top, "Rows", &[("columns", 4.into())]);
+        self.dressed(&mut top, "Rows", &[("cells", 4.into())]);
         let mut things = vec![self.piece(id, 0, name, [0.0; 2], [5.0, 3.0], top)];
         for place in 0..CELLS {
             let mut parts = Parts::from_iter([("Sprite".to_owned(), self.sheet(LIGHT, LAYER + 1))]);
@@ -202,6 +203,52 @@ impl Work {
         ]
     }
 
+    fn typed(&self, size: [f64; 2], fields: &[(&str, Value)]) -> Parts {
+        let mut parts = Parts::from_iter([
+            ("Sprite".to_owned(), self.sheet(DARK, LAYER)),
+            ("Text".to_owned(), self.label("", 0.45, LAYER + 1)),
+        ]);
+        self.dressed(&mut parts, "Field", fields);
+        self.dressed(&mut parts, "Text", &[("line", json!(size[0] - 0.6))]);
+        parts
+    }
+
+    fn window(&mut self, id: u32, name: &str) -> Vec<Thing> {
+        let mut ground = Parts::from_iter([("Sprite".to_owned(), self.sheet(DARK, LAYER + 40))]);
+        ground["Sprite"]["figure"] = "Square".into();
+        self.dressed(&mut ground, "Drag", &[("returns", false.into())]);
+        let mut things = vec![self.piece(id, 0, name, [0.0; 2], PAGE, ground)];
+        let title = Parts::from_iter([("Text".to_owned(), self.label(name, 0.5, LAYER + 41))]);
+        let [at, size] = within([-0.4, PAGE[1] * 0.5 - 0.5], [1.0; 2], PAGE);
+        let own = self.document.fresh_id();
+        let head = format!("{name}: {}", self.word("add", "label"));
+        things.push(self.piece(own, id, &head, at, size, title));
+        let mut cross = self.button("×", LAYER + 41);
+        cross["Sprite"]["color"] = json!(RED);
+        cross["Text"]["size"] = json!(0.42);
+        self.wired(&mut cross, "Click", "Hide", name);
+        let corner = [PAGE[0] * 0.5 - 0.5, PAGE[1] * 0.5 - 0.5];
+        let [at, size] = within(corner, [0.7; 2], PAGE);
+        let own = self.document.fresh_id();
+        things.push(self.piece(own, id, &format!("{name}: ×"), at, size, cross));
+        things
+    }
+
+    fn roll(&mut self, id: u32, name: &str) -> Vec<Thing> {
+        let mut top = self.column(LAYER, "Column");
+        let fields = [("shown", 4.into()), ("pulls", true.into())];
+        self.dressed(&mut top, "Rows", &fields);
+        let mut things = vec![self.piece(id, 0, name, [0.0; 2], [4.0, 4.0], top)];
+        for place in 0..LINES {
+            let words = self.numbered("add.row", place + 1);
+            let parts = self.line(&words, LAYER + 1);
+            let own = self.document.fresh_id();
+            let at = [place as f64, 0.0];
+            things.push(self.piece(own, id, &format!("{name}: {words}"), at, LINE, parts));
+        }
+        things
+    }
+
     pub fn gadget(&mut self, kind: &str, id: u32, name: &str) -> Option<Vec<Thing>> {
         let words = self.word("add", kind);
         let (size, parts) = match kind {
@@ -210,6 +257,26 @@ impl Work {
             "dropdown" => return Some(self.dropdown(id, name)),
             "bag" => return Some(self.bag(id, name)),
             "data" => return Some(self.data(id, name)),
+            "window" => return Some(self.window(id, name)),
+            "roll" => return Some(self.roll(id, name)),
+            "number" => {
+                let shows = format!("number_{id}");
+                let fields = [
+                    ("numbers", true.into()),
+                    ("hint", "0".into()),
+                    ("shows", shows.into()),
+                ];
+                ([2.4, 0.9], self.typed([2.4, 0.9], &fields))
+            }
+            "notes" => {
+                let hint = self.t("add.hint");
+                let fields = [
+                    ("lines", true.into()),
+                    ("most", 300.into()),
+                    ("hint", hint.into()),
+                ];
+                ([6.0, 3.0], self.typed([6.0, 3.0], &fields))
+            }
             "switch" => (LINE, self.marked(&words, LAYER, &[("at_right", true.into())])),
             "checkbox" => (LINE, self.marked(&words, LAYER, &[("tick", "Check".into())])),
             "choice" => {

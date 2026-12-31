@@ -80,6 +80,7 @@ pub struct Rows {
     pub stretch: bool,
     pub shown: u32,
     pub first: u32,
+    pub pulls: bool,
 }
 part!(Rows {
     flow: Flow::Column,
@@ -90,6 +91,7 @@ part!(Rows {
     stretch: false,
     shown: 0,
     first: 0,
+    pulls: false,
 });
 
 #[derive(Clone, Copy, PartialEq, Debug)]

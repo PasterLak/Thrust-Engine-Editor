@@ -370,6 +370,11 @@ impl App {
                 let letter = match stroke.typed {
                     Typed::Text(letter) => letter,
                     Typed::Backspace => thrust_play::BACK,
+                    Typed::Delete => thrust_play::DELETE,
+                    Typed::Left => thrust_play::LEFT,
+                    Typed::Right => thrust_play::RIGHT,
+                    Typed::Home => thrust_play::FIRST,
+                    Typed::End => thrust_play::LAST,
                     Typed::Enter => '\n',
                     _ => return true,
                 };

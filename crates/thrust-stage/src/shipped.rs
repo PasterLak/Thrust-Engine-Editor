@@ -18,7 +18,7 @@ use thrust_platform::{
 };
 use thrust_play::blocks::Moment;
 use thrust_play::places::Places;
-use thrust_play::{BACK, FrameRate, Level};
+use thrust_play::{BACK, DELETE, FIRST, FrameRate, LAST, LEFT, Level, RIGHT};
 
 const PAD: &Layout = &[(Pad::Guide, Key::Pause)];
 const MOST_STEPS: u32 = 5;
@@ -59,6 +59,11 @@ fn typed(input: &Input) -> String {
     let letters = input.typed.iter().filter_map(|stroke| match stroke.typed {
         Typed::Text(letter) => Some(letter),
         Typed::Backspace => Some(BACK),
+        Typed::Delete => Some(DELETE),
+        Typed::Left => Some(LEFT),
+        Typed::Right => Some(RIGHT),
+        Typed::Home => Some(FIRST),
+        Typed::End => Some(LAST),
         Typed::Enter => Some('\n'),
         _ => None,
     });

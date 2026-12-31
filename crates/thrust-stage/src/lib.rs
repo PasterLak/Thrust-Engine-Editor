@@ -46,6 +46,7 @@ mod picture;
 mod probes;
 mod ready;
 mod reel;
+mod rolls;
 mod rules;
 mod saves;
 mod scene;

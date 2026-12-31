@@ -146,19 +146,31 @@ pub struct Field {
     pub hint: String,
     pub most: u32,
     pub secret: bool,
+    pub lines: bool,
+    pub numbers: bool,
+    pub least: f32,
+    pub greatest: f32,
+    pub shows: String,
     pub message: String,
     pub active: bool,
     pub over: bool,
     pub done: bool,
+    pub behind: u32,
 }
 part!(Field {
     hint: String::new(),
     most: 20,
     secret: false,
+    lines: false,
+    numbers: false,
+    least: 0.0,
+    greatest: 100.0,
+    shows: String::new(),
     message: String::new(),
     active: false,
     over: false,
     done: false,
+    behind: 0,
 });
 
 impl Field {
@@ -167,31 +179,86 @@ impl Field {
             if !self.active {
                 break;
             }
+            let count = words.chars().count() as u32;
+            self.behind = self.behind.min(count);
+            let caret = count - self.behind;
             match letter {
-                BACK => {
-                    words.pop();
+                BACK if caret > 0 => drop(words.remove(byte(words, caret - 1))),
+                DELETE if self.behind > 0 => {
+                    words.remove(byte(words, caret));
+                    self.behind -= 1;
                 }
-                '\n' => {
+                LEFT => self.behind = (self.behind + 1).min(count),
+                RIGHT => self.behind = self.behind.saturating_sub(1),
+                FIRST => self.behind = count,
+                LAST => self.behind = 0,
+                '\n' if !self.lines || self.numbers => {
                     self.done = true;
                     self.active = false;
+                    self.settle(words);
                 }
-                letter if words.chars().count() < self.most as usize => words.push(letter),
+                letter if letter.is_control() && letter != '\n' => {}
+                letter if count < self.most => {
+                    if let Some(letter) = self.fits(words, caret, letter) {
+                        words.insert(byte(words, caret), letter);
+                    }
+                }
                 _ => {}
             }
         }
     }
 
-    pub fn shown(&self, words: &str, time: f32) -> String {
-        let blink = self.active && ((time * 2.0) as u32).is_multiple_of(2);
-        let caret = if blink { "|" } else { "" };
-        if words.is_empty() && !self.active {
-            self.hint.clone()
-        } else if self.secret {
-            format!("{}{caret}", "•".repeat(words.chars().count()))
+    fn fits(&self, words: &str, caret: u32, letter: char) -> Option<char> {
+        let fits = match letter {
+            _ if !self.numbers => true,
+            '0'..='9' => caret > 0 || !words.starts_with('-'),
+            '-' => caret == 0 && self.least < 0.0 && !words.starts_with('-'),
+            '.' | ',' => !words.contains('.'),
+            _ => false,
+        };
+        let letter = if self.numbers && letter == ',' {
+            '.'
         } else {
-            format!("{words}{caret}")
+            letter
+        };
+        fits.then_some(letter)
+    }
+
+    pub fn settle(&mut self, words: &mut String) {
+        self.behind = 0;
+        if self.numbers {
+            let (low, high) = (self.least.min(self.greatest), self.greatest.max(self.least));
+            let value: f32 = words.parse().unwrap_or(0.0);
+            *words = value.clamp(low, high).to_string();
         }
     }
+
+    pub fn leave(&mut self, words: &mut String) {
+        self.active = false;
+        self.done = self.lines || self.numbers;
+        self.settle(words);
+    }
+
+    pub fn shown(&self, words: &str, time: f32) -> String {
+        if words.is_empty() && !self.active {
+            return self.hint.clone();
+        }
+        let count = words.chars().count() as u32;
+        let mut shown = if self.secret {
+            "•".repeat(count as usize)
+        } else {
+            words.to_owned()
+        };
+        if self.active && ((time * 2.0) as u32).is_multiple_of(2) {
+            shown.insert(byte(&shown, count - self.behind.min(count)), '|');
+        }
+        shown
+    }
+}
+
+fn byte(words: &str, place: u32) -> usize {
+    let place = words.char_indices().nth(place as usize);
+    place.map_or(words.len(), |(at, _)| at)
 }
 
 pub struct Menu {
@@ -210,6 +277,11 @@ part!(Menu {
 });
 
 pub const BACK: char = '\u{8}';
+pub const DELETE: char = '\u{7f}';
+pub const LEFT: char = '\u{1c}';
+pub const RIGHT: char = '\u{1d}';
+pub const FIRST: char = '\u{2}';
+pub const LAST: char = '\u{3}';
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub struct Widget {
@@ -230,6 +302,7 @@ pub struct Widgets {
     pub holder: Option<Entity>,
     pub glass: f32,
     pub on_board: Option<Entity>,
+    pub pull: Option<(Entity, f32, u32)>,
 }
 
 impl Widgets {
@@ -429,6 +502,48 @@ mod tests {
         assert!(field.done && !field.active);
         field.secret = true;
         assert_eq!(field.shown(&words, 0.0), "••••");
+    }
+
+    #[test]
+    fn the_caret_moves_inside_of_the_words() {
+        let mut field = Field {
+            active: true,
+            ..Field::default()
+        };
+        let mut words = String::from("Дом");
+        field.take(&mut words, &format!("{LEFT}а{BACK}{BACK}ы{FIRST}{DELETE}Т"));
+        assert_eq!((words.as_str(), field.shown(&words, 0.0)), ("Тым", "Т|ым".into()));
+        field.take(&mut words, &format!("{LAST}\n"));
+        assert!(field.done && !field.active);
+        let mut notes = Field {
+            active: true,
+            lines: true,
+            ..Field::default()
+        };
+        let mut words = String::new();
+        notes.take(&mut words, "one\ntwo");
+        assert_eq!((words.as_str(), notes.done), ("one\ntwo", false));
+        notes.leave(&mut words);
+        assert!(notes.done && !notes.active);
+    }
+
+    #[test]
+    fn a_number_field_takes_only_numbers_in_its_range() {
+        let mut field = Field {
+            active: true,
+            numbers: true,
+            least: -5.0,
+            greatest: 20.0,
+            ..Field::default()
+        };
+        let mut words = String::new();
+        field.take(&mut words, "a-3,5.b-1");
+        assert_eq!(words, "-3.51");
+        field.take(&mut words, &format!("{FIRST}{DELETE}9\n"));
+        assert_eq!((words.as_str(), field.done), ("20", true));
+        words.clear();
+        field.settle(&mut words);
+        assert_eq!(words, "0");
     }
 
     #[test]

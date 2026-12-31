@@ -8,7 +8,7 @@ use thrust_ecs::{Entity, World};
 use thrust_play::seek::{look_up, plain, recalled, write_back};
 use thrust_play::{
     Answers, Bar, Button, Choice, Controls, Drag, Field, Gauge, Holder, Menu, Mix, Photo, Press, Radio, Rows,
-    Sprite, Text, Thing, Tip, Widgets, WorldPanel, asked,
+    Text, Thing, Tip, Widgets, WorldPanel, asked,
 };
 
 const PULL: f32 = 0.05;
@@ -87,6 +87,7 @@ impl Session {
             Some(aim) => screen.boards.spots(aim).collect(),
             None => screen.spots(point).collect(),
         };
+        let heights: Vec<_> = spots.iter().map(|spot| (spot.entity, spot.rise)).collect();
         let open = self.open_menus()?;
         let world = &self.world;
         let fits = |entity: Entity| {
@@ -106,6 +107,7 @@ impl Session {
         };
         let tipped = widget(&|own| world.get::<Tip>(own).is_some() && inside(own));
         let holder = widget(&|own| world.get::<Holder>(own).is_some() && inside(own));
+        let list_under = widget(&|own| crate::rolls::is_pulled(world, own) && inside(own));
         let mut widgets = std::mem::take(&mut self.widgets);
         (widgets.tipped, widgets.holder, widgets.glass) = (tipped, holder, frame.glass.1);
         widgets.on_board = board.map(|aim| aim.board);
@@ -151,6 +153,7 @@ impl Session {
             held
         };
         let any = !widgets.list.is_empty() && board.is_none();
+        self.pull_list(&mut widgets, held, list_under, &heights)?;
         self.widgets = widgets;
         self.feed(held, look, cursor, frame);
         Ok(any)
@@ -171,43 +174,6 @@ impl Session {
             }
         }
         Ok(aim)
-    }
-
-    pub fn wheel(&mut self, screen: &Screen, point: Vec2, lines: f32) -> Result<()> {
-        if lines == 0.0 {
-            return Ok(());
-        }
-        if let Some(mut controls) = self.world.resource_mut::<Controls>() {
-            controls.wheel += lines;
-        }
-        let world = &self.world;
-        let rolls = |entity| world.get::<Rows>(entity).is_some_and(|rows| rows.shown > 0);
-        if let Some(list) = screen.widget(point, rolls) {
-            self.roll(list, if lines > 0.0 { -1 } else { 1 })?;
-        }
-        Ok(())
-    }
-
-    fn roll(&mut self, list: Entity, by: i32) -> Result<bool> {
-        let Some(id) = self.world.get::<Thing>(list).map(|thing| thing.id) else {
-            return Ok(false);
-        };
-        let mut query = self
-            .world
-            .query::<(&Thing, Option<&Sprite>, Option<&Text>), ()>()?;
-        let found = query.on(&mut self.world)?;
-        let count = found.iter().filter(|(thing, sprite, text)| {
-            let hidden = sprite.map_or(text.is_some_and(|text| text.hidden), |sprite| sprite.hidden);
-            thing.parent == id && !hidden
-        });
-        let count = count.count();
-        let Some(mut rows) = self.world.get_mut::<Rows>(list) else {
-            return Ok(false);
-        };
-        let last = rows.last(count);
-        let old = rows.first.min(last);
-        rows.first = old.saturating_add_signed(by).min(last);
-        Ok(rows.first != old)
     }
 
     pub fn aim(&mut self, eye: &Eye, cursor: [f32; 2], size: [u32; 2]) {
@@ -343,35 +309,6 @@ impl Session {
             }
         }
         widgets.chosen = next.or(widgets.chosen);
-        Ok(())
-    }
-
-    fn type_in(&mut self, widgets: &mut Widgets, pressed: bool) -> Result<()> {
-        let typed = std::mem::take(&mut widgets.typed);
-        let mut told = Vec::new();
-        for entity in all::<Field>(&mut self.world)? {
-            let Some(mut words) = self.world.get::<Text>(entity).map(|text| text.words.clone()) else {
-                continue;
-            };
-            let Some(mut field) = self.world.get_mut::<Field>(entity) else {
-                continue;
-            };
-            let known = words.clone();
-            field.done = false;
-            field.take(&mut words, &typed);
-            if field.done && !field.message.is_empty() {
-                told.push(field.message.clone());
-            }
-            if pressed && !field.done {
-                field.active = field.over;
-            }
-            if words != known
-                && let Some(mut text) = self.world.get_mut::<Text>(entity)
-            {
-                text.words = words;
-            }
-        }
-        self.hear(told);
         Ok(())
     }
 

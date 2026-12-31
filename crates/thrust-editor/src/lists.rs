@@ -58,6 +58,7 @@ fn rows(part: &Value) -> Rows {
         stretch: flag(part, "stretch"),
         shown: count(part, "shown"),
         first: count(part, "first"),
+        pulls: false,
     }
 }
 

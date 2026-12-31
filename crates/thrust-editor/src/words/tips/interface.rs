@@ -86,6 +86,12 @@ pub const TIPS: &[Tip] = &[
         "Wie viele Zeilen zugleich zu sehen sind; der Rest rollt mit dem Rad. 0 zeigt alle.",
     ),
     (
+        "Rows.pulls",
+        "With Lines at once: the list is also pulled with a finger or the held mouse.",
+        "При «Строк сразу»: список можно тянуть пальцем или зажатой мышью.",
+        "Mit Zeilen zugleich: Die Liste lässt sich mit Finger oder gehaltener Maus ziehen.",
+    ),
+    (
         "Rows.first",
         "The line at the top, counted from 0. Changes when the list scrolls.",
         "Какая строка сверху, счёт с 0. Меняется при прокрутке.",
@@ -246,6 +252,36 @@ pub const TIPS: &[Tip] = &[
         "Shows dots in place of the letters. For passwords.",
         "Вместо букв показывает точки. Для паролей.",
         "Zeigt Punkte statt der Buchstaben. Für Passwörter.",
+    ),
+    (
+        "Field.lines",
+        "Enter begins a new line. What is typed counts after a click elsewhere.",
+        "Enter начинает новую строку. Введённое принимается после щелчка в другом месте.",
+        "Enter beginnt eine neue Zeile. Das Getippte gilt nach einem Klick daneben.",
+    ),
+    (
+        "Field.numbers",
+        "Only digits, a minus and a point can be typed. The number is kept in its range.",
+        "Вводятся только цифры, минус и точка. Число остаётся в своих границах.",
+        "Nur Ziffern, Minus und Punkt. Die Zahl bleibt in ihren Grenzen.",
+    ),
+    (
+        "Field.least",
+        "The least number that can be typed.",
+        "Наименьшее число, которое можно ввести.",
+        "Die kleinste Zahl, die gilt.",
+    ),
+    (
+        "Field.greatest",
+        "The greatest number that can be typed.",
+        "Наибольшее число, которое можно ввести.",
+        "Die größte Zahl, die gilt.",
+    ),
+    (
+        "Field.shows",
+        "Name of a variable that holds what is typed. A number is written after Enter or a click elsewhere.",
+        "Имя переменной с введённым. Число записывается после Enter или щелчка в другом месте.",
+        "Name einer Variablen mit dem Getippten. Eine Zahl gilt nach Enter oder einem Klick daneben.",
     ),
     (
         "Field.message",
