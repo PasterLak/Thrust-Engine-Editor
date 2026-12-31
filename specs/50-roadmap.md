@@ -76,6 +76,6 @@ See the reports of `tools/drive.sh`. The list in `docs/manual.md` holds only wha
 | Code editor: renaming a name everywhere, checked hints for C# | `desk/mind.rs` speaks to rust-analyzer; C# needs a server of its own |
 | Sounds in the library; moves given to a dropped model by themselves | `library.rs` lists models and textures; `Actor` is added by hand |
 | Triangles and light by lamps in `Sheet` | The stage builds them from masks and cells |
-| Cursors of the system and shortcuts by the printed letter on Linux and macOS | `thrust-platform` knows only cursors made of pictures and tells a shortcut by the place of the key. On Windows the editor asks the system itself, `thrust-ui/src/drops.rs` |
+| Shortcuts by the printed letter on Linux and macOS | `thrust-platform` tells a shortcut by the place of the key. On Windows the editor asks the system itself, `thrust-ui/src/drops.rs` |
 | Undo for a duplicated or new file | `work/disk/steps.rs` takes back new folders, names, moves and deletions |
 | File dialogs, waking the window from a thread | Missing in `thrust-platform` |

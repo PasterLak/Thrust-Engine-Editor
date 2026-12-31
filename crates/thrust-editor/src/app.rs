@@ -764,7 +764,7 @@ impl App {
             Some(work) => {
                 let mut state = work.describe();
                 state["dock"] = self.home.dock.save();
-                state["cursor"] = self.ui.cursor.name().into();
+                state["cursor"] = thrust_ui::word_of(self.ui.cursor).into();
                 state
             }
             None => json!({ "start": true, "trouble": self.start.trouble }),

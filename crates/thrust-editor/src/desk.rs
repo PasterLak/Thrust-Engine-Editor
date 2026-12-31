@@ -4,6 +4,7 @@ pub mod disk;
 mod float;
 mod guess;
 pub mod ink;
+mod menus;
 mod mind;
 mod near;
 mod peek;
@@ -77,6 +78,7 @@ pub struct Desk {
     pub thoughts: deeds::Thoughts,
     pub pictured: Option<bool>,
     visual: visual::Visual,
+    menus: menus::Menus,
     thought: Thought,
     looked: f64,
     offer: Option<Offer>,
@@ -374,6 +376,7 @@ impl Desk {
             "peek": self.peek.as_ref().map(peek::Peek::describe),
             "marks": page.map(|page| page.names.len()),
             "tails": page.map(|page| page.bridged.describe()),
+            "menu": self.menus.describe(),
             "visual": self.is_pictured().then(|| self.visual.describe()),
             "running": self.thoughts.running.as_ref().map(|(_, line)| line),
         })

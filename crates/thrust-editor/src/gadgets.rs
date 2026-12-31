@@ -18,6 +18,8 @@ const LINES: usize = 10;
 
 type Parts = Map<String, Value>;
 
+const CORNER: f64 = 0.25;
+
 fn within(at: [f64; 2], size: [f64; 2], outer: [f64; 2]) -> [[f64; 2]; 2] {
     [
         [at[0] / outer[0], at[1] / outer[1]],
@@ -215,7 +217,7 @@ impl Work {
 
     fn window(&mut self, id: u32, name: &str) -> Vec<Thing> {
         let mut ground = Parts::from_iter([("Sprite".to_owned(), self.sheet(DARK, LAYER + 40))]);
-        ground["Sprite"]["figure"] = "Square".into();
+        ground["Sprite"]["corner"] = json!(CORNER);
         self.dressed(&mut ground, "Drag", &[("returns", false.into())]);
         let mut things = vec![self.piece(id, 0, name, [0.0; 2], PAGE, ground)];
         let title = Parts::from_iter([("Text".to_owned(), self.label(name, 0.5, LAYER + 41))]);
@@ -275,7 +277,9 @@ impl Work {
                     ("most", 300.into()),
                     ("hint", hint.into()),
                 ];
-                ([6.0, 3.0], self.typed([6.0, 3.0], &fields))
+                let mut parts = self.typed([6.0, 3.0], &fields);
+                parts["Sprite"]["corner"] = json!(CORNER);
+                ([6.0, 3.0], parts)
             }
             "switch" => (LINE, self.marked(&words, LAYER, &[("at_right", true.into())])),
             "checkbox" => (LINE, self.marked(&words, LAYER, &[("tick", "Check".into())])),

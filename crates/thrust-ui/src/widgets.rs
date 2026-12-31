@@ -1,8 +1,8 @@
-use crate::cursor::Cursor;
 use crate::icons::Icon;
 use crate::rect::Rect;
 use crate::theme::{Color, Theme, mix, with_alpha};
 use crate::ui::{Held, Typing, Ui, id};
+use engine_ui::{Cursor, Draft, Edit, Line, calculate};
 use std::hash::Hash;
 use thrust_platform::Typed;
 
@@ -13,12 +13,6 @@ pub enum Tone {
     Main,
     Live,
     Stop,
-}
-
-fn slice(text: &str, letters: usize) -> usize {
-    text.char_indices()
-        .nth(letters)
-        .map_or(text.len(), |(index, _)| index)
 }
 
 const TIP_WAIT: f64 = 0.35;
@@ -34,7 +28,9 @@ impl Ui {
 
     pub fn waits(&self) -> bool {
         let resting = self.resting;
-        self.glows.is_moving() || resting.is_some_and(|(_, since)| self.now() - since < TIP_WAIT + 0.1)
+        self.moving
+            || !self.engine.is_settled()
+            || resting.is_some_and(|(_, since)| self.now() - since < TIP_WAIT + 0.1)
     }
 
     fn wrapped(&mut self, text: &str) -> Vec<String> {
@@ -196,116 +192,57 @@ impl Ui {
     pub fn focus(&mut self, name: impl Hash, text: &str) {
         self.typing = Some(Typing {
             id: id(name),
-            caret: text.chars().count(),
-            text: text.to_owned(),
-            all: !text.is_empty(),
-            past: Vec::new(),
-            ahead: Vec::new(),
+            draft: Draft::new(text, true),
         });
     }
 
     pub fn typed_in(&self, name: impl Hash) -> Option<&str> {
         let typing = self.typing.as_ref()?;
-        (typing.id == id(name)).then_some(typing.text.as_str())
+        (typing.id == id(name)).then_some(typing.draft.text())
     }
 
     fn edit(&mut self) -> bool {
         let Some(typing) = &mut self.typing else {
             return false;
         };
-        let mut changed = false;
-        let clipboard = &mut self.clipboard;
+        let (draft, clipboard) = (&mut typing.draft, &mut self.clipboard);
+        let before = draft.text().to_owned();
+        let mut edits = Vec::new();
         self.pointer.typed.retain(|stroke| {
-            let clear = |typing: &mut Typing| {
-                if std::mem::take(&mut typing.all) {
-                    typing.text.clear();
-                    typing.caret = 0;
-                    return true;
-                }
-                false
-            };
-            let letters = typing.text.chars().count();
-            let old = (typing.text.clone(), typing.caret);
-            match stroke.typed {
-                Typed::Text(letter) if !letter.is_control() => {
-                    clear(typing);
-                    typing.text.insert(slice(&typing.text, typing.caret), letter);
-                    typing.caret += 1;
-                    changed = true;
-                }
-                Typed::Backspace => {
-                    if !clear(typing) && typing.caret > 0 {
-                        typing.caret -= 1;
-                        typing.text.remove(slice(&typing.text, typing.caret));
-                    }
-                    changed = true;
-                }
-                Typed::Delete => {
-                    if !clear(typing) && typing.caret < letters {
-                        typing.text.remove(slice(&typing.text, typing.caret));
-                    }
-                    changed = true;
-                }
-                Typed::Left => {
-                    typing.caret = if typing.all {
-                        0
-                    } else {
-                        typing.caret.saturating_sub(1)
-                    };
-                    typing.all = false;
-                }
-                Typed::Right => {
-                    typing.caret = if typing.all {
-                        letters
-                    } else {
-                        (typing.caret + 1).min(letters)
-                    };
-                    typing.all = false;
-                }
-                Typed::Home | Typed::End => {
-                    typing.caret = if stroke.typed == Typed::Home { 0 } else { letters };
-                    typing.all = false;
-                }
-                Typed::Shortcut(letter @ ('z' | 'y')) => {
-                    let back = letter == 'z' && !stroke.modifiers.shift;
-                    let (from, to) = if back {
-                        (&mut typing.past, &mut typing.ahead)
-                    } else {
-                        (&mut typing.ahead, &mut typing.past)
-                    };
-                    if let Some(next) = from.pop() {
-                        to.push(old);
-                        (typing.text, typing.caret) = next;
-                        typing.all = false;
-                        changed = true;
-                    }
-                    return false;
-                }
-                Typed::Shortcut('a') => typing.all = true,
-                Typed::Shortcut('c') => clipboard.put(&typing.text),
-                Typed::Shortcut('x') => {
-                    clipboard.put(&typing.text);
-                    typing.text.clear();
-                    (typing.caret, typing.all) = (0, false);
-                    changed = true;
-                }
-                Typed::Shortcut('v') => {
-                    clear(typing);
-                    let text = clipboard.get();
-                    let text: String = text.chars().filter(|letter| !letter.is_control()).collect();
-                    typing.text.insert_str(slice(&typing.text, typing.caret), &text);
-                    typing.caret += text.chars().count();
-                    changed = true;
-                }
-                _ => return true,
+            if let Typed::Up | Typed::Down = stroke.typed {
+                return true;
             }
-            if typing.text != old.0 {
-                typing.past.push(old);
-                typing.ahead.clear();
+            if stroke.typed == Typed::Shortcut('v') {
+                draft.paste(&clipboard.get(), usize::MAX, false);
+                return false;
+            }
+            if !Edit::read(stroke, &mut edits) {
+                return true;
+            }
+            for edit in edits.drain(..) {
+                if let Some(copied) = draft.edit(edit, usize::MAX) {
+                    clipboard.put(&copied);
+                }
             }
             false
         });
-        changed
+        draft.text() != before
+    }
+
+    fn point(&mut self, rect: Rect, inner: Rect) {
+        let own = self.typing.as_ref().map_or(0, |typing| typing.id);
+        let held = self.touch(id((own, "caret")), rect);
+        let Some(typing) = self.typing.as_mut().filter(|_| held.started || held.down) else {
+            return;
+        };
+        let place = self.pointer.at[0] - inner.x;
+        if held.started && self.engine.pressed_twice() {
+            typing.draft.edit(Edit::All, usize::MAX);
+        } else if held.started || held.moved != [0.0; 2] {
+            typing
+                .draft
+                .point(&mut self.draw, Theme::SIZE, place, !held.started);
+        }
     }
 
     fn draw_field(&mut self, rect: Rect, hint: &str) {
@@ -314,32 +251,28 @@ impl Ui {
         }
         self.draw.fill(rect, Theme::RADIUS, Theme::field());
         self.draw.frame(rect, Theme::RADIUS, 1.0, Theme::accent());
-        let Some(typing) = &self.typing else { return };
-        let (text, caret, all) = (typing.text.clone(), typing.caret, typing.all);
         let inner = rect.inset(8.0, 2.0);
-        self.draw.push_clip(inner);
-        let before = self.draw.width(&text[..slice(&text, caret)], Theme::SIZE);
-        let left = inner.x - (before - inner.w + 2.0).max(0.0);
-        let wide = self.draw.width(&text, Theme::SIZE);
-        if all {
-            let mark = Rect::new(left, inner.y + 3.0, wide, inner.h - 6.0);
-            self.draw.fill(mark, 2.0, with_alpha(Theme::accent(), 90));
-        }
-        let baseline = rect.center()[1] + Theme::SIZE * 0.36;
-        if text.is_empty() {
+        self.point(rect, inner);
+        let Some(typing) = &mut self.typing else { return };
+        if typing.draft.text().is_empty() {
+            self.draw.push_clip(inner);
+            let baseline = rect.center()[1] + Theme::SIZE * 0.36;
             self.draw
-                .text(hint, [left, baseline], Theme::SIZE, Theme::faint());
+                .text(hint, [inner.x, baseline], Theme::SIZE, Theme::faint());
+            self.draw.pop_clip();
         }
-        self.draw
-            .text(&text, [left, baseline], Theme::SIZE, Theme::text());
-        if !all {
-            self.draw.fill(
-                Rect::new(left + before, inner.y + 4.0, 1.5, inner.h - 8.0),
-                0.0,
-                Theme::accent(),
-            );
-        }
-        self.draw.pop_clip();
+        let line = Line {
+            area: inner.into(),
+            clip: inner.into(),
+            size: Theme::SIZE,
+            bar: 1.5,
+            text: Theme::text(),
+            chosen: with_alpha(Theme::accent(), 90),
+            caret: Theme::accent(),
+            blink: typing.draft.chosen().is_empty(),
+        };
+        typing.draft.show(&mut self.draw, &line);
+        self.draw.lend_clip(None);
     }
 
     pub fn live_field(&mut self, name: impl Hash + Copy, rect: Rect, hint: &str) -> bool {
@@ -360,7 +293,7 @@ impl Ui {
             return None;
         }
         if self.take(Typed::Enter) || self.take(Typed::Tab) || away {
-            return self.typing.take().map(|typing| typing.text);
+            return self.typing.take().map(|typing| typing.draft.into_text());
         }
         None
     }
@@ -479,44 +412,13 @@ impl Ui {
 fn shorter(value: f64, mut fits: impl FnMut(&str) -> bool) -> String {
     let found = (0..=3)
         .rev()
-        .map(|digits| rounded(value, digits))
+        .map(|digits| engine_ui::tidy(value, digits))
         .find(|text| fits(text));
     found.unwrap_or_else(|| tidy(value))
 }
 
 pub fn tidy(value: f64) -> String {
-    rounded(value, 3)
-}
-
-fn rounded(value: f64, digits: usize) -> String {
-    let text = format!("{value:.digits$}");
-    if digits == 0 {
-        return if text == "-0" { "0".into() } else { text };
-    }
-    let text = text.trim_end_matches('0').trim_end_matches('.');
-    if text == "-0" { "0".into() } else { text.into() }
-}
-
-pub fn calculate(text: &str) -> Option<f64> {
-    let text: String = text.chars().filter(|letter| !letter.is_whitespace()).collect();
-    let text = text.replace(',', ".");
-    let split = |signs: &[char]| {
-        let places = text.char_indices().skip(1).filter(|(index, letter)| {
-            signs.contains(letter) && !text[..*index].ends_with(['+', '-', '*', '/', 'e'])
-        });
-        places.last()
-    };
-    let Some((index, sign)) = split(&['+', '-']).or_else(|| split(&['*', '/'])) else {
-        return text.parse().ok().filter(|value: &f64| value.is_finite());
-    };
-    let (left, right) = (calculate(&text[..index])?, calculate(&text[index + 1..])?);
-    let value = match sign {
-        '+' => left + right,
-        '-' => left - right,
-        '*' => left * right,
-        _ => left / right,
-    };
-    value.is_finite().then_some(value)
+    engine_ui::tidy(value, 3)
 }
 
 #[cfg(test)]
@@ -530,22 +432,5 @@ mod tests {
         assert_eq!(shorter(120.5, |text| text.len() < 4), "120");
         assert_eq!(shorter(-0.2, |text| text.len() < 3), "0");
         assert_eq!(shorter(12345.678, |text| text.len() < 3), "12345.678");
-    }
-
-    #[test]
-    fn number_fields_calculate() {
-        for (text, value) in [
-            ("2+3*4", 14.0),
-            ("-4,5", -4.5),
-            ("10-2-3", 5.0),
-            ("3*-2", -6.0),
-            ("8/4/2", 1.0),
-        ] {
-            assert_eq!(calculate(text), Some(value), "{text}");
-        }
-        for text in ["", "1/0", "a+1", "inf"] {
-            assert_eq!(calculate(text), None, "{text}");
-        }
-        assert_eq!([tidy(1.5), tidy(-0.0), tidy(100.0)], ["1.5", "0", "100"]);
     }
 }

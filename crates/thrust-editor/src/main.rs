@@ -185,6 +185,9 @@ impl Host for Editor {
             gpu.present(size)?;
         }
         drops::show(self.app.cursor());
+        if !drops::CURSORS {
+            window.shape_cursor(self.app.cursor().unwrap_or_default().name());
+        }
         let title = self.app.title();
         if title != self.title {
             window.set_title(&title);

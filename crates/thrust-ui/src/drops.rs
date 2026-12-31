@@ -1,4 +1,4 @@
-use crate::cursor::Cursor;
+use engine_ui::Cursor;
 use std::path::PathBuf;
 
 pub const CURSORS: bool = cfg!(windows);

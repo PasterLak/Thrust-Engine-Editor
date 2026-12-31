@@ -1,3 +1,4 @@
+#[cfg(feature = "live")]
 use super::draft::Draft;
 use super::pen::Pen;
 use super::tuning::Tuned;
@@ -20,7 +21,6 @@ use thrust_render::{Renderer, RendererConfig, Settings, Upscaler};
 #[cfg(feature = "live")]
 use thrust_render::{Still, StillDesc, StillProgress};
 use thrust_scene::{Board, Canvas};
-#[cfg(feature = "live")]
 use thrust_scene::{InstanceId, LampId, MaterialId, MeshId};
 
 const SETTLED: u32 = 48;

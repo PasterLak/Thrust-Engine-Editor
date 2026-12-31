@@ -1,0 +1,20 @@
+[
+  {"new": {"folder": "@ROOT@", "name": "Menus", "template": "blocks"}},
+  {"wait": {"at": "/pictures", "above": 0}, "seconds": 60},
+  {"write": {"file": "@ROOT@/Menus/menus/pause.ui", "text": "panel menu place=middle width=520\n  title head text=\"Pause\"\n  button play text=\"Play\" tone=accent hint=\"Go on\"\n  toggle music text=\"Music\" on\n  slider volume text=\"Volume\" value=0.6\n  field name text=\"Name\" value=\"Fox\"\n"}},
+  {"expect": {"at": "/desk/menu", "is": null}},
+  {"file": {"path": "menus/pause.ui", "line": 1}},
+  {"frames": 30},
+  {"see": "Pause"},
+  {"shot": "@ROOT@/menu.png"},
+  {"expect": {"at": "/desk/menu/error", "is": null}},
+  {"expect": {"at": "/desk/menu/nodes", "is": 6}},
+  {"press": "Music"},
+  {"frames": 5},
+  {"expect": {"at": "/desk/menu/text", "has": "Music\\\"\\n  slider"}},
+  {"expect": {"at": "/desk/changed", "is": false}},
+  {"write": {"file": "@ROOT@/Menus/menus/broken.ui", "text": "panel menu\n  nonsense x\n"}},
+  {"file": {"path": "menus/broken.ui", "line": 1}},
+  {"frames": 10},
+  {"expect": {"at": "/desk/menu/error", "has": "line 2"}}
+]

@@ -1,9 +1,8 @@
 mod bake;
 mod clipboard;
-mod cursor;
 mod draw;
 pub mod drops;
-mod glow;
+mod engine;
 mod glyphs;
 mod gpu;
 mod icons;
@@ -17,12 +16,14 @@ mod widgets;
 
 pub use bake::{Baked, Batch, HIGH as BAKED_HIGH, Tile, WIDE as BAKED_WIDE};
 pub use clipboard::Clipboard;
-pub use cursor::Cursor;
 pub use draw::{CELL, CELLS, Draw};
+pub use engine::word_of;
+pub use engine_ui as engine_parts;
+pub use engine_ui::{Cursor, calculate};
 pub use gpu::Gpu;
 pub use icons::Icon;
 pub use rect::Rect;
 pub use theme::{ACCENTS, Color, Theme, mix, with_alpha};
 pub use thrust_platform::{Modifiers, Stroke, Typed};
 pub use ui::{Held, Pointer, Ui, id};
-pub use widgets::{Tone, calculate, tidy};
+pub use widgets::{Tone, tidy};

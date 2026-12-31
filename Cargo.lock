@@ -2849,6 +2849,7 @@ dependencies = [
  "objc2-foundation 0.3.2",
  "thrust-core",
  "thrust-platform",
+ "thrust-ui",
 ]
 
 [[package]]
@@ -3039,6 +3040,7 @@ dependencies = [
  "thrust-core",
  "thrust-spatial",
  "thrust-text",
+ "thrust-ui",
 ]
 
 [[package]]
@@ -3112,6 +3114,7 @@ name = "thrust-ui"
 version = "0.1.0"
 dependencies = [
  "thrust-core",
+ "thrust-platform",
  "thrust-text",
 ]
 

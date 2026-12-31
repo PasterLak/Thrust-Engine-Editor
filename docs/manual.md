@@ -1061,6 +1061,8 @@ World properties, `2D`: `2D scene` turns the scene flat, with a background color
 
 ![All pieces at work in a running game](pictures/pieces.jpg)
 
+![A number, notes, a window and a long list](pictures/new-pieces.jpg)
+
 | Piece | What it does |
 | --- | --- |
 | Button | tells all scripts a message; with `When… then…` it goes to a scene, opens or closes a menu, saves, loads, ends the game |
@@ -1902,6 +1904,12 @@ Above a `.mind` or `.rules` file stand two buttons, **Text** and **Picture**. Th
 A click chooses a node or a condition and shows its buttons: add, change, up, down, delete. A second click or `Enter` opens its text with the same suggestions as in the code, `Enter` takes it, `Escape` leaves it as it was. `Alt+Up` and `Alt+Down` move it, `Delete` removes it, the arrows go to the neighbours.
 
 A mistake is marked at its node. A text that would break the lines around it, such as one bracket too many, does not go into the file: the editor keeps it at the node until you correct it or throw it away. It is kept only while the editor is open.
+
+### Menus of the engine
+
+![A menu file with its live picture](pictures/menu-file.jpg)
+
+Games written in Rust on ThrustEngine can keep their menus in text files, one line for each part, two spaces deeper for what lies inside. Open such a file with the ending `.ui`: the menu itself stands beside the text, in a narrow panel below it. It changes with every letter, and its buttons, sliders and fields can be tried at once. A mistake is told with its line. The words of the format are in `061-interface.md` of the engine.
 
 ### A game made of minds
 

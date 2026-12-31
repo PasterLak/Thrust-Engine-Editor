@@ -32,6 +32,7 @@ pub struct Draw {
     clips: Vec<Rect>,
     pub scale: f32,
     lifted: bool,
+    lent: bool,
     pub words: Option<Vec<(String, Rect, bool)>>,
 }
 
@@ -48,6 +49,7 @@ impl Draw {
             clips: Vec::new(),
             scale: 1.0,
             lifted: false,
+            lent: false,
             words: None,
         })
     }
@@ -58,7 +60,7 @@ impl Draw {
         self.clips.clear();
         self.clips.push(screen);
         self.scale = scale;
-        self.lifted = false;
+        (self.lifted, self.lent) = (false, false);
         if let Some(words) = &mut self.words {
             words.clear();
         }
@@ -86,6 +88,16 @@ impl Draw {
             self.clip().overlap(&rect)
         };
         self.clips.push(inner);
+    }
+
+    pub(crate) fn lend_clip(&mut self, area: Option<Rect>) {
+        if std::mem::replace(&mut self.lent, area.is_some()) {
+            self.clips.pop();
+        }
+        if let Some(area) = area {
+            let inner = self.clip().overlap(&area);
+            self.clips.push(inner);
+        }
     }
 
     pub fn pop_clip(&mut self) {

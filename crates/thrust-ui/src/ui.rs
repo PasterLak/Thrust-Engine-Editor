@@ -1,8 +1,8 @@
 use crate::clipboard::Clipboard;
-use crate::cursor::Cursor;
 use crate::draw::Draw;
 use crate::rect::Rect;
 use crate::theme::{Theme, with_alpha};
+use engine_ui::{Cursor, Draft, Look, Memory, UiInput};
 use std::collections::HashMap;
 use std::hash::{DefaultHasher, Hash, Hasher};
 use thrust_core::Result;
@@ -41,11 +41,7 @@ pub struct Held {
 
 pub(crate) struct Typing {
     pub id: u64,
-    pub text: String,
-    pub caret: usize,
-    pub all: bool,
-    pub past: Vec<(String, usize)>,
-    pub ahead: Vec<(String, usize)>,
+    pub draft: Draft,
 }
 
 pub struct Ui {
@@ -58,9 +54,13 @@ pub struct Ui {
     pub covers: Vec<Rect>,
     pub(crate) sheets: HashMap<u64, Rect>,
     pub(crate) scrolls: HashMap<u64, f32>,
-    pub(crate) glows: crate::glow::Glows,
+    pub(crate) engine: Memory,
+    pub(crate) input: UiInput,
+    pub(crate) look: Look,
+    pub(crate) hosting: bool,
+    pub(crate) hosted: bool,
+    pub(crate) moving: bool,
     before: Pointer,
-    active: u64,
     travelled: bool,
     pressed_at: [f32; 2],
     right_at: [f32; 2],
@@ -86,9 +86,13 @@ impl Ui {
             covers: Vec::new(),
             sheets: HashMap::new(),
             scrolls: HashMap::new(),
-            glows: crate::glow::Glows::default(),
+            engine: Memory::default(),
+            input: UiInput::default(),
+            look: Look::default(),
+            hosting: false,
+            hosted: false,
+            moving: false,
             before: Pointer::default(),
-            active: 0,
             travelled: false,
             pressed_at: [0.0; 2],
             right_at: [0.0; 2],
@@ -107,7 +111,9 @@ impl Ui {
         self.screen = Rect::new(0.0, 0.0, size[0] as f32 / scale, size[1] as f32 / scale);
         self.draw.begin(self.screen, scale);
         self.before = std::mem::replace(&mut self.pointer, pointer);
-        self.glows.begin(now - self.now);
+        self.wake(now - self.now);
+        self.hosted = std::mem::take(&mut self.hosting);
+        self.moving = false;
         self.now = now;
         self.modal = self.next_modal.take();
         self.inside_modal = false;
@@ -131,9 +137,7 @@ impl Ui {
     }
 
     pub fn end(&mut self) {
-        if !self.pointer.down {
-            self.active = 0;
-        }
+        self.rest();
         self.draw.finish();
     }
 
@@ -165,11 +169,11 @@ impl Ui {
     }
 
     pub fn is_typing(&self) -> bool {
-        self.typing.is_some()
+        self.typing.is_some() || self.engine.takes_text() || self.hosted || self.hosting
     }
 
     pub fn is_dragging(&self) -> bool {
-        self.active != 0
+        self.engine.is_held()
     }
 
     pub fn pressed_place(&self) -> [f32; 2] {
@@ -186,6 +190,7 @@ impl Ui {
 
     pub fn stop_typing(&mut self) {
         self.typing = None;
+        self.engine.stop_writing();
     }
 
     pub fn open_modal(&mut self, rect: Rect) {
@@ -203,7 +208,7 @@ impl Ui {
     }
 
     pub fn blocked(&self) -> bool {
-        self.modal.is_some() && !self.inside_modal
+        self.modal.is_some() && !self.inside_modal || self.engine.is_covered()
     }
 
     pub fn over(&self, rect: Rect) -> bool {
@@ -214,21 +219,19 @@ impl Ui {
 
     pub fn touch(&mut self, id: u64, rect: Rect) -> Held {
         let over = self.over(rect);
+        let free = !self.engine.is_held();
+        let touch = self.engine.feel(id, over, &self.input);
         let mut held = Held {
-            over: over && (self.active == 0 || self.active == id),
+            over: over && (free || touch.hovered),
+            down: touch.held,
+            started: touch.pressed,
+            clicked: touch.clicked,
             ..Held::default()
         };
-        if over && self.pressed() && self.active == 0 {
-            self.active = id;
-            held.started = true;
+        if held.down || held.clicked {
+            held.moved = self.movement();
         }
-        if self.active != id {
-            return held;
-        }
-        held.down = self.pointer.down;
-        held.moved = self.movement();
-        if !self.pointer.down && over {
-            held.clicked = true;
+        if held.clicked {
             held.doubled = self.last_click.0 == id && self.now - self.last_click.1 < DOUBLE;
             self.last_click = (id, self.now);
         }

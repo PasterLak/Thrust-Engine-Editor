@@ -376,6 +376,7 @@ pub fn show(
     if super::visual::switch(ui, desk, &mut rest, language) {
         return Ok(Some(rest));
     }
+    super::menus::preview(ui, desk, &mut rest);
     let drawing = desk.page().map(Page::drawing).unwrap_or_default();
     match drawing {
         Drawing::Whole => return Ok(Some(rest)),

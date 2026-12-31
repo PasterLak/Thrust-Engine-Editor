@@ -340,7 +340,7 @@ impl Driver {
             self.shoot(path)?;
         }
         if let Some(wanted) = step.get("cursor").and_then(Value::as_str) {
-            let shown = self.app.ui.cursor.name();
+            let shown = thrust_ui::word_of(self.app.ui.cursor);
             if shown != wanted {
                 return Err(failed(format!("the cursor is `{shown}`, not `{wanted}`")));
             }
