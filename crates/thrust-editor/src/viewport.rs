@@ -540,6 +540,7 @@ pub fn show(ui: &mut Ui, work: &mut Work, mut rect: Rect, flying: &Flying, delta
     };
     if work.through_game && work.playing {
         ui.offer_game(rect);
+        work.glass = rect;
     } else if !tools {
         let shapes = work.framing || work.pointing.is_some();
         ui.offer_scene(rect, !busy && mark.is_none() && !shapes);

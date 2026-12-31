@@ -149,7 +149,7 @@ impl Work {
     }
 
     fn stick(&mut self, rect: Rect) {
-        let unit = rect.h.max(1.0) / SCREEN;
+        let unit = rect.w.min(rect.h).max(1.0) / SCREEN;
         let half = Vec2::new(rect.w, rect.h) * 0.5 / unit;
         for (id, place) in self.held_pieces(rect) {
             if self.has_part(id, "Dock") || self.list_around(id).is_some() {

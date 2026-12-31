@@ -104,7 +104,7 @@ impl Frame {
             only_screen: false,
             anchors: true,
             glass: if game {
-                (eye.from.truncate(), high / (SCREEN * 0.5))
+                (eye.from.truncate(), high.min(wide) / (SCREEN * 0.5))
             } else {
                 (Vec2::ZERO, 1.0)
             },
@@ -126,10 +126,9 @@ impl Frame {
     }
 
     pub fn screen(size: [u32; 2]) -> Self {
-        let half = SCREEN * 0.5;
         Self {
             middle: Vec2::ZERO,
-            half: Vec2::new(half * size[0] as f32 / size[1].max(1) as f32, half),
+            half: thrust_play::half_screen(size[0] as f32, size[1] as f32),
             game: true,
             only_screen: true,
             anchors: true,
@@ -447,6 +446,7 @@ impl Flat {
             .filter(|(_, menu)| !menu.open)
             .map(|(menu, _)| menu)
             .collect();
+        let open = menus.iter().any(|(_, menu)| menu.open);
         let near = self.near.filter(|_| clock == 0);
         let seen = near.map_or_else(Vec::new, |near| {
             let mut path = crate::widgets::above(world, places, near);
@@ -455,6 +455,9 @@ impl Flat {
         });
         closed.retain(|menu| !seen.contains(menu));
         closed.extend(crate::gadgets::shut_pages(world, &seen)?);
+        if clock > 0 {
+            closed.extend(crate::thumbs::hidden(world, open)?);
+        }
         let absent = crate::gadgets::patterns(world)?;
         closed.extend(absent.iter().copied());
         self.entries.begin(world)?;
@@ -479,7 +482,9 @@ impl Flat {
                 Some(Laid::At(own, shrink)) => (*own, true, *shrink),
                 Some(Laid::Free) | None => (matrix_of(world, places, entity), false, 1.0),
             };
-            let matrix = matrix * Affine3A::from_scale(Vec3::splat(press));
+            let press = press * crate::thumbs::squeeze(world, entity);
+            let push = crate::thumbs::pushed(world, places, entity);
+            let matrix = Affine3A::from_translation(push) * matrix * Affine3A::from_scale(Vec3::splat(press));
             let aside = gadgets::aside(world, places, entity, (&matrix, is_laid), frame);
             let manner = entries.manner(world, places, entity, (blink, frame), |own| {
                 let matrix = match laid.get(&own) {

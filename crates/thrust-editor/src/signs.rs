@@ -111,6 +111,7 @@ pub fn of_part(part: &str) -> Icon {
         "Lasting" => Icon::Globe,
         "Drag" => Icon::Move,
         "Holder" => Icon::Grid,
+        "Thumb" => Icon::Button,
         "Appear" => Icon::Eye,
         "Dock" => Icon::Pin,
         "Style" => Icon::Paint,

@@ -212,6 +212,30 @@ pub const TIPS: &[Tip] = &[
         "Daneben losgelassen kehrt es zurück. Sonst bleibt es dort liegen.",
     ),
     (
+        "Thumb.does",
+        "Key is a button that holds a key. Stick walks, its first thing inside is the knob. Look turns the view.",
+        "Клавиша: кнопка, которая держит клавишу. Стик: ходьба, вещь внутри него — ручка. Обзор поворачивает взгляд.",
+        "Taste ist ein Knopf, der eine Taste hält. Stick läuft, das Ding darin ist der Knauf. Umsehen dreht den Blick.",
+    ),
+    (
+        "Thumb.key",
+        "A key like Space or an action like Jump. A stick holds it when it is pushed far out, for running.",
+        "Клавиша, например Space, или действие, например Jump. Стик держит её, когда отклонён далеко: для бега.",
+        "Eine Taste wie Space oder eine Aktion wie Jump. Ein Stick hält sie, wenn er weit ausgelenkt ist, zum Rennen.",
+    ),
+    (
+        "Thumb.speed",
+        "Only for looking around: 2 turns twice as far.",
+        "Только для обзора: 2 поворачивает вдвое дальше.",
+        "Nur zum Umsehen: 2 dreht doppelt so weit.",
+    ),
+    (
+        "Thumb.always",
+        "Shown without a touch too, and the mouse can press it. Good for trying it out.",
+        "Видно и без касаний, можно нажимать мышью. Удобно для проверки.",
+        "Auch ohne Berührung sichtbar und mit der Maus zu drücken. Gut zum Ausprobieren.",
+    ),
+    (
         "Holder.takes",
         "Kinds with ; between them. Empty takes everything.",
         "Виды через ; Пусто — принимает всё.",

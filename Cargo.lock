@@ -2918,6 +2918,7 @@ version = "0.1.0"
 dependencies = [
  "rapier3d",
  "thrust-core",
+ "thrust-spatial",
 ]
 
 [[package]]

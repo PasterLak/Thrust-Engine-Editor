@@ -68,6 +68,7 @@ pub const GROUPS: [Group; 8] = [
             "Tip",
             "Drag",
             "Holder",
+            "Thumb",
             "Appear",
             "WorldPanel",
         ],

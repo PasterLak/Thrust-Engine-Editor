@@ -34,7 +34,7 @@ fn guide(axis: usize, at: f32) -> Guide {
 }
 
 fn targets(others: &[Rect], rect: Rect, axis: usize) -> Vec<f32> {
-    let unit = rect.h / SCREEN;
+    let unit = rect.w.min(rect.h).max(1.0) / SCREEN;
     let [low, middle, high] = sides(&rect, axis);
     let edge = MARGIN * unit;
     let own = [middle, low, high, low + edge, high - edge];
@@ -51,7 +51,7 @@ fn closest(sides: &[f32], targets: &[f32]) -> Option<(f32, f32)> {
 }
 
 fn stepped(at: f32, rect: Rect, axis: usize) -> f32 {
-    let step = rect.h / SCREEN * STEP;
+    let step = rect.w.min(rect.h).max(1.0) / SCREEN * STEP;
     let middle = rect.center()[axis];
     ((at - middle) / step).round() * step + middle - at
 }

@@ -2954,6 +2954,7 @@ pub const WORDS: &[(&str, &str)] = &[
     ("part.Lasting", "Bleibt in jeder Szene"),
     ("part.Drag", "Lässt sich ziehen"),
     ("part.Holder", "Nimmt Dinge auf"),
+    ("part.Thumb", "Für Finger"),
     ("part.Appear", "Erscheinen"),
     ("part.Each", "Zeile für jeden"),
     (
@@ -2974,6 +2975,10 @@ pub const WORDS: &[(&str, &str)] = &[
     ),
     ("about.part.Drag", "Der Spieler kann es mit der Maus tragen."),
     ("about.part.Holder", "Ein Platz für gezogene Dinge."),
+    (
+        "about.part.Thumb",
+        "Ein Stick, eine Taste oder ein Feld zum Umsehen für Finger. Nur da, wenn der Schirm berührt wird.",
+    ),
     (
         "about.part.Lasting",
         "Geht mit allem darin in die nächste Szene mit, statt mit dieser zu enden.",
@@ -3022,6 +3027,10 @@ pub const WORDS: &[(&str, &str)] = &[
     ("field.Tip.wait", "Nach, Sekunden"),
     ("field.Drag.kind", "Art"),
     ("field.Holder.message", "Nachricht"),
+    ("field.Thumb.does", "Wirkt als"),
+    ("field.Thumb.key", "Taste oder Aktion"),
+    ("field.Thumb.speed", "Tempo beim Umsehen"),
+    ("field.Thumb.always", "Auch für die Maus"),
     ("field.Appear.seconds", "Sekunden"),
     ("field.Appear.wait", "Nach, Sekunden"),
     ("field.Each.of", "Wovon"),

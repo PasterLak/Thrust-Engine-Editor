@@ -185,7 +185,7 @@ impl Loose {
 
 #[cfg(test)]
 #[cfg(feature = "live")]
-mod tests {
+pub(crate) mod tests {
     use crate::scene;
     use crate::session::Session;
     use serde_json::{Value, json};
@@ -207,7 +207,7 @@ mod tests {
     mod tries;
     mod valley;
 
-    static TURN: Mutex<()> = Mutex::new(());
+    pub(crate) static TURN: Mutex<()> = Mutex::new(());
 
     fn project(name: &str, scripts: &[(&str, &str)]) -> PathBuf {
         let root = std::env::temp_dir().join(format!("thrust-loose-{name}-{}", std::process::id()));

@@ -81,6 +81,7 @@ pub fn engine_types(registry: &mut Registry) {
         .component::<crate::Tip>()
         .component::<crate::Drag>()
         .component::<crate::Holder>()
+        .component::<crate::Thumb>()
         .component::<crate::Appear>()
         .component::<crate::Each>()
         .component::<CharacterController>()

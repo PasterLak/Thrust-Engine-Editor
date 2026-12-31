@@ -196,6 +196,10 @@ impl Screen {
         }
     }
 
+    pub fn flat(&self) -> &Flat {
+        &self.flat
+    }
+
     pub fn widget(&self, point: Vec2, fits: impl Fn(Entity) -> bool) -> Option<Entity> {
         let found = self.flat.pick(point.extend(1.0), Vec3::NEG_Z, fits);
         found.map(|(entity, _)| entity)

@@ -466,6 +466,11 @@ impl Sparks {
 pub const SCREEN: f32 = 10.0;
 const USUAL: f32 = 16.0 / 9.0;
 
+pub fn half_screen(wide: f32, high: f32) -> Vec2 {
+    let short = wide.min(high).max(1.0);
+    Vec2::new(wide.max(1.0), high.max(1.0)) / short * SCREEN * 0.5
+}
+
 pub fn anchored(x: f32, half: f32) -> f32 {
     let usual = SCREEN * 0.5 * USUAL;
     if x.abs() < usual / 3.0 {

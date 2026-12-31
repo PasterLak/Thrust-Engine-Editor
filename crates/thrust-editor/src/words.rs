@@ -4571,6 +4571,7 @@ const WORDS: &[(&str, &str, &str)] = &[
     ("part.Lasting", "Stays in every scene", "Остаётся во всех сценах"),
     ("part.Drag", "Can be dragged", "Можно перетащить"),
     ("part.Holder", "Holds things", "Принимает вещи"),
+    ("part.Thumb", "For fingers", "Для пальцев"),
     ("part.Appear", "Appearing", "Появление"),
     ("part.Each", "Row for each", "Строка на каждый"),
     (
@@ -4597,6 +4598,11 @@ const WORDS: &[(&str, &str, &str)] = &[
         "about.part.Drag",
         "The player can carry it with the mouse.",
         "Игрок может нести это мышью.",
+    ),
+    (
+        "about.part.Thumb",
+        "A stick, a key or a place to look around, for fingers. It is only there when the screen is touched.",
+        "Стик, клавиша или поле обзора для пальцев. Видно, только когда касаются экрана.",
     ),
     (
         "about.part.Holder",
@@ -4677,6 +4683,10 @@ const WORDS: &[(&str, &str, &str)] = &[
     ("field.Tip.wait", "After, seconds", "Через, секунд"),
     ("field.Drag.kind", "Kind", "Вид вещи"),
     ("field.Holder.message", "Message", "Сообщение"),
+    ("field.Thumb.does", "Works as", "Работает как"),
+    ("field.Thumb.key", "Key or action", "Клавиша или действие"),
+    ("field.Thumb.speed", "Speed of looking", "Скорость обзора"),
+    ("field.Thumb.always", "Also for the mouse", "И для мыши"),
     ("field.Appear.seconds", "Seconds", "Секунд"),
     ("field.Appear.wait", "After, seconds", "Через, секунд"),
     ("field.Each.of", "Of what", "Из чего"),

@@ -1112,8 +1112,24 @@ World properties, `2D`: `2D scene` turns the scene flat, with a background color
 - Variables need no script. A name that nobody knows yet, such as `coins`, begins to exist with its first change by a switch, a choice, a slider or `Change a value`. Such values go along to the next scene.
 - `When… then…` also knows: its value changes, the mouse comes over it or leaves it, something is put into it, a condition becomes true. `Only if` adds a condition: `coins >= 10 and door = open`, `not Lamp.Toggle.on`, `my.Bar.value < 0.2`, `can_open(me, red_door)`. Values in braces work in what it does: `best = {coins}`.
 - Blocks reach every value of every thing: `value of %`, `is % on?`, `change % to %` with paths such as `Door.Place.position.y`, or `Bar.value` for the own part. Scripts do the same with `get`, `is_on` and `set`.
-- On wide screens a piece keeps to its side together with everything inside it.
+- On wide screens a piece keeps to its side together with everything inside it. On tall screens, such as a phone held upright, everything is measured by the width, so a menu that fits a square fits there too.
 - `Is music` in a `Sound` puts it under the music volume, everything else is effects. Sounds are WAV, OGG Vorbis, MP3 or FLAC.
+
+### Controls for fingers
+
+The part `For fingers` turns any piece into a control for a touch screen. The game notices no difference: the control holds a key of the game, moves the stick or turns the view, so scripts need no change.
+
+| Works as | What it does |
+| --- | --- |
+| A key | holds its `Key or action`, such as `Jump`, as long as a finger rests on it. `Cancel` opens the pause menu |
+| A stick | gives `Controls.stick`. The first thing inside it is the knob and follows the finger. Pulled far out it also holds its `Key or action`, such as `Run` |
+| The view | gives `Controls.look`. Make it as large as the screen and put it on the lowest layer, then every free place turns the view |
+
+- Several fingers work at once. Each one keeps the control it began on.
+- The controls are seen after the first touch and hide while a menu is open. `Also for the mouse` shows them on a PC too, then the mouse can try them.
+- Give each one the part `Dock`, then it stays in its corner on wide and tall screens.
+- Scripts read `Controls.fingers`: true while the player uses fingers. Use it to hide a list of keys.
+- An exported game started with `--phone` shows them at once.
 
 ### A game in several languages
 

@@ -7,6 +7,7 @@ use crate::saves::{album, home};
 use crate::screen::{Screen, is_flat};
 use crate::session::{STEP, Session};
 use crate::settings::{read, scene as settings_scene};
+use crate::thumbs::Finger;
 use crate::widgets::pointer_of;
 use serde_json::Value;
 use std::path::{Path, PathBuf};
@@ -245,12 +246,6 @@ impl Host for Game {
         let delta = self.last.elapsed().as_secs_f32();
         self.last = std::time::Instant::now();
         let binding = self.session.awaits_key();
-        let pressed = self.session.keys(&keys::down(input));
-        self.struck |= pressed;
-        let pad = input.any_gamepad();
-        let ([x, y], [right, up]) = (pad.left(), pad.right());
-        self.session.lean([x, y, right, up]);
-        let held = pressed | self.struck;
         let Some(show) = &mut self.show else {
             return Ok(Flow::Exit);
         };
@@ -267,8 +262,28 @@ impl Host for Game {
         };
         let eye = seen(show, &mut self.session.world)?;
         let frame = show.look(&self.session.world, &eye, true);
-        let cursor = if self.free { input.cursor } else { [0.5; 2] };
-        let fed = (held, input.look, cursor);
+        let pad = input.any_gamepad();
+        let ([x, y], [right, up]) = (pad.left(), pad.right());
+        let mut fed = crate::thumbs::Input {
+            down: keys::down(input),
+            stick: [x, y, right, up],
+            look: input.look,
+            cursor: if self.free { input.cursor } else { [0.5; 2] },
+        };
+        let fingers = input.touches.iter().map(|touch| Finger {
+            id: touch.id,
+            at: touch.place,
+            ended: touch.ended,
+        });
+        let fingers: Vec<_> = fingers.collect();
+        let place = (window.size(), delta);
+        self.session
+            .finger((show.flat(), &frame), &fingers, place, &mut fed)?;
+        let pressed = self.session.keys(&fed.down);
+        self.struck |= pressed;
+        self.session.lean(fed.stick);
+        let cursor = fed.cursor;
+        let fed = (pressed | self.struck, fed.look, cursor);
         self.session.wheel(show, frame.point(cursor), input.scroll)?;
         let pointer = pointer_of(&self.session.world, &eye, cursor, window.size());
         let buttons = self.session.hover(show, &frame, fed, (&typed(input), pointer))?;
@@ -409,6 +424,9 @@ pub fn run(open: impl FnOnce(&Path) -> Result<Session>) -> Result<()> {
     let title = settings.get("name").and_then(Value::as_str).unwrap_or("Game");
     let mut session = open(&folder)?;
     session.forgive_scripts();
+    if cfg!(target_os = "android") || std::env::args().any(|word| word == "--phone") {
+        session.on_phone();
+    }
     if let Some(home) = home(title) {
         session.keep_in(home);
     }

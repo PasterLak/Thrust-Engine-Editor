@@ -33,6 +33,7 @@ pub fn is_inner(part: &str, field: &str) -> bool {
         "Tip" => matches!(field, "over" | "time"),
         "Drag" => matches!(field, "held" | "from" | "shift" | "dropped"),
         "Holder" => matches!(field, "over" | "got"),
+        "Thumb" => matches!(field, "down" | "way"),
         "Each" => field == "known",
         "Mind" => matches!(field, "given" | "answer" | "memory"),
         "Walker" => matches!(field, "going" | "wish" | "rest" | "walks" | "home"),

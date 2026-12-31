@@ -34,6 +34,7 @@ pub struct Controls {
     pub middle: Vec2,
     pub half: Vec2,
     pub aimed: Option<Entity>,
+    pub fingers: bool,
     names: [u32; 32],
     released: u32,
     keys: [u32; 4],
@@ -49,7 +50,7 @@ pub enum Stroke {
 }
 
 impl Resource for Controls {}
-thrust_reflect::reflect!(struct Controls { held, pressed, look, wheel, stick, right_stick, point, middle, half, aimed, names, released, keys, keys_pressed, keys_released });
+thrust_reflect::reflect!(struct Controls { held, pressed, look, wheel, stick, right_stick, point, middle, half, aimed, fingers, names, released, keys, keys_pressed, keys_released });
 
 impl Controls {
     pub fn still_held(&self) -> Self {
@@ -57,6 +58,7 @@ impl Controls {
             held: self.held,
             keys: self.keys,
             names: self.names,
+            fingers: self.fingers,
             ..Self::default()
         }
     }

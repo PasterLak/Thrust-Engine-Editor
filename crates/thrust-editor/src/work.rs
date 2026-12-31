@@ -62,6 +62,7 @@ use std::sync::Arc;
 use std::sync::mpsc::{Receiver, channel};
 use thrust_core::Result;
 use thrust_core::math::{Affine3A, Vec3};
+use thrust_ui::{Finger, Rect};
 use thrust_wire::{Message, Picture, View, number, numbers, text};
 
 const COVER_WAIT: f64 = 6.0;
@@ -380,6 +381,8 @@ pub struct Work {
     controls: (Vec<&'static str>, bool, [f32; 2]),
     stick: [f32; 4],
     pub mouse: [f32; 2],
+    pub glass: Rect,
+    touched: Value,
     pub flat: bool,
     pub brush: Option<char>,
     pub bricks: Option<crate::bricks::Bricks>,
@@ -595,6 +598,8 @@ impl Work {
             controls: (Vec::new(), false, [0.5; 2]),
             stick: [0.0; 4],
             mouse: [0.5; 2],
+            glass: Rect::new(0.0, 0.0, 1.0, 1.0),
+            touched: json!([]),
             flat: false,
             bench: crate::blocks::Bench::default(),
             easel: crate::shades::Easel::default(),
@@ -776,8 +781,24 @@ impl Work {
         }
     }
 
-    pub fn control(&mut self, down: Vec<&'static str>, look: [f32; 2], stick: [f32; 4], wheel: f32) {
+    pub fn control(
+        &mut self,
+        down: Vec<&'static str>,
+        (look, stick, wheel): ([f32; 2], [f32; 4], f32),
+        fingers: &[Finger],
+    ) {
         let wanted = self.playing && self.through_game;
+        let place = self.glass;
+        let fingers = fingers
+            .iter()
+            .filter(|finger| wanted && place.contains(finger.at));
+        let part = |finger: &Finger| {
+            let [x, y] = finger.at;
+            let (x, y) = ((x - place.x) / place.w.max(1.0), (y - place.y) / place.h.max(1.0));
+            json!([finger.id % 4096, x, y])
+        };
+        let fingers = Value::from_iter(fingers.map(part));
+        let touched = fingers != std::mem::replace(&mut self.touched, fingers.clone());
         let stick = if wanted { stick } else { [0.0; 4] };
         let held = if wanted { down } else { Vec::new() };
         let moved = wanted && look != [0.0; 2];
@@ -798,13 +819,14 @@ impl Work {
         let leans = stick != std::mem::replace(&mut self.stick, stick);
         if held != self.controls.0
             || leans
+            || touched
             || moved
             || at != self.controls.2
             || !typed.is_empty()
             || wheel != 0.0
         {
             let look = if moved { look } else { [0.0; 2] };
-            self.say(json!({ "do": "controls", "keys": held, "look": look, "stick": stick, "at": at, "typed": typed, "wheel": wheel }));
+            self.say(json!({ "do": "controls", "keys": held, "look": look, "stick": stick, "at": at, "typed": typed, "wheel": wheel, "fingers": fingers }));
         }
         self.controls = (held, moved, at);
     }

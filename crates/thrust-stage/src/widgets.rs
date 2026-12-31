@@ -26,7 +26,7 @@ pub fn all<T: thrust_ecs::Component>(world: &mut World) -> Result<Vec<Entity>> {
     Ok(query.on(world)?.iter().collect())
 }
 
-fn usable(world: &World, entity: Entity) -> bool {
+pub(crate) fn usable(world: &World, entity: Entity) -> bool {
     world.get::<Press>(entity).is_some_and(|press| !press.off)
         || world.get::<Drag>(entity).is_some()
         || world.get::<Field>(entity).is_some()

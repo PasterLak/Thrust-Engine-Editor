@@ -9,7 +9,7 @@ use thrust_core::math::{Vec2, Vec3};
 use thrust_ecs::{Component, Entity, World};
 
 const FOREVER: f32 = 1e9;
-const ENGINE: [CopyPart; 57] = [
+const ENGINE: [CopyPart; 58] = [
     copy_part::<crate::WorldPanel>,
     copy_part::<crate::Toggle>,
     copy_part::<crate::Choice>,
@@ -17,6 +17,7 @@ const ENGINE: [CopyPart; 57] = [
     copy_part::<crate::Tip>,
     copy_part::<crate::Drag>,
     copy_part::<crate::Holder>,
+    copy_part::<crate::Thumb>,
     copy_part::<crate::Appear>,
     copy_part::<crate::Each>,
     copy_part::<crate::Profile>,

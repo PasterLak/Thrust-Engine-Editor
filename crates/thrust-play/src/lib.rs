@@ -48,6 +48,7 @@ pub mod shade;
 mod signals;
 mod stream;
 mod studio;
+mod thumb;
 mod track;
 mod tracked;
 mod ui;
@@ -70,7 +71,7 @@ pub use fields::engine_fields;
 pub use fingers::{FINGER_JOINTS, Fingers, RealFingers};
 pub use flat::{
     Align, Backdrop, EMPTY_CELL, Figure, MOST_TILES, Radio, SCREEN, Space, Sparks, Speech, Sprite, Text,
-    TileKind, Tiles, anchored,
+    TileKind, Tiles, anchored, half_screen,
 };
 pub use flat::{is_same_message, message_letters};
 pub use gadgets::{Appear, Choice, Drag, Each, Entry, Feel, Holder, Tick, Tip, Toggle};
@@ -107,6 +108,7 @@ pub use thrust_core as core;
 pub use thrust_ecs as ecs;
 pub use thrust_reflect as reflect;
 pub use thrust_reload as reload;
+pub use thumb::{Does, Thumb};
 pub use track::{Cue, Curve, Frame, HAND, Line, Mark, Repeat, Track, play_tracks, shaped};
 pub use tracked::{Follows, Tracked};
 pub use ui::{
@@ -119,14 +121,14 @@ pub use wide::{Decals, Lens, Profile, Rooms, Scatter, TRAITS};
 pub mod prelude {
     pub use crate::{
         Actor, Air, Align, Appear, Backdrop, Baked, Bar, Body, Bond, Bone, Bones, Button, Camera, CameraArm,
-        Car, CharacterController, Chase, Choice, Clock, Cloth, Collider, Controls, Decals, Drag, Each,
+        Car, CharacterController, Chase, Choice, Clock, Cloth, Collider, Controls, Decals, Does, Drag, Each,
         Effect, Entry, Feel, Field, Figure, Filter, Fingers, Follows, Frame, FrameRate, Gauge, Grade, Grain,
         Graph, Graphics, GraphicsState, Graphs, Grasp, Gravity, Handheld, Holder, Hung, Joint, Lamp, Land,
         Landing, Lasting, Lens, Level, Look, Marks, Menu, Mix, Motion, Name, Outline, Photo, Picture, Pinch,
         Place, Plume, Press, Print, Profile, Radio, Reel, Repeat, Rooms, Rulebook, Saves, Scan, Scatter,
         Screen, Shape, Sight, Signals, Sound, Space, Sparks, Speech, Splash, Sprite, Stir, Stream, Studio,
-        Text, Thing, Tick, Tiles, Tip, Toggle, Touch, Touches, Track, Tracked, Tunes, Upscaling, Values,
-        Walker, Ways, Weather, Wheel, WorldPanel, part, resource,
+        Text, Thing, Thumb, Tick, Tiles, Tip, Toggle, Touch, Touches, Track, Tracked, Tunes, Upscaling,
+        Values, Walker, Ways, Weather, Wheel, WorldPanel, part, resource,
     };
     pub use thrust_core::math::{EulerRot, Quat, Vec2, Vec3, Vec4};
     pub use thrust_core::{EventLog, Result};

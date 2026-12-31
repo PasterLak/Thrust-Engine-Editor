@@ -74,7 +74,7 @@ fn touches(one: &Rect, two: &Rect) -> bool {
 
 fn spot(rect: Rect, [x, y]: [f32; 2]) -> Vec2 {
     let [across, down] = rect.center();
-    Vec2::new(x - across, down - y) * SCREEN / rect.h.max(1.0)
+    Vec2::new(x - across, down - y) * SCREEN / rect.w.min(rect.h).max(1.0)
 }
 
 fn grips(place: Rect) -> [Rect; 8] {
@@ -105,7 +105,7 @@ impl Work {
     }
 
     fn resize(&mut self, sizing: &Sizing, to: Rect, rect: Rect) {
-        let unit = rect.h.max(1.0) / SCREEN;
+        let unit = rect.w.min(rect.h).max(1.0) / SCREEN;
         let id = sizing.id;
         let tidy = |value: f32| (f64::from(value) * 100.0).round() / 100.0;
         if self.has_part(id, "Sprite") {
@@ -266,7 +266,7 @@ fn pull(ui: &mut Ui, work: &mut Work, board: &mut Board, seen: &[(u32, Rect)], r
 
 fn mark(ui: &mut Ui, work: &Work, own: u32, place: Rect, rect: Rect) {
     let name = work.document.state.find(own).map_or("", |thing| thing.name());
-    let unit = rect.h.max(1.0) / SCREEN;
+    let unit = rect.w.min(rect.h).max(1.0) / SCREEN;
     let text = format!("{name}   {:.1} × {:.1}", place.w / unit, place.h / unit);
     let wide = ui.draw.width(&text, 11.0) + 12.0;
     let y = if place.y - 26.0 > rect.y {
@@ -355,7 +355,7 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect) {
         return;
     };
     board.rect = rect;
-    let half = Vec2::new(rect.w / rect.h.max(1.0), 1.0) * SCREEN * 0.5;
+    let half = thrust_play::half_screen(rect.w, rect.h);
     work.laid = work.plan(half);
     if let Some(cargo) = carry::accept(ui, work, rect, |cargo| matches!(cargo, Cargo::Texture(_)))
         && let Cargo::Texture(path) = cargo

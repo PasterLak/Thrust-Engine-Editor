@@ -73,7 +73,7 @@ impl Work {
         if size == Vec2::ZERO {
             return None;
         }
-        let unit = rect.h / SCREEN;
+        let unit = rect.w.min(rect.h).max(1.0) / SCREEN;
         let away = if is_drawn { 0.0 } else { size.x * self.lean(id) };
         let size = (size * unit).max(Vec2::splat(12.0));
         let middle = Vec2::from(rect.center());
@@ -119,25 +119,27 @@ impl Work {
     }
 
     pub fn haul(&mut self, id: u32, to: Vec2, rect: Rect, step: f32, merge: &str) {
-        let half = rect.w * 0.5 / (rect.h / SCREEN);
+        let half = thrust_play::half_screen(rect.w, rect.h);
         if let Some(list) = self.list_around(id) {
             self.slip(id, list, to);
             return;
         }
         if self.has_part(id, "Dock") {
             let size = self.piece_box(id, rect).map_or(Vec2::ZERO, |place| {
-                Vec2::new(place.w, place.h) * SCREEN / rect.h.max(1.0)
+                Vec2::new(place.w, place.h) * SCREEN / rect.w.min(rect.h).max(1.0)
             });
-            self.dock_at(id, to, size, Vec2::new(half, SCREEN * 0.5), step);
+            self.dock_at(id, to, size, half, step);
             return;
         }
         let is_drawn = is_fixed(self.part(id, "Sprite").as_ref());
         let away = self
             .piece_box(id, rect)
             .filter(|_| !is_drawn)
-            .map_or(0.0, |place| place.w * self.lean(id) * SCREEN / rect.h.max(1.0));
+            .map_or(0.0, |place| {
+                place.w * self.lean(id) * SCREEN / rect.w.min(rect.h).max(1.0)
+            });
         let to = Vec2::new(to.x + away, to.y);
-        let wanted = (Vec2::new(released(to.x, half), to.y) * step).round() / step;
+        let wanted = (Vec2::new(released(to.x, half.x), to.y) * step).round() / step;
         let own = self.global(id).translation;
         let away = wanted - Vec2::new(own.x, own.y);
         let Some(place) = self.part(id, "Place") else {
@@ -166,7 +168,7 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect, usable: bool) -> bool {
         work.hauled = None;
         return false;
     }
-    work.laid = work.plan(Vec2::new(rect.w / rect.h.max(1.0), 1.0) * SCREEN * 0.5);
+    work.laid = work.plan(thrust_play::half_screen(rect.w, rect.h));
     let at = ui.pointer.at;
     let found = if usable { work.piece_at(at, rect) } else { None };
     if ui.pressed()
@@ -183,7 +185,7 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect, usable: bool) -> bool {
         && Vec2::from(from).distance(Vec2::from(at)) > 3.0
     {
         let middle = rect.center();
-        let unit = rect.h / SCREEN;
+        let unit = rect.w.min(rect.h).max(1.0) / SCREEN;
         let to = Vec2::new(at[0] + offset[0] - middle[0], middle[1] - at[1] - offset[1]);
         work.hauled = Some((id, offset, [f32::MIN; 2]));
         let step = if ui.pointer.modifiers.control { 100.0 } else { 10.0 };

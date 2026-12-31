@@ -5,6 +5,7 @@ use crate::picture::{Outline, Show, oven};
 use crate::probes::{Probes, drops};
 use crate::screen::{Screen, is_flat};
 use crate::session::{STEP, Session};
+use crate::thumbs::Finger;
 use crate::tries::Replay;
 use crate::widgets::pointer_of;
 use crate::{scene, settings};
@@ -50,6 +51,10 @@ struct Server {
     replay: Option<Replay>,
     look: [f32; 2],
     cursor: [f32; 2],
+    down: Vec<&'static str>,
+    stick: [f32; 4],
+    fingers: Vec<Finger>,
+    thumbed: bool,
     typed: String,
     wheel: f32,
     buttons: bool,
@@ -207,8 +212,9 @@ impl Server {
                 let held = self.session.keys(&down);
                 self.struck |= held & !self.held;
                 self.held = held;
-                self.session
-                    .lean(numbers::<4>(message.get("stick")).unwrap_or_default());
+                self.down = down.iter().filter_map(|key| crate::thumbs::known(key)).collect();
+                self.stick = numbers::<4>(message.get("stick")).unwrap_or_default();
+                self.touch(message.get("fingers"));
                 let [x, y] = numbers::<2>(message.get("look")).unwrap_or_default();
                 self.look[0] += x;
                 self.look[1] += y;
@@ -293,6 +299,26 @@ impl Server {
         self.show.shoot(order, world, eye, [time, STEP])
     }
 
+    fn touch(&mut self, now: Option<&Value>) {
+        let read = |row: &Value| {
+            let [id, x, y] = numbers::<3>(Some(row))?;
+            Some((id as u64, [x, y]))
+        };
+        let rows = now.and_then(Value::as_array).into_iter().flatten();
+        let now: Vec<_> = rows.filter_map(read).collect();
+        for finger in &mut self.fingers {
+            match now.iter().find(|(id, _)| *id == finger.id) {
+                Some((_, at)) => finger.at = *at,
+                None => finger.ended = true,
+            }
+        }
+        for (id, at) in now {
+            if !self.fingers.iter().any(|finger| finger.id == id) {
+                self.fingers.push(Finger { id, at, ended: false });
+            }
+        }
+    }
+
     fn follow_replay(&mut self) -> Result<()> {
         match self.replay.as_mut().and_then(Replay::next) {
             Some(own) => crate::tries::feed(&mut self.session, &own),
@@ -306,14 +332,33 @@ impl Server {
     }
 
     fn take_input(&mut self, eye: &Eye, frame: &crate::flat::Frame) -> Result<()> {
+        let mut fed = crate::thumbs::Input {
+            down: self.down.clone(),
+            stick: self.stick,
+            look: std::mem::take(&mut self.look),
+            cursor: self.cursor,
+        };
+        let place = (self.show.size(), crate::session::STEP);
+        self.session
+            .finger((self.show.flat(), frame), &self.fingers, place, &mut fed)?;
+        self.fingers.retain(|finger| !finger.ended);
+        if fed.down != self.down {
+            self.held = self.session.keys(&fed.down);
+            self.struck = 0;
+        } else if self.thumbed {
+            self.held = self.session.keys(&self.down);
+        }
+        self.thumbed = fed.down != self.down;
+        self.session.lean(fed.stick);
+        let cursor = fed.cursor;
         let held = self.held | std::mem::take(&mut self.struck);
-        let fed = (held, std::mem::take(&mut self.look), self.cursor);
+        let fed = (held, fed.look, cursor);
         let turned = std::mem::take(&mut self.wheel);
-        self.session.wheel(&self.show, frame.point(self.cursor), turned)?;
+        self.session.wheel(&self.show, frame.point(cursor), turned)?;
         let typed = std::mem::take(&mut self.typed);
-        let pointer = pointer_of(&self.session.world, eye, self.cursor, self.show.size());
+        let pointer = pointer_of(&self.session.world, eye, cursor, self.show.size());
         self.buttons = self.session.hover(&self.show, frame, fed, (&typed, pointer))?;
-        self.session.aim(eye, self.cursor, self.show.size());
+        self.session.aim(eye, cursor, self.show.size());
         Ok(())
     }
 
@@ -729,6 +774,10 @@ pub fn run(address: &str, token: &str, cache: &Path) -> Result<()> {
         replay: None,
         look: [0.0; 2],
         cursor: [0.5; 2],
+        down: Vec::new(),
+        stick: [0.0; 4],
+        fingers: Vec::new(),
+        thumbed: false,
         typed: String::new(),
         wheel: 0.0,
         buttons: false,

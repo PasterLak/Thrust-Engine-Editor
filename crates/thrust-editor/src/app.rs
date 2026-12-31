@@ -620,7 +620,8 @@ impl App {
         } else {
             [0.0; 2]
         };
-        work.control(down, look, stick, moment.pointer.scroll);
+        let swing = (look, stick, moment.pointer.scroll);
+        work.control(down, swing, &moment.pointer.fingers);
     }
 
     pub fn drop_files(&mut self, files: Vec<PathBuf>) {

@@ -60,6 +60,7 @@ mod shipped;
 mod solids;
 mod sound;
 mod strands;
+mod thumbs;
 #[cfg(feature = "rays")]
 mod traced;
 mod travel;
