@@ -475,6 +475,11 @@ mod live {
             letters.carry(well, self.size)
         }
 
+        pub fn reuse(&mut self, page: Vec<u8>) -> Result<()> {
+            self.flat.post_box()?.page = page;
+            Ok(())
+        }
+
         pub fn arrived(&mut self, waits: bool) -> Result<Vec<Picture>> {
             let mut sent = Vec::new();
             while let Some(view) = self.views.front().copied() {

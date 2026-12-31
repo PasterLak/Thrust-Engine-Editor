@@ -55,6 +55,8 @@ pub struct Gpu {
     #[cfg(feature = "live")]
     spare: Vec<glow::Buffer>,
     #[cfg(feature = "live")]
+    pub page: Vec<u8>,
+    #[cfg(feature = "live")]
     carried: bool,
 }
 
@@ -162,6 +164,8 @@ impl Gpu {
                 parcels: std::collections::VecDeque::new(),
                 #[cfg(feature = "live")]
                 spare: Vec::new(),
+                #[cfg(feature = "live")]
+                page: Vec::new(),
                 #[cfg(feature = "live")]
                 carried: false,
             })
@@ -402,7 +406,7 @@ impl Gpu {
                 glow::PixelPackData::Slice(Some(&mut pixels)),
             );
         }
-        Ok(upright(&pixels, row))
+        Ok(upright(&pixels, row, Vec::new()))
     }
 
     pub fn present(&mut self, size: [u32; 2]) -> Result<()> {
@@ -412,8 +416,9 @@ impl Gpu {
 }
 
 #[cfg(any(feature = "live", all(test, feature = "rays")))]
-fn upright(pixels: &[u8], row: usize) -> Vec<u8> {
-    let mut picture = Vec::with_capacity(pixels.len());
+fn upright(pixels: &[u8], row: usize, mut picture: Vec<u8>) -> Vec<u8> {
+    picture.clear();
+    picture.reserve_exact(pixels.len());
     for line in pixels.chunks_exact(row).rev() {
         picture.extend_from_slice(line);
     }
@@ -480,6 +485,7 @@ impl Gpu {
         let (size, buffer) = (parcel.size, parcel.buffer);
         let bytes = size[0] as usize * size[1] as usize * 4;
         let patience = if waits { PATIENCE } else { 0 };
+        let page = &mut self.page;
         let picture = unsafe {
             let told = gl.client_wait_sync(parcel.fence, glow::SYNC_FLUSH_COMMANDS_BIT, patience);
             if told == glow::TIMEOUT_EXPIRED && !waits {
@@ -489,7 +495,8 @@ impl Gpu {
             gl.bind_buffer(glow::PIXEL_PACK_BUFFER, Some(buffer));
             let start = gl.map_buffer_range(glow::PIXEL_PACK_BUFFER, 0, bytes as i32, glow::MAP_READ_BIT);
             let picture = (!start.is_null()).then(|| {
-                let picture = upright(std::slice::from_raw_parts(start, bytes), size[0] as usize * 4);
+                let pixels = std::slice::from_raw_parts(start, bytes);
+                let picture = upright(pixels, size[0] as usize * 4, std::mem::take(page));
                 gl.unmap_buffer(glow::PIXEL_PACK_BUFFER);
                 picture
             });

@@ -301,6 +301,28 @@ impl Work {
         self.poll_saver();
     }
 
+    fn show_next(&mut self) -> bool {
+        let stage = &self.stage;
+        let give_back = |old: thrust_wire::Picture| {
+            if let Some(stage) = stage {
+                stage.give_back(old.rgba);
+            }
+        };
+        let Some(picture) = self.queue.next(self.playing, give_back) else {
+            return false;
+        };
+        self.pictures += 1;
+        self.pace.beat(self.now);
+        self.shown = Some(picture.view);
+        if self.now > self.covered {
+            self.bare = false;
+            self.covered = self.now + super::COVER_PAUSE;
+            crate::start::keep_cover(&self.project.root, picture.size, picture.rgba.clone());
+        }
+        self.picture.replace(picture).into_iter().for_each(give_back);
+        true
+    }
+
     pub(super) fn poll_stage(&mut self) -> bool {
         let Some(stage) = &mut self.stage else {
             return false;
@@ -312,24 +334,13 @@ impl Work {
         for message in messages {
             match message {
                 Message::Picture(picture) => {
-                    self.pictures += 1;
-                    self.pace.beat(self.now);
-                    self.shown = Some(picture.view);
-                    if self.now > self.covered {
-                        self.bare = false;
-                        self.covered = self.now + super::COVER_PAUSE;
-                        crate::start::keep_cover(&self.project.root, picture.size, picture.rgba.clone());
-                    }
-                    if let Some(old) = self.picture.replace(picture)
-                        && let Some(stage) = &self.stage
-                    {
-                        stage.give_back(old.rgba);
-                    }
+                    self.queue.add(picture);
                     self.say(json!({ "do": "seen" }));
                 }
                 Message::Text(value) => self.hear(value),
             }
         }
+        let busy = self.show_next() || busy;
         for (bad, line) in complaints {
             self.hear_line(Voice::Game, bad, &line, 1);
         }

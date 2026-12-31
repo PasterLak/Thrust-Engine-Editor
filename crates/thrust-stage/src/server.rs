@@ -1,3 +1,4 @@
+use crate::beat::{Beat, is_due};
 use crate::eye::{Eye, matrix_of, places};
 use crate::picture::painter::Painter;
 use crate::picture::studio::{self, Order};
@@ -61,6 +62,7 @@ struct Server {
     speed: f32,
     owed: f32,
     last: Instant,
+    beat: Beat,
     reported: Instant,
     shown: f32,
     events: u64,
@@ -241,6 +243,7 @@ impl Server {
             "drop" => self.link.say(drops(&self.show, &self.session.world, message)),
             "pick" => self.pick(message),
             "seen" => self.credits = (self.credits + 1).min(CREDITS),
+            "beat" => self.beat.hear(Instant::now()),
             "assets" => {
                 let touched = message.get("touched").and_then(Value::as_array);
                 let touched = touched.into_iter().flatten().filter_map(Value::as_str);
@@ -403,13 +406,17 @@ impl Server {
             self.dirty = true;
             return Ok(());
         }
-        self.owed += self.last.elapsed().as_secs_f32() * self.speed;
-        self.last = Instant::now();
+        let now = Instant::now();
         if self.session.films_now() {
             self.owed = if self.dirty { 0.0 } else { STEP };
+        } else if let Some(passed) = self.beat.passed(self.last, now) {
+            self.owed += passed * self.speed;
+        } else {
+            return Ok(());
         }
+        self.last = now;
         let mut steps = 0;
-        while self.owed >= STEP && self.playing {
+        while is_due(self.owed) && self.playing {
             if steps == MOST_STEPS {
                 self.owed = 0.0;
                 break;
@@ -598,6 +605,9 @@ impl Server {
                     Err(TryRecvError::Disconnected) => return Ok(()),
                 }
             }
+            if let Some(page) = self.link.spare() {
+                self.show.reuse(page)?;
+            }
             for picture in self.show.arrived(false)? {
                 self.link.show(picture);
             }
@@ -784,6 +794,7 @@ pub fn run(address: &str, token: &str, cache: &Path) -> Result<()> {
         speed: 1.0,
         owed: 0.0,
         last: now,
+        beat: Beat::default(),
         reported: now,
         shown: 0.0,
         events: 0,

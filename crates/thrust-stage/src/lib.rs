@@ -2,6 +2,8 @@ mod actors;
 mod arm;
 #[cfg(feature = "live")]
 mod bakery;
+#[cfg(feature = "live")]
+mod beat;
 mod boards;
 mod chase;
 mod cloths;

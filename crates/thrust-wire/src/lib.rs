@@ -12,6 +12,7 @@ pub const ADDRESS: &str = "THRUST_EDITOR";
 pub const TOKEN: &str = "THRUST_EDITOR_TOKEN";
 const LARGEST: usize = 256 << 20;
 const SHORT: usize = 4096;
+const PORTION: usize = 256 << 10;
 const GREETING: Duration = Duration::from_secs(5);
 const VERSION: u64 = 1;
 const TEXT: u8 = 0;
@@ -49,7 +50,10 @@ pub fn write(out: &mut impl Write, message: &Message) -> io::Result<()> {
             for value in picture.view {
                 out.write_all(&value.to_le_bytes())?;
             }
-            out.write_all(&picture.rgba)
+            picture
+                .rgba
+                .chunks(PORTION)
+                .try_for_each(|portion| out.write_all(portion))
         }
     }
 }
@@ -86,7 +90,9 @@ pub fn read(input: &mut impl Read, spare: &mut Vec<Vec<u8>>) -> io::Result<Messa
     }
     let mut rgba = spare.pop().unwrap_or_default();
     rgba.resize(bytes, 0);
-    input.read_exact(&mut rgba)?;
+    for portion in rgba.chunks_mut(PORTION) {
+        input.read_exact(portion)?;
+    }
     let view = std::array::from_fn(|index| f32::from_le_bytes(words[index + 2]));
     Ok(Message::Picture(Picture { size, view, rgba }))
 }
@@ -111,6 +117,7 @@ pub struct Link {
     pub incoming: Receiver<Message>,
     outgoing: Sender<Parcel>,
     recycle: Sender<Vec<u8>>,
+    written: Receiver<Vec<u8>>,
     stream: TcpStream,
 }
 
@@ -123,6 +130,7 @@ impl Link {
         let (deliver, incoming) = channel();
         let (outgoing, pending) = channel::<Parcel>();
         let (recycle, spare) = channel::<Vec<u8>>();
+        let (hand_back, written) = channel::<Vec<u8>>();
         let spawn = |name: &str, work: Box<dyn FnOnce() + Send>| {
             thread::Builder::new()
                 .name(name.into())
@@ -132,7 +140,7 @@ impl Link {
         spawn(
             "wire-read",
             Box::new(move || {
-                let mut input = BufReader::with_capacity(1 << 20, reader);
+                let mut input = BufReader::with_capacity(PORTION, reader);
                 let mut buffers = Vec::new();
                 while let Ok(message) = read(&mut input, &mut buffers) {
                     if deliver.send(message).is_err() {
@@ -166,6 +174,9 @@ impl Link {
                     if write(&mut out, &message).is_err() {
                         break;
                     }
+                    if let Message::Picture(picture) = message {
+                        let _ = hand_back.send(picture.rgba);
+                    }
                 }
             }),
         )?;
@@ -173,6 +184,7 @@ impl Link {
             incoming,
             outgoing,
             recycle,
+            written,
             stream,
         })
     }
@@ -223,6 +235,10 @@ impl Link {
 
     pub fn show(&self, picture: Picture) {
         let _ = self.outgoing.send(Parcel::Ready(Message::Picture(picture)));
+    }
+
+    pub fn spare(&self) -> Option<Vec<u8>> {
+        self.written.try_iter().last()
     }
 
     pub fn give_back(&self, buffer: Vec<u8>) {

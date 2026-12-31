@@ -677,7 +677,8 @@ impl App {
             .map_or(0.016, |last| (moment.now - last.now) as f32);
         self.dress(&moment);
         self.last = Some(moment.clone());
-        if self.quiet > 2 && !self.ui.waits() {
+        let plays = self.work.as_ref().is_some_and(|work| work.playing);
+        if self.quiet > 2 && !plays && !self.ui.waits() {
             return false;
         }
         self.ui
@@ -686,6 +687,9 @@ impl App {
         self.draw(&moment, delta.min(0.1));
         self.ui.end();
         self.settle();
+        if let Some(work) = self.work.as_mut().filter(|work| work.playing) {
+            work.say(json!({ "do": "beat" }));
+        }
         true
     }
 
