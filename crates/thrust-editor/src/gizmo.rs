@@ -117,16 +117,16 @@ fn floor(flat: bool) -> Vec3 {
     if flat { Vec3::Z } else { Vec3::Y }
 }
 
-fn nearest(offers: &[(f32, Handle)], flat: bool) -> Option<Handle> {
+fn nearest(offers: &[(f32, Handle)], flat: bool, reach: f32) -> Option<Handle> {
     let near = offers
         .iter()
-        .filter(|(away, handle)| *away < REACH && allowed(*handle, flat));
+        .filter(|(away, handle)| *away < REACH * reach && allowed(*handle, flat));
     near.min_by(|(one, _), (other, _)| one.total_cmp(other))
         .map(|(_, handle)| *handle)
 }
 
 fn find(
-    at: [f32; 2],
+    (at, reach): ([f32; 2], f32),
     flat: bool,
     lens: &Lens,
     center: Vec3,
@@ -150,7 +150,7 @@ fn find(
             lines.push((distance(at, [pair[0], pair[1]]) + 1.0, Handle::Turn(index)));
         }
     }
-    nearest(&points, flat).or_else(|| nearest(&lines, flat))
+    nearest(&points, flat, reach).or_else(|| nearest(&lines, flat, reach))
 }
 
 fn snap(value: f32, step: f32, wanted: bool) -> f32 {
@@ -278,7 +278,7 @@ pub fn show(ui: &mut Ui, work: &mut Work, lens: &Lens, usable: bool) -> bool {
     let faces = faces(&matrix, bounds);
     let found = match &work.grab {
         Some(grab) => Some(grab.handle),
-        None if usable => find(ui.pointer.at, work.flat, lens, center, unit, &faces),
+        None if usable => find((ui.pointer.at, ui.reach()), work.flat, lens, center, unit, &faces),
         None => None,
     };
     if found.is_some() {
@@ -393,12 +393,12 @@ mod tests {
         let place = lens.show(point).unwrap();
         let near = [place[0] + 2.0, place[1] + 3.0];
         assert_eq!(
-            find(near, false, &lens, center, unit, &faces),
+            find((near, 1.0), false, &lens, center, unit, &faces),
             Some(Handle::Stretch(0, 1.0))
         );
         let far = lens.show(Vec3::X * unit * 80.0).unwrap();
         assert_eq!(
-            find(far, false, &lens, center, unit, &faces),
+            find((far, 1.0), false, &lens, center, unit, &faces),
             Some(Handle::Move(0))
         );
     }

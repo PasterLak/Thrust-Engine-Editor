@@ -414,6 +414,10 @@ pub const WORDS: &[(&str, &str)] = &[
     ("tile.air", "Nur ein Bild"),
     ("field.trigger", "Nur Auslöser"),
     ("act.full", "Vollbild"),
+    (
+        "hint.fingers",
+        "Ein Finger dreht die Ansicht, zwei verschieben und zoomen  ·  Halten für Aktionen",
+    ),
     ("hint.captured", "Esc gibt die Maus zurück"),
     (
         "hint.playing",

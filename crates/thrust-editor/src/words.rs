@@ -634,6 +634,11 @@ const WORDS: &[(&str, &str, &str)] = &[
     ("tile.air", "Only a picture", "Только картинка"),
     ("field.trigger", "Trigger only", "Только касания"),
     ("act.full", "Full screen", "На весь экран"),
+    (
+        "hint.fingers",
+        "A finger turns the view, two move and zoom it  ·  Hold for actions",
+        "Палец вращает вид, два двигают и приближают  ·  Удержание открывает действия",
+    ),
     ("hint.captured", "Esc gives the mouse back", "Esc вернёт мышь"),
     (
         "hint.playing",

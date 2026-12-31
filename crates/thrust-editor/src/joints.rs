@@ -225,7 +225,7 @@ fn tug(ui: &Ui, work: &mut Work, lens: &Lens, ends: &Ends, strand: bool, usable:
     let at = ui.pointer.at;
     let away = |point: Vec3| {
         let place = lens.show(point)?;
-        Some((at[0] - place[0]).hypot(at[1] - place[1]))
+        Some((at[0] - place[0]).hypot(at[1] - place[1]) / ui.reach())
     };
     if !ui.pointer.down || work.running {
         work.tug = None;

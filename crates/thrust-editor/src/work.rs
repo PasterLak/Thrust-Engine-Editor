@@ -780,7 +780,7 @@ impl Work {
         let wanted = self.playing && self.through_game;
         let stick = if wanted { stick } else { [0.0; 4] };
         let held = if wanted { down } else { Vec::new() };
-        let moved = wanted && self.captured && look != [0.0; 2];
+        let moved = wanted && look != [0.0; 2];
         let middle = self.captured && !self.flat;
         let at = if wanted && middle {
             [0.5; 2]

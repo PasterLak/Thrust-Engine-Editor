@@ -29,6 +29,7 @@ impl Ui {
     pub fn waits(&self) -> bool {
         let resting = self.resting;
         self.moving
+            || self.follows_fingers()
             || !self.engine.is_settled()
             || resting.is_some_and(|(_, since)| self.now() - since < TIP_WAIT + 0.1)
     }

@@ -86,7 +86,7 @@ fn pull(ui: &Ui, work: &mut Work, lens: &Lens, points: &mut Vec<Vec2>, usable: b
     let at = ui.pointer.at;
     let away = |point: Vec3| {
         let shown = lens.show(point)?;
-        Some((at[0] - shown[0]).hypot(at[1] - shown[1]))
+        Some((at[0] - shown[0]).hypot(at[1] - shown[1]) / ui.reach())
     };
     if !ui.pointer.down {
         work.pull = None;

@@ -1,4 +1,5 @@
 mod press;
+mod strokes;
 
 use crate::app::{App, Moment};
 use crate::code::Task;
@@ -530,6 +531,7 @@ impl Driver {
             "full" => self.app.full = value.as_bool() == Some(true),
             "words" => println!("{}", self.written()),
             "click" => self.click(step)?,
+            "finger" => self.finger(step)?,
             "drag" => self.drag(step)?,
             "point" => {
                 self.pointer.at = self.place(Some(value)).unwrap_or(self.pointer.at);

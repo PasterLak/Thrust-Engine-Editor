@@ -19,7 +19,7 @@ use std::sync::mpsc::{Receiver, TryRecvError};
 use std::time::Duration;
 use thrust_core::{Error, Result};
 use thrust_platform::{Input, Key};
-use thrust_ui::{Cursor, Gpu, Pointer, Stroke, Theme, Typed, Ui};
+use thrust_ui::{Cursor, Finger, Gpu, Pointer, Stroke, Theme, Typed, Ui};
 
 const STILL: f64 = 0.5;
 const LAST_WAIT: Duration = Duration::from_secs(3);
@@ -92,6 +92,15 @@ impl Moment {
                 middle: input.held(Key::MiddleClick),
                 scroll: input.scroll,
                 modifiers: input.modifiers,
+                fingers: input
+                    .touches
+                    .iter()
+                    .filter(|touch| touch.began || !touch.ended)
+                    .map(|touch| Finger {
+                        id: touch.id,
+                        at: [0, 1].map(|axis| touch.place[axis] * size[axis] as f32 / scale),
+                    })
+                    .collect(),
                 typed: input.typed.iter().copied().map(printed).collect(),
             },
             held: held.fold(0, |held, (_, bit)| held | 1 << bit),
@@ -116,6 +125,7 @@ impl Moment {
             && self.scale == other.scale
             && self.pointer.scroll == 0.0
             && self.pointer.typed.is_empty()
+            && self.pointer.fingers.is_empty()
             && self.look == [0.0; 2]
     }
 
@@ -354,6 +364,7 @@ impl App {
                     || !work.has_stage()
                     || self.ui.is_dragging()
             })
+            || self.ui.follows_fingers()
     }
 
     pub fn is_in_game(&self) -> bool {
@@ -601,7 +612,15 @@ impl App {
             || work.shells.focused;
         let down = if typing { Vec::new() } else { moment.down.clone() };
         let stick = if typing { [0.0; 4] } else { moment.stick };
-        work.control(down, moment.look, stick, moment.pointer.scroll);
+        let swiped = ui.uses_fingers() && ui.pointer.down && work.over_game && !work.flat;
+        let look = if work.captured {
+            moment.look
+        } else if swiped {
+            ui.movement().map(|side| side * moment.scale)
+        } else {
+            [0.0; 2]
+        };
+        work.control(down, look, stick, moment.pointer.scroll);
     }
 
     pub fn drop_files(&mut self, files: Vec<PathBuf>) {

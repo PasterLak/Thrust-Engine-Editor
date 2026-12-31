@@ -1,5 +1,6 @@
 use crate::clipboard::Clipboard;
 use crate::draw::Draw;
+use crate::fingers::{Finger, Fingers, Surface, View};
 use crate::rect::Rect;
 use crate::theme::{Theme, with_alpha};
 use engine_ui::{Cursor, Draft, Look, Memory, UiInput};
@@ -10,6 +11,10 @@ use thrust_platform::{Modifiers, Stroke, Typed};
 
 const DOUBLE: f64 = 0.35;
 const GRIP: f32 = 9.0;
+const WHEEL: f32 = 48.0;
+const ENGINE_ROWS: f32 = 1.5;
+const FINGER: f32 = 2.2;
+const CIRCLE: usize = 32;
 const BAR: u64 = 0x5bd1_e995_0b4a_7c15;
 
 pub fn id(name: impl Hash) -> u64 {
@@ -27,6 +32,7 @@ pub struct Pointer {
     pub scroll: f32,
     pub modifiers: Modifiers,
     pub typed: Vec<Stroke>,
+    pub fingers: Vec<Finger>,
 }
 
 #[derive(Clone, Copy, Default, PartialEq, Debug)]
@@ -60,6 +66,8 @@ pub struct Ui {
     pub(crate) hosting: bool,
     pub(crate) hosted: bool,
     pub(crate) moving: bool,
+    fingers: Fingers,
+    surface: Surface,
     before: Pointer,
     travelled: bool,
     pressed_at: [f32; 2],
@@ -92,6 +100,8 @@ impl Ui {
             hosting: false,
             hosted: false,
             moving: false,
+            fingers: Fingers::default(),
+            surface: Surface::default(),
             before: Pointer::default(),
             travelled: false,
             pressed_at: [0.0; 2],
@@ -107,9 +117,19 @@ impl Ui {
         })
     }
 
-    pub fn begin(&mut self, size: [u32; 2], scale: f32, pointer: Pointer, now: f64) {
+    pub fn begin(&mut self, size: [u32; 2], scale: f32, mut pointer: Pointer, now: f64) {
         self.screen = Rect::new(0.0, 0.0, size[0] as f32 / scale, size[1] as f32 / scale);
         self.draw.begin(self.screen, scale);
+        if self.engine.is_covered() {
+            self.surface.views.push(View {
+                place: self.screen,
+                step: self.look.row * ENGINE_ROWS,
+                long: true,
+            });
+        }
+        let touching = std::mem::take(&mut pointer.fingers);
+        self.fingers.read(&touching, &self.surface, &mut pointer, now);
+        self.surface.clear();
         self.before = std::mem::replace(&mut self.pointer, pointer);
         self.wake(now - self.now);
         self.hosted = std::mem::take(&mut self.hosting);
@@ -136,7 +156,51 @@ impl Ui {
         }
     }
 
+    pub fn uses_fingers(&self) -> bool {
+        self.fingers.is_used()
+    }
+
+    pub fn follows_fingers(&self) -> bool {
+        self.fingers.is_busy()
+    }
+
+    pub fn reach(&self) -> f32 {
+        if self.uses_fingers() { FINGER } else { 1.0 }
+    }
+
+    pub fn offer_scene(&mut self, rect: Rect, empty: bool) {
+        if !self.blocked() {
+            (self.surface.scene, self.surface.empty) = (Some(rect), empty);
+        }
+    }
+
+    pub fn offer_game(&mut self, rect: Rect) {
+        if !self.blocked() {
+            self.surface.direct = Some(rect);
+        }
+    }
+
+    fn show_hold(&mut self) {
+        if let Some((at, part)) = self.fingers.held() {
+            let ink = if part < 1.0 {
+                Theme::soft()
+            } else {
+                Theme::accent()
+            };
+            self.draw.lift(true);
+            self.draw.push_clip(self.screen);
+            let points: Vec<_> = (0..=CIRCLE)
+                .map(|step| (step as f32 / CIRCLE as f32 * std::f32::consts::TAU).sin_cos())
+                .map(|(y, x)| [at[0] + x * 30.0 * part, at[1] + y * 30.0 * part])
+                .collect();
+            self.draw.path(&points, 3.0, ink);
+            self.draw.pop_clip();
+            self.draw.lift(false);
+        }
+    }
+
     pub fn end(&mut self) {
+        self.show_hold();
         self.rest();
         self.draw.finish();
     }
@@ -220,6 +284,13 @@ impl Ui {
     pub fn touch(&mut self, id: u64, rect: Rect) -> Held {
         let over = self.over(rect);
         let free = !self.engine.is_held();
+        if self.uses_fingers() && !self.blocked() {
+            let [x, y] = rect.center();
+            let covered = !self.inside_modal && self.covers.iter().any(|cover| cover.contains([x, y]));
+            if !covered && self.draw.clip().contains([x, y]) {
+                self.surface.targets.push(rect);
+            }
+        }
         let touch = self.engine.feel(id, over, &self.input);
         let mut held = Held {
             over: over && (free || touch.hovered),
@@ -273,8 +344,15 @@ impl Ui {
 
     fn roll(&mut self, id: u64, view: Rect, content: f32, from_end: bool) -> f32 {
         let most = (content - view.h).max(0.0);
+        if !self.blocked() {
+            self.surface.views.push(View {
+                place: view,
+                step: WHEEL,
+                long: most > 0.0,
+            });
+        }
         let turned = if self.over(view) {
-            self.pointer.scroll * 48.0
+            self.pointer.scroll * WHEEL
         } else {
             0.0
         };

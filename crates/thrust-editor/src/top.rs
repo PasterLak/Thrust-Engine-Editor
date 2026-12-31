@@ -120,6 +120,19 @@ pub fn bar(ui: &mut Ui, work: &mut Work, rect: Rect) {
             work.act(act);
         }
     }
+    let place = rest.take_right(30.0);
+    let held = ui.touch(id("top-settings"), place);
+    let open = work.settings.is_some();
+    if held.over || open {
+        ui.draw.fill(place, Theme::RADIUS, Theme::raised());
+    }
+    let ink = if open { Theme::accent() } else { Theme::text() };
+    ui.icon(Icon::Gear, place.center(), 15.0, ink);
+    ui.tooltip(held, place, &format!("{}  Ctrl+,", work.t("set.editor")));
+    if held.clicked {
+        work.act(Act::Settings(Page::Editor));
+    }
+    rest.take_right(6.0);
     let export = work.t("act.export");
     let wide = ui.sign_width(export);
     let place = rest.take_right(wide);
@@ -226,6 +239,8 @@ pub fn status(ui: &mut Ui, work: &mut Work, rect: Rect) {
         work.t("hint.playing")
     } else if work.is_posed(work.selection) {
         work.t("hint.motion")
+    } else if ui.uses_fingers() {
+        work.t("hint.fingers")
     } else if work.selected().is_some() {
         work.t("hint.selected")
     } else if work.flat {

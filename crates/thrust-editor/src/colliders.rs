@@ -195,7 +195,7 @@ fn found(ui: &Ui, lens: &Lens, form: &Form, flat: bool) -> Option<Hold> {
         let place = lens.show(at(form, hold))?;
         Some(((x - place[0]).hypot(y - place[1]), hold))
     });
-    let near = all.filter(|(away, _)| *away < REACH);
+    let near = all.filter(|(away, _)| *away < REACH * ui.reach());
     near.min_by(|(one, _), (other, _)| one.total_cmp(other))
         .map(|(_, hold)| hold)
 }

@@ -106,7 +106,8 @@ fn marks(ui: &mut Ui, work: &mut Work, lens: &Lens, usable: bool) -> Option<u32>
         }
     }
     for (own, icon, place) in found {
-        let over = usable && (ui.pointer.at[0] - place[0]).hypot(ui.pointer.at[1] - place[1]) < 13.0;
+        let over =
+            usable && (ui.pointer.at[0] - place[0]).hypot(ui.pointer.at[1] - place[1]) < 13.0 * ui.reach();
         let active = over || work.selection == own;
         ui.draw.dot(place, 12.0, with_alpha(Theme::panel(), 200));
         ui.icon(
@@ -537,11 +538,17 @@ pub fn show(ui: &mut Ui, work: &mut Work, mut rect: Rect, flying: &Flying, delta
     } else {
         ui.touch(id("viewport"), rect)
     };
+    if work.through_game && work.playing {
+        ui.offer_game(rect);
+    } else if !tools {
+        let shapes = work.framing || work.pointing.is_some();
+        ui.offer_scene(rect, !busy && mark.is_none() && !shapes);
+    }
     let framed = sight::frame(ui, work, &lens, held.down, rect);
     if framed {
     } else if held.started && work.through_game && work.playing {
         let buttons = work.status.get("buttons").and_then(Value::as_bool) == Some(true);
-        work.captured = !work.flat && !buttons;
+        work.captured = !work.flat && !buttons && !ui.uses_fingers();
     } else if held.started && !busy {
         ui.stop_typing();
         let more = ui.pointer.modifiers.shift || ui.pointer.modifiers.control;

@@ -42,6 +42,22 @@ On Windows the shortcuts follow the letters printed on the keys, so Ctrl+Z is th
 
 Ctrl while dragging snaps, or the other way round when snapping is on. The steps are in the editor settings. The ball of axes in the corner of the view looks along the axis you click.
 
+### With fingers
+
+On a touch screen the editor follows the fingers as soon as one touches it, and the mouse again as soon as it moves. Nothing has to be switched on.
+
+| Fingers | Action |
+| --- | --- |
+| Tap, double tap | click, double click. Small buttons are found from beside them too |
+| Hold and let go | right click: actions for the thing, the file or the field. A ring grows around the finger until it is long enough |
+| Pull a list up or down | scroll; a quick pull glides on |
+| Pull sideways, or hold and then pull | drag: change a number, carry a file, move a row, mark text |
+| One finger in the scene | go round the selection. On a handle it moves, turns or stretches the thing; hold first to select with a frame |
+| One finger in a flat scene | move the view |
+| Two fingers | move the view, spread to come closer; the same in blocks, node graphs and pictures |
+
+While a game plays, the first finger is the mouse of the game, and pulling it looks around. The mouse is not caught then, so the buttons of the editor stay in reach. The screen keyboard of the system has to be opened by hand.
+
 ### As in Blender
 
 On from the start; the switch is in the editor settings. The letters work in the Russian layout too. While the right button is held, W A S D still fly.
@@ -79,7 +95,7 @@ The last button over the scene, or *Arrange…* in the right click menu: group a
 
 ![The light theme](pictures/themes.jpg)
 
-The editor speaks English, German and Russian. The language is chosen in `Editor settings` (Ctrl+,) or with the globe on the first screen.
+The editor speaks English, German and Russian. The language is chosen in `Editor settings` (the gear at the top right, or Ctrl+,) or with the globe on the first screen.
 
 The same page has eight themes: dark, graphite, midnight, ocean, coffee, light, paper and one with high contrast. Each goes with any of eight accent colors. The size of the interface goes from 75% to 250%, also with Ctrl+= and Ctrl+-. The button with the brush on the first screen takes the next theme. The choice counts for all projects and changes nothing in your games.
 
