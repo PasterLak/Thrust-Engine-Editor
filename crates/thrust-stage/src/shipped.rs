@@ -310,7 +310,7 @@ impl Host for Game {
         let mut waits = self.session.waits(show)?;
         let (mut stage, mut steps) = (Stage::Scene, false);
         if let Some(curtain) = &mut self.curtain {
-            let hold = curtain.hangs(waits || !show.drawn || show.is_loading(), show.is_restless());
+            let hold = curtain.hangs(waits, !show.drawn || show.is_loading(), show.is_restless());
             if hold != Hold::Gone {
                 if show.drawn && !waits {
                     stage = Stage::Light;

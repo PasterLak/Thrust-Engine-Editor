@@ -1,11 +1,12 @@
 use crate::coarse;
 use crate::picture::cast::Body;
 use crate::wide::{self, Field, Print};
-use std::collections::{HashSet, VecDeque};
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::path::Path;
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::thread;
+use std::time::Instant;
 use thrust_asset::{
     AssetStore, Backdrop, LightProfile, MaterialSource, Model, Splats, TextureJob, TextureKind, load_rig,
     load_texture_as,
@@ -22,6 +23,8 @@ pub const PACK: &str = "assets.pack";
 const GLANCE: u32 = 4;
 const MOST_THREADS: usize = 6;
 const MOST_TRIES: usize = 3;
+const LATER_TRIES: usize = 20;
+const LATER: std::time::Duration = std::time::Duration::from_millis(250);
 const PAUSE: std::time::Duration = std::time::Duration::from_millis(50);
 
 #[derive(Clone, Default, PartialEq, Eq, PartialOrd, Ord, Hash, Debug)]
@@ -102,6 +105,7 @@ pub struct Loader {
     pub left: usize,
     asked: HashSet<Wanted>,
     failed: Vec<Wanted>,
+    tried: HashMap<String, (usize, Instant)>,
     again: HashSet<Wanted>,
     #[cfg(feature = "live")]
     folder: std::path::PathBuf,
@@ -253,6 +257,7 @@ impl Loader {
             left: 0,
             asked: HashSet::new(),
             failed: Vec::new(),
+            tried: HashMap::new(),
             again: HashSet::new(),
             #[cfg(feature = "live")]
             folder: assets.to_owned(),
@@ -308,6 +313,20 @@ impl Loader {
         !gone
     }
 
+    pub fn may_retry(&mut self, model: &str) -> bool {
+        let wanted = Wanted::Model(model.to_owned());
+        let (tries, since) = self.tried.entry(model.to_owned()).or_insert((0, Instant::now()));
+        if *tries >= LATER_TRIES {
+            return false;
+        }
+        if since.elapsed() >= LATER {
+            (*tries, *since) = (*tries + 1, Instant::now());
+            self.failed.retain(|own| *own != wanted);
+            self.asked.remove(&wanted);
+        }
+        true
+    }
+
     pub fn has_failed(&self, model: &str) -> bool {
         self.failed
             .iter()
@@ -357,6 +376,24 @@ mod tests {
         std::fs::write(root.join("a.png"), "x").unwrap();
         assert!(loader.has(&used("a.png")) && !loader.has(&used("b.png")));
         std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn a_failed_model_is_asked_for_again_only_so_often() {
+        let root = std::env::temp_dir().join(format!("thrust-again-{}", std::process::id()));
+        let mut loader = Loader::new(&root, &root.join("cache")).unwrap();
+        let wanted = Wanted::Model("late.glb".into());
+        loader.failed.push(wanted.clone());
+        loader.asked.insert(wanted.clone());
+        assert!(loader.may_retry("late.glb") && loader.asked.contains(&wanted));
+        let long_ago = Instant::now().checked_sub(LATER);
+        loader.tried.insert("late.glb".into(), (0, long_ago.unwrap()));
+        assert!(loader.may_retry("late.glb") && !loader.asked.contains(&wanted));
+        assert!(!loader.has_failed("late.glb"));
+        loader
+            .tried
+            .insert("late.glb".into(), (LATER_TRIES, Instant::now()));
+        assert!(!loader.may_retry("late.glb"));
     }
 
     #[test]

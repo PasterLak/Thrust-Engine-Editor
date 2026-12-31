@@ -373,7 +373,7 @@ impl Show {
     pub fn fetch(&mut self, models: &[String]) -> bool {
         let mut coming = false;
         for model in models {
-            if !self.loader.has_failed(model) {
+            if !self.loader.has_failed(model) || self.patient && self.loader.may_retry(model) {
                 self.loader.ask(Wanted::Model(model.clone()));
                 coming = true;
             }

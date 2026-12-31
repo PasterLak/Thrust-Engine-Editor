@@ -125,7 +125,10 @@ impl Curtain {
         }
     }
 
-    pub fn hangs(&mut self, loading: bool, restless: bool) -> Hold {
+    pub fn hangs(&mut self, lacks_ground: bool, loading: bool, restless: bool) -> Hold {
+        if lacks_ground {
+            return Hold::Waits;
+        }
         if self.scene.get_or_insert_with(Instant::now).elapsed() >= PATIENCE {
             return Hold::Gone;
         }
@@ -212,12 +215,20 @@ mod tests {
     #[test]
     fn it_waits_for_models_and_lets_the_game_take_its_first_steps() {
         let mut curtain = Curtain::new("Game", &Value::Null, Path::new("."));
-        assert_eq!(curtain.hangs(true, false), Hold::Waits);
-        assert_eq!(curtain.hangs(false, false), Hold::Steps);
-        assert_eq!(curtain.hangs(true, false), Hold::Waits);
-        assert_eq!(curtain.hangs(false, true), Hold::Steps);
-        assert_eq!(curtain.hangs(false, true), Hold::Waits);
-        assert_eq!(curtain.hangs(false, false), Hold::Gone);
+        assert_eq!(curtain.hangs(false, true, false), Hold::Waits);
+        assert_eq!(curtain.hangs(false, false, false), Hold::Steps);
+        assert_eq!(curtain.hangs(false, true, false), Hold::Waits);
+        assert_eq!(curtain.hangs(false, false, true), Hold::Steps);
+        assert_eq!(curtain.hangs(false, false, true), Hold::Waits);
+        assert_eq!(curtain.hangs(false, false, false), Hold::Gone);
+    }
+
+    #[test]
+    fn without_ground_the_game_never_begins() {
+        let mut curtain = Curtain::new("Game", &Value::Null, Path::new("."));
+        curtain.scene = Instant::now().checked_sub(PATIENCE);
+        assert_eq!(curtain.hangs(true, true, false), Hold::Waits);
+        assert_eq!(curtain.hangs(false, true, false), Hold::Gone);
     }
 
     #[test]

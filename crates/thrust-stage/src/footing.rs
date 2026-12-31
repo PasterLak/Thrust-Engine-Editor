@@ -7,7 +7,7 @@ use thrust_core::Result;
 use thrust_ecs::World;
 use thrust_play::{Body, Collider, Look, Shape};
 
-const PATIENCE: Duration = Duration::from_secs(20);
+const PATIENCE: Duration = Duration::from_secs(120);
 
 #[derive(Default)]
 pub struct Footing {
