@@ -41,6 +41,7 @@ trial = ["live"]
 live = ["dep:thrust-wire", "loose", "rays", "vr"]
 vr = ["dep:thrust-xr"]
 rays = ["dep:thrust-gpu", "dep:thrust-render"]
+sharp = ["rays", "thrust-render/dlss"]
 upscaled = ["rays", "thrust-render/dlss", "thrust-render/upscalers"]
 
 [[bin]]

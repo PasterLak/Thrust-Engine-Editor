@@ -3,7 +3,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 cargo fmt --all --check
 cargo clippy -q --offline --workspace --all-targets -- -D warnings
-cargo clippy -q --offline -p thrust-stage --all-targets --features live -- -D warnings
+cargo clippy -q --offline -p thrust-stage --all-targets --features live,sharp -- -D warnings
 cargo clippy -q --offline -p thrust-stage --all-targets --features vr -- -D warnings
 cargo clippy -q --offline -p thrust-stage --all-targets --features loose -- -D warnings
 cargo clippy -q --offline -p thrust-stage --all-targets --features loose,upscaled -- -D warnings

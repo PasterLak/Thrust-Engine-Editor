@@ -267,7 +267,7 @@ The group **Graphics** of **World** says how finely the game is drawn. Untouched
 - Quality and resolution work with both renderers. Everything else belongs to traced light.
 - With OpenGL a change of the quality or the resolution loads the scene into the graphics card again, which stops the picture for a moment. Do it from a menu, not in every step.
 - In Rust: `graphics: ResMut<Graphics>` and `graphics.quality = Grade::High`. In Lua: `self:set("Graphics.quality", "High")`.
-- `GraphicsState` tells the game what became of it: `traced`, the `upscaling` in use, `offers` with the upscalers this computer has (`dlss`, `fsr`, `xess`) and `trouble` with the reason when something could not be turned on. In that case the old value stays in use. The view in the editor has no DLSS, FSR or XeSS, so try these in the exported game.
+- `GraphicsState` tells the game what became of it: `traced`, the `upscaling` in use, `offers` with the upscalers this computer has (`dlss`, `fsr`, `xess`) and `trouble` with the reason when something could not be turned on. In that case the old value stays in use. The view in the editor has no FSR or XeSS, and DLSS only in an editor built beside the files of DLSS, so try these in the exported game.
 - `FrameRate` tells an exported game how fast it runs, twice a second: `shown` frames a second, the `worst` frame and the time of the graphics card (`card`) in ms, and `width` and `height` of the picture before upscaling.
 - `Graphics.buffer` shows one of the pictures the traced light is made of, 1 to 3, to look for faults. 0 is the finished picture.
 - Saved games do not contain these values. Keep them with `remember` and `recall`.
@@ -397,7 +397,7 @@ A material file has more fields for such worlds. In the properties of a material
 
 ### Traced light in a headset
 
-A project whose light is traced uses Vulkan and traced light in the headset as well. Settings that work only for one eye (DLSS, HDR, path tracing and others) are left out by themselves. When the time of a picture runs short, the resolution goes down before pictures are lost, and it comes back within seconds when the heavy place is behind. Light is worked out for every dot in the middle of the view and for a part of them near the edge of the lenses. If the card or the headset program cannot do it, the ordinary light takes over and a line says why.
+A project whose light is traced uses Vulkan and traced light in the headset as well. Settings that work only for one eye (FSR, XeSS, ray reconstruction, HDR, path tracing and others) are left out by themselves. With DLSS as the **Upscaler** of the project both eyes use it, which keeps the picture much sharper in motion. An editor from a downloaded package has no DLSS and uses the built-in upscaler. When the time of a picture runs short, the resolution goes down before pictures are lost, and it comes back within seconds when the heavy place is behind. Light is worked out for every dot in the middle of the view and for a part of them near the edge of the lenses. If the card or the headset program cannot do it, the ordinary light takes over and a line says why.
 - The times of `Look without a headset` are too long while other programs use the card.
 
 ![A menu that stands in the room](pictures/world-interface.jpg)

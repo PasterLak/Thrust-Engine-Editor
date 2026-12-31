@@ -12,6 +12,7 @@ use thrust_core::{Error, Fnv, Result};
 
 const OWN: [&str; 4] = ["thrust-play", "thrust-play-build", "thrust-stage", "thrust-wire"];
 const UPSCALERS: &str = "third_party/sdk/dlss/lib";
+const DLSS: &str = "third_party/sdk/dlss/bin/nvngx_dlss.dll";
 const WARM: &str = "Warm Up";
 const MOST_LOOSE: usize = 64;
 const SKIPPED: [&str; 3] = ["target", "examples", "benches"];
@@ -389,6 +390,19 @@ fn copy_changed(from: &Path, to: &Path) -> std::io::Result<()> {
     std::fs::write(to, bytes)
 }
 
+fn copy_resized(from: &Path, to: &Path) -> std::io::Result<()> {
+    let Ok(own) = from.metadata() else {
+        return Ok(());
+    };
+    if to.metadata().is_ok_and(|known| known.len() == own.len()) {
+        return Ok(());
+    }
+    if let Some(folder) = to.parent() {
+        std::fs::create_dir_all(folder)?;
+    }
+    std::fs::copy(from, to).map(|_| ())
+}
+
 fn upscalers() -> PathBuf {
     sdk().join("ThrustEngine").join(UPSCALERS)
 }
@@ -404,6 +418,8 @@ fn sync() -> std::io::Result<()> {
     copy_changed(&engine.join("Cargo.toml"), &sdk().join("ThrustEngine/Cargo.toml"))?;
     if engine.join(UPSCALERS).is_dir() {
         mirror(&engine.join(UPSCALERS), &upscalers())?;
+        let library = Path::new(DLSS);
+        copy_resized(&engine.join(library), &sdk().join("ThrustEngine").join(library))?;
     }
     for name in OWN {
         mirror(&editor.join("crates").join(name), &crates().join(name))?;
@@ -504,8 +520,14 @@ pub fn is_ready() -> bool {
     fits(&stamp_file())
 }
 
-pub fn cargo(root: &Path, arguments: &[&str]) -> Command {
-    run(root, "build", arguments)
+pub fn cargo(root: &Path) -> Command {
+    let sharp = cfg!(windows) && has_upscalers();
+    let wanted: &[&str] = if sharp {
+        &["--features", "thrust-stage/sharp"]
+    } else {
+        &[]
+    };
+    run(root, "build", wanted)
 }
 
 pub fn run(root: &Path, order: &str, arguments: &[&str]) -> Command {
@@ -532,13 +554,7 @@ fn build(tell: &mut dyn FnMut(String), lines: Option<Sender<News>>) -> Result<()
         std::fs::remove_dir_all(&root).map_err(failed)?;
     }
     Project::create(&sdk(), WARM, "empty")?;
-    let (good, problems, _) = compile(
-        &mut cargo(&root, &[]),
-        &root,
-        &Brake::default(),
-        lines,
-        &mut *tell,
-    );
+    let (good, problems, _) = compile(&mut cargo(&root), &root, &Brake::default(), lines, &mut *tell);
     if !good {
         return Err(trouble(&problems));
     }

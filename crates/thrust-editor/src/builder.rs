@@ -395,7 +395,7 @@ impl Shop {
                 .outfit(&mut tell)
                 .and_then(|()| sdk::make_ready(&mut tell, self.news.clone()))
                 .and_then(|()| sdk::claim(&sdk::target(), &self.root, &self.slug))
-                .map(|()| sdk::cargo(&self.root, &[])),
+                .map(|()| sdk::cargo(&self.root)),
             Job::Export(system) => self
                 .outfit(&mut tell)
                 .and_then(|()| self.export_command(system, &mut tell)),

@@ -16,7 +16,7 @@ use thrust_gl::{Environment, Eyes, MaterialFlags, SurfaceShader};
 #[cfg(feature = "live")]
 use thrust_gpu::{BufferId, BufferKind};
 #[cfg(feature = "rays")]
-use thrust_gpu::{Gpu, HostImage};
+use thrust_gpu::{Gpu, HostImage, UpscalerVendor};
 #[cfg(feature = "rays")]
 use thrust_render::{Settings, Upscaler};
 
@@ -24,6 +24,8 @@ use thrust_render::{Settings, Upscaler};
 const SHARE: f32 = 900.0;
 #[cfg(feature = "rays")]
 const CENTRE: f32 = 0.5;
+#[cfg(feature = "rays")]
+const CENTRE_WITH_DLSS: f32 = 0.35;
 #[cfg(feature = "rays")]
 const WARM_UP: u32 = 90;
 #[cfg(feature = "rays")]
@@ -84,13 +86,17 @@ pub enum Layers {
 
 #[cfg(feature = "rays")]
 pub(super) fn for_two_eyes(settings: Settings) -> Settings {
+    let (upscaler, centre) = match settings.upscaler.vendor() {
+        Some(UpscalerVendor::Dlss) => (Upscaler::DlssPerformance, CENTRE_WITH_DLSS),
+        _ => (Upscaler::BuiltIn, CENTRE),
+    };
     Settings {
-        upscaler: Upscaler::BuiltIn,
+        upscaler,
         ray_reconstruction: false,
         neural: None,
         paper_white: None,
         generate_frames: false,
-        foveation: Some(CENTRE),
+        foveation: Some(centre),
         ..settings
     }
 }
@@ -206,7 +212,12 @@ mod tests {
             ..Settings::default()
         };
         let given = for_two_eyes(asked);
-        assert_eq!(given.upscaler, Upscaler::BuiltIn);
+        assert_eq!(given.upscaler, Upscaler::DlssPerformance);
+        let other = Settings {
+            upscaler: Upscaler::FsrQuality,
+            ..asked
+        };
+        assert_eq!(for_two_eyes(other).upscaler, Upscaler::BuiltIn);
         assert!(given.neural.is_none() && given.paper_white.is_none() && !given.generate_frames);
         assert_eq!(given.sharpness, 0.3);
     }

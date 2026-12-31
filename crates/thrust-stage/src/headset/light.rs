@@ -5,8 +5,9 @@ use crate::screen::Screen;
 use crate::settings;
 use crate::traced::store_for;
 use thrust_core::{Error, Result};
-use thrust_gpu::{Gpu, GpuConfig};
+use thrust_gpu::{Gpu, GpuConfig, UpscalerVendor};
 use thrust_play::places::Places;
+use thrust_render::Upscaler;
 use thrust_xr::Headset;
 
 const SHARE: f32 = 0.6;
@@ -18,7 +19,13 @@ fn rays(gpu: Gpu, size: [u32; 2], place: &Place<'_>) -> Result<(Rays, Loader)> {
     let mut fine = settings::traced(place.root).unwrap_or_default();
     fine.scale *= SHARE;
     let looks = crate::picture::shader_sources(place.root);
-    Ok((Rays::worn(gpu, size, fine, &store, looks, flags)?, loader))
+    let mut rays = Rays::worn(gpu, size, fine, &store, looks, flags)?;
+    let wanted = settings::upscaler(place.root);
+    let dlss = wanted.filter(|upscaler| upscaler.vendor() == Some(UpscalerVendor::Dlss));
+    if let Some(Err(error)) = dlss.map(|_| rays.upscale(Upscaler::DlssPerformance)) {
+        eprintln!("upscaler: {error}");
+    }
+    Ok((rays, loader))
 }
 
 pub fn find(place: &Place<'_>) -> Result<(Source, Screen)> {
