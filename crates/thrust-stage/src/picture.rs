@@ -229,7 +229,7 @@ impl Show {
         let config = RendererConfig {
             output: size,
             quality: settings::quality(root),
-            coding: None,
+            coding: crate::phone::is_here().then(crate::phone::coding),
         };
         Ok(Painter::Plain(Box::new(Renderer::new(context, &config)?)))
     }

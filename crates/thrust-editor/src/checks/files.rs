@@ -99,7 +99,9 @@ impl Files {
         let goods = list(&|kind| kind == "assets");
         let stored = list(&|kind| matches!(kind, "materials" | "prefabs"));
         if let Ok(used) = goods::used(root) {
-            let used: HashSet<_> = used.into_iter().collect();
+            let settings = crate::home::read(&root.join("thrust.json")).unwrap_or_default();
+            let icon = goods::Wish::read(&settings).icon;
+            let used: HashSet<_> = used.into_iter().chain([icon]).collect();
             let bare = |path: &&String| {
                 let id = places.id_at("assets", path);
                 !id.starts_with("..") && !used.contains(&id) && !SILENT.contains(&end_of(&id).as_str())

@@ -2913,6 +2913,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "thrust-phone"
+version = "0.1.0"
+dependencies = [
+ "thrust-core",
+ "thrust-platform",
+ "thrust-stage",
+]
+
+[[package]]
 name = "thrust-physics"
 version = "0.1.0"
 dependencies = [

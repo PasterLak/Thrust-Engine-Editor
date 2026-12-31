@@ -324,9 +324,9 @@ pub fn clear(data: &Path) -> Result<()> {
     Ok(())
 }
 
-pub fn pack(program: &Path, root: &Path, data: &Path) -> thrust_core::Result<String> {
+pub fn pack(program: &Path, root: &Path, data: &Path, words: &[&str]) -> thrust_core::Result<String> {
     let wrap = || thrust_core::Error::wrap::<Error>("editor.ready", data.display());
-    let told = order(program, "--pack-all").inspect_err(|_| {
+    let told = order(program, &[&["--pack-all"], words].concat()).inspect_err(|_| {
         let _ = clear(data);
     })?;
     drop_packed(root, data).map_err(wrap())?;
@@ -335,13 +335,13 @@ pub fn pack(program: &Path, root: &Path, data: &Path) -> thrust_core::Result<Str
 }
 
 pub fn prepare(program: &Path) -> thrust_core::Result<String> {
-    order(program, "--pack-assets")
+    order(program, &["--pack-assets"])
 }
 
-fn order(program: &Path, word: &str) -> thrust_core::Result<String> {
+fn order(program: &Path, words: &[&str]) -> thrust_core::Result<String> {
     let mut command = std::process::Command::new(program);
     command
-        .arg(word)
+        .args(words)
         .current_dir(program.parent().unwrap_or(Path::new(".")));
     let done = super::quiet(&mut command)
         .output()

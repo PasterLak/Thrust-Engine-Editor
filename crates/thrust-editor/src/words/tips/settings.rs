@@ -26,6 +26,12 @@ pub const TIPS: &[Tip] = &[
         "Zeigt nur ganze Bilder, so viele, wie der Schirm kann. Aus: mehr Bilder, aber das Bild kann reißen.",
     ),
     (
+        "set.turned",
+        "How the game is held on a phone. A script changes it at any time with the value Phone.turned.",
+        "Как держать телефон в игре. Скрипт меняет это в любой момент значением Phone.turned.",
+        "Wie das Telefon im Spiel gehalten wird. Ein Skript ändert es jederzeit mit dem Wert Phone.turned.",
+    ),
+    (
         "set.quality",
         "How finely the game is drawn. Low leaves out soft shadows and light shafts, Ultra costs most.",
         "Насколько тонко рисуется игра. «Низкое» без мягких теней и лучей света, «Ультра» — самое тяжёлое.",

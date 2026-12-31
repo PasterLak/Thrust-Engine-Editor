@@ -146,7 +146,13 @@ fn a_mouse_or_a_key_puts_the_controls_away() {
     assert!(!shown(&phone));
     phone.frame(&[], &[MOUSE], JUMP);
     assert_eq!((phone.seen.down.clone(), phone.seen.cursor), (vec![MOUSE], JUMP));
-    phone.session.on_phone();
+    phone.session.on_phone(&json!({ "screen": "portrait" }));
+    phone
+        .session
+        .load(&json!({ "version": 1, "things": [] }))
+        .unwrap();
+    let kept = phone.session.world.resource::<thrust_play::Phone>().unwrap();
+    assert!(kept.here && kept.turned == thrust_play::Turned::Portrait);
     phone.frame(&[], &["W"], [0.5; 2]);
     assert!(shown(&phone));
 }

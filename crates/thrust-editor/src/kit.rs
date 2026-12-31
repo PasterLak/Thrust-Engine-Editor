@@ -181,6 +181,7 @@ impl Kit {
             ("linux", "x86_64", "windows") => (Some("x86_64-pc-windows-gnullvm"), Some(MINGW)),
             ("windows", "x86_64", "linux") => (Some("x86_64-unknown-linux-gnu"), Some(ZIG)),
             _ if own == system => (None, None),
+            (_, _, "android") if crate::builder::phone::is_possible() => (None, None),
             _ => return None,
         };
         Some(Self {

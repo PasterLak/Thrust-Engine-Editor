@@ -241,6 +241,10 @@ pub const WORDS: &[(&str, &str)] = &[
     ("set.width", "Fensterbreite"),
     ("set.height", "Fensterhöhe"),
     ("set.vsync", "An die Bildrate des Monitors anpassen"),
+    ("set.turned", "Bildschirm eines Telefons"),
+    ("turned.free", "Dreht sich mit dem Telefon"),
+    ("turned.landscape", "Immer quer"),
+    ("turned.portrait", "Immer hochkant"),
     ("set.quality", "Bildqualität"),
     ("set.light", "Licht"),
     (
@@ -737,7 +741,10 @@ pub const WORDS: &[(&str, &str)] = &[
     ("target.linux", "das Projekt im Editor unter Linux öffnen"),
     ("target.macos", "das Projekt im Editor unter macOS öffnen"),
     ("target.windows", "das Projekt im Editor unter Windows öffnen"),
-    ("target.android", "die Engine hat noch kein Android-Fenster"),
+    (
+        "target.android",
+        "braucht das Android-SDK mit NDK, ein JDK, Python und Git auf diesem PC",
+    ),
     ("target.vr", "braucht die Raytracing-Bühne, geplant"),
     ("code.title", "Ein in Code geschriebenes Projekt"),
     (

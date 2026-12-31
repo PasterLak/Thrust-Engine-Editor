@@ -44,6 +44,7 @@ pub struct Start {
 pub enum Wish {
     Create(PathBuf, String, &'static str, Value),
     Language,
+    Settings,
     Theme,
     Open(PathBuf),
 }
@@ -160,6 +161,16 @@ impl Start {
         let place = head.take_right(38.0).inset(3.0, 13.0);
         if ui.icon_button("theme", place, Icon::Paint, Tone::Quiet, t("start.theme")) {
             wish = Some(Wish::Theme);
+        }
+        let place = head.take_right(38.0).inset(3.0, 13.0);
+        if ui.icon_button(
+            "start-settings",
+            place,
+            Icon::Gear,
+            Tone::Quiet,
+            &format!("{}  Ctrl+,", t("set.editor")),
+        ) {
+            wish = Some(Wish::Settings);
         }
         page.take_top(10.0);
         let line = page.take_bottom(24.0);

@@ -93,6 +93,9 @@ pub fn home(game: &str) -> Option<PathBuf> {
             .map(PathBuf::from)
             .filter(|path| path.is_absolute())
     };
+    #[cfg(target_os = "android")]
+    let base = thrust_platform::data_folder();
+    #[cfg(not(target_os = "android"))]
     let base = if cfg!(windows) {
         set("APPDATA")
     } else if cfg!(target_os = "macos") {

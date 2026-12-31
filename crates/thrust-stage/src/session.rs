@@ -210,9 +210,11 @@ impl Session {
         self.footing = Footing::default();
         self.ways.clear();
         self.sounds.silence();
+        let phone = self.world.resource::<thrust_play::Phone>().cloned();
         let (world, registry) = self.parts();
         let problems = scene::load(world, registry, value)?;
         world.insert_resource(Controls::default());
+        world.insert_resource(phone.unwrap_or_default());
         self.widgets = Widgets::default();
         self.unpack();
         crate::language::begin(&mut self.world, &self.root);

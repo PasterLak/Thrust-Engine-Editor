@@ -275,6 +275,13 @@ impl Code {
         find(self.language, key).unwrap_or(key)
     }
 
+    pub fn wear(&mut self, prefs: &crate::home::Prefs, language: Language) {
+        self.editor.clone_from(&prefs.code);
+        self.desk.size = prefs.letters;
+        self.desk.hints = prefs.hints;
+        self.language = language;
+    }
+
     pub fn saved(&self) -> Value {
         let program = self.program().map(|program| program.name.as_str());
         json!({

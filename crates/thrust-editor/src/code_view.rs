@@ -288,7 +288,7 @@ fn output(ui: &mut Ui, code: &mut Code, rect: Rect) {
     ui.draw.pop_clip();
 }
 
-pub fn show(ui: &mut Ui, code: &mut Code, now: f64) {
+pub fn show(ui: &mut Ui, code: &mut Code, now: f64) -> bool {
     let mut rest = ui.screen;
     let bar = rest.take_top(46.0);
     ui.draw.fill(bar, 0.0, Theme::panel());
@@ -299,6 +299,9 @@ pub fn show(ui: &mut Ui, code: &mut Code, now: f64) {
         [[x - 7.0, y + 7.0], [x, y - 8.0], [x + 7.0, y + 7.0]],
         Theme::accent(),
     );
+    let gear = head.take_right(32.0).inset(0.0, 7.0);
+    let hint = format!("{}  Ctrl+,", code.t("set.editor"));
+    let set = ui.icon_button("code-settings", gear, Icon::Gear, Tone::Quiet, &hint);
     ui.draw.label(head, &code.name, 15.0, Theme::text(), 0.0);
     ui.draw.fill(
         Rect::new(bar.x, bar.bottom() - 1.0, bar.w, 1.0),
@@ -322,4 +325,5 @@ pub fn show(ui: &mut Ui, code: &mut Code, now: f64) {
     if let Some(act) = crate::question::ask(ui, &mut code.question) {
         code.answered(act);
     }
+    set
 }

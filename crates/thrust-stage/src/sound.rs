@@ -270,6 +270,14 @@ impl Sounds {
         frames
     }
 
+    pub fn rest(&mut self, still: bool) {
+        if let Some((output, _)) = &self.output
+            && let Err(error) = output.set_playing(!still)
+        {
+            self.problems.push(error.to_string());
+        }
+    }
+
     pub fn silence(&mut self) {
         if !self.playing.is_empty() || std::mem::take(&mut self.streams) {
             self.playing.clear();

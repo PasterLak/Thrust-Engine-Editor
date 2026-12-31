@@ -116,6 +116,16 @@ fn level(settings: &Value) -> Quality {
         motion_blur,
         ..Quality::desktop()
     };
+    if crate::phone::is_here() {
+        return Quality {
+            render_scale: 1.0,
+            shadow_distance: 70.0,
+            shadow_taps: 4,
+            texture_side: 1024,
+            studio: true,
+            ..Quality::phone()
+        };
+    }
     match settings.get("quality").and_then(Value::as_str) {
         Some("low") => Quality::phone(),
         Some("medium") => Quality {

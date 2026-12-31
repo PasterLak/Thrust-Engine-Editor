@@ -68,23 +68,12 @@ impl Shop {
         system == "windows" && light::is_traced(&self.settings())
     }
 
-    fn settings(&self) -> Value {
+    pub(super) fn settings(&self) -> Value {
         crate::home::read(&self.root.join("thrust.json")).unwrap_or_default()
     }
 
-    pub(super) fn package(&self, system: &'static str) -> Result<PathBuf> {
-        let kit = Self::kit(system)?;
-        let name = crate::project::game_file(&self.name);
-        let place = self.root.join("dist").join(system);
-        let wrap = || Error::wrap::<std::io::Error>("editor.export", place.display());
-        let end = kit.ending();
-        let data = place.join("data");
-        std::fs::create_dir_all(&data).map_err(wrap())?;
-        let player = self.player(system);
-        let built = || kit.program(&format!("{}_stage", self.slug));
-        let program = player.clone().unwrap_or_else(built);
-        let own = place.join(format!("{name}{end}"));
-        std::fs::copy(&program, &own).map_err(wrap())?;
+    pub(super) fn gather(&self, data: &Path, loose: bool) -> Result<()> {
+        let wrap = || Error::wrap::<std::io::Error>("editor.export", data.display());
         std::fs::copy(self.root.join("thrust.json"), data.join("thrust.json")).map_err(wrap())?;
         let places = Places::of(&self.root);
         let census = places.census();
@@ -95,7 +84,7 @@ impl Shop {
                 std::fs::remove_dir_all(&old).map_err(wrap())?;
             }
         }
-        let left = goods::deliver(&self.root, &data, &self.settings()).map_err(wrap())?;
+        let left = goods::deliver(&self.root, data, &self.settings()).map_err(wrap())?;
         if !left.is_empty() {
             let list = self.root.join("dist").join("left-out.txt");
             std::fs::write(&list, left.join("\n")).map_err(wrap())?;
@@ -111,7 +100,7 @@ impl Shop {
         for file in &census.files {
             let fits = match file.kind {
                 "assets" | "checks" => false,
-                "scripts" => player.is_some(),
+                "scripts" => loose,
                 _ => true,
             };
             if let Some(short) = places.within(&file.path).filter(|_| fits) {
@@ -120,6 +109,26 @@ impl Shop {
                 std::fs::copy(&file.path, &to).map_err(wrap())?;
             }
         }
+        Ok(())
+    }
+
+    pub(super) fn package(&self, system: &'static str) -> Result<PathBuf> {
+        if system == "android" {
+            return self.phone();
+        }
+        let kit = Self::kit(system)?;
+        let name = crate::project::game_file(&self.name);
+        let place = self.root.join("dist").join(system);
+        let wrap = || Error::wrap::<std::io::Error>("editor.export", place.display());
+        let end = kit.ending();
+        let data = place.join("data");
+        std::fs::create_dir_all(&data).map_err(wrap())?;
+        let player = self.player(system);
+        let built = || kit.program(&format!("{}_stage", self.slug));
+        let program = player.clone().unwrap_or_else(built);
+        let own = place.join(format!("{name}{end}"));
+        std::fs::copy(&program, &own).map_err(wrap())?;
+        self.gather(&data, player.is_some())?;
         if has_sharp(&self.root) {
             crate::sharp::pack(&place.join("dotnet"), kit.runtime().as_deref()).map_err(wrap())?;
         }
@@ -130,7 +139,7 @@ impl Shop {
                 .news
                 .send(News::Line(false, String::from("preparing the files of the game")));
             let done = if care == goods::Care::Packed {
-                goods::pack(&own, &self.root, &data)
+                goods::pack(&own, &self.root, &data, &[])
             } else {
                 goods::prepare(&own)
             };

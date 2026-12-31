@@ -38,6 +38,7 @@ mod mods;
 mod needs;
 mod paths;
 mod paused;
+mod phone;
 mod physics;
 #[cfg(feature = "live")]
 mod picking;
@@ -143,8 +144,13 @@ pub fn serve() -> ExitCode {
 }
 
 #[cfg(feature = "loose")]
+pub fn play_packed() -> thrust_core::Result<()> {
+    shipped::run(session::Session::packed)
+}
+
+#[cfg(feature = "loose")]
 pub fn play_loose() -> ExitCode {
-    shown(shipped::run(session::Session::packed))
+    shown(play_packed())
 }
 
 pub fn play(project: Project) -> ExitCode {

@@ -429,6 +429,14 @@ const WORDS: &[(&str, &str, &str)] = &[
         "Match the screen rate",
         "Частота кадров как у экрана",
     ),
+    ("set.turned", "Screen of a phone", "Экран телефона"),
+    (
+        "turned.free",
+        "Turns with the phone",
+        "Поворачивается с телефоном",
+    ),
+    ("turned.landscape", "Always wide", "Всегда горизонтально"),
+    ("turned.portrait", "Always upright", "Всегда вертикально"),
     ("set.quality", "Picture quality", "Качество картинки"),
     ("set.light", "Renderer", "Рендер"),
     (
@@ -1122,8 +1130,8 @@ const WORDS: &[(&str, &str, &str)] = &[
     ),
     (
         "target.android",
-        "the engine has no Android window yet",
-        "в движке пока нет окна для Android",
+        "needs the Android SDK with its NDK, a JDK, Python and Git on this PC",
+        "нужны Android SDK с NDK, JDK, Python и Git на этом ПК",
     ),
     (
         "target.vr",

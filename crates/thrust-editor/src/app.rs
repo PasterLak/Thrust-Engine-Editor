@@ -66,6 +66,7 @@ pub struct App {
     quiet: u32,
     sdk: Option<Receiver<Step>>,
     coming: Option<Coming>,
+    settings: bool,
 }
 
 struct Coming {
@@ -151,6 +152,7 @@ impl App {
             quiet: 0,
             sdk: Some(sdk::prepare_aside()),
             coming: None,
+            settings: false,
         })
     }
 
@@ -318,9 +320,7 @@ impl App {
         };
         match opened {
             Ok(mut code) => {
-                code.editor.clone_from(&self.home.prefs.code);
-                code.desk.size = self.home.prefs.letters;
-                code.desk.hints = self.home.prefs.hints;
+                code.wear(&self.home.prefs, self.home.language);
                 self.code = Some(code);
                 self.start.trouble = None;
                 self.remember(root);
@@ -510,11 +510,31 @@ impl App {
         }
     }
 
+    fn show_settings(&mut self) {
+        self.settings |= self.ui.take_shortcut(',', false);
+        if !self.settings {
+            return;
+        }
+        let known = (self.home.language, self.home.prefs.clone());
+        let (shut, next) = settings::own::window(&mut self.ui, self.home.language, &mut self.home.prefs);
+        self.settings = !shut;
+        self.home.language = next.unwrap_or(self.home.language);
+        if let Some(code) = &mut self.code {
+            code.wear(&self.home.prefs, self.home.language);
+        }
+        if known != (self.home.language, self.home.prefs.clone())
+            && let Err(error) = self.home.save()
+        {
+            eprintln!("{error}");
+        }
+    }
+
     fn draw(&mut self, moment: &Moment, delta: f32) {
         let ui = &mut self.ui;
         if let Some(code) = &mut self.code {
-            code_view::show(ui, code, moment.now);
-            ui.draw_tip();
+            self.settings |= code_view::show(ui, code, moment.now);
+            self.show_settings();
+            self.ui.draw_tip();
             return;
         }
         let Some(work) = &mut self.work else {
@@ -539,8 +559,10 @@ impl App {
                     self.home.language = self.home.language.other();
                 }
                 Some(Wish::Open(path)) => self.open_folder(&path, moment.now),
+                Some(Wish::Settings) => self.settings = true,
                 None => {}
             }
+            self.show_settings();
             return;
         };
         let alone = self.full && work.playing;
@@ -778,7 +800,9 @@ impl App {
 
     pub fn describe(&self) -> Value {
         if let Some(code) = &self.code {
-            return code.describe();
+            let mut state = code.describe();
+            state["settings"] = self.settings.into();
+            return state;
         }
         match &self.work {
             Some(work) => {
@@ -787,7 +811,7 @@ impl App {
                 state["cursor"] = thrust_ui::word_of(self.ui.cursor).into();
                 state
             }
-            None => json!({ "start": true, "trouble": self.start.trouble }),
+            None => json!({ "start": true, "trouble": self.start.trouble, "settings": self.settings }),
         }
     }
 }

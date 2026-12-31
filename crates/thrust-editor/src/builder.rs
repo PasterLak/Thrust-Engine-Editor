@@ -2,6 +2,7 @@ mod badge;
 mod bundle;
 pub mod goods;
 mod light;
+pub mod phone;
 mod quick;
 mod ship;
 
@@ -359,7 +360,7 @@ impl Shop {
             return good;
         }
         if let Job::Export(system) = job
-            && self.player(system).is_some()
+            && (system == "android" || self.player(system).is_some())
         {
             let problems = quick::loose(&self.root);
             let (good, seconds) = (problems.is_empty(), start.elapsed().as_secs_f32());

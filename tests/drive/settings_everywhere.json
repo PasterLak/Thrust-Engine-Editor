@@ -1,0 +1,22 @@
+[
+  {"frames": 5},
+  {"expect": {"at": "/start", "is": true}},
+  {"shortcut": ","},
+  {"frames": 5},
+  {"expect": {"at": "/settings", "is": true}},
+  {"see": "Interface"},
+  {"shot": "@ROOT@/start.png"},
+  {"key": "escape"},
+  {"frames": 5},
+  {"expect": {"at": "/settings", "is": false}},
+  {"open": "crates/thrust-wire"},
+  {"frames": 5},
+  {"shortcut": ","},
+  {"frames": 5},
+  {"expect": {"at": "/settings", "is": true}},
+  {"see": "Interface"},
+  {"shot": "@ROOT@/code.png"},
+  {"key": "escape"},
+  {"frames": 5},
+  {"expect": {"at": "/settings", "is": false}}
+]

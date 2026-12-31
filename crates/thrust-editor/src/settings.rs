@@ -1,11 +1,11 @@
-use crate::colors::Form as Shades;
 use crate::hints;
-use crate::home::Prefs;
 use crate::words::{Language, find, tips};
 use crate::work::Work;
 use serde_json::{Value, json};
-use thrust_ui::{ACCENTS, Icon, Rect, Theme, Tone, Typed, Ui};
+use thrust_ui::{Icon, Rect, Theme, Tone, Typed, Ui};
 use thrust_wire::numbers;
+
+pub mod own;
 
 const ROW: f32 = 36.0;
 const HEAD: f32 = 40.0;
@@ -14,6 +14,7 @@ pub const LIGHTS: [&str; 2] = ["plain", "traced"];
 const UPSCALERS: [&str; 4] = ["none", "dlss", "fsr", "xess"];
 const MIRRORS: [&str; 3] = ["off", "flat", "all"];
 const SMOOTH: [&str; 4] = ["off", "30", "60", "120"];
+const TURNED: [&str; 3] = ["free", "landscape", "portrait"];
 const QUALITIES: [&str; 4] = ["low", "medium", "high", "ultra"];
 pub const SCALES: [f32; 9] = [0.75, 0.85, 1.0, 1.15, 1.3, 1.5, 1.75, 2.0, 2.5];
 
@@ -37,59 +38,6 @@ pub fn next_scale(own: f32, up: bool) -> f32 {
     found.copied().unwrap_or(own)
 }
 
-fn themes(form: &mut Form, work: &Work, prefs: &mut Prefs) {
-    let whole = form.rest.take_top(66.0);
-    let names: Vec<_> = Theme::names().collect();
-    let wide = whole.w / names.len() as f32;
-    for (index, name) in names.into_iter().enumerate() {
-        let place = Rect::new(whole.x + index as f32 * wide, whole.y + 2.0, wide - 6.0, 58.0);
-        let held = form.ui.touch(thrust_ui::id(("theme", name)), place);
-        let [panel, raised, text] = Theme::sample(name);
-        form.ui.draw.fill(place, Theme::RADIUS, panel);
-        let line = |row: f32, share: f32| {
-            Rect::new(
-                place.x + 10.0,
-                place.y + 10.0 + row * 9.0,
-                (place.w - 20.0) * share,
-                4.0,
-            )
-        };
-        form.ui.draw.fill(line(0.0, 0.4), 2.0, Theme::accent());
-        form.ui.draw.fill(line(1.0, 1.0), 2.0, raised);
-        let label = Rect::new(place.x, place.y + 30.0, place.w, 24.0);
-        let title = work.word("theme", name);
-        form.ui.draw.label(label, &title, 11.0, text, 0.5);
-        let (thick, ink) = if prefs.theme == name {
-            (2.0, Theme::accent())
-        } else if held.over {
-            (1.0, Theme::soft())
-        } else {
-            (1.0, Theme::edge())
-        };
-        form.ui.draw.frame(place, Theme::RADIUS, thick, ink);
-        if held.clicked {
-            name.clone_into(&mut prefs.theme);
-        }
-    }
-}
-
-fn accents(form: &mut Form, prefs: &mut Prefs) {
-    let mut row = form.row("set.accent");
-    for (name, color) in ACCENTS {
-        let place = row.take_left(34.0);
-        let held = form.ui.touch(thrust_ui::id(("accent", name)), place);
-        let center = place.center();
-        if prefs.accent == name {
-            form.ui.draw.dot(center, 12.0, Theme::text());
-            form.ui.draw.dot(center, 10.0, Theme::panel());
-        }
-        form.ui.draw.dot(center, if held.over { 9.0 } else { 8.0 }, color);
-        if held.clicked {
-            name.clone_into(&mut prefs.accent);
-        }
-    }
-}
-
 pub(crate) struct Form<'a> {
     pub ui: &'a mut Ui,
     pub rest: Rect,
@@ -97,6 +45,10 @@ pub(crate) struct Form<'a> {
 }
 
 impl Form<'_> {
+    pub fn say(&self, key: &str) -> &'static str {
+        find(self.language, key).unwrap_or_default()
+    }
+
     pub fn row(&mut self, key: &str) -> Rect {
         let title = find(self.language, key).unwrap_or(key);
         let mut row = self.rest.take_top(ROW).inset(0.0, 3.0);
@@ -223,6 +175,12 @@ fn project(form: &mut Form, work: &mut Work) {
     if form.toggle("set.vsync", steady) {
         change = Some(("vsync", json!(!steady)));
     }
+    let turned = settings.get("screen").and_then(Value::as_str);
+    let turned = TURNED.iter().position(|known| Some(*known) == turned);
+    let names = TURNED.map(|name| work.word("turned", name));
+    if let Some(index) = form.choice("set.turned", &names, turned.unwrap_or(0)) {
+        change = Some(("screen", json!(TURNED[index])));
+    }
     let names = QUALITIES.map(|name| work.word("quality", name));
     if let Some(index) = form.choice("set.quality", &names, quality) {
         change = Some(("quality", json!(QUALITIES[index])));
@@ -269,71 +227,6 @@ fn project(form: &mut Form, work: &mut Work) {
     if let Some((name, value)) = change {
         work.set_project(name, value);
     }
-}
-
-fn editor(form: &mut Form, work: &mut Work) {
-    let mut prefs: Prefs = work.prefs.clone();
-    form.head(Icon::Paint, work.t("set.look"));
-    let languages = Language::ALL.map(|(.., name)| name.to_owned());
-    let own = Language::ALL.iter().position(|(own, ..)| *own == work.language);
-    let own = own.unwrap_or(0);
-    if let Some(index) = form.choice("set.language", &languages, own)
-        && index != own
-    {
-        work.speak = Some(Language::ALL[index].0);
-    }
-    themes(form, work, &mut prefs);
-    accents(form, &mut prefs);
-    let names = SCALES.map(|scale| format!("{:.0}%", scale * 100.0));
-    let near = SCALES.iter().position(|scale| (scale - prefs.scale).abs() < 0.01);
-    if let Some(index) = form.pick("set.scale", &names, near.unwrap_or(99)) {
-        prefs.scale = SCALES[index];
-    }
-    let forms = Shades::ALL.map(|(.., title)| title.to_owned());
-    let own = Shades::of(&prefs.color);
-    let own = Shades::ALL.iter().position(|(form, ..)| *form == own);
-    if let Some(index) = form.choice("set.color", &forms, own.unwrap_or(0)) {
-        Shades::ALL[index].1.clone_into(&mut prefs.color);
-    }
-    form.head(Icon::Film, work.t("set.scene"));
-    if let Some(fly) = form.number("set.fly", prefs.fly, 0.05, [0.5, 200.0]) {
-        prefs.fly = fly;
-    }
-    if form.toggle("set.snap", prefs.snap) {
-        prefs.snap = !prefs.snap;
-    }
-    for (index, key) in ["set.snap.move", "set.snap.turn", "set.snap.size"]
-        .into_iter()
-        .enumerate()
-    {
-        let most = if index == 1 { 90.0 } else { 100.0 };
-        if let Some(step) = form.number(key, prefs.steps[index], 0.05, [0.01, most]) {
-            prefs.steps[index] = step;
-        }
-    }
-    if form.toggle("set.grid", prefs.grid) {
-        prefs.grid = !prefs.grid;
-    }
-    if form.toggle("set.blender", prefs.blender) {
-        prefs.blender = !prefs.blender;
-    }
-    form.head(Icon::Code, work.t("set.files"));
-    if form.toggle("set.autosave", prefs.autosave) {
-        prefs.autosave = !prefs.autosave;
-    }
-    if form.toggle("set.ends", prefs.ends) {
-        prefs.ends = !prefs.ends;
-    }
-    if form.toggle("set.hints", prefs.hints) {
-        prefs.hints = !prefs.hints;
-    }
-    if let Some(code) = form.text("set.code", &prefs.code, work.t("set.code.hint")) {
-        prefs.code = code.trim().to_owned();
-    }
-    if let Some(letters) = form.number("set.letters", prefs.letters, 0.05, [9.0, 28.0]) {
-        prefs.letters = letters.round();
-    }
-    work.prefs = prefs;
 }
 
 pub fn show(ui: &mut Ui, work: &mut Work) {
@@ -405,7 +298,8 @@ pub fn show(ui: &mut Ui, work: &mut Work) {
             form.ui.draw.push_clip(view);
             form.rest = Rect::new(view.x, view.y - offset, view.w - 12.0, 4000.0);
             let top = form.rest.y;
-            editor(&mut form, work);
+            let next = own::page(&mut form, &mut work.prefs);
+            work.speak = work.speak.or(next);
             crate::rooms::section(&mut form, work);
             let used = form.rest.y - top;
             form.ui.draw.pop_clip();

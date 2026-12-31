@@ -3,6 +3,7 @@ use crate::eye::Eye;
 use crate::keys;
 #[cfg(feature = "rays")]
 use crate::loader::Loader;
+use crate::phone;
 use crate::saves::{album, home};
 use crate::screen::{Screen, is_flat};
 use crate::session::{STEP, Session};
@@ -11,11 +12,12 @@ use crate::thumbs::Finger;
 use crate::widgets::pointer_of;
 use serde_json::Value;
 use std::path::{Path, PathBuf};
+#[cfg(feature = "rays")]
+use thrust_core::Error;
+use thrust_core::Result;
 use thrust_core::math::Vec3;
-use thrust_core::{Error, Result};
 use thrust_platform::{
-    Button as Pad, Flow, GlConfig, GlContext, GlFlavor, Host, Input, Key, Layout, Rumble, Typed, Window,
-    WindowConfig,
+    Button as Pad, Flow, GlConfig, GlContext, Host, Input, Key, Layout, Rumble, Typed, Window, WindowConfig,
 };
 use thrust_play::blocks::Moment;
 use thrust_play::places::Places;
@@ -36,6 +38,8 @@ struct Game {
     ahead: Option<Loader>,
     curtain: Option<Curtain>,
     named: String,
+    turned: Option<thrust_play::Turned>,
+    log: phone::Log,
     paced: [f32; 3],
     title: String,
     plain: bool,
@@ -137,7 +141,7 @@ impl Game {
         let context = GlContext::for_window(
             window,
             GlConfig {
-                flavor: GlFlavor::Desktop,
+                flavor: phone::flavor(),
                 debug: false,
                 vertical_sync: self.steady,
             },
@@ -217,6 +221,14 @@ impl Host for Game {
         }
     }
 
+    fn pause(&mut self, paused: bool) {
+        if phone::is_here() {
+            println!("game: {}", if paused { "paused" } else { "resumed" });
+        }
+        self.session.sounds.rest(paused);
+        self.last = std::time::Instant::now();
+    }
+
     fn buttons(&self) -> &Layout {
         PAD
     }
@@ -276,6 +288,7 @@ impl Host for Game {
             ended: touch.ended,
         });
         let fingers: Vec<_> = fingers.collect();
+        self.log.fingers(&fingers);
         let place = (window.size(), delta);
         self.session
             .finger((show.flat(), &frame), &fingers, place, &mut fed)?;
@@ -340,6 +353,7 @@ impl Host for Game {
         }
         let sounds = &mut self.session.sounds;
         for problem in show.problems.drain(..).chain(sounds.problems.drain(..)) {
+            self.log.problems += 1;
             eprintln!("{problem}");
         }
         for (name, flaws) in show.flaws.drain(..) {
@@ -395,14 +409,15 @@ impl Host for Game {
         } else {
             self.tell_pace(delta);
         }
+        self.log.frame(delta);
         self.name(window);
+        self.session.turn(&mut self.turned);
         Ok(Flow::Continue)
     }
 }
 
 pub fn run(open: impl FnOnce(&Path) -> Result<Session>) -> Result<()> {
-    let program = std::env::current_exe().map_err(Error::wrap("game.path", "program"))?;
-    let folder = program.parent().unwrap_or(Path::new(".")).join("data");
+    let folder = phone::data()?;
     #[cfg(feature = "rays")]
     if std::env::args().any(|word| word == "--pack-light") {
         if let Err(error) = crate::traced::pack(&folder) {
@@ -424,8 +439,8 @@ pub fn run(open: impl FnOnce(&Path) -> Result<Session>) -> Result<()> {
     let title = settings.get("name").and_then(Value::as_str).unwrap_or("Game");
     let mut session = open(&folder)?;
     session.forgive_scripts();
-    if cfg!(target_os = "android") || std::env::args().any(|word| word == "--phone") {
-        session.on_phone();
+    if phone::is_here() {
+        session.on_phone(&settings);
     }
     if let Some(home) = home(title) {
         session.keep_in(home);
@@ -462,6 +477,8 @@ pub fn run(open: impl FnOnce(&Path) -> Result<Session>) -> Result<()> {
         ahead: None,
         curtain: None,
         named: title.to_owned(),
+        turned: None,
+        log: phone::Log::default(),
         paced: [0.0; 3],
         title: title.to_owned(),
         plain: false,

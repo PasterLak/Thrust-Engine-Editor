@@ -653,6 +653,7 @@ The program holds no folder names of the PC that built it, and so no name of its
 Windows also exports for Linux, and Linux for Windows. A game with C# gets the .NET runtime of the other system in the version of the installed SDK.
 
 - Players can change the rules and minds of an exported game without the editor, see [Mods](#mods).
+- **Android** makes one file, `dist/android/<game>.apk`, for phones with Android 8 or newer and a 64-bit ARM processor. This PC needs the Android SDK with build tools, a platform and an NDK, a JDK, Python and Git. Games of blocks and `.thrust` scripts work; scripts in Rust, C# and Lua do not run there yet. Rays and headsets are left out, the picture finds its own resolution to stay smooth. `identity` and `version` of `export` in `thrust.json` name the package and its version. The file is signed with a key for tests; `ANDROID_KEY` and `ANDROID_KEY_PASSWORD` sign it with yours. On the phone the system asks to allow programs from this source.
 - A game for Linux needs glibc 2.28 or newer (Debian 10, Ubuntu 20.04, Fedora 29) and an OpenGL driver.
 - Windows files cannot carry the right to run. So an export from Windows for Linux also makes `dist/<game> linux.tar`: give this one to players.
 - Settings in the same window: start on the whole screen, an icon for the program, a largest side for all pictures, leaving out files nobody uses, and **Models and textures**.
@@ -1130,6 +1131,7 @@ The part `For fingers` turns any piece into a control for a touch screen. The ga
 - Give each one the part `Dock`, then it stays in its corner on wide and tall screens.
 - Scripts read `Controls.fingers`: true while the player uses fingers. Use it to hide a list of keys.
 - An exported game started with `--phone` shows them at once.
+- `Screen of a phone` in the project settings holds the screen wide or upright from the first picture on. A script changes it at any time: `set("Phone.turned", "Portrait")`, also `"Landscape"` and `"Free"`. A `Choice` that shows the variable `Phone.turned` does it without a script. `Phone.here` is true on a phone.
 
 ### A game in several languages
 

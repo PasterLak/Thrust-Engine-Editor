@@ -8,7 +8,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 use std::thread;
 use thrust_asset::{
     AssetStore, Backdrop, LightProfile, MaterialSource, Model, Splats, TextureJob, TextureKind, load_rig,
-    load_texture,
+    load_texture_as,
 };
 use thrust_core::{Error, Result};
 #[cfg(feature = "rays")]
@@ -137,7 +137,7 @@ fn warm(store: &AssetStore, path: &Option<String>, kind: TextureKind) -> Result<
     let Some(path) = path.clone() else {
         return Ok(());
     };
-    load_texture(&TextureJob { path, kind }, store, GLANCE).map(|_| ())
+    load_texture_as(&TextureJob { path, kind }, store, GLANCE, crate::phone::coding()).map(|_| ())
 }
 
 fn load(store: &AssetStore, assets: &Path, wanted: &Wanted) -> Result<Loaded> {
@@ -206,6 +206,10 @@ fn load_shared(store: &AssetStore, assets: &Path, wanted: &Wanted) -> Result<Loa
 impl Loader {
     pub fn new(assets: &Path, cache: &Path) -> Result<Self> {
         let pack = cache.with_file_name(PACK);
+        #[cfg(target_os = "android")]
+        if let Some(own) = thrust_platform::packaged_file(PACK) {
+            return Self::over(Arc::new(AssetStore::pack_within(&own.path, own.part)?), assets);
+        }
         let store = Arc::new(if pack.is_file() {
             AssetStore::pack(&pack)?
         } else {

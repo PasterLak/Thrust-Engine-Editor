@@ -102,7 +102,7 @@ pub(crate) fn pushed(world: &World, places: &Known, entity: Entity) -> Vec3 {
 }
 
 impl Session {
-    pub fn on_phone(&mut self) {
+    pub fn touched(&mut self) {
         self.thumbs.phone = true;
     }
 

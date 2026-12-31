@@ -19,6 +19,7 @@ pub mod goal;
 pub mod graph;
 mod graphics;
 mod grasp;
+mod handset;
 mod joint;
 mod land;
 pub mod language;
@@ -78,6 +79,7 @@ pub use gadgets::{Appear, Choice, Drag, Each, Entry, Feel, Holder, Tick, Tip, To
 pub use graph::{Graph, Graphs, Ways};
 pub use graphics::{Filter, FrameRate, Grade, Graphics, GraphicsState, Upscaling};
 pub use grasp::{Grasp, Handheld};
+pub use handset::{Phone, Turned};
 pub use joint::{Bond, Joint};
 pub use land::{Land, Relief};
 pub use language::{Language, Phrasebook};

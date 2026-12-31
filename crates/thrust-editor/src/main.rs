@@ -212,7 +212,7 @@ fn argument(name: &str) -> Option<String> {
 }
 
 fn export(system: &str) -> Result<()> {
-    let known = ["windows", "linux", "macos"];
+    let known = ["windows", "linux", "macos", "android"];
     let system = known.into_iter().find(|known| *known == system);
     let system = system.ok_or_else(|| Error::new("editor.export", format!("one of {known:?}")))?;
     let root = std::env::args().skip_while(|word| word != "--export").nth(2);
