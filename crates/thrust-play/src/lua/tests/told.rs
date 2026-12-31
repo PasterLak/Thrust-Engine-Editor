@@ -297,3 +297,23 @@ fn a_shared_function_keeps_away_from_values_of_one_thing() {
         assert!(text.contains(told), "{body}: {text}");
     }
 }
+
+#[test]
+fn a_new_language_runs_with_only_its_row() {
+    let file = File {
+        name: "hero",
+        show: "scripts/hero.tiny",
+        path: "",
+        text: "have speed 2\nhave seen \"\"\nhave aim vec(0,0,0)\nadd 3 to speed",
+        shape: "fields.aim vec3,fields.seen text,fields.speed number",
+    };
+    let kit = Box::leak(Box::new(Kit {
+        files: Box::leak(Box::new([file])),
+        types,
+        copies: &[copy::<Hero>],
+        live: true,
+    }));
+    let seen = play(&mut world_with(1), kit, 2);
+    let speeds: Vec<_> = seen.into_iter().map(|(speed, _)| speed).collect();
+    assert_eq!(speeds, [5.0, 8.0]);
+}

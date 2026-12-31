@@ -18,8 +18,10 @@ pub mod script {
     pub mod names;
     pub mod print;
     pub mod thrust;
+    pub mod tongues;
     pub mod tree;
 }
+pub use script::tongues;
 #[cfg(test)]
 mod parity;
 mod shapes;
@@ -33,6 +35,7 @@ use sharp::{Sheet, Trouble};
 use std::fmt::Write;
 use std::path::{Path, PathBuf};
 use std::{env, fs, io};
+use tongues::Way;
 
 const ENGINE: &str = concat!(
     include_str!("../../thrust-play/src/parts.rs"),
@@ -432,10 +435,10 @@ pub fn scan(folder: &str) -> io::Result<()> {
             .file_stem()
             .and_then(|name| name.to_str())
             .unwrap_or_default();
-        let end = path.extension().and_then(|end| end.to_str()).unwrap_or_default();
+        let way = tongues::of(&path).map(|tongue| &tongue.way);
         println!("cargo::rerun-if-changed={}", path.display());
         let text = fs::read_to_string(&path)?;
-        if end == "rs" {
+        if matches!(way, Some(Way::Rust)) {
             let script = read(name, &path.to_string_lossy(), &text);
             if let Some(trouble) = script.parts.iter().find_map(|part| taken(part, &text)) {
                 let module = name.to_owned();
@@ -453,13 +456,12 @@ pub fn scan(folder: &str) -> io::Result<()> {
                 };
                 fail(&source, &Trouble { line: 1, text })
             })?;
-            let end = if spoken.is_some() { "lua" } else { end };
-            let text = spoken.unwrap_or(text);
-            let list = match end {
-                "cs" => &mut sources,
-                "lua" | "thrust" => &mut tables,
-                _ => &mut visual,
+            let list = match way {
+                Some(Way::Sharp) => &mut sources,
+                Some(Way::Blocks) if spoken.is_none() => &mut visual,
+                _ => &mut tables,
             };
+            let text = spoken.unwrap_or(text);
             list.push(Source {
                 module: lua::module_of(&path),
                 path,
@@ -497,7 +499,7 @@ pub fn scan(folder: &str) -> io::Result<()> {
         }
         let mut tales = Vec::new();
         for source in &tables {
-            let tale = if source.path.extension().is_some_and(|end| end == "blocks") {
+            let tale = if tongues::is_blocks(&source.path) {
                 told::tell(Path::new(""), &source.text)
             } else {
                 told::tell(&source.path, &source.text)

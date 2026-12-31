@@ -11,6 +11,7 @@ pub mod print;
 mod rows;
 pub mod slots;
 pub mod thrust;
+pub mod tongues;
 pub mod tree;
 mod value;
 
@@ -102,13 +103,13 @@ fn plain(error: &mlua::Error) -> String {
     text.lines().next().unwrap_or_default().to_owned()
 }
 
-fn is_thrust(file: &File) -> bool {
-    thrust::is_thrust(std::path::Path::new(file.show))
+fn tale(file: &File) -> Option<&'static tongues::Tale> {
+    tongues::tale(std::path::Path::new(file.show))
 }
 
 fn placed(file: &File, text: String) -> String {
-    if is_thrust(file) {
-        thrust::friendly(file.show, &text)
+    if let Some(tale) = tale(file) {
+        (tale.friendly)(file.show, &text)
     } else if text.contains(".lua:") || text.starts_with(file.show) {
         text
     } else {
@@ -133,15 +134,9 @@ impl Machine {
             let place: Table = tools
                 .get::<Function>("place")?
                 .call((file.name, thrust::key(file.name)))?;
-            let told = if is_thrust(file) {
-                let speak = if live {
-                    thrust::speak_watched
-                } else {
-                    thrust::speak
-                };
-                speak(text).map(|own| own.lua)
-            } else {
-                Ok(text.clone())
+            let told = match tale(file) {
+                Some(tale) => (tale.speak)(text, live).map(|own| own.lua),
+                None => Ok(text.clone()),
             };
             let own = match told.and_then(|text| flows::weave(&text)) {
                 Ok(own) => own,
@@ -485,7 +480,7 @@ fn work<T: Script>(engine: &Engine, world: &mut World, mine: &[Entity]) -> Done<
                 };
                 let mut all = MultiValue::new();
                 all.push_back(Value::Table(line.on()?.clone()));
-                if !is_thrust(file) {
+                if tale(file).is_none() {
                     all.push_back(delta);
                 }
                 for word in given {

@@ -1,6 +1,7 @@
 use crate::offers::{self, Offers};
 use crate::script::thrust;
 use crate::sharp::Trouble;
+use crate::tongues;
 use std::borrow::Cow;
 use std::path::Path;
 
@@ -15,14 +16,9 @@ pub struct Told<'t> {
     pub needs: Vec<thrust::Need>,
 }
 
-pub fn is_table(path: &Path) -> bool {
-    path.extension().is_some_and(|end| end == "lua") || thrust::is_thrust(path)
-}
-
 pub fn tell<'t>(path: &Path, text: &'t str) -> Result<Told<'t>, Trouble> {
-    if !thrust::is_thrust(path) {
-        let is_lua = path.extension().is_some_and(|end| end == "lua");
-        let Offers { asked, gives } = if is_lua {
+    let Some(tale) = tongues::tale(path) else {
+        let Offers { asked, gives } = if tongues::is_table(path) {
             offers::read(text)?
         } else {
             Offers::default()
@@ -36,8 +32,8 @@ pub fn tell<'t>(path: &Path, text: &'t str) -> Result<Told<'t>, Trouble> {
             gives,
             needs: Vec::new(),
         });
-    }
-    let spoken = thrust::speak(text).map_err(|wrong| Trouble {
+    };
+    let spoken = (tale.speak)(text, false).map_err(|wrong| Trouble {
         line: wrong.line,
         text: wrong.text,
     })?;

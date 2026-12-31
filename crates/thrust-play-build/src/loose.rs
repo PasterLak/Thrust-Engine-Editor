@@ -1,6 +1,7 @@
 use crate::blocks::{self, Program, Type, Variable};
 use crate::lua::{self, Sheet, Start, module_of};
 use crate::told;
+use crate::tongues;
 use std::path::Path;
 
 pub type Mistake = (usize, u32, String);
@@ -22,8 +23,7 @@ pub struct Loose {
 }
 
 pub fn runs(path: &Path) -> bool {
-    path.extension()
-        .is_some_and(|end| end == "blocks" || told::is_table(path))
+    tongues::is_blocks(path) || tongues::is_table(path)
 }
 
 fn start(variable: &Variable) -> Start {
@@ -76,9 +76,7 @@ fn of_program(program: Program, part: String) -> Result<Page, String> {
 }
 
 pub fn speak(path: &Path, text: &str) -> Result<Option<String>, String> {
-    if path.extension().is_none_or(|end| end != "blocks")
-        || !(text.contains("\"lua") || text.contains("\"own:"))
-    {
+    if !tongues::is_blocks(path) || !(text.contains("\"lua") || text.contains("\"own:")) {
         return Ok(None);
     }
     let program = Program::read(text)?;
@@ -89,7 +87,7 @@ pub fn speak(path: &Path, text: &str) -> Result<Option<String>, String> {
 }
 
 fn sheets(files: &[(&Path, &str, bool)]) -> Result<Vec<Option<Sheet>>, Mistake> {
-    let places = (0..files.len()).filter(|index| files[*index].2 || told::is_table(files[*index].0));
+    let places = (0..files.len()).filter(|index| files[*index].2 || tongues::is_table(files[*index].0));
     let places: Vec<_> = places.collect();
     let names: Vec<_> = places.iter().map(|index| module_of(files[*index].0)).collect();
     let texts = names.iter().zip(&places);
@@ -192,6 +190,17 @@ pub fn scan(files: &[(&Path, &str)], others: &[(&Path, &str)]) -> Result<(Loose,
 mod tests {
     use super::*;
     use std::path::PathBuf;
+
+    #[test]
+    fn a_new_language_needs_only_its_row() {
+        let files = [(Path::new("spin.tiny"), "have speed 45\nadd 2 to speed")];
+        let found = read(&files).unwrap();
+        assert_eq!(found.pages[0].part.as_deref(), Some("Spin"));
+        assert_eq!(found.pages[0].fields, [("speed".into(), Start::Number(45.0))]);
+        let wrong = read(&[(Path::new("spin.tiny"), "have speed 45\nfly")]);
+        assert_eq!(wrong, Err((0, 2, "`fly` is not known".into())));
+        assert!(runs(Path::new("spin.tiny")));
+    }
 
     #[test]
     fn shared_functions_are_looked_up_in_all_files() {

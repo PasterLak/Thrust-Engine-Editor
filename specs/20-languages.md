@@ -14,26 +14,15 @@ So a part declared in one language is visible to all others.
 
 ## The boundary
 
-One crate per language, `thrust-script-<name>`, implementing:
+`thrust-play/src/lua/tongues.rs` is the one table of script languages, used by the game, the build and projects without a build. A row is a file ending and a `Way`:
 
-```rust
-pub trait Language: Send {
-    fn name(&self) -> &'static str;
-    fn endings(&self) -> &'static [&'static str];
-    fn load(&mut self, file: &str, source: &str) -> Result<Loaded>;
-}
+- `Told(Tale)`: the language is translated to Lua. `speak` gives the text with what the script wants, gives and needs, `friendly` rewrites mistakes. ThrustScript is one. Such a language is one file and one row, nothing else changes: `tongues/tiny.rs` is a language of two sentences that only tests know, and it is built, read without a build and run through its row.
+- `Rust`, `Sharp`, `Blocks`, `Lua`: ways with their own code in `thrust-play-build`. A language that needs a compiler or a machine of its own gets a new way, and the places that must handle it are found by `Way::`.
 
-pub struct Loaded {
-    pub parts: Vec<PartKind>,
-    pub systems: Vec<Box<dyn System>>,
-}
-```
+A translated line should stay on its line, so that mistakes name the right place. What the language can do in the game are the functions of `lua/prelude.lua`, so a new language has all of them at once.
 
-- `PartKind` is a name, fields and defaults, the same data `part!` gives in Rust.
-- A script declares what it reads and writes. The scheduler sees an ordinary system, so scripts run in parallel with others when they do not touch the same parts.
-- Data crosses in whole columns of a chunk, not one field at a time. This decides the speed of every interpreted language.
-- A script never keeps a reference to the world between steps. Its own state lives in parts and resources, otherwise rewind and reload would lose it.
 - An error carries file, line and text and becomes a `Problem` in the editor, exactly like one from cargo.
+- A script never keeps a reference to the world between steps. Its own state lives in its part, otherwise rewind and reload would lose it.
 
 ## What it needs from the engine
 
@@ -41,7 +30,7 @@ Parts whose type is known only at run time: `thrust-ecs` stores Rust types today
 
 ## What it needs from the editor
 
-One table per language: file ending, template of a new script, how to find the parts declared in a file. It is `tongue.rs`, with rows for Rust and C#.
+A variant of `Tongue` in `tongue.rs`: title, words to colour, comment sign, how to find the parts declared in a file, and templates of new scripts. The compiler names every place that has to decide something for it, and a test compares it with the table of the game.
 
 ## Cost for games
 
@@ -50,7 +39,7 @@ The code of a language enters an exported game only if `scripts/` has files of t
 ## Order
 
 1. Dynamic components in the engine, measured against Rust ones.
-2. The traits above, with Lua as the first user. The boundary is accepted only after a second language fits without changing it.
+2. The table above. ThrustScript was the first translated language, the small one of the tests the second.
 3. C#: done before the others, because it needs no dynamic components, see below.
 
 ## C# as built

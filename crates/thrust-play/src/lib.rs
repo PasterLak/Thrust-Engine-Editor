@@ -24,6 +24,7 @@ mod land;
 pub mod language;
 mod layout;
 pub mod lua;
+pub(crate) use lua::tongues;
 pub mod maps;
 mod marks;
 pub mod minds;

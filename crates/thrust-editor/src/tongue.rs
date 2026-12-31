@@ -468,6 +468,18 @@ mod tests {
     }
 
     #[test]
+    fn the_editor_knows_every_language_of_the_game() {
+        let mut own = Tongue::ALL.map(Tongue::end);
+        let mut played: Vec<_> = thrust_play_build::tongues::ALL
+            .iter()
+            .map(|row| row.end)
+            .collect();
+        own.sort_unstable();
+        played.sort_unstable();
+        assert_eq!(played, own);
+    }
+
+    #[test]
     fn every_shader_that_comes_along_can_be_read() {
         for recipe in crate::project::SHADERS {
             let file = format!("shaders/{recipe}.glsl");

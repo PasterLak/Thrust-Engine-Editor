@@ -1,10 +1,10 @@
 use crate::lua::module_of;
 use crate::places::{Places, root_of};
+use crate::tongues;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 const DEEPEST: u32 = 8;
-const ENDS: [&str; 5] = ["rs", "cs", "blocks", "lua", "thrust"];
 
 fn look(folder: &Path, deep: u32, found: &mut Vec<PathBuf>) {
     for entry in std::fs::read_dir(folder).into_iter().flatten().flatten() {
@@ -13,10 +13,7 @@ fn look(folder: &Path, deep: u32, found: &mut Vec<PathBuf>) {
             if deep > 0 && !entry.file_name().to_string_lossy().starts_with('.') {
                 look(&path, deep - 1, found);
             }
-        } else if path
-            .extension()
-            .is_some_and(|end| ENDS.iter().any(|known| end == *known))
-        {
+        } else if tongues::of(&path).is_some() {
             found.push(path);
         }
     }

@@ -68,7 +68,7 @@ pub fn lua_scripts(
     for (index, (source, sheet)) in sources.iter().zip(sheets).enumerate() {
         let file = crate::folder::shown(&source.path);
         let path = source.path.to_string_lossy();
-        let spoken = source.path.extension().is_some_and(|end| end == "blocks");
+        let spoken = crate::tongues::is_blocks(&source.path);
         let text = if spoken {
             format!("{:?}", source.text)
         } else {

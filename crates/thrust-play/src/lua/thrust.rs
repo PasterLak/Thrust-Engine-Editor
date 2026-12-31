@@ -20,8 +20,8 @@ pub use friendly::friendly;
 pub use guards::{Need, Range, Sure, broken};
 pub use near::{maybe, near};
 
+use super::tongues::Tale;
 use super::tree::Trouble;
-use std::path::Path;
 
 pub const END: &str = "thrust";
 
@@ -39,16 +39,13 @@ pub struct Spoken {
     pub ranges: Vec<(String, Range, bool)>,
 }
 
-pub fn is_thrust(path: &Path) -> bool {
-    path.extension().is_some_and(|end| end == END)
-}
+pub const TALE: Tale = Tale {
+    speak: |text, watched| speak::speak(&parse::read(text)?, watched),
+    friendly,
+};
 
 pub fn speak(text: &str) -> Result<Spoken, Trouble> {
-    speak::speak(&parse::read(text)?, false)
-}
-
-pub fn speak_watched(text: &str) -> Result<Spoken, Trouble> {
-    speak::speak(&parse::read(text)?, true)
+    (TALE.speak)(text, false)
 }
 
 #[cfg(test)]

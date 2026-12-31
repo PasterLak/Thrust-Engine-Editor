@@ -1,7 +1,7 @@
 use super::told::{kit, play};
 use super::*;
 use crate::lua::BROKEN;
-use crate::lua::thrust::{speak, speak_watched};
+use crate::lua::thrust::{TALE, speak};
 use thrust_core::EventLog;
 
 fn broken(body: &str, steps: usize) -> (Vec<String>, String) {
@@ -98,7 +98,7 @@ fn a_finished_game_holds_nothing_of_the_checks() {
         )
         .replace("slow() {", "slow() gives result = 2 {");
     assert_eq!(speak(&checked).unwrap().lua, speak(&plain).unwrap().lua);
-    let watched = speak_watched(&checked).unwrap().lua;
+    let watched = (TALE.speak)(&checked, true).unwrap().lua;
     for word in ["kit.guard", "kit.within", "kit.bound"] {
         assert!(watched.contains(word), "{watched}");
     }

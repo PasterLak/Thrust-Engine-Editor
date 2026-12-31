@@ -143,10 +143,6 @@ fn content(file: &Path, size: u64) -> &'static str {
     }
 }
 
-fn is_script(end: &str) -> bool {
-    ["rs", "cs", "blocks", "lua", "thrust"].contains(&end)
-}
-
 pub fn root_of(path: &Path) -> Option<&Path> {
     let mut above = path.ancestors().skip(1);
     above.find(|folder| folder.join(SETTINGS).is_file())
@@ -255,7 +251,7 @@ impl Places {
             "glsl" => "shaders",
             "rules" if room == Some("checks") => "checks",
             "rules" => "rules",
-            end if is_script(end) => "scripts",
+            end if crate::tongues::by_end(end).is_some() => "scripts",
             _ => "assets",
         }
     }

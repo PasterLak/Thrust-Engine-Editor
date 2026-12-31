@@ -1,6 +1,6 @@
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
-use thrust_play_build::script::thrust;
+use thrust_play_build::tongues;
 use thrust_ui::{Rect, Theme, Ui, id};
 
 const FIELD: f32 = 62.0;
@@ -15,10 +15,10 @@ pub struct Ranges {
 }
 
 pub fn gather(path: &Path, text: &str, parts: &[String], out: &mut Ranges) {
-    if !thrust::is_thrust(path) {
+    let Some(tale) = tongues::tale(path) else { return };
+    let Ok(own) = (tale.speak)(text, false) else {
         return;
-    }
-    let Ok(own) = thrust::speak(text) else { return };
+    };
     if let (Some(base), Some(part)) = (own.extends, parts.first()) {
         out.bases.insert(part.clone(), base);
     }
