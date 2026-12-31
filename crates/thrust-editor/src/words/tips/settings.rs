@@ -183,9 +183,9 @@ pub const TIPS: &[Tip] = &[
     ),
     (
         "set.used",
-        "Only files that the game needs go into the export. Turn it off when scripts put file names together.",
-        "В готовую игру идут только нужные файлы. Выключите, если скрипты сами составляют имена файлов.",
-        "Nur benötigte Dateien kommen in den Export. Schalte es aus, wenn Skripte Dateinamen zusammensetzen.",
+        "Only files that the game needs go into the export. Turn it off if a file is missing in the finished game.",
+        "В готовую игру идут только нужные файлы. Выключите, если в готовой игре не хватает какого-то файла.",
+        "Nur benötigte Dateien kommen in den Export. Schalte es aus, wenn im fertigen Spiel eine Datei fehlt.",
     ),
     (
         "set.scale.added",

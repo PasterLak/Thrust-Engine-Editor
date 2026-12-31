@@ -198,7 +198,7 @@ pub const WORDS: &[(&str, &str)] = &[
     ("set.used", "Ungenutzte Dateien weglassen"),
     (
         "set.used.hint",
-        "Genutzt ist, was eine Szene, ein Material, ein Prefab oder ein Skript mit vollem Namen nennt.",
+        "Genutzt ist, was eine Szene, ein Material, ein Prefab, eine Regel oder ein Skript nennt, auch nur mit dem Anfang des Pfads.",
     ),
     ("set.side", "Längste Seite der Bilder"),
     ("set.to", "Spiel erstellen für"),

@@ -46,6 +46,10 @@ The document holds one scene and all materials, so undo covers both. Materials a
 The feature `live` holds the socket, history for rewinding, picking, outlines, reading pictures back and hot reload.
 Export builds with `--no-default-features`, so this code is not compiled in, not merely switched off.
 Scripts are linked statically and called directly. `tools/check.sh` lints both variants.
+What is not used stays out:
+- Files in `assets/`: `goods::used` keeps what scenes, materials, prefabs, scripts, shaders, rules or minds name in quotes, and what those files need themselves. A name put together in a script (`"rocks/" .. name`, `"rocks/{n}.png"`, `name .. ".png"`) keeps everything that fits its known part. The rest is listed in `dist/left-out.txt`. `export.only_used: false` in `thrust.json` takes all files.
+- Languages: a compiled game holds only those it has scripts in (`20-languages.md`). The ready player for loose games holds Lua and blocks.
+- Traced light and VR are features of the build, shaders are cut to the materials the game shows (`light.pack`). .NET comes without the libraries in `UNUSED` of `dotnet.rs`.
 
 ## Threads
 

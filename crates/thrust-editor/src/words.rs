@@ -362,8 +362,8 @@ const WORDS: &[(&str, &str, &str)] = &[
     ),
     (
         "set.used.hint",
-        "Used is what a scene, a material, a prefab or a script names in full.",
-        "Нужным считается то, что названо целиком в сцене, материале, префабе или скрипте.",
+        "Used is what a scene, a material, a prefab, a rule or a script names, also by the start of a path.",
+        "Нужным считается то, что названо в сцене, материале, префабе, правиле или скрипте, даже если назван только путь к папке.",
     ),
     (
         "set.side",

@@ -69,12 +69,12 @@ impl Work {
 pub fn export(form: &mut Form, work: &mut Work) {
     systems(form, work);
     let own = work.project.settings.get("export").cloned().unwrap_or_default();
-    let on = |name: &str| own.get(name).and_then(Value::as_bool) == Some(true);
     form.head(Icon::Play, work.t("set.game"));
     let full = work.project.settings.get("fullscreen").and_then(Value::as_bool) == Some(true);
     if form.toggle("set.full", full) {
         work.set_project("fullscreen", json!(!full));
     }
+    let only_used = own.get("only_used").and_then(Value::as_bool) != Some(false);
     let icon = text(&own, "icon").to_owned();
     if let Some(next) = form.text("set.icon", &icon, work.t("set.icon.hint")) {
         work.set_export("icon", next.trim().into());
@@ -86,8 +86,8 @@ pub fn export(form: &mut Form, work: &mut Work) {
     if let Some(index) = form.choice("set.side", &names, side_of(&own)) {
         work.set_export("side", json!(SIDES[index]));
     }
-    if form.toggle("set.used", on("only_used")) {
-        work.set_export("only_used", json!(!on("only_used")));
+    if form.toggle("set.used", only_used) {
+        work.set_export("only_used", json!(!only_used));
     }
     form.note(work.t("set.used.hint"));
     let cares = ["set.care.packed", "set.care.ready", "set.care.plain"].map(|key| work.t(key).to_owned());

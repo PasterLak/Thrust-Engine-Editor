@@ -10,7 +10,17 @@ use thrust_play_build::blocks::packs;
 use thrust_wire::{number, text};
 
 const PACK: &str = "assets.pack";
-const KINDS: [&str; 5] = ["scenes", "materials", "prefabs", "scripts", "shaders"];
+const KINDS: [&str; 7] = [
+    "scenes",
+    "materials",
+    "prefabs",
+    "scripts",
+    "shaders",
+    "rules",
+    "minds",
+];
+const QUOTES: [char; 3] = ['"', '\'', '`'];
+const HOLES: [char; 4] = ['{', '%', '$', '#'];
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Care {
@@ -45,7 +55,7 @@ impl Wish {
         let blank = Value::Null;
         let own = settings.get("export").unwrap_or(&blank);
         Self {
-            only_used: own.get("only_used").and_then(Value::as_bool) == Some(true),
+            only_used: own.get("only_used").and_then(Value::as_bool) != Some(false),
             care: Care::read(own),
             side: number(own, "side") as u32,
             icon: text(own, "icon").to_owned(),
@@ -99,17 +109,51 @@ fn mask_of(path: &str) -> Option<String> {
     Some(format!("{stem}.alpha.png"))
 }
 
+fn pieces(scripts: &str, all: &[String]) -> (Vec<String>, Vec<String>) {
+    let ends: HashSet<_> = all
+        .iter()
+        .filter_map(|path| path.rsplit_once('.'))
+        .map(|(_, end)| end)
+        .collect();
+    let (mut starts, mut endings) = (Vec::new(), Vec::new());
+    for line in scripts.lines() {
+        for word in line.split(QUOTES).skip(1) {
+            let hole = word.find(HOLES);
+            let start = &word[..hole.unwrap_or(word.len())];
+            if start.contains('/') && !start.contains(' ') {
+                starts.push(start.to_owned());
+            }
+            let end = word.rsplit_once('.');
+            if let Some((before, end)) = end
+                && ends.contains(end)
+                && (before.is_empty() || hole.is_some() && !start.contains('/'))
+            {
+                endings.push(format!(".{end}"));
+            }
+        }
+    }
+    (starts, endings)
+}
+
 pub fn used(root: &Path) -> Result<Vec<String>> {
-    let (mut all, words) = (assets(root), words(root, &KINDS)?);
+    let (mut all, words_of_scripts) = (assets(root), words(root, &["scripts"])?);
+    let words = words(root, &KINDS)?;
     let assets = Places::of(root).home("assets");
     let named = |path: &&String| {
         let mut places = words.match_indices(path.as_str());
-        places.any(|(at, _)| words[..at].ends_with(['"', '\'', '`']))
+        places.any(|(at, _)| words[..at].ends_with(QUOTES))
+    };
+    let (starts, endings) = pieces(&words_of_scripts, &all);
+    let made = |path: &String| {
+        starts
+            .iter()
+            .any(|start| !all.contains(start) && path.starts_with(start.as_str()))
+            || endings.iter().any(|end| path.ends_with(end.as_str()))
     };
     let spoken = |path: &str| path.split_once('/').is_some_and(|(top, _)| top == FOLDER);
     let mut keep: HashSet<String> = all
         .iter()
-        .filter(|path| named(path) || spoken(path) || packs::is_pack(Path::new(path)))
+        .filter(|path| named(path) || made(path) || spoken(path) || packs::is_pack(Path::new(path)))
         .cloned()
         .collect();
     let fields = keep.iter().filter(|path| path.ends_with(".scatter"));
@@ -167,7 +211,7 @@ fn put(from: &Path, to: &Path, side: u32) -> Result<()> {
     picture.to_rgb8().write_with_encoder(coder).map_err(Error::other)
 }
 
-pub fn deliver(root: &Path, data: &Path, settings: &Value) -> Result<()> {
+pub fn deliver(root: &Path, data: &Path, settings: &Value) -> Result<Vec<String>> {
     let wish = Wish::read(settings);
     let (from, to) = (Places::with(root, settings), Places::with(data, settings));
     std::fs::create_dir_all(to.home("assets"))?;
@@ -176,14 +220,16 @@ pub fn deliver(root: &Path, data: &Path, settings: &Value) -> Result<()> {
     } else {
         wanted(root)?
     };
+    let taken: HashSet<_> = goods.iter().collect();
+    let mut left = assets(root);
+    left.retain(|path| !path.starts_with("../") && !taken.contains(path));
     let work = |path: &String| -> thrust_core::Result<()> {
         let side = side_of(settings, path, wish.side);
         put(&from.path("assets", path), &to.path("assets", path), side)
             .map_err(thrust_core::Error::wrap("editor.export", path))
     };
-    thrust_core::parallel::map(&goods, work)
-        .map(|_| ())
-        .map_err(|error| Error::other(error.message))
+    thrust_core::parallel::map(&goods, work).map_err(|error| Error::other(error.message))?;
+    Ok(left)
 }
 
 fn drop_packed(root: &Path, data: &Path) -> Result<()> {
@@ -371,7 +417,13 @@ mod tests {
             "imports": { "textures/wall.png": { "side": 16 } },
         });
         let data = root.join("data");
-        deliver(&root, &data, &settings).unwrap();
+        let left = deliver(&root, &data, &settings).unwrap();
+        let unused = [
+            "models/lamp/notes.txt",
+            "textures/old.alpha.png",
+            "textures/old.png",
+        ];
+        assert_eq!(left, unused);
         let mut found = Vec::new();
         files(&data.join("assets"), "", &mut found).unwrap();
         found.sort();
@@ -389,7 +441,18 @@ mod tests {
             let size = image::image_dimensions(data.join(format!("assets/textures/{name}.png"))).unwrap();
             assert_eq!(size, (16, 8));
         }
-        deliver(&root, &data, &Value::Null).unwrap();
+        for (script, kept) in [
+            ("local a = 'textures/' .. name", true),
+            ("local a = `textures/o{index}.png`", true),
+            ("local a = name .. '.png'", true),
+            ("local a = 'textures/w%d.png'", false),
+        ] {
+            write("scripts/b.lua", script);
+            let used = used(&root).unwrap();
+            assert_eq!(used.contains(&String::from("textures/old.png")), kept, "{script}");
+        }
+        write("scripts/b.lua", "");
+        deliver(&root, &data, &json!({ "export": { "only_used": false } })).unwrap();
         let size = image::image_dimensions(data.join("assets/textures/old.png")).unwrap();
         assert_eq!(size, (64, 32));
         let list = "models/lamp/lamp.gltf\ntextures/wall.png\ntextures/old.png\n";

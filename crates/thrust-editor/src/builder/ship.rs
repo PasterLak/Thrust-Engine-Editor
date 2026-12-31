@@ -95,7 +95,19 @@ impl Shop {
                 std::fs::remove_dir_all(&old).map_err(wrap())?;
             }
         }
-        goods::deliver(&self.root, &data, &self.settings()).map_err(wrap())?;
+        let left = goods::deliver(&self.root, &data, &self.settings()).map_err(wrap())?;
+        if !left.is_empty() {
+            let list = self.root.join("dist").join("left-out.txt");
+            std::fs::write(&list, left.join("\n")).map_err(wrap())?;
+            let size =
+                |path: &String| std::fs::metadata(places.path("assets", path)).map_or(0, |file| file.len());
+            let whole = left.iter().map(size).sum::<u64>() as f64 / 1048576.0;
+            let line = format!(
+                "{} unused files ({whole:.1} MB) stay out of the game, listed in dist/left-out.txt",
+                left.len()
+            );
+            let _ = self.news.send(News::Line(false, line));
+        }
         for file in &census.files {
             let fits = match file.kind {
                 "assets" | "checks" => false,
