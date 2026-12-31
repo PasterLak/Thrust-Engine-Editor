@@ -10,7 +10,8 @@ use thrust_gl::{
     Actor, Board, Burst, Effects, Environment, Instance, Lamp, Material, OwnAir, ParticleKind, Renderer,
     SceneDesc, SceneMesh, SurfaceShader, View,
 };
-use thrust_scene::Canvas;
+use thrust_scene::{Canvas, SceneHost};
+use thrust_scene::{InstanceId, LampId, MaterialId, MeshId};
 
 #[cfg(feature = "live")]
 use super::draft::Draft;
@@ -82,39 +83,39 @@ impl Painter {
         !matches!(self, Self::Plain(_))
     }
 
-    pub fn dress(&mut self, material: usize, shader: Option<usize>, values: [f32; 8]) -> Result<()> {
+    pub fn dress(&mut self, material: MaterialId, shader: Option<usize>, values: [f32; 8]) -> Result<()> {
         both!(self, painter => painter.dress(material, shader, values), draft => { draft.dress(material, shader, values); Ok(()) })
     }
 
-    pub fn add_material(&mut self, material: &Material) -> Result<usize> {
+    pub fn add_material(&mut self, material: &Material) -> Result<MaterialId> {
         both!(self, painter => painter.add_material(material), draft => Ok(draft.add_material(material)))
     }
 
-    pub fn remove_material(&mut self, material: usize) -> Result<()> {
+    pub fn remove_material(&mut self, material: MaterialId) -> Result<()> {
         both!(self, painter => painter.remove_material(material))
     }
 
-    pub fn add_mesh(&mut self, mesh: &SceneMesh) -> Result<usize> {
+    pub fn add_mesh(&mut self, mesh: &SceneMesh) -> Result<MeshId> {
         both!(self, painter => painter.add_mesh(mesh), draft => Ok(draft.add_mesh(mesh)))
     }
 
-    pub fn remove_mesh(&mut self, mesh: usize) -> Result<()> {
+    pub fn remove_mesh(&mut self, mesh: MeshId) -> Result<()> {
         both!(self, painter => painter.remove_mesh(mesh))
     }
 
-    pub fn add_instance(&mut self, instance: &Instance) -> Result<usize> {
+    pub fn add_instance(&mut self, instance: &Instance) -> Result<InstanceId> {
         both!(self, painter => painter.add_instance(instance), draft => Ok(draft.add_instance(instance)))
     }
 
-    pub fn remove_instance(&mut self, instance: usize) -> Result<()> {
+    pub fn remove_instance(&mut self, instance: InstanceId) -> Result<()> {
         both!(self, painter => painter.remove_instance(instance), draft => { draft.remove_instance(instance); Ok(()) })
     }
 
-    pub fn guide(&mut self, instance: usize, place: Option<Affine3A>) {
+    pub fn guide(&mut self, instance: InstanceId, place: Option<Affine3A>) {
         both!(self, painter => painter.guide(instance, place), draft => draft.guide(instance, place));
     }
 
-    pub fn actor(&mut self, instance: usize) -> Option<Actor<'_>> {
+    pub fn actor(&mut self, instance: InstanceId) -> Option<Actor<'_>> {
         match self {
             Self::Plain(painter) => painter.actor(instance),
             #[cfg(feature = "rays")]
@@ -124,7 +125,7 @@ impl Painter {
         }
     }
 
-    pub fn pose(&mut self, mesh: usize, part: usize) -> Option<&mut [Vertex]> {
+    pub fn pose(&mut self, mesh: MeshId, part: usize) -> Option<&mut [Vertex]> {
         match self {
             Self::Plain(painter) => painter.pose(mesh, part),
             #[cfg(feature = "rays")]
@@ -134,7 +135,7 @@ impl Painter {
         }
     }
 
-    pub fn set_lamp(&mut self, lamp: usize, look: &Lamp) -> Result<()> {
+    pub fn set_lamp(&mut self, lamp: LampId, look: &Lamp) -> Result<()> {
         both!(self, painter => painter.set_lamp(lamp, look), draft => draft.set_lamp(lamp, look))
     }
 

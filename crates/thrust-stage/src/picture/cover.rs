@@ -2,6 +2,7 @@ use super::Show;
 use thrust_core::Result;
 use thrust_gl::{Environment, SurfaceShader};
 use thrust_play::shade::Shade;
+use thrust_scene::MaterialId;
 
 const STEPS: f32 = 4096.0;
 
@@ -163,7 +164,8 @@ impl Show {
         let Some(shader) = self.covered(None)? else {
             return Ok(());
         };
-        (0..self.first).try_for_each(|material| self.renderer.dress(material, Some(shader), [0.0; 8]))
+        (0..self.first)
+            .try_for_each(|material| self.renderer.dress(MaterialId(material), Some(shader), [0.0; 8]))
     }
 
     fn change_clothes(&mut self) -> Result<()> {
@@ -176,7 +178,7 @@ impl Show {
             .map(|(material, finish)| (*material, finish.clone()))
             .collect();
         let own = worn.iter().map(|(material, _)| *material);
-        for material in (0..self.first).chain(own) {
+        for material in (0..self.first).map(MaterialId).chain(own) {
             self.renderer.dress(material, None, [0.0; 8])?;
         }
         self.cast.dress(&mut self.renderer)?;

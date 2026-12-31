@@ -7,6 +7,7 @@ use thrust_core::Result;
 use thrust_ecs::World;
 use thrust_gl::Quality;
 use thrust_play::{Grade, Graphics, GraphicsState, Studio};
+use thrust_scene::SceneHost;
 
 #[derive(Clone, Copy, PartialEq)]
 pub struct Plain {

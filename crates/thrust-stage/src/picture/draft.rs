@@ -7,10 +7,11 @@ use thrust_gl::{
     Actor, Effects, Instance, Lamp, Material, MaterialFlags, OwnAir, ParticleRoom, SceneDesc, SceneMesh,
     SceneRoom, SurfaceShader,
 };
+use thrust_scene::{InstanceId, LampId, MaterialId, MeshId};
 
 #[derive(Clone, Copy)]
 pub struct Dress {
-    pub material: usize,
+    pub material: MaterialId,
     pub shader: usize,
     pub values: [f32; 8],
 }
@@ -30,9 +31,9 @@ pub struct Draft {
     pub own_air: Option<OwnAir>,
     pub effects: Effects,
     pub volumes: Vec<thrust_render::VolumeEmitter>,
-    dresses: BTreeMap<usize, Dress>,
-    places: BTreeMap<usize, Affine3A>,
-    poses: HashMap<usize, Pose>,
+    dresses: BTreeMap<MaterialId, Dress>,
+    places: BTreeMap<InstanceId, Affine3A>,
+    poses: HashMap<InstanceId, Pose>,
 }
 
 fn copy_of(mesh: &SceneMesh) -> SceneMesh {
@@ -72,7 +73,7 @@ impl Draft {
         })
     }
 
-    pub fn dress(&mut self, material: usize, shader: Option<usize>, values: [f32; 8]) {
+    pub fn dress(&mut self, material: MaterialId, shader: Option<usize>, values: [f32; 8]) {
         match shader {
             Some(shader) => {
                 let dress = Dress {
@@ -88,34 +89,34 @@ impl Draft {
         }
     }
 
-    pub fn add_material(&mut self, material: &Material) -> usize {
+    pub fn add_material(&mut self, material: &Material) -> MaterialId {
         self.desc.materials.push(material.clone());
-        self.desc.materials.len() - 1
+        MaterialId(self.desc.materials.len() - 1)
     }
 
-    pub fn add_mesh(&mut self, mesh: &SceneMesh) -> usize {
+    pub fn add_mesh(&mut self, mesh: &SceneMesh) -> MeshId {
         self.desc.meshes.push(copy_of(mesh));
-        self.desc.meshes.len() - 1
+        MeshId(self.desc.meshes.len() - 1)
     }
 
-    pub fn add_instance(&mut self, instance: &Instance) -> usize {
+    pub fn add_instance(&mut self, instance: &Instance) -> InstanceId {
         self.desc.instances.push(*instance);
-        self.desc.instances.len() - 1
+        InstanceId(self.desc.instances.len() - 1)
     }
 
-    pub fn remove_instance(&mut self, instance: usize) {
+    pub fn remove_instance(&mut self, instance: InstanceId) {
         self.guide(instance, Some(Affine3A::from_scale(Vec3::splat(1e-6))));
     }
 
-    pub fn guide(&mut self, instance: usize, place: Option<Affine3A>) {
-        if let (Some(place), Some(known)) = (place, self.desc.instances.get_mut(instance)) {
+    pub fn guide(&mut self, instance: InstanceId, place: Option<Affine3A>) {
+        if let (Some(place), Some(known)) = (place, self.desc.instances.get_mut(instance.0)) {
             known.transform = place;
             self.places.insert(instance, place);
         }
     }
 
-    pub fn actor(&mut self, instance: usize) -> Option<Actor<'_>> {
-        let mesh = self.desc.instances.get(instance)?.mesh;
+    pub fn actor(&mut self, instance: InstanceId) -> Option<Actor<'_>> {
+        let mesh = self.desc.instances.get(instance.0)?.mesh;
         let skin = self.desc.skins.iter().find(|skin| skin.mesh == mesh)?;
         let pose = self.poses.entry(instance).or_insert_with(|| Pose {
             bones: vec![Affine3A::IDENTITY; skin.bones],
@@ -127,13 +128,13 @@ impl Draft {
         })
     }
 
-    pub fn pose(&mut self, mesh: usize, part: usize) -> Option<&mut [Vertex]> {
-        let mesh = self.desc.meshes.get_mut(mesh).filter(|mesh| mesh.flexible)?;
+    pub fn pose(&mut self, mesh: MeshId, part: usize) -> Option<&mut [Vertex]> {
+        let mesh = self.desc.meshes.get_mut(mesh.0).filter(|mesh| mesh.flexible)?;
         Some(&mut mesh.parts.get_mut(part)?.1.vertices)
     }
 
-    pub fn set_lamp(&mut self, lamp: usize, look: &Lamp) -> Result<()> {
-        let known = self.desc.lamps.get_mut(lamp);
+    pub fn set_lamp(&mut self, lamp: LampId, look: &Lamp) -> Result<()> {
+        let known = self.desc.lamps.get_mut(lamp.0);
         *known.ok_or_else(|| Error::new("stage.still", "unknown lamp"))? = *look;
         Ok(())
     }
@@ -156,11 +157,11 @@ impl Draft {
         self.dresses.values()
     }
 
-    pub fn places(&self) -> impl Iterator<Item = (usize, Affine3A)> + '_ {
+    pub fn places(&self) -> impl Iterator<Item = (InstanceId, Affine3A)> + '_ {
         self.places.iter().map(|(instance, place)| (*instance, *place))
     }
 
-    pub fn pose_into(&self, instance: usize, actor: Actor<'_>) {
+    pub fn pose_into(&self, instance: InstanceId, actor: Actor<'_>) {
         if let Some(pose) = self.poses.get(&instance) {
             for (own, bone) in actor.bones.iter_mut().zip(&pose.bones) {
                 *own = *bone;

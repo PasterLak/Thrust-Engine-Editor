@@ -11,6 +11,7 @@ use thrust_core::{Error, Result};
 use thrust_ecs::{Entity, World};
 use thrust_gl::{BakeDesc, Environment, Instance, Material, Motion, SceneDesc, SceneMesh, Visibility, bake};
 use thrust_play::{Baked, Lamp, Look, Shape, Weather};
+use thrust_scene::{MaterialId, MeshId};
 
 const HOURS: [f32; 7] = [6.6, 8.0, 10.0, 12.0, 14.0, 16.0, 17.4];
 const PROBES: f32 = 32_000.0;
@@ -157,11 +158,11 @@ impl Show {
                 let parts = drawn.shape.meshes().enumerate();
                 desc.meshes.push(SceneMesh {
                     parts: parts
-                        .map(|(part, mesh)| (first + number(part), mesh.clone()))
+                        .map(|(part, mesh)| (MaterialId(first + number(part)), mesh.clone()))
                         .collect(),
                     flexible: false,
                 });
-                desc.meshes.len() - 1
+                MeshId(desc.meshes.len() - 1)
             });
             desc.instances.push(standing(mesh, matrix));
             spans.push(moved(drawn.shape.bounds, &matrix));
@@ -170,7 +171,7 @@ impl Show {
             if !still.contains(&entity) {
                 continue;
             }
-            let material = desc.materials.len();
+            let material = MaterialId(desc.materials.len());
             desc.materials.push(Material {
                 color,
                 roughness: 1.0,
@@ -180,7 +181,8 @@ impl Show {
                 parts: vec![(material, mesh)],
                 flexible: false,
             });
-            desc.instances.push(standing(desc.meshes.len() - 1, matrix));
+            desc.instances
+                .push(standing(MeshId(desc.meshes.len() - 1), matrix));
             if let Some((_, bounds)) = self.grounds.bounds(entity) {
                 spans.push(moved(bounds, &matrix));
             }
@@ -238,7 +240,7 @@ impl Show {
     }
 }
 
-fn standing(mesh: usize, transform: Affine3A) -> Instance {
+fn standing(mesh: MeshId, transform: Affine3A) -> Instance {
     Instance {
         mesh,
         transform,

@@ -9,6 +9,7 @@ use thrust_core::math::{Affine3A, Vec3};
 use thrust_ecs::Entity;
 use thrust_gl::{Instance, Material, Motion, SceneDesc, SceneMesh, Skin, Visibility};
 use thrust_play::{Actor, Bone, Bones, Fingers, Look, RealFingers, soft};
+use thrust_scene::{InstanceId, MaterialId, MeshId};
 
 const AWAY: Vec3 = Vec3::new(0.0, -5000.0, 0.0);
 
@@ -176,7 +177,7 @@ impl Cast {
         for group in self.groups.values().filter(|group| group.room > 0) {
             for (index, (_, dress)) in group.materials.iter().enumerate() {
                 if let Some((shader, values)) = dress {
-                    renderer.dress(group.worn + index, Some(*shader), *values)?;
+                    renderer.dress(MaterialId(group.worn + index), Some(*shader), *values)?;
                 }
             }
         }
@@ -222,7 +223,7 @@ impl Cast {
         self.groups
             .retain(|key, _| playing.iter().any(|playing| playing.key == *key));
         for group in self.groups.values_mut().filter(|group| group.room > 0) {
-            let (material, mesh) = (desc.materials.len(), desc.meshes.len());
+            let (material, mesh) = (desc.materials.len(), MeshId(desc.meshes.len()));
             group.worn = material;
             let rig = &group.body.rig;
             desc.materials
@@ -230,7 +231,7 @@ impl Cast {
             let parts = rig.parts.iter();
             desc.meshes.push(SceneMesh {
                 parts: parts
-                    .map(|part| (material + part.material, part.mesh.clone()))
+                    .map(|part| (MaterialId(material + part.material), part.mesh.clone()))
                     .collect(),
                 flexible: false,
             });
@@ -250,7 +251,7 @@ impl Cast {
         for (key, group) in &mut self.groups {
             let mut count = 0;
             for playing in self.playing.iter().filter(|playing| playing.key == *key) {
-                let slot = group.first + count;
+                let slot = InstanceId(group.first + count);
                 count += 1;
                 let [pose, other, spare] = &mut group.poses;
                 group.body.mix(pose, spare, &playing.now, playing.in_place);
@@ -280,7 +281,10 @@ impl Cast {
                 }
             }
             for slot in count..group.before {
-                renderer.guide(group.first + slot, Some(Affine3A::from_translation(AWAY)));
+                renderer.guide(
+                    InstanceId(group.first + slot),
+                    Some(Affine3A::from_translation(AWAY)),
+                );
             }
             group.before = count;
         }

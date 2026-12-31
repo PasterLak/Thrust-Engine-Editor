@@ -9,6 +9,7 @@ use thrust_ecs::Entity;
 use thrust_gl::{Instance, Material, Motion, SceneDesc, SceneMesh, Visibility};
 use thrust_physics::{Cloth as Weave, ClothDesc, Wind};
 use thrust_play::{Cloth, Folds, Shape, Weaves};
+use thrust_scene::{InstanceId, MaterialId, MeshId};
 
 const AWAY: Vec3 = Vec3::new(0.0, -5000.0, 0.0);
 const SETTLING: u32 = 240;
@@ -63,7 +64,7 @@ pub struct Drape {
     wind: Wind,
     reach: f32,
     first_material: usize,
-    slot: Option<[usize; 2]>,
+    slot: Option<(MeshId, InstanceId)>,
     hidden: bool,
     seen: bool,
     fresh: bool,
@@ -242,7 +243,7 @@ impl Drape {
     }
 
     fn show(&mut self, renderer: &mut Painter) {
-        let (Some([mesh, _]), true) = (self.slot, self.fresh) else {
+        let (Some((mesh, _)), true) = (self.slot, self.fresh) else {
             return;
         };
         let weave = match &self.sim {
@@ -349,7 +350,7 @@ impl Drapes {
 
     pub fn end(&mut self, renderer: &mut Painter) -> bool {
         for drape in self.list.iter().filter(|drape| !drape.seen) {
-            if let Some([_, instance]) = drape.slot {
+            if let Some((_, instance)) = drape.slot {
                 renderer.guide(instance, Some(Affine3A::from_translation(AWAY)));
             }
         }
@@ -370,15 +371,15 @@ impl Drapes {
                     let place = frame.transform_point3(Vec3::from(vertex.position));
                     vertex.position = place.to_array();
                 }
-                (first + part.material, mesh)
+                (MaterialId(first + part.material), mesh)
             };
-            drape.slot = Some([desc.meshes.len(), desc.instances.len()]);
+            drape.slot = Some((MeshId(desc.meshes.len()), InstanceId(desc.instances.len())));
             desc.meshes.push(SceneMesh {
                 parts: drape.parts.iter().map(rest).collect(),
                 flexible: true,
             });
             desc.instances.push(Instance {
-                mesh: desc.meshes.len() - 1,
+                mesh: MeshId(desc.meshes.len() - 1),
                 transform: drape.stand(),
                 visibility: Visibility::Solid,
                 motion: Motion::Guided,
@@ -391,7 +392,7 @@ impl Drapes {
         for drape in self.list.iter().filter(|drape| drape.slot.is_some()) {
             for (index, (_, dress)) in drape.materials.iter().enumerate() {
                 if let Some((shader, values)) = dress {
-                    renderer.dress(drape.first_material + index, Some(*shader), *values)?;
+                    renderer.dress(MaterialId(drape.first_material + index), Some(*shader), *values)?;
                 }
             }
         }
@@ -422,7 +423,7 @@ impl Drapes {
         }
         for (index, drape) in self.list.iter_mut().enumerate() {
             coming |= drape.catch();
-            if let Some([_, instance]) = drape.slot {
+            if let Some((_, instance)) = drape.slot {
                 renderer.guide(instance, Some(drape.stand()));
             }
             drape.show(renderer);

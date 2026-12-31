@@ -7,6 +7,7 @@ use thrust_core::Result;
 use thrust_ecs::{Entity, World};
 use thrust_gl::{Instance, Material, MaterialFlags, SceneDesc, SceneMesh, SceneRoom};
 use thrust_play::{Clock, Look, Shape};
+use thrust_scene::{InstanceId, MaterialId, MeshId};
 
 const PATIENCE: u32 = 6;
 const DEEPEST: usize = 4;
@@ -16,7 +17,7 @@ const FIXED: MaterialFlags = MaterialFlags(MaterialFlags::SEA.0 | MaterialFlags:
 #[derive(Default)]
 pub(super) struct Batch {
     pub desc: SceneDesc,
-    dresses: Vec<(usize, usize, [f32; 8])>,
+    dresses: Vec<(MaterialId, usize, [f32; 8])>,
 }
 
 #[derive(Default)]
@@ -43,20 +44,20 @@ impl Show {
         self.rest.ended.is_none_or(|ended| ended.elapsed() >= pause)
     }
 
-    pub(super) fn add_material(&mut self, material: &Material) -> Result<usize> {
+    pub(super) fn add_material(&mut self, material: &Material) -> Result<MaterialId> {
         let mut material = material.clone();
         if material.rooms.end > self.wide.entered {
             material.rooms = 0..0;
         }
         if let Some(batch) = &mut self.batch {
             batch.desc.materials.push(material);
-            return Ok(batch.desc.materials.len() - 1);
+            return Ok(MaterialId(batch.desc.materials.len() - 1));
         }
         self.stale |= material.flags.0 & FIXED.0 & !self.rest.prepared != 0;
         self.renderer.add_material(&material)
     }
 
-    pub(super) fn put_on(&mut self, material: usize, shader: usize, values: [f32; 8]) -> Result<()> {
+    pub(super) fn put_on(&mut self, material: MaterialId, shader: usize, values: [f32; 8]) -> Result<()> {
         match &mut self.batch {
             Some(batch) => {
                 batch.dresses.push((material, shader, values));
@@ -66,18 +67,18 @@ impl Show {
         }
     }
 
-    pub(super) fn add_mesh(&mut self, mesh: SceneMesh) -> Result<usize> {
+    pub(super) fn add_mesh(&mut self, mesh: SceneMesh) -> Result<MeshId> {
         if let Some(batch) = &mut self.batch {
             batch.desc.meshes.push(mesh);
-            return Ok(batch.desc.meshes.len() - 1);
+            return Ok(MeshId(batch.desc.meshes.len() - 1));
         }
         self.renderer.add_mesh(&mesh)
     }
 
-    pub(super) fn add_instance(&mut self, instance: &Instance) -> Result<usize> {
+    pub(super) fn add_instance(&mut self, instance: &Instance) -> Result<InstanceId> {
         if let Some(batch) = &mut self.batch {
             batch.desc.instances.push(*instance);
-            return Ok(batch.desc.instances.len() - 1);
+            return Ok(InstanceId(batch.desc.instances.len() - 1));
         }
         self.renderer.add_instance(instance)
     }
@@ -198,7 +199,7 @@ impl Show {
         Ok(())
     }
 
-    fn tie_one(&mut self, name: &str, deep: usize) -> Result<Option<usize>> {
+    fn tie_one(&mut self, name: &str, deep: usize) -> Result<Option<MaterialId>> {
         if let Some(known) = self.tied.get(name) {
             return Ok(Some(*known));
         }
@@ -213,12 +214,12 @@ impl Show {
         } else {
             self.tie_one(&finish.base, deep + 1)?
         };
-        let first = self.enter_finish(name, base.unwrap_or(0))?;
+        let first = self.enter_finish(name, base.unwrap_or_default())?;
         if let Some(first) = first {
             self.tied.insert(name.to_owned(), first);
         }
         for layer in &finish.behind {
-            if self.enter_finish(layer, 0)?.is_none() {
+            if self.enter_finish(layer, MaterialId(0))?.is_none() {
                 self.problems
                     .push(format!("{name}: there is no material {layer} for a layer"));
                 self.add_material(&Material::default())?;

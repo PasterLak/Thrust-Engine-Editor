@@ -11,6 +11,7 @@ use thrust_core::{Error, Result};
 use thrust_ecs::{Entity, World};
 use thrust_gl::{Instance, Material, Motion, SceneMesh, Visibility};
 use thrust_play::{Body, Look, Shape};
+use thrust_scene::MeshId;
 
 const SPREAD: u32 = 0x0100_0193;
 
@@ -140,7 +141,7 @@ impl Show {
         }
     }
 
-    pub(super) fn draw(&mut self, look: &Look, key: Key) -> Result<(usize, Visibility)> {
+    pub(super) fn draw(&mut self, look: &Look, key: Key) -> Result<(MeshId, Visibility)> {
         if let Some(drawn) = self.drawn.get_mut(&key) {
             drawn.users += 1;
             return Ok((drawn.mesh, drawn.visibility));

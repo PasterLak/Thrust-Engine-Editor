@@ -7,6 +7,7 @@ use thrust_core::{QuickMap, Result};
 use thrust_ecs::{Entity, World};
 use thrust_gl::{Instance, Material, MaterialFlags, Motion, SceneMesh, Visibility};
 use thrust_play::{Look, Outline, Place, Shape};
+use thrust_scene::{InstanceId, MaterialId, MeshId};
 
 const MOST: usize = 64;
 const SAME: f32 = 2e4;
@@ -19,14 +20,14 @@ struct Key {
 }
 
 struct Shell {
-    mesh: usize,
-    material: usize,
+    mesh: MeshId,
+    material: MaterialId,
     users: usize,
 }
 
 struct Ring {
     key: Key,
-    instance: usize,
+    instance: InstanceId,
     matrix: Affine3A,
 }
 
@@ -169,7 +170,7 @@ impl Show {
         })
     }
 
-    fn shell(&mut self, look: &Look, key: &Key) -> Result<usize> {
+    fn shell(&mut self, look: &Look, key: &Key) -> Result<MeshId> {
         if let Some(known) = self.outlines.shells.get(key) {
             return Ok(known.mesh);
         }

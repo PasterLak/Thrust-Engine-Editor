@@ -11,6 +11,7 @@ use thrust_gl::SurfaceShader;
 use thrust_play::shade::{Flaw, Shade, flaws};
 #[cfg(feature = "live")]
 use thrust_play::{Clock, Look};
+use thrust_scene::MaterialId;
 
 #[cfg(feature = "live")]
 const PREVIEW: f32 = 15.0;
@@ -183,7 +184,7 @@ impl Show {
         }
     }
 
-    pub(super) fn dress(&mut self, finish: &Finish, materials: &[usize]) -> Result<()> {
+    pub(super) fn dress(&mut self, finish: &Finish, materials: &[MaterialId]) -> Result<()> {
         #[cfg(feature = "live")]
         for material in materials {
             self.worn.insert(*material, finish.clone());

@@ -11,6 +11,7 @@ use thrust_core::math::{Affine3A, Vec3};
 use thrust_ecs::{Entity, World};
 use thrust_gl::{Instance, Motion};
 use thrust_play::{Look, Shape};
+use thrust_scene::InstanceId;
 
 const MOST_AT_ONCE: usize = 2048;
 const CALM: Duration = Duration::from_millis(250);
@@ -25,7 +26,7 @@ pub(super) struct Bed {
     radius: f32,
     matrix: Affine3A,
     wished: Affine3A,
-    instances: Vec<usize>,
+    instances: Vec<InstanceId>,
     levels: Vec<u8>,
     seen: u32,
     file: String,
@@ -53,7 +54,7 @@ impl Bed {
         self.matrix * self.field.spots[index].0
     }
 
-    fn shown(&self) -> impl Iterator<Item = (usize, usize)> {
+    fn shown(&self) -> impl Iterator<Item = (usize, InstanceId)> {
         let count = self.field.spots.len();
         let level = move |index: usize| self.levels.get(index).copied().unwrap_or(0);
         (0..count).map(move |index| (index, self.instances[index + count * usize::from(level(index))]))

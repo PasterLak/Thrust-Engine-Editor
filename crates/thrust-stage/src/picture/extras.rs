@@ -10,6 +10,7 @@ use thrust_core::{QuickMap, Result};
 use thrust_ecs::{Entity, World};
 use thrust_gl::{Decal, Material, Room, SceneDesc};
 use thrust_play::{Decals, Picture, Rooms, Scatter};
+use thrust_scene::MaterialId;
 
 #[derive(Clone, Default, PartialEq)]
 struct Shown {
@@ -155,19 +156,19 @@ impl Show {
         }
         self.wide.entered = self.batch.as_ref().map_or(0, |batch| batch.desc.rooms.len());
         if let Some((name, _)) = &wished.snow {
-            let material = self.enter_finish(name, 0)?;
+            let material = self.enter_finish(name, MaterialId(0))?;
             if let Some(batch) = &mut self.batch {
                 batch.desc.snow = material;
             }
         }
-        let mut known: HashMap<String, Option<usize>> = HashMap::new();
+        let mut known: HashMap<String, Option<MaterialId>> = HashMap::new();
         for (prints, matrix) in &wished.prints {
             let prints = self.wide.prints.values().find(|known| mark(known) == *prints);
             for print in prints.cloned().iter().flat_map(|prints| prints.iter()) {
                 let material = match known.get(&print.material) {
                     Some(material) => *material,
                     None => {
-                        let material = self.enter_finish(&print.material, 0)?;
+                        let material = self.enter_finish(&print.material, MaterialId(0))?;
                         if material.is_none() {
                             let text = format!("decals: there is no material {}", print.material);
                             self.problems.push(text);
@@ -189,7 +190,7 @@ impl Show {
         Ok(())
     }
 
-    pub(super) fn enter_finish(&mut self, name: &str, base: usize) -> Result<Option<usize>> {
+    pub(super) fn enter_finish(&mut self, name: &str, base: MaterialId) -> Result<Option<MaterialId>> {
         let Some((_, finish)) = self.finishes.get(name).cloned() else {
             return Ok(None);
         };

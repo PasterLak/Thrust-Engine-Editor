@@ -1,4 +1,3 @@
-#[cfg(feature = "live")]
 use super::draft::Draft;
 use super::pen::Pen;
 use super::tuning::Tuned;
@@ -21,6 +20,8 @@ use thrust_render::{Renderer, RendererConfig, Settings, Upscaler};
 #[cfg(feature = "live")]
 use thrust_render::{Still, StillDesc, StillProgress};
 use thrust_scene::{Board, Canvas};
+#[cfg(feature = "live")]
+use thrust_scene::{InstanceId, LampId, MaterialId, MeshId};
 
 const SETTLED: u32 = 48;
 const LOWEST: f32 = 0.5;
@@ -191,40 +192,42 @@ impl Rays {
         known.ok_or_else(|| Error::new("stage.rays", "this surface shader is not known"))
     }
 
-    pub fn dress(&mut self, material: usize, shader: Option<usize>, values: [f32; 8]) -> Result<()> {
-        self.renderer.dress(material & PLACE, shader, values)
+    pub fn dress(&mut self, material: MaterialId, shader: Option<usize>, values: [f32; 8]) -> Result<()> {
+        self.renderer
+            .dress(MaterialId(material.0 & PLACE), shader, values)
     }
 
-    pub fn add_material(&mut self, material: &Material) -> Result<usize> {
+    pub fn add_material(&mut self, material: &Material) -> Result<MaterialId> {
         self.renderer.add_material(&fitting(material, self.flags))
     }
 
-    pub fn remove_material(&mut self, material: usize) -> Result<()> {
-        self.renderer.dress(material & PLACE, None, [0.0; 8])?;
+    pub fn remove_material(&mut self, material: MaterialId) -> Result<()> {
+        self.renderer
+            .dress(MaterialId(material.0 & PLACE), None, [0.0; 8])?;
         self.renderer.remove_material(material)
     }
 
-    pub fn add_mesh(&mut self, mesh: &SceneMesh) -> Result<usize> {
+    pub fn add_mesh(&mut self, mesh: &SceneMesh) -> Result<MeshId> {
         self.renderer.add_mesh(&mut self.gpu, mesh)
     }
 
-    pub fn remove_mesh(&mut self, mesh: usize) -> Result<()> {
+    pub fn remove_mesh(&mut self, mesh: MeshId) -> Result<()> {
         self.renderer.remove_mesh(&mut self.gpu, mesh)
     }
 
-    pub fn add_instance(&mut self, instance: &Instance) -> Result<usize> {
+    pub fn add_instance(&mut self, instance: &Instance) -> Result<InstanceId> {
         self.renderer.add_instance(instance)
     }
 
-    pub fn remove_instance(&mut self, instance: usize) -> Result<()> {
+    pub fn remove_instance(&mut self, instance: InstanceId) -> Result<()> {
         self.renderer.remove_instance(instance)
     }
 
-    pub fn guide(&mut self, instance: usize, place: Option<Affine3A>) {
+    pub fn guide(&mut self, instance: InstanceId, place: Option<Affine3A>) {
         self.renderer.guide(instance, place);
     }
 
-    pub fn actor(&mut self, instance: usize) -> Option<Actor<'_>> {
+    pub fn actor(&mut self, instance: InstanceId) -> Option<Actor<'_>> {
         let actor = self.renderer.actor(instance)?;
         Some(Actor {
             bones: actor.bones,
@@ -232,7 +235,7 @@ impl Rays {
         })
     }
 
-    pub fn set_lamp(&mut self, lamp: usize, look: &Lamp) -> Result<()> {
+    pub fn set_lamp(&mut self, lamp: LampId, look: &Lamp) -> Result<()> {
         self.renderer.set_lamp(lamp, look)
     }
 
@@ -359,7 +362,7 @@ impl Rays {
         pixels
     }
 
-    pub fn pose_mesh(&mut self, mesh: usize, part: usize) -> Option<&mut [Vertex]> {
+    pub fn pose_mesh(&mut self, mesh: MeshId, part: usize) -> Option<&mut [Vertex]> {
         self.renderer.pose(mesh, part)
     }
 

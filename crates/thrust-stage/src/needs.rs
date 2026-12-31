@@ -43,6 +43,7 @@ mod tests {
     use thrust_core::math::{Affine3A, Quat, Vec3};
     use thrust_gl::{Environment, Instance, Motion, SceneDesc, SceneMesh, View, Visibility};
     use thrust_play::Shape;
+    use thrust_scene::{MaterialId, MeshId};
 
     #[test]
     fn a_game_is_prepared_for_the_traits_of_its_materials() {
@@ -99,15 +100,15 @@ mod tests {
         let count = WORN.len();
         let balls = (0..count).map(|index| {
             let [across, up] = [index % 3, index / 3].map(|side| side as f32 * 1.4);
-            instance(index, [across - 1.4, up + 0.7, -5.0], [1.0; 3])
+            instance(MeshId(index), [across - 1.4, up + 0.7, -5.0], [1.0; 3])
         });
-        let ground = instance(count, [0.0, -0.5, -5.0], [30.0, 1.0, 30.0]);
+        let ground = instance(MeshId(count), [0.0, -0.5, -5.0], [30.0, 1.0, 30.0]);
         let shape = |index| if index < count { Shape::Ball } else { Shape::Box };
         SceneDesc {
             materials: worn.chain([Material::default()]).collect(),
             meshes: (0..=count)
                 .map(|index| SceneMesh {
-                    parts: vec![(index, crate::shapes::build(shape(index)))],
+                    parts: vec![(MaterialId(index), crate::shapes::build(shape(index)))],
                     flexible: false,
                 })
                 .collect(),

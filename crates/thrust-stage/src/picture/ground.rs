@@ -9,6 +9,7 @@ use thrust_core::math::{Affine3A, Vec3};
 use thrust_ecs::{Entity, World};
 use thrust_gl::{Instance, Material, MaterialFlags, Motion, SceneMesh, SurfaceShader, Visibility};
 use thrust_play::{Land, Relief};
+use thrust_scene::{InstanceId, MaterialId, MeshId};
 
 const PATCH: usize = 16;
 const TALL: f32 = 0.32;
@@ -74,8 +75,8 @@ pub fn looks() -> [SurfaceShader; 2] {
 }
 
 struct Patch {
-    mesh: usize,
-    instance: usize,
+    mesh: MeshId,
+    instance: InstanceId,
 }
 
 struct Laid {
@@ -85,7 +86,7 @@ struct Laid {
     color: [u32; 4],
     relief: Relief,
     matrix: Affine3A,
-    materials: [usize; 2],
+    materials: [MaterialId; 2],
     patches: Vec<Option<Patch>>,
     seen: u32,
 }

@@ -16,6 +16,7 @@ use thrust_gl::{Environment, Renderer, RendererConfig, SceneRoom, View, Visibili
 use thrust_platform::GlContext;
 use thrust_play::places::Places;
 use thrust_play::{Graphics, Look, Place, Shape, Weather};
+use thrust_scene::{InstanceId, MaterialId, MeshId};
 
 mod ahead;
 #[cfg(feature = "live")]
@@ -96,8 +97,8 @@ const FIRST_ROOM: [u32; 2] = if cfg!(feature = "live") {
 };
 
 struct Drawn {
-    mesh: usize,
-    materials: Vec<usize>,
+    mesh: MeshId,
+    materials: Vec<MaterialId>,
     visibility: Visibility,
     #[cfg(feature = "live")]
     shape: Arc<Solid>,
@@ -121,7 +122,7 @@ impl Solid {
 
 struct Actor {
     key: Key,
-    instance: usize,
+    instance: InstanceId,
     matrix: Affine3A,
     guided: bool,
     seen: u32,
@@ -162,7 +163,7 @@ pub struct Show {
     sighted: Option<Vec3>,
     stood: Option<Vec3>,
     wide: Wide,
-    tied: QuickMap<String, usize>,
+    tied: QuickMap<String, MaterialId>,
     known: BTreeSet<Surfaces>,
     darkroom: darkroom::Darkroom,
     pub trouble: String,
@@ -191,7 +192,7 @@ pub struct Show {
     #[cfg(feature = "live")]
     first: usize,
     #[cfg(feature = "live")]
-    worn: QuickMap<usize, Finish>,
+    worn: QuickMap<MaterialId, Finish>,
     fresh: bool,
     weather: Option<Environment>,
     #[cfg(feature = "rays")]

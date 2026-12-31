@@ -8,6 +8,7 @@ use thrust_core::math::{Affine3A, Vec3A};
 use thrust_ecs::{Entity, World};
 use thrust_gl::{Lamp as Light, SceneDesc};
 use thrust_play::{Lamp, Lens, Profile};
+use thrust_scene::LampId;
 use thrust_scene::Spot;
 
 #[derive(Default)]
@@ -135,7 +136,7 @@ impl Show {
         let shown = &self.lamps.shown;
         changed
             .into_iter()
-            .try_for_each(|index| self.renderer.set_lamp(index, &shown[index]))
+            .try_for_each(|index| self.renderer.set_lamp(LampId(index), &shown[index]))
     }
 }
 
