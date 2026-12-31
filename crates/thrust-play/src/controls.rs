@@ -153,15 +153,17 @@ impl Controls {
     }
 
     pub fn walk(&self) -> Vec3 {
-        if self.stick != Vec2::ZERO {
-            return Vec3::new(self.stick.x, 0.0, -self.stick.y).clamp_length_max(1.0);
-        }
         let axis = |low, high| f32::from(u8::from(self.held(high))) - f32::from(u8::from(self.held(low)));
         let way = Vec3::new(
             axis(Button::Left, Button::Right),
             0.0,
             axis(Button::Forward, Button::Back),
         );
+        let way = if way == Vec3::ZERO {
+            Vec3::new(self.stick.x, 0.0, -self.stick.y)
+        } else {
+            way
+        };
         way.clamp_length_max(1.0)
     }
 }
@@ -211,12 +213,14 @@ mod tests {
     }
 
     #[test]
-    fn a_stick_walks_as_fast_as_it_is_pushed() {
+    fn a_stick_walks_as_fast_as_it_is_pushed_and_keys_come_first() {
         let mut controls = Controls::default();
         controls.feed(1 << Button::Forward as u32, Vec2::ZERO);
         assert_eq!(controls.walk(), Vec3::NEG_Z);
-        controls.stick = Vec2::new(0.0, 0.4);
-        assert_eq!(controls.walk(), Vec3::NEG_Z * 0.4);
+        controls.stick = Vec2::new(0.0, -0.4);
+        assert_eq!(controls.walk(), Vec3::NEG_Z);
+        controls.feed(0, Vec2::ZERO);
+        assert_eq!(controls.walk(), Vec3::Z * 0.4);
         controls.stick = Vec2::new(3.0, 4.0);
         assert!((controls.walk() - Vec3::new(0.6, 0.0, -0.8)).length() < 1e-5);
     }

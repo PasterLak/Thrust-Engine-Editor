@@ -506,7 +506,7 @@ The part `When… then…` ties things together without code: the button is pres
 | Blocks | the action stands in the list of keys |
 | When… then… | `A key is pressed` |
 
-What the mouse did in this step stands in `Controls.look`, in pixels, and `Controls.wheel`, in notches, up is above 0. The right stick of a gamepad counts as mouse movement there, gently near its middle, so a game that looks around with the mouse can be played with a gamepad too. How far the sticks are pushed stands in `Controls.stick` and `Controls.right_stick`, from -1 to 1. ThrustScript and Lua read them with `get("Controls.wheel")`, Rust as `controls.wheel`.
+What the mouse did in this step stands in `Controls.look`, in pixels, and `Controls.wheel`, in notches, up is above 0. The right stick of a gamepad counts as mouse movement there, gently near its middle, so a game that looks around with the mouse can be played with a gamepad too. How far the sticks are pushed stands in `Controls.stick` and `Controls.right_stick`, from -1 to 1. While a key for walking is held, the left stick does not walk. ThrustScript and Lua read them with `get("Controls.wheel")`, Rust as `controls.wheel`.
 
 To let the player change a key, give a button the part `When… then…` with `Let the player change a key` and the action. After a click the next key counts; when another action had it, the two swap. `{Keys.Jump}` in a text shows the present key. The choice is kept with the saved games.
 
