@@ -82,7 +82,7 @@
   {"see": "nobody", "seconds": 5, "begins": true},
   {"press": "nobody", "begins": true},
   {"frames": 4},
-  {"press": "calm  ·  calm.mind"},
+  {"press": "calm  ·  calm.m", "begins": true},
   {"frames": 4},
   {"expect": {"at": "/selected/Mind/plan", "is": "calm"}},
   {"shot": "@ROOT@/mind.png"},

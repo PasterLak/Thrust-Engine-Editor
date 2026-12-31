@@ -69,6 +69,24 @@ pub fn is_one_file(one: &Path, two: &Path) -> bool {
     }
 }
 
+/// Gives a file the letter case of `path` where the disk ignores case: there a write over `Gold.json` under the
+/// name `gold.json` keeps the old spelling. Where case matters both are files of their own and stay.
+fn spell(path: &Path) {
+    let (Some(folder), Some(name)) = (path.parent(), path.file_name()) else {
+        return;
+    };
+    let Ok(entries) = std::fs::read_dir(folder) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let found = entry.file_name();
+        let twin = is_twin(&found.to_string_lossy(), &name.to_string_lossy());
+        if found != name && twin && is_one_file(&entry.path(), path) {
+            let _ = std::fs::rename(entry.path(), path);
+        }
+    }
+}
+
 pub fn print_of(path: &Path) -> u64 {
     std::fs::read(path).map_or(0, |bytes| Fnv::default().write(&bytes).finish())
 }
@@ -121,7 +139,9 @@ impl Desk {
         *seen = Fnv::default().write(text.as_bytes()).finish();
         for (name, value) in fresh {
             let text = format!("{value:#}\n");
-            write_through(&self.file_of(name), text.as_bytes())?;
+            let path = self.file_of(name);
+            write_through(&path, text.as_bytes())?;
+            spell(&path);
         }
         let kept = |path: &Path, name: &str| {
             let mut twins = state.materials.keys().filter(|own| is_twin(own, name));
