@@ -177,7 +177,9 @@ impl Work {
                     self.building.count += 1;
                 }
                 News::Ended(job, good, problems, seconds) => {
-                    self.building.job = None;
+                    let packs = good && matches!(job, Job::Export(_));
+                    self.building.job = packs.then_some(job);
+                    self.building.name = if packs { self.t("state.packing") } else { "" }.to_owned();
                     self.building.failed = !good;
                     self.hear_line(Voice::Build, !good, &format!("build  {job} {seconds:.1} s"), 1);
                     for problem in problems.iter().filter(|problem| problem.file.is_none()) {
@@ -211,12 +213,16 @@ impl Work {
                     self.tell(text, Mood::Good);
                 }
                 News::Exported(Ok(path)) => {
+                    self.building.job = None;
                     let text = format!("{} {}", self.t("state.exported"), path.display());
                     self.event(false, text.clone());
                     self.tell(text, Mood::Good);
                     self.exported = Some(path);
                 }
-                News::Exported(Err(error)) => self.tell(error.message, Mood::Bad),
+                News::Exported(Err(error)) => {
+                    self.building.job = None;
+                    self.tell(error.message, Mood::Bad);
+                }
             }
         }
     }

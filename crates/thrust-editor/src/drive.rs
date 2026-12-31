@@ -445,6 +445,7 @@ impl Driver {
                 }
                 println!("{:>7.2} s  {value}", now);
             }
+            "answer" => crate::dialogs::answer(word.into()),
             "export" => {
                 let target = TARGETS.iter().find(|(system, _)| *system == word);
                 let system = target.ok_or_else(|| failed(format!("no system {word}")))?.0;

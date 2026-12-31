@@ -170,10 +170,16 @@ pub const TIPS: &[Tip] = &[
         "Das exportierte Spiel beginnt ohne Rahmen auf dem ganzen Schirm.",
     ),
     (
+        "set.games",
+        "The finished games lie here, one folder for each system. Only this PC remembers the choice.",
+        "Здесь лежат готовые игры, по папке на каждую систему. Выбор помнит только этот компьютер.",
+        "Hier liegen die fertigen Spiele, ein Ordner für jedes System. Nur dieser PC merkt sich die Wahl.",
+    ),
+    (
         "set.icon",
-        "A square .png of the project that becomes the icon of the program.",
-        "Квадратный .png из проекта, который станет значком программы.",
-        "Ein quadratisches .png des Projekts, das zum Symbol des Programms wird.",
+        "The picture of the program. A picture from another folder is copied into the project.",
+        "Картинка программы. Файл из другой папки копируется в проект.",
+        "Das Bild des Programms. Ein Bild aus einem anderen Ordner wird ins Projekt kopiert.",
     ),
     (
         "set.side",

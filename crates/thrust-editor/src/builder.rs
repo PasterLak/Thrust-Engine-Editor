@@ -1,8 +1,10 @@
 mod badge;
 mod bundle;
+mod face;
 pub mod goods;
 mod light;
 pub mod phone;
+pub mod place;
 mod quick;
 mod ship;
 

@@ -1,0 +1,22 @@
+[
+  {"new": {"folder": "@ROOT@", "name": "Boxed", "template": "empty"}},
+  {"wait": {"at": "/pictures", "above": 0}, "seconds": 40},
+  {"press": "Export"},
+  {"frames": 4},
+  {"see": "Save the game to"},
+  {"see": "PNG or JPG, best square"},
+  {"answer": "@ROOT@/games"},
+  {"press": "Choose…", "after": "Save the game to"},
+  {"frames": 20},
+  {"see": "Folder of the project"},
+  {"press": "Folder of the project"},
+  {"frames": 4},
+  {"answer": "templates/castle/assets/pictures/hero.png"},
+  {"press": "Choose…", "after": "Picture of the program"},
+  {"frames": 40},
+  {"see": "Remove"},
+  {"shot": "@ROOT@/page.png"},
+  {"press": "Remove"},
+  {"frames": 4},
+  {"see": "PNG or JPG, best square"}
+]

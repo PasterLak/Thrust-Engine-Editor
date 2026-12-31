@@ -1,16 +1,20 @@
 use crate::builder::goods::Care;
-use crate::builder::has_sharp;
+use crate::builder::{has_sharp, place};
+use crate::dialogs::{self, Goal};
 use crate::kit::Kit;
 use crate::library::Cargo;
-use crate::palette::{self, is_model, is_picture};
+use crate::palette::{self, is_model};
 use crate::settings::Form;
 use crate::signs;
-use crate::work::{Act, Work};
+use crate::work::{Act, Mood, Work};
 use serde_json::{Map, Value, json};
+use std::path::{Path, PathBuf};
+use std::sync::mpsc::TryRecvError;
 use thrust_ui::{Icon, Rect, Theme, Tone};
 use thrust_wire::text;
 
 const SIDES: [u32; 5] = [0, 256, 512, 1024, 2048];
+const ICON_ROOM: f32 = 38.0;
 const FILTERS: [&str; 3] = ["scene", "sharp", "smooth"];
 
 fn sides(work: &Work) -> Vec<String> {
@@ -58,6 +62,71 @@ impl Work {
         self.set_project("imports", Value::Object(imports));
     }
 
+    fn ask_path(&mut self, goal: Goal) {
+        if self.asked.is_some() {
+            return;
+        }
+        let (title, near) = match goal {
+            Goal::Icon => ("set.icon", self.project.places.home("assets")),
+            Goal::Games => ("set.games", self.games.clone()),
+        };
+        self.asked = Some(dialogs::ask(goal, self.t(title), near));
+    }
+
+    pub fn poll_asked(&mut self) -> bool {
+        let Some(asked) = &self.asked else {
+            return false;
+        };
+        let answer = match asked.answer.try_recv() {
+            Err(TryRecvError::Empty) => return false,
+            answer => answer.ok().flatten(),
+        };
+        let goal = asked.goal;
+        self.asked = None;
+        match (goal, answer) {
+            (_, None) => {}
+            (Goal::Games, Some(folder)) => self.keep_games(Some(&folder)),
+            (Goal::Icon, Some(file)) => match self.take_icon(&file) {
+                Ok(name) => self.set_export("icon", name.into()),
+                Err(error) => self.tell(format!("{}: {error}", file.display()), Mood::Bad),
+            },
+        }
+        true
+    }
+
+    fn keep_games(&mut self, folder: Option<&Path>) {
+        if let Err(error) = place::choose(&self.project.root, folder) {
+            self.tell(error.message, Mood::Bad);
+        }
+        self.games = place::base(&self.project.root, &self.project.name);
+    }
+
+    fn take_icon(&self, file: &Path) -> std::io::Result<String> {
+        let places = &self.project.places;
+        let assets = places.home("assets");
+        let own = file
+            .canonicalize()?
+            .strip_prefix(assets.canonicalize().unwrap_or_default())
+            .ok()
+            .map(|short| short.to_string_lossy().replace('\\', "/"));
+        if let Some(own) = own.filter(|own| !own.is_empty() && assets.is_dir()) {
+            return Ok(places.id("assets", &assets.join(own)));
+        }
+        let bytes = std::fs::read(file)?;
+        image::load_from_memory(&bytes).map_err(std::io::Error::other)?;
+        let part = |part: Option<&std::ffi::OsStr>| part.unwrap_or_default().to_string_lossy().into_owned();
+        let (stem, end) = (part(file.file_stem()), part(file.extension()).to_lowercase());
+        let names = (1..).map(|count| match count {
+            1 => format!("{stem}.{end}"),
+            _ => format!("{stem}_{count}.{end}"),
+        });
+        let fits = |path: &PathBuf| !path.exists() || std::fs::read(path).is_ok_and(|old| old == bytes);
+        let to = names.map(|name| assets.join(name)).find(fits).unwrap_or_default();
+        std::fs::create_dir_all(&assets)?;
+        std::fs::write(&to, &bytes)?;
+        Ok(places.id("assets", &to))
+    }
+
     fn set_export(&mut self, name: &str, value: Value) {
         let own = self.project.settings.get("export").and_then(Value::as_object);
         let mut own: Map<String, Value> = own.cloned().unwrap_or_default();
@@ -75,12 +144,8 @@ pub fn export(form: &mut Form, work: &mut Work) {
         work.set_project("fullscreen", json!(!full));
     }
     let only_used = own.get("only_used").and_then(Value::as_bool) != Some(false);
-    let icon = text(&own, "icon").to_owned();
-    if let Some(next) = form.text("set.icon", &icon, work.t("set.icon.hint")) {
-        work.set_export("icon", next.trim().into());
-    }
-    let known = icon.is_empty() || work.assets.contains(&icon) && is_picture(&icon);
-    form.note(work.t(if known { "set.icon.where" } else { "set.icon.none" }));
+    icon(form, work, text(&own, "icon"));
+    games(form, work);
     form.head(Icon::Folder, work.t("set.files"));
     let names = sides(work);
     if let Some(index) = form.choice("set.side", &names, side_of(&own)) {
@@ -97,6 +162,77 @@ pub fn export(form: &mut Form, work: &mut Work) {
     }
     let foot = form.rest.take_bottom(44.0);
     finish(form, work, foot);
+}
+
+fn neat(path: &Path) -> String {
+    path.display()
+        .to_string()
+        .replace('/', std::path::MAIN_SEPARATOR_STR)
+}
+
+fn button(form: &mut Form, row: &mut Rect, (key, icon, name): (&'static str, Icon, &str)) -> bool {
+    let place = row.take_left(form.ui.sign_width(name).min(row.w));
+    row.take_left(6.0);
+    form.ui.sign_button(key, place, icon, name, Tone::Plain)
+}
+
+fn icon(form: &mut Form, work: &mut Work, icon: &str) {
+    let mut row = form.row("set.icon");
+    let place = Rect::new(row.x, row.y, 64.0, 64.0);
+    form.rest.take_top(ICON_ROOM);
+    form.ui.draw.fill(place, 8.0, Theme::field());
+    let file = work.project.places.path("assets", icon);
+    if !icon.is_empty()
+        && let Some(cell) = work.thumbs.get(&file)
+    {
+        form.ui.draw.thumb(place.inset(4.0, 4.0), cell);
+    }
+    row.take_left(74.0);
+    if button(
+        form,
+        &mut row,
+        ("icon-choose", Icon::Folder, work.t("set.choose")),
+    ) {
+        work.ask_path(Goal::Icon);
+    }
+    if !icon.is_empty() && button(form, &mut row, ("icon-none", Icon::Trash, work.t("set.icon.off"))) {
+        work.set_export("icon", "".into());
+    }
+    let below = Rect::new(
+        place.x + 74.0,
+        place.y + 36.0,
+        row.x + row.w - place.x - 74.0,
+        24.0,
+    );
+    let words = match (icon.is_empty(), file.is_file()) {
+        (true, _) => work.t("set.icon.hint"),
+        (false, true) => icon,
+        (false, false) => work.t("set.icon.none"),
+    };
+    form.ui.draw.label(below, words, Theme::SMALL, Theme::soft(), 0.0);
+}
+
+fn games(form: &mut Form, work: &mut Work) {
+    let mut row = form.row("set.games");
+    if button(
+        form,
+        &mut row,
+        ("games-choose", Icon::Folder, work.t("set.choose")),
+    ) {
+        work.ask_path(Goal::Games);
+    }
+    let usual = work.project.root.join("dist");
+    if work.games != usual
+        && button(
+            form,
+            &mut row,
+            ("games-usual", Icon::Undo, work.t("set.games.usual")),
+        )
+    {
+        work.keep_games(None);
+    }
+    let folder = neat(&work.games);
+    form.note(&folder);
 }
 
 fn systems(form: &mut Form, work: &mut Work) {
@@ -157,7 +293,7 @@ fn finish(form: &mut Form, work: &mut Work, foot: Rect) {
         work.act(Act::Export(work.target));
     }
     row.take_right(8.0);
-    let folder = work.project.root.join("dist").join(work.target);
+    let folder = work.games.join(work.target);
     if folder.is_dir() {
         let name = work.t("target.open");
         let place = row.take_right(form.ui.sign_width(name));
@@ -173,8 +309,8 @@ fn finish(form: &mut Form, work: &mut Work, foot: Rect) {
             let seconds = (work.now - work.building.since).max(0.0);
             format!("{job}  {}  {seconds:.0} s", work.building.name)
         }
-        (None, Some(path)) => format!("{} {}", work.t("state.exported"), path.display()),
-        _ => folder.display().to_string(),
+        (None, Some(path)) => format!("{} {}", work.t("state.exported"), neat(path)),
+        _ => neat(&folder),
     };
     form.ui.draw.label(row, &words, Theme::SMALL, Theme::soft(), 0.0);
 }

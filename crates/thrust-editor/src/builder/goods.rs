@@ -10,6 +10,8 @@ use thrust_play_build::blocks::packs;
 use thrust_wire::{number, text};
 
 const PACK: &str = "assets.pack";
+const MOST_KEPT: u64 = 4;
+const ROOM_KEPT: u64 = 64 << 20;
 const KINDS: [&str; 7] = [
     "scenes",
     "materials",
@@ -218,7 +220,11 @@ fn put(from: &Path, to: &Path, side: u32) -> Result<()> {
     std::fs::create_dir_all(to.parent().unwrap_or(to))?;
     let small = |from: &Path| image::image_dimensions(from).is_ok_and(|(wide, high)| wide.max(high) <= side);
     if side == 0 || !is_picture(&from.to_string_lossy()) || small(from) {
-        return std::fs::copy(from, to).map(|_| ());
+        std::fs::copy(from, to)?;
+        let changed = std::fs::metadata(from)?.modified()?;
+        let file = std::fs::File::options().write(true).open(to);
+        let _ = file.and_then(|file| file.set_modified(changed));
+        return Ok(());
     }
     let picture = image::open(from).map_err(Error::other)?;
     let picture = picture.resize(side, side, image::imageops::FilterType::Triangle);
@@ -324,12 +330,28 @@ pub fn clear(data: &Path) -> Result<()> {
     Ok(())
 }
 
+fn weighs_more(folder: &Path, most: u64) -> bool {
+    let files = std::fs::read_dir(folder).into_iter().flatten().flatten();
+    let sizes = files.filter_map(|file| Some(file.metadata().ok()?.len()));
+    sizes.sum::<u64>() > most
+}
+
 pub fn pack(program: &Path, root: &Path, data: &Path, words: &[&str]) -> thrust_core::Result<String> {
     let wrap = || thrust_core::Error::wrap::<Error>("editor.ready", data.display());
+    let kept = super::place::work(root).join("cooked");
+    let cache = data.join("cache");
+    if kept.is_dir() && !cache.exists() {
+        let _ = std::fs::rename(&kept, &cache);
+    }
     let told = order(program, &[&["--pack-all"], words].concat()).inspect_err(|_| {
         let _ = clear(data);
     })?;
     drop_packed(root, data).map_err(wrap())?;
+    let packed = std::fs::metadata(data.join(PACK)).map_or(0, |file| file.len());
+    let most = packed * MOST_KEPT + ROOM_KEPT;
+    if !weighs_more(&cache, most) {
+        let _ = std::fs::rename(&cache, &kept);
+    }
     drop_cache(data).map_err(wrap())?;
     Ok(told)
 }
@@ -353,10 +375,7 @@ fn order(program: &Path, words: &[&str]) -> thrust_core::Result<String> {
     Err(thrust_core::Error::new("editor.ready", text))
 }
 
-pub fn icon(root: &Path, wish: &Wish, to: &Path) -> Result<Option<PathBuf>> {
-    if wish.icon.is_empty() {
-        return Ok(None);
-    }
+pub fn signs(root: &Path, wish: &Wish) -> Result<Vec<(u32, Vec<u8>)>> {
     let picture = image::open(Places::of(root).path("assets", &wish.icon)).map_err(Error::other)?;
     let mut pictures = Vec::new();
     for side in super::badge::SIDES {
@@ -371,8 +390,15 @@ pub fn icon(root: &Path, wish: &Wish, to: &Path) -> Result<Option<PathBuf>> {
             .map_err(Error::other)?;
         pictures.push((side, bytes.into_inner()));
     }
+    Ok(pictures)
+}
+
+pub fn icon(root: &Path, wish: &Wish, to: &Path) -> Result<Option<PathBuf>> {
+    if wish.icon.is_empty() {
+        return Ok(None);
+    }
     std::fs::create_dir_all(to.parent().unwrap_or(to))?;
-    std::fs::write(to, super::badge::resource(&pictures))?;
+    std::fs::write(to, super::badge::resource(&signs(root, wish)?))?;
     std::path::absolute(to).map(Some)
 }
 

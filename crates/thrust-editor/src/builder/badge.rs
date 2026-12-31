@@ -20,13 +20,20 @@ fn entry(out: &mut Vec<u8>, kind: u16, name: u16, language: u16, data: &[u8]) {
 pub fn resource(pictures: &[(u32, Vec<u8>)]) -> Vec<u8> {
     let mut out = Vec::new();
     entry(&mut out, 0, 0, 0, &[]);
+    for (index, (_, bytes)) in pictures.iter().enumerate() {
+        entry(&mut out, PICTURE, index as u16 + 1, 1033, bytes);
+    }
+    entry(&mut out, GROUP, 1, 1033, &group(pictures));
+    out
+}
+
+pub fn group(pictures: &[(u32, Vec<u8>)]) -> Vec<u8> {
     let mut group = Vec::new();
     for number in [0, 1, pictures.len() as u16] {
         group.extend(number.to_le_bytes());
     }
     for (index, (side, bytes)) in pictures.iter().enumerate() {
         let name = index as u16 + 1;
-        entry(&mut out, PICTURE, name, 1033, bytes);
         let side = (*side % 256) as u8;
         group.extend([side, side, 0, 0]);
         group.extend(1u16.to_le_bytes());
@@ -34,8 +41,7 @@ pub fn resource(pictures: &[(u32, Vec<u8>)]) -> Vec<u8> {
         group.extend((bytes.len() as u32).to_le_bytes());
         group.extend(name.to_le_bytes());
     }
-    entry(&mut out, GROUP, 1, 1033, &group);
-    out
+    group
 }
 
 #[cfg(test)]

@@ -368,6 +368,8 @@ pub struct Work {
     pub(crate) bare: bool,
     pub reloads: u64,
     pub exported: Option<PathBuf>,
+    pub games: PathBuf,
+    pub asked: Option<crate::dialogs::Asked>,
     pub target: &'static str,
     pub buffer: &'static str,
     pub copying: bool,
@@ -433,6 +435,7 @@ impl Work {
         let desk = Desk::new(&project.root, prefs.autosave, prefs.letters);
         let tries = tries::Tries::open(&project.root);
         let journal = crate::journal::Journal::new(&project.root);
+        let games = crate::builder::place::base(&project.root, &project.name);
         let mut work = Self {
             saver: Saver::new(
                 project.scene.clone(),
@@ -586,6 +589,8 @@ impl Work {
             bare: true,
             reloads: 0,
             exported: None,
+            games,
+            asked: None,
             target: std::env::consts::OS,
             buffer: "",
             copying: false,
@@ -853,7 +858,8 @@ impl Work {
             | self.poll_library()
             | self.poll_bakery()
             | self.poll_tries()
-            | self.poll_goggles();
+            | self.poll_goggles()
+            | self.poll_asked();
         let wanted = (self.flight.view(), self.size, self.through_game);
         if self.bare && self.pictures > 0 && now > self.covered {
             self.bare = false;

@@ -2,7 +2,7 @@ use crate::builder::quiet;
 use std::path::Path;
 use std::process::{Command, Stdio};
 
-fn silent() -> bool {
+pub fn silent() -> bool {
     std::env::var_os("THRUST_EDITOR_SILENT").is_some()
 }
 

@@ -1,4 +1,4 @@
-use super::{News, Shop, goods, quiet};
+use super::{News, Shop, goods, place, quiet};
 use crate::sdk;
 use serde_json::Value;
 use std::path::{Path, PathBuf};
@@ -146,13 +146,13 @@ impl Shop {
         if !player.is_file() {
             return Err(failed(format!("{} is missing", player.display())));
         }
-        let work = self.root.join(".cache").join("phone");
+        let work = place::work(&self.root).join("phone");
         let data = work.join("data");
         let wrap = || Error::wrap::<std::io::Error>("editor.android", work.display().to_string());
         if data.is_dir() {
             std::fs::remove_dir_all(&data).map_err(wrap())?;
         }
-        let place = self.root.join("dist").join("android");
+        let place = place::base(&self.root, &self.name).join("android");
         std::fs::create_dir_all(&place).map_err(wrap())?;
         std::fs::create_dir_all(&data).map_err(wrap())?;
         self.gather(&data, true)?;

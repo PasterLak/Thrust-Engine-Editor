@@ -5,24 +5,11 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use thrust_core::{Error, Result};
 
-const PACK: &str = "data/light.pack";
 const VENDORS: [&str; 3] = ["dlss", "fsr", "xess"];
 const DLSS: [&str; 2] = ["bin/nvngx_dlss.dll", "LICENSE.txt"];
 
 pub fn is_traced(settings: &Value) -> bool {
     settings.get("light").and_then(Value::as_str) == Some("traced")
-}
-
-pub fn clear(place: &Path) -> std::io::Result<()> {
-    if place.join(PACK).is_file() {
-        std::fs::remove_file(place.join(PACK))?;
-    }
-    for name in VENDORS {
-        if place.join(name).is_dir() {
-            std::fs::remove_dir_all(place.join(name))?;
-        }
-    }
-    Ok(())
 }
 
 fn vendor(place: &Path, settings: &Value) -> Result<()> {

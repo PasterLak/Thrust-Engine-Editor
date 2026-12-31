@@ -20,6 +20,7 @@ mod colors;
 mod convert;
 mod corners;
 mod desk;
+mod dialogs;
 mod dock;
 mod document;
 mod drawer;

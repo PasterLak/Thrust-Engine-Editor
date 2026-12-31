@@ -646,7 +646,7 @@ The line under the name in the properties shows the prefab and how many values d
 
 ![The export window](pictures/export.jpg)
 
-**Export** in the top bar opens the export window: choose the system, set what the program needs, press **Export**. The program lands in `dist/<system>` of the project. A card says whether the kit for its system is ready or how much the first export downloads. That happens once for all projects; delete `sdk/export/<system>` to free the space.
+**Export** in the top bar opens the export window: choose the system, set what the program needs, press **Export**. The program lands in `dist/<system>` of the project, or in the folder chosen under **Save the game to**: there each game gets a folder with its name. Only this PC remembers the choice, it stays out of the project's shared files. The finished game takes the place of the old one only when all of it is ready, so close the old game first. A card says whether the kit for its system is ready or how much the first export downloads. That happens once for all projects; delete `sdk/export/<system>` to free the space.
 
 The program holds no folder names of the PC that built it, and so no name of its user.
 
@@ -664,7 +664,7 @@ Windows also exports for Linux, and Linux for Windows. A game with C# gets the .
 - The first two work for the system of this PC only; other exports prepare the files at their first start. The project itself is never changed.
 - A line `warning:` with the name of a file in the output of the export means that this file could not be prepared.
 - Files of `assets` that nothing uses stay out of the game. The export says how many and how large they are and lists them in `dist/left-out.txt`. A script that puts a path together keeps everything that fits its known part: `"rocks/" .. name` keeps the folder `rocks`. Licences and credits always stay. If a file is missing in the game, write its whole path in a script or switch **Leave out files nobody uses** off.
-- The icon is any picture in `assets`. It is put only into programs for Windows that are exported on Windows.
+- **Picture of the program** is chosen as a file, PNG or JPG. A picture from another folder is copied into `assets`. Programs for Windows and Android packages carry it.
 - A file counts as used when a scene, a material, a prefab or a script names its whole path in quotes. A path that a script puts together from pieces is not found: leave the switch off then.
 - Without a window: `thrust-editor --export linux <folder of the project>`. `--check <folder of the project>` runs its [checks](#checks-rules-about-your-own-project) first.
 

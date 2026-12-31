@@ -20,6 +20,9 @@ png.workspace = true
 image.workspace = true
 flate2.workspace = true
 
+[target.'cfg(windows)'.dependencies]
+rfd.workspace = true
+
 [target.'cfg(unix)'.dependencies]
 rustix.workspace = true
 
