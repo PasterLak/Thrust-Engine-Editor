@@ -4109,6 +4109,13 @@ const WORDS: &[(&str, &str, &str)] = &[
     ),
     ("field.Graphics.mesh_shaders", "Mesh shaders", "Меш-шейдеры"),
     ("field.Graphics.buffer", "Buffer on view", "Показ буфера"),
+    ("field.Graphics.lighting", "Way of lighting", "Способ освещения"),
+    (
+        "field.Graphics.generate_frames",
+        "Frames in between",
+        "Кадры между кадрами",
+    ),
+    ("field.Graphics.shared_bounce", "Shared bounces", "Общие отскоки"),
     ("add.Project", "As in the project", "Как в проекте"),
     ("add.Low", "Low", "Низкое"),
     ("add.Medium", "Medium", "Среднее"),
@@ -4136,6 +4143,14 @@ const WORDS: &[(&str, &str, &str)] = &[
     ("add.Dream", "Dream", "Сон"),
     ("add.Sepia", "Sepia", "Сепия"),
     ("add.Noir", "Black and white", "Чёрно-белый"),
+    ("add.Traced", "Traced", "Трассировка"),
+    ("add.Direct", "Direct", "Прямой свет"),
+    (
+        "add.DirectRays",
+        "Direct, traced shadows",
+        "Прямой свет, тени лучами",
+    ),
+    ("add.Photo", "Photo", "Фотография"),
     ("part.Outline", "Outline", "Контур"),
     (
         "about.part.Outline",

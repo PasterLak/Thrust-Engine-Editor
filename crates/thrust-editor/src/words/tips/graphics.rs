@@ -8,6 +8,24 @@ pub const TIPS: &[Tip] = &[
         "Gesamte Qualität des Bildes. Wie im Projekt: was die Projekteinstellungen sagen.",
     ),
     (
+        "Graphics.lighting",
+        "Traced: light bounces and is the finest. Direct: only light straight from the sun and lamps, much faster. With traced shadows their edges are exact.",
+        "Трассировка: свет отражается, самая красивая картинка. Прямой свет: только от солнца и ламп напрямую, намного быстрее. Тени лучами дают точные края.",
+        "Raytracing: Licht springt weiter, am feinsten. Direkt: nur Licht geradewegs von Sonne und Lampen, viel schneller. Schatten aus Strahlen haben genaue Kanten.",
+    ),
+    (
+        "Graphics.generate_frames",
+        "Shows a made up picture between two drawn ones. Smoother, but the game answers a little later. Only in an exported game, not with HDR.",
+        "Показывает придуманный кадр между двумя нарисованными. Плавнее, но игра отвечает чуть позже. Только в готовой игре, не с HDR.",
+        "Zeigt ein erdachtes Bild zwischen zwei gezeichneten. Flüssiger, aber das Spiel antwortet etwas später. Nur im exportierten Spiel, nicht mit HDR.",
+    ),
+    (
+        "Graphics.shared_bounce",
+        "Neighbouring points share their bounced light. Less noise for a little time. Traced light only.",
+        "Соседние точки делятся отражённым светом. Меньше шума за небольшое время. Только трассировка.",
+        "Benachbarte Punkte teilen ihr reflektiertes Licht. Weniger Rauschen für wenig Zeit. Nur Raytracing.",
+    ),
+    (
         "Graphics.scale",
         "Share of the pixels that are computed, 0.25 to 1. 0.5 is much faster and softer. 0 follows the project.",
         "Доля вычисляемых пикселей, от 0.25 до 1. 0.5 — намного быстрее и мягче. 0 — как в проекте.",

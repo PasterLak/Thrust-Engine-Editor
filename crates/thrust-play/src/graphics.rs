@@ -32,6 +32,20 @@ impl Grade {
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+pub enum Lighting {
+    Traced,
+    Direct,
+    DirectRays,
+}
+reflect!(
+    enum Lighting {
+        Traced,
+        Direct,
+        DirectRays,
+    }
+);
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 pub enum Upscaling {
     Project,
     BuiltIn,
@@ -78,6 +92,7 @@ pub enum Filter {
     Dream,
     Sepia,
     Noir,
+    Photo,
 }
 reflect!(
     enum Filter {
@@ -90,20 +105,24 @@ reflect!(
         Dream,
         Sepia,
         Noir,
+        Photo,
     }
 );
 
 #[derive(Clone, PartialEq, Debug)]
 pub struct Graphics {
     pub quality: Grade,
+    pub lighting: Lighting,
     pub scale: f32,
     pub upscaling: Upscaling,
+    pub generate_frames: bool,
     pub ray_reconstruction: bool,
     pub air_light: bool,
     pub fog: f32,
     pub reflections: bool,
     pub bounces: u32,
     pub kept_light: bool,
+    pub shared_bounce: bool,
     pub resampling: bool,
     pub contact_shadows: bool,
     pub smooth_edges: bool,
@@ -125,14 +144,17 @@ pub struct Graphics {
 }
 resource!(Graphics {
     quality: Grade::Project,
+    lighting: Lighting::Traced,
     scale: 0.0,
     upscaling: Upscaling::Project,
+    generate_frames: false,
     ray_reconstruction: false,
     air_light: true,
     fog: 1.0,
     reflections: true,
     bounces: 1,
     kept_light: false,
+    shared_bounce: false,
     resampling: false,
     contact_shadows: true,
     smooth_edges: true,

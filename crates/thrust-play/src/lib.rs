@@ -77,7 +77,7 @@ pub use flat::{
 pub use flat::{is_same_message, message_letters};
 pub use gadgets::{Appear, Choice, Drag, Each, Entry, Feel, Holder, Tick, Tip, Toggle};
 pub use graph::{Graph, Graphs, Ways};
-pub use graphics::{Filter, FrameRate, Grade, Graphics, GraphicsState, Upscaling};
+pub use graphics::{Filter, FrameRate, Grade, Graphics, GraphicsState, Lighting, Upscaling};
 pub use grasp::{Grasp, Handheld};
 pub use handset::{Phone, Turned};
 pub use joint::{Bond, Joint};
@@ -126,11 +126,11 @@ pub mod prelude {
         Car, CharacterController, Chase, Choice, Clock, Cloth, Collider, Controls, Decals, Does, Drag, Each,
         Effect, Entry, Feel, Field, Figure, Filter, Fingers, Follows, Frame, FrameRate, Gauge, Grade, Grain,
         Graph, Graphics, GraphicsState, Graphs, Grasp, Gravity, Handheld, Holder, Hung, Joint, Lamp, Land,
-        Landing, Lasting, Lens, Level, Look, Marks, Menu, Mix, Motion, Name, Outline, Photo, Picture, Pinch,
-        Place, Plume, Press, Print, Profile, Radio, Reel, Repeat, Rooms, Rulebook, Saves, Scan, Scatter,
-        Screen, Shape, Sight, Signals, Sound, Space, Sparks, Speech, Splash, Sprite, Stir, Stream, Studio,
-        Text, Thing, Thumb, Tick, Tiles, Tip, Toggle, Touch, Touches, Track, Tracked, Tunes, Upscaling,
-        Values, Walker, Ways, Weather, Wheel, WorldPanel, part, resource,
+        Landing, Lasting, Lens, Level, Lighting, Look, Marks, Menu, Mix, Motion, Name, Outline, Photo,
+        Picture, Pinch, Place, Plume, Press, Print, Profile, Radio, Reel, Repeat, Rooms, Rulebook, Saves,
+        Scan, Scatter, Screen, Shape, Sight, Signals, Sound, Space, Sparks, Speech, Splash, Sprite, Stir,
+        Stream, Studio, Text, Thing, Thumb, Tick, Tiles, Tip, Toggle, Touch, Touches, Track, Tracked, Tunes,
+        Upscaling, Values, Walker, Ways, Weather, Wheel, WorldPanel, part, resource,
     };
     pub use thrust_core::math::{EulerRot, Quat, Vec2, Vec3, Vec4};
     pub use thrust_core::{EventLog, Result};

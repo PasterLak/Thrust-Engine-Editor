@@ -274,8 +274,10 @@ The group **Graphics** of **World** says how finely the game is drawn. Untouched
 | --- | --- |
 | Quality | `As in the project`, or `Low` to `Ultra` as in **Project settings** |
 | Resolution | The share of pixels, from 0.25 to 1. It is then kept as it is. 0 follows the project and its **Keep the speed** |
+| Way of lighting | `Traced` is the finest. `Direct` lets the sun and the lamps light only what they reach straight, much faster; its shadows come from maps, or from rays with `Direct, traced shadows` |
+| Frames in between | A made up picture between two drawn ones: smoother, but the game answers a little later. In an exported game, not with HDR |
 | Upscaler, Ray reconstruction | Built in, DLSS, FSR or XeSS. An exported game has the libraries for it only when an **Upscaler** is chosen in the project settings |
-| Light bounces, Remembered light, Light resampling, Reflections, Light in the air, Fog, Contact shadows | What the rays are spent on |
+| Light bounces, Remembered light, Shared bounces, Light resampling, Reflections, Light in the air, Fog, Contact shadows | What the rays are spent on |
 | Smooth edges, Sharpening, Surface relief, Sharp slanted textures, Texture memory | How sharp the picture is |
 | Light glare, Depth of field, Picture filter, HDR white | The look of the whole picture |
 | Sharp at, m | With depth of field: what lies this far away is sharp. 0: what the middle of the picture shows |

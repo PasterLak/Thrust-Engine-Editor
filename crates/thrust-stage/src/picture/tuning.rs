@@ -1,8 +1,8 @@
 use super::rays::Rays;
 use crate::settings::{self, Fineness};
 use thrust_gpu::{Gpu, UpscalerVendor};
-use thrust_play::{Filter, Graphics, GraphicsState, Upscaling};
-use thrust_render::{PictureFilter, Renderer, Settings, Upscaler};
+use thrust_play::{Filter, Graphics, GraphicsState, Lighting, Upscaling};
+use thrust_render::{Lighting as Light, PictureFilter, Renderer, Settings, Shadows, Upscaler};
 
 const COARSEST: f32 = 0.25;
 
@@ -62,7 +62,17 @@ fn filter(own: Filter) -> PictureFilter {
         Filter::Dream => PictureFilter::Dream,
         Filter::Sepia => PictureFilter::Sepia,
         Filter::Noir => PictureFilter::Noir,
+        Filter::Photo => PictureFilter::Photo,
     }
+}
+
+fn lighting(own: Lighting) -> Light {
+    let shadows = match own {
+        Lighting::Traced => return Light::Traced,
+        Lighting::Direct => Shadows::Mapped,
+        Lighting::DirectRays => Shadows::Traced,
+    };
+    Light::Direct { shadows }
 }
 
 pub(super) fn fineness(wanted: &Graphics, usual: Fineness) -> Fineness {
@@ -82,6 +92,7 @@ pub(super) fn fineness(wanted: &Graphics, usual: Fineness) -> Fineness {
 fn chosen(wanted: &Graphics, upscaler: Upscaler, own: Settings) -> Settings {
     let above = |value: f32| (value > 0.0).then_some(value);
     Settings {
+        lighting: lighting(wanted.lighting),
         upscaler: MODES
             .iter()
             .find(|(mode, _)| *mode == wanted.upscaling)
@@ -92,6 +103,8 @@ fn chosen(wanted: &Graphics, upscaler: Upscaler, own: Settings) -> Settings {
         traced_reflections: wanted.reflections,
         global_illumination: wanted.bounces.min(2),
         kept_bounce: wanted.kept_light,
+        shared_bounce: wanted.shared_bounce,
+        generate_frames: wanted.generate_frames,
         resampling: wanted.resampling,
         contact_occlusion: wanted.contact_shadows,
         edge_smoothing: wanted.smooth_edges,
@@ -160,6 +173,26 @@ mod tests {
             budget: 15.0,
         };
         assert_eq!(fineness(&Graphics::default(), usual), usual);
+    }
+
+    #[test]
+    fn a_game_chooses_the_way_of_lighting_and_the_frames_between() {
+        let of = |lighting| {
+            let wanted = Graphics {
+                lighting,
+                shared_bounce: true,
+                generate_frames: true,
+                filter: Filter::Photo,
+                ..Graphics::default()
+            };
+            chosen(&wanted, Upscaler::BuiltIn, Settings::default())
+        };
+        let direct = |shadows| Light::Direct { shadows };
+        assert_eq!(of(Lighting::Traced).lighting, Light::Traced);
+        assert_eq!(of(Lighting::Direct).lighting, direct(Shadows::Mapped));
+        assert_eq!(of(Lighting::DirectRays).lighting, direct(Shadows::Traced));
+        let all = of(Lighting::Direct);
+        assert!(all.shared_bounce && all.generate_frames && all.filter == PictureFilter::Photo);
     }
 
     #[test]
