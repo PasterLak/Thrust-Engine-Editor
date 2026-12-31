@@ -19,6 +19,15 @@ const KINDS: [&str; 7] = [
     "rules",
     "minds",
 ];
+const THANKS: [&str; 7] = [
+    "license",
+    "licence",
+    "credits",
+    "notice",
+    "copying",
+    "attribution",
+    "sources",
+];
 const QUOTES: [char; 3] = ['"', '\'', '`'];
 const HOLES: [char; 4] = ['{', '%', '$', '#'];
 
@@ -135,6 +144,19 @@ fn pieces(scripts: &str, all: &[String]) -> (Vec<String>, Vec<String>) {
     (starts, endings)
 }
 
+fn is_thanks(path: &str) -> bool {
+    let is_text = |name: &str| {
+        name.rsplit_once('.')
+            .is_none_or(|(_, end)| ["txt", "md", "license", "pdf"].contains(&end))
+    };
+    let path = path.to_lowercase();
+    let name = path.rsplit('/').next().unwrap_or(&path);
+    is_text(name)
+        && path
+            .split('/')
+            .any(|part| THANKS.iter().any(|word| part.starts_with(word)))
+}
+
 pub fn used(root: &Path) -> Result<Vec<String>> {
     let (mut all, words_of_scripts) = (assets(root), words(root, &["scripts"])?);
     let words = words(root, &KINDS)?;
@@ -153,7 +175,9 @@ pub fn used(root: &Path) -> Result<Vec<String>> {
     let spoken = |path: &str| path.split_once('/').is_some_and(|(top, _)| top == FOLDER);
     let mut keep: HashSet<String> = all
         .iter()
-        .filter(|path| named(path) || made(path) || spoken(path) || packs::is_pack(Path::new(path)))
+        .filter(|path| {
+            named(path) || made(path) || spoken(path) || is_thanks(path) || packs::is_pack(Path::new(path))
+        })
         .cloned()
         .collect();
     let fields = keep.iter().filter(|path| path.ends_with(".scatter"));
@@ -397,6 +421,7 @@ mod tests {
         );
         write("assets/models/lamp/lamp.bin", "x");
         write("assets/models/lamp/notes.txt", "x");
+        write("assets/models/lamp/LICENSE.txt", "x");
         write("assets/languages/de.txt", "Start = Los");
         write(
             "scenes/main.scene.json",
@@ -431,6 +456,7 @@ mod tests {
             found,
             [
                 "languages/de.txt",
+                "models/lamp/LICENSE.txt",
                 "models/lamp/lamp.bin",
                 "models/lamp/lamp.gltf",
                 "textures/wall.alpha.png",
@@ -467,6 +493,7 @@ mod tests {
             found,
             [
                 "languages/de.txt",
+                "models/lamp/LICENSE.txt",
                 "models/lamp/notes.txt",
                 "textures/old.alpha.png",
                 "textures/old.png"
