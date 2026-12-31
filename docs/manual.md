@@ -397,7 +397,7 @@ A material file has more fields for such worlds. In the properties of a material
 
 ### Traced light in a headset
 
-A project whose light is traced uses Vulkan and traced light in the headset as well. Settings that work only for one eye (DLSS, HDR, path tracing and others) are left out by themselves. When the time of a picture runs short, the resolution goes down before pictures are lost. If the card or the headset program cannot do it, the ordinary light takes over and a line says why.
+A project whose light is traced uses Vulkan and traced light in the headset as well. Settings that work only for one eye (DLSS, HDR, path tracing and others) are left out by themselves. When the time of a picture runs short, the resolution goes down before pictures are lost, and it comes back within seconds when the heavy place is behind. Light is worked out for every dot in the middle of the view and for a part of them near the edge of the lenses. If the card or the headset program cannot do it, the ordinary light takes over and a line says why.
 - The times of `Look without a headset` are too long while other programs use the card.
 
 ![A menu that stands in the room](pictures/world-interface.jpg)

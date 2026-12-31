@@ -1,6 +1,8 @@
 #[cfg(feature = "rays")]
 use super::rays::Rays;
 #[cfg(feature = "rays")]
+use super::tuning::fineness;
+#[cfg(feature = "rays")]
 use crate::settings::Fineness;
 #[cfg(feature = "rays")]
 use std::sync::Arc;
@@ -8,7 +10,7 @@ use std::sync::Arc;
 use thrust_asset::AssetStore;
 use thrust_core::HostLayer;
 #[cfg(feature = "rays")]
-use thrust_core::{Result, math::Vec2};
+use thrust_core::{Result, ScaleController, ScaleLimits, math::Vec2};
 #[cfg(feature = "rays")]
 use thrust_gl::{Environment, Eyes, MaterialFlags, SurfaceShader};
 #[cfg(feature = "live")]
@@ -19,7 +21,57 @@ use thrust_gpu::{Gpu, HostImage};
 use thrust_render::{Settings, Upscaler};
 
 #[cfg(feature = "rays")]
-const SHARE: f32 = 850.0;
+const SHARE: f32 = 900.0;
+#[cfg(feature = "rays")]
+const CENTRE: f32 = 0.5;
+#[cfg(feature = "rays")]
+const WARM_UP: u32 = 90;
+#[cfg(feature = "rays")]
+const HITCH: f32 = 1.5;
+#[cfg(feature = "rays")]
+const LOWEST: f32 = 0.7;
+#[cfg(feature = "rays")]
+const STEP: f32 = 0.05;
+
+#[cfg(feature = "rays")]
+pub(super) struct EyePace {
+    highest: f32,
+    budget: f32,
+    warm: u32,
+    control: ScaleController,
+}
+
+#[cfg(feature = "rays")]
+impl EyePace {
+    fn new(highest: f32, budget: f32) -> Self {
+        Self {
+            highest,
+            budget,
+            warm: 0,
+            control: Self::from(highest, highest, budget),
+        }
+    }
+
+    fn from(first: f32, highest: f32, budget: f32) -> ScaleController {
+        ScaleController::new(ScaleLimits {
+            lowest: highest * LOWEST,
+            highest,
+            first,
+            step: highest * STEP,
+            budget,
+        })
+    }
+
+    fn record(&mut self, time: f32) -> Option<f32> {
+        self.warm += 1;
+        if self.warm < WARM_UP || !self.control.record(time.min(self.budget * HITCH)) {
+            return None;
+        }
+        let scale = self.control.scale();
+        self.control = Self::from(scale, self.highest, self.budget);
+        Some(scale)
+    }
+}
 
 #[derive(Clone, Copy)]
 pub enum Layers {
@@ -38,6 +90,7 @@ pub(super) fn for_two_eyes(settings: Settings) -> Settings {
         neural: None,
         paper_white: None,
         generate_frames: false,
+        foveation: Some(CENTRE),
         ..settings
     }
 }
@@ -70,14 +123,37 @@ impl Rays {
             return;
         }
         self.period = Some(period);
-        self.keep_to(Fineness {
-            budget: period * SHARE,
-            ..self.tuned.usual
-        });
+        self.eye_pace = self.make_eye_pace();
+    }
+
+    pub(super) fn make_eye_pace(&self) -> Option<EyePace> {
+        let period = self.period.filter(|period| *period > 0.0)?;
+        let usual = self.tuned.usual;
+        let fine = self
+            .tuned
+            .wanted
+            .as_ref()
+            .map_or(usual, |wanted| fineness(wanted, usual));
+        (fine.budget > 0.0).then(|| EyePace::new(fine.scale, period * SHARE))
+    }
+
+    fn keep_eye_pace(&mut self) -> Result<()> {
+        let time = self.renderer.stats().gpu_milliseconds;
+        let Some(pace) = self.eye_pace.as_mut().filter(|_| time > 0.0) else {
+            return Ok(());
+        };
+        let Some(scale) = pace.record(time) else {
+            return Ok(());
+        };
+        let wanted = Settings {
+            scale: Some(scale),
+            ..self.renderer.settings()
+        };
+        self.renderer.apply(&mut self.gpu, wanted)
     }
 
     pub fn render_eyes(&mut self, view: &Eyes<'_>, layers: &Layers, environment: &Environment) -> Result<()> {
-        self.keep_pace()?;
+        self.keep_eye_pace()?;
         #[cfg(feature = "live")]
         let kept = match layers {
             Layers::Kept => Some(self.kept()?),
@@ -133,5 +209,34 @@ mod tests {
         assert_eq!(given.upscaler, Upscaler::BuiltIn);
         assert!(given.neural.is_none() && given.paper_white.is_none() && !given.generate_frames);
         assert_eq!(given.sharpness, 0.3);
+    }
+
+    fn after(pace: &mut EyePace, frames: u32, cost: impl Fn(u32, f32) -> f32) -> f32 {
+        for frame in 0..frames {
+            let time = cost(frame, pace.control.scale());
+            pace.record(time);
+        }
+        pace.control.scale()
+    }
+
+    #[test]
+    fn a_rough_start_and_single_hitches_leave_the_picture_sharp() {
+        let mut pace = EyePace::new(0.6, 12.0);
+        let time = |frame: u32, _: f32| {
+            if frame < 80 || frame.is_multiple_of(200) {
+                90.0
+            } else {
+                9.0
+            }
+        };
+        assert_eq!(after(&mut pace, 2000, time), 0.6);
+    }
+
+    #[test]
+    fn a_heavy_place_costs_sharpness_only_while_it_lasts() {
+        let mut pace = EyePace::new(0.6, 12.0);
+        let heavy = after(&mut pace, 1000, |_, scale| 45.0 * scale * scale);
+        assert!(45.0 * heavy * heavy <= 12.0 && heavy > 0.45, "{heavy}");
+        assert_eq!(after(&mut pace, 1200, |_, scale| 20.0 * scale * scale), 0.6);
     }
 }

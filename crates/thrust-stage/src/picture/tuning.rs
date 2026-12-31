@@ -25,7 +25,7 @@ const MODES: [(Upscaling, Upscaler); 13] = [
 pub struct Tuned {
     pub usual: Fineness,
     pub upscaler: Upscaler,
-    wanted: Option<Graphics>,
+    pub(super) wanted: Option<Graphics>,
     state: GraphicsState,
 }
 
@@ -65,7 +65,7 @@ fn filter(own: Filter) -> PictureFilter {
     }
 }
 
-fn fineness(wanted: &Graphics, usual: Fineness) -> Fineness {
+pub(super) fn fineness(wanted: &Graphics, usual: Fineness) -> Fineness {
     if wanted.scale > 0.0 {
         return Fineness {
             scale: wanted.scale.clamp(COARSEST, 1.0),
@@ -125,6 +125,9 @@ impl Rays {
             }
             #[cfg(feature = "vr")]
             if self.period.is_some() {
+                if fine != known {
+                    self.eye_pace = self.make_eye_pace();
+                }
                 settings = super::eyes::for_two_eyes(settings);
             }
             self.focus_at(wanted.focus_distance);

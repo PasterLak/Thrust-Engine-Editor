@@ -41,6 +41,8 @@ pub struct Rays {
     gathers: bool,
     #[cfg(feature = "vr")]
     pub(super) period: Option<f32>,
+    #[cfg(feature = "vr")]
+    pub(super) eye_pace: Option<super::eyes::EyePace>,
     #[cfg(all(feature = "vr", feature = "live"))]
     pub(super) kept: Option<[BufferId; 2]>,
     pace: Option<ScaleController>,
@@ -163,6 +165,8 @@ impl Rays {
             gathers: false,
             #[cfg(feature = "vr")]
             period: None,
+            #[cfg(feature = "vr")]
+            eye_pace: None,
             #[cfg(all(feature = "vr", feature = "live"))]
             kept: None,
             pace: pace(scale),
