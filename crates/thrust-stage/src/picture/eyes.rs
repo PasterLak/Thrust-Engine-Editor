@@ -1,4 +1,6 @@
 #[cfg(feature = "rays")]
+use super::haste::Haste;
+#[cfg(feature = "rays")]
 use super::rays::Rays;
 #[cfg(feature = "rays")]
 use super::tuning::fineness;
@@ -21,8 +23,6 @@ use thrust_gpu::{Gpu, HostImage, UpscalerVendor};
 use thrust_render::{Settings, Upscaler};
 
 #[cfg(feature = "rays")]
-const SHARE: f32 = 900.0;
-#[cfg(feature = "rays")]
 const CENTRE: f32 = 0.5;
 #[cfg(feature = "rays")]
 const CENTRE_WITH_DLSS: f32 = 0.35;
@@ -40,13 +40,16 @@ pub(super) struct EyePace {
     highest: f32,
     budget: f32,
     warm: u32,
+    haste: Haste,
     control: ScaleController,
 }
 
 #[cfg(feature = "rays")]
 impl EyePace {
-    fn new(highest: f32, budget: f32) -> Self {
+    fn new(highest: f32, haste: Haste) -> Self {
+        let budget = haste.budget();
         Self {
+            haste,
             highest,
             budget,
             warm: 0,
@@ -62,6 +65,13 @@ impl EyePace {
             step: highest * STEP,
             budget,
         })
+    }
+
+    fn keep_up(&mut self, time: f32) {
+        if self.warm >= WARM_UP && self.haste.tick(time) {
+            self.budget = self.haste.budget();
+            self.control = Self::from(self.control.scale(), self.highest, self.budget);
+        }
     }
 
     fn record(&mut self, time: f32) -> Option<f32> {
@@ -140,7 +150,7 @@ impl Rays {
             .wanted
             .as_ref()
             .map_or(usual, |wanted| fineness(wanted, usual));
-        (fine.budget > 0.0).then(|| EyePace::new(fine.scale, period * SHARE))
+        (fine.budget > 0.0).then(|| EyePace::new(fine.scale, Haste::new(period)))
     }
 
     fn keep_eye_pace(&mut self) -> Result<()> {
@@ -148,6 +158,7 @@ impl Rays {
         let Some(pace) = self.eye_pace.as_mut().filter(|_| time > 0.0) else {
             return Ok(());
         };
+        pace.keep_up(time);
         let Some(scale) = pace.record(time) else {
             return Ok(());
         };
@@ -233,7 +244,7 @@ mod tests {
 
     #[test]
     fn a_rough_start_and_single_hitches_leave_the_picture_sharp() {
-        let mut pace = EyePace::new(0.6, 12.0);
+        let mut pace = EyePace::new(0.6, Haste::new(12.0 / 820.0));
         let time = |frame: u32, _: f32| {
             if frame < 80 || frame.is_multiple_of(200) {
                 90.0
@@ -246,7 +257,7 @@ mod tests {
 
     #[test]
     fn a_heavy_place_costs_sharpness_only_while_it_lasts() {
-        let mut pace = EyePace::new(0.6, 12.0);
+        let mut pace = EyePace::new(0.6, Haste::new(12.0 / 820.0));
         let heavy = after(&mut pace, 1000, |_, scale| 45.0 * scale * scale);
         assert!(45.0 * heavy * heavy <= 12.0 && heavy > 0.45, "{heavy}");
         assert_eq!(after(&mut pace, 1200, |_, scale| 20.0 * scale * scale), 0.6);

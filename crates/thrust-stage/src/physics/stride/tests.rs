@@ -149,6 +149,24 @@ fn it_climbs_stairs_but_not_a_tall_ledge() {
 }
 
 #[test]
+fn a_round_body_does_not_roll_onto_what_is_taller_than_its_step() {
+    for (tall, climbs) in [(0.25, true), (0.35, false), (0.45, false), (0.8, false)] {
+        let controller = CharacterController {
+            radius: 0.2,
+            step_up: 0.3,
+            slope: 55.0,
+            ..CharacterController::default()
+        };
+        let mut trial = Trial::new(0.0, controller);
+        trial.wall(Vec3::new(0.0, tall * 0.5, -2.0), Vec3::new(4.0, tall, 2.0), 0.0);
+        trial.go(Vec3::NEG_Z * 1.8, 70);
+        let at = trial.at();
+        assert_eq!(at.y > tall - 0.02, climbs, "{tall}: {at}");
+        assert!(climbs || at.y < 0.02, "{tall}: {at}");
+    }
+}
+
+#[test]
 fn it_walks_up_a_gentle_slope_and_slips_off_a_steep_one() {
     for (tilt, climbs) in [(30.0_f32, true), (60.0, false)] {
         let mut trial = Trial::new(0.0, CharacterController::default());

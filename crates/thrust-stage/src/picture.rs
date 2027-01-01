@@ -37,6 +37,8 @@ pub(crate) mod eyes;
 mod gather;
 mod graphics;
 mod ground;
+#[cfg(all(feature = "rays", feature = "vr"))]
+mod haste;
 mod husks;
 mod key;
 mod lamps;

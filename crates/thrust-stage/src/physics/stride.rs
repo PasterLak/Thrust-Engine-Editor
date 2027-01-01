@@ -170,6 +170,10 @@ impl Mover<'_> {
         let Some(landing) = self.below(over, up + SKIN) else {
             return (plain, false);
         };
+        let feet = self.shape.compute_aabb(&pose((from, self.turn))).mins.y;
+        if landing.point.y - feet > high.y + SKIN {
+            return (plain, false);
+        }
         let stepped = over - Vec3::Y * landing.far;
         if (stepped - from).dot(ahead) > gone + NUDGE * 2.0 {
             hits.truncate(known);
