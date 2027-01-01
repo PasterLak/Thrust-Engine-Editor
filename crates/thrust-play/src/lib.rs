@@ -20,6 +20,7 @@ pub mod graph;
 mod graphics;
 mod grasp;
 mod handset;
+mod indoors;
 mod joint;
 mod land;
 pub mod language;
@@ -80,6 +81,7 @@ pub use graph::{Graph, Graphs, Ways};
 pub use graphics::{Filter, FrameRate, Grade, Graphics, GraphicsState, Lighting, Upscaling};
 pub use grasp::{Grasp, Handheld};
 pub use handset::{Phone, Turned};
+pub use indoors::Indoors;
 pub use joint::{Bond, Joint};
 pub use land::{Land, Relief};
 pub use language::{Language, Phrasebook};
@@ -125,8 +127,8 @@ pub mod prelude {
         Actor, Air, Align, Appear, Backdrop, Baked, Bar, Body, Bond, Bone, Bones, Button, Camera, CameraArm,
         Car, CharacterController, Chase, Choice, Clock, Cloth, Collider, Controls, Decals, Does, Drag, Each,
         Effect, Entry, Feel, Field, Figure, Filter, Fingers, Follows, Frame, FrameRate, Gauge, Grade, Grain,
-        Graph, Graphics, GraphicsState, Graphs, Grasp, Gravity, Handheld, Holder, Hung, Joint, Lamp, Land,
-        Landing, Lasting, Lens, Level, Lighting, Look, Marks, Menu, Mix, Motion, Name, Outline, Photo,
+        Graph, Graphics, GraphicsState, Graphs, Grasp, Gravity, Handheld, Holder, Hung, Indoors, Joint, Lamp,
+        Land, Landing, Lasting, Lens, Level, Lighting, Look, Marks, Menu, Mix, Motion, Name, Outline, Photo,
         Picture, Pinch, Place, Plume, Press, Print, Profile, Radio, Reel, Repeat, Rooms, Rulebook, Saves,
         Scan, Scatter, Screen, Shape, Sight, Signals, Sound, Space, Sparks, Speech, Splash, Sprite, Stir,
         Stream, Studio, Text, Thing, Thumb, Tick, Tiles, Tip, Toggle, Touch, Touches, Track, Tracked, Tunes,

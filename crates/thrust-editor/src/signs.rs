@@ -140,7 +140,7 @@ pub fn of_part(part: &str) -> Icon {
         "Traits" => Icon::Ball,
         "Tracked" | "Fingers" | "Grasp" | "Handheld" | "hands" | "vr" => Icon::Goggles,
         "Formulas" => Icon::Bar,
-        "Weather" | "Air" => Icon::Sun,
+        "Weather" | "Air" | "Indoors" => Icon::Sun,
         "Picture" | "Graphics" | "Studio" => Icon::Paint,
         "Name" => Icon::Tag,
         "Body" | "Collider" => Icon::Weight,

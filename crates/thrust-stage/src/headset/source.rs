@@ -6,9 +6,10 @@ use crate::screen::Screen;
 use std::path::Path;
 #[cfg(feature = "live")]
 use std::path::PathBuf;
-use thrust_core::Result;
+use std::time::Duration;
 #[cfg(feature = "live")]
-use thrust_core::{Error, Fov};
+use thrust_core::Fov;
+use thrust_core::{Error, Result};
 use thrust_platform::GlContext;
 #[cfg(feature = "live")]
 use thrust_xr::SimulatedHead;
@@ -44,6 +45,9 @@ const fn model(name: &'static str, size: [u32; 2], rate: f32, sides: [f32; 4]) -
         sides,
     }
 }
+
+const PATIENCE: Duration = Duration::from_secs(10);
+const PAUSE: Duration = Duration::from_millis(20);
 
 pub enum Source {
     Worn(Box<thrust_xr::Session<GlContext>>),
@@ -97,7 +101,33 @@ pub fn find(place: &Place<'_>) -> Result<(Source, Screen)> {
     Ok((Source::Worn(Box::new(session)), show))
 }
 
+fn begins(mut poll: impl FnMut() -> Result<Phase>) -> Result<()> {
+    let since = std::time::Instant::now();
+    loop {
+        match poll()? {
+            Phase::Running | Phase::Focused => return Ok(()),
+            Phase::Ended => break,
+            Phase::Idle if since.elapsed() > PATIENCE => break,
+            Phase::Idle => std::thread::sleep(PAUSE),
+        }
+    }
+    Err(Error::new(
+        "xr.asleep",
+        "the headset does not answer, the game opens on the screen",
+    ))
+}
+
 impl Source {
+    pub fn begin(&mut self) -> Result<()> {
+        match self {
+            Self::Worn(session) => begins(|| session.poll()),
+            #[cfg(feature = "rays")]
+            Self::Traced(session) => begins(|| session.poll()),
+            #[cfg(feature = "live")]
+            Self::Simulated { .. } => Ok(()),
+        }
+    }
+
     #[cfg_attr(not(feature = "live"), allow(unused_variables))]
     pub fn next(&mut self, show: &mut Screen) -> Result<Seen> {
         match self {

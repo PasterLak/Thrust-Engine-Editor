@@ -92,6 +92,9 @@ impl Show {
             }
         }
         self.renderer.set_own_air(super::own_air::of(world));
+        #[cfg(feature = "rays")]
+        self.renderer
+            .set_indoors(super::own_air::indoors(world, self.lamps.beam));
         self.renderer
             .turn_backdrop(picture.sky_turn.to_radians(), picture.sky_light);
         let effects = if plain {

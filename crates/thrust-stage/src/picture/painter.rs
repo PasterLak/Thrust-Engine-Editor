@@ -180,6 +180,13 @@ impl Painter {
         both!(self, painter => painter.set_own_air(air), draft => draft.own_air = air);
     }
 
+    #[cfg(feature = "rays")]
+    pub fn set_indoors(&mut self, interior: thrust_scene::Interior) {
+        if let Self::Rays(painter) = self {
+            painter.set_indoors(interior);
+        }
+    }
+
     pub fn set_effects(&mut self, effects: Effects) -> Result<()> {
         match self {
             Self::Plain(painter) => {

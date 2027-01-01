@@ -1,5 +1,6 @@
 use crate::finish::Finish;
-use crate::settings::materials;
+use crate::settings::{materials, read};
+use serde_json::Value;
 use std::borrow::Cow;
 use std::path::Path;
 use std::sync::Once;
@@ -8,7 +9,19 @@ use thrust_gl::{Material, MaterialFlags};
 const ALWAYS: MaterialFlags =
     MaterialFlags(MaterialFlags::TEXTURED.0 | MaterialFlags::FOLIAGE.0 | MaterialFlags::GILDED.0);
 
+pub fn is_indoors(flags: MaterialFlags) -> bool {
+    flags == MaterialFlags::INDOOR
+}
+
+pub fn wants_rooms(folder: &Path) -> bool {
+    let settings = read(&folder.join("thrust.json")).unwrap_or_default();
+    settings.get("rooms").and_then(Value::as_bool) == Some(true)
+}
+
 pub fn of(folder: &Path) -> MaterialFlags {
+    if wants_rooms(folder) {
+        return MaterialFlags::INDOOR;
+    }
     let materials = materials(folder).into_iter();
     let needs = materials.map(|(_, value)| Finish::read(&value).material(true).needs());
     needs.fold(ALWAYS, |all, needs| all | needs)
@@ -44,6 +57,17 @@ mod tests {
     use thrust_gl::{Environment, Instance, Motion, SceneDesc, SceneMesh, View, Visibility};
     use thrust_play::Shape;
     use thrust_scene::{MaterialId, MeshId};
+
+    #[test]
+    fn a_house_is_prepared_for_rooms() {
+        let folder = std::env::temp_dir().join(format!("thrust-rooms-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        std::fs::write(folder.join("thrust.json"), "{}").unwrap();
+        assert!(!is_indoors(of(&folder)));
+        std::fs::write(folder.join("thrust.json"), r#"{ "rooms": true }"#).unwrap();
+        assert!(is_indoors(of(&folder)));
+        std::fs::remove_dir_all(&folder).unwrap();
+    }
 
     #[test]
     fn a_game_is_prepared_for_the_traits_of_its_materials() {

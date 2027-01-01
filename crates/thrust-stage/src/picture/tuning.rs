@@ -141,7 +141,7 @@ impl Rays {
                 if fine != known {
                     self.eye_pace = self.make_eye_pace();
                 }
-                settings = super::eyes::for_two_eyes(settings);
+                settings = super::eyes::for_two_eyes(settings, self.indoors());
             }
             self.focus_at(wanted.focus_distance);
             self.tuned.state.trouble.clear();

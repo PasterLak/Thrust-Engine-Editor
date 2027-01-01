@@ -1,3 +1,4 @@
+use crate::between::Between;
 use crate::curtain::{Curtain, Hold, Stage};
 use crate::eye::Eye;
 use crate::keys;
@@ -47,6 +48,7 @@ struct Game {
     traced: bool,
     last: std::time::Instant,
     owed: f32,
+    between: Between,
     struck: u32,
     frames: Option<u32>,
     times: Vec<f32>,
@@ -336,11 +338,19 @@ impl Host for Game {
         }
         while self.owed >= STEP {
             self.owed -= STEP;
+            if self.owed < STEP {
+                self.between.remember(&mut self.session.world)?;
+            }
             self.struck = 0;
             if self.session.advance()? {
                 return Ok(Flow::Exit);
             }
         }
+        let share = if self.session.films_now() {
+            1.0
+        } else {
+            self.owed / STEP
+        };
         let stepped = begun.elapsed().as_secs_f32();
         for (model, shape) in show.shapes.drain(..) {
             self.session.physics.learn(model, shape);
@@ -361,6 +371,7 @@ impl Host for Game {
                 eprintln!("shaders/{name}.glsl:{}: {}", flaw.line, flaw.text);
             }
         }
+        self.between.blend(&mut self.session.world, share);
         let eye = seen(show, &mut self.session.world)?;
         sounds.hear(&mut self.session.world, &eye.ear())?;
         let time = self.session.time();
@@ -369,6 +380,7 @@ impl Host for Game {
         let world = &mut self.session.world;
         let begun = std::time::Instant::now();
         show.draw(world, eye, [true, true], time, [passed, delta])?;
+        self.between.restore(&mut self.session.world);
         let drawn = begun.elapsed().as_secs_f32();
         self.session.film(show);
         let curtained = self.curtain.is_some();
@@ -461,7 +473,11 @@ pub fn run(open: impl FnOnce(&Path) -> Result<Session>) -> Result<()> {
             #[cfg(not(feature = "rays"))]
             traced: false,
         };
-        match crate::headset::find(&spot) {
+        let found = crate::headset::find(&spot).and_then(|(mut source, show)| {
+            source.begin()?;
+            Ok((source, show))
+        });
+        match found {
             Ok(source) => return crate::headset::wear(session, source),
             Err(error) => eprintln!("{error}"),
         }
@@ -490,6 +506,7 @@ pub fn run(open: impl FnOnce(&Path) -> Result<Session>) -> Result<()> {
         show: None,
         last: std::time::Instant::now(),
         owed: 0.0,
+        between: Between::default(),
         struck: 0,
         times: Vec::new(),
         work: Vec::new(),

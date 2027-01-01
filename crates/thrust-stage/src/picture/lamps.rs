@@ -7,7 +7,7 @@ use thrust_core::Result;
 use thrust_core::math::{Affine3A, Vec3A};
 use thrust_ecs::{Entity, World};
 use thrust_gl::{Lamp as Light, SceneDesc};
-use thrust_play::{Lamp, Lens, Profile};
+use thrust_play::{Indoors, Lamp, Lens, Name, Profile};
 use thrust_scene::LampId;
 use thrust_scene::Spot;
 
@@ -16,6 +16,7 @@ pub struct Lamps {
     shown: Vec<Light>,
     pictures: Vec<String>,
     lenses: HashMap<String, usize>,
+    pub(super) beam: Option<usize>,
 }
 
 fn glass(picture: &str) -> Surfaces {
@@ -126,6 +127,11 @@ impl Show {
             Some(light)
         };
         let wanted = entities.iter().filter_map(lit).collect();
+        let beam = world.resource::<Indoors>().map(|own| own.beam.as_str());
+        let is_beam = |entity: &Entity| world.get::<Name>(*entity).map(|name| name.text.as_str()) == beam;
+        self.lamps.beam = beam
+            .filter(|name| !name.is_empty())
+            .and_then(|_| entities.iter().position(is_beam));
         let Some(changed) = self.lamps.change(wanted) else {
             self.stale = true;
             return Ok(());

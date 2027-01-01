@@ -2,7 +2,7 @@
 use super::draft::Draft;
 use super::pen::Pen;
 use super::tuning::Tuned;
-use crate::needs::fitting;
+use crate::needs::{self, fitting};
 use crate::settings::Fineness;
 use std::borrow::Cow;
 use std::sync::Arc;
@@ -20,7 +20,7 @@ use thrust_platform::Window;
 use thrust_render::{Renderer, RendererConfig, Settings, Upscaler};
 #[cfg(feature = "live")]
 use thrust_render::{Still, StillDesc, StillProgress};
-use thrust_scene::{Board, Canvas};
+use thrust_scene::{Board, Canvas, Interior};
 use thrust_scene::{InstanceId, LampId, MaterialId, MeshId};
 
 const SETTLED: u32 = 48;
@@ -148,7 +148,11 @@ impl Rays {
             target_milliseconds: 100.0,
             fixed_scale: Some(scale.scale),
         };
-        let renderer = Renderer::with_surfaces(&mut gpu, &config, store, flags, &looks)?;
+        let renderer = if needs::is_indoors(flags) {
+            Renderer::for_interior(&mut gpu, &config, store, Interior::default())?
+        } else {
+            Renderer::with_surfaces(&mut gpu, &config, store, flags, &looks)?
+        };
         gpu.finish_pipelines()?;
         let tuned = Tuned::new(scale, &mut gpu);
         Ok(Self {
@@ -282,6 +286,15 @@ impl Rays {
 
     pub fn set_own_air(&mut self, air: Option<OwnAir>) {
         self.renderer.set_own_air(air);
+    }
+
+    #[cfg(feature = "vr")]
+    pub(super) fn indoors(&self) -> bool {
+        needs::is_indoors(self.flags)
+    }
+
+    pub fn set_indoors(&mut self, interior: Interior) {
+        self.renderer.set_interior(interior);
     }
 
     pub fn turn_backdrop(&mut self, turn: f32, light: f32) {

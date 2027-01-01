@@ -1,6 +1,7 @@
 use super::painter::Painter;
 use super::rays::Rays;
 use super::{Show, ground};
+use crate::needs;
 use crate::settings::Fineness;
 use std::sync::mpsc::{Receiver, TryRecvError, channel};
 use thrust_core::{Error, Result};
@@ -27,8 +28,13 @@ impl Show {
         let mut looks: Vec<_> = ground::looks().into();
         looks.extend(self.dresses.sources());
         let store = self.loader.store.clone();
+        let flags = if needs::wants_rooms(self.dresses.root()) {
+            MaterialFlags::INDOOR
+        } else {
+            MaterialFlags::ALL
+        };
         std::thread::spawn(move || {
-            let _ = deliver.send(Rays::new(size, scale, &store, looks, MaterialFlags::ALL));
+            let _ = deliver.send(Rays::new(size, scale, &store, looks, flags));
         });
         self.light = Light {
             coming: Some(coming),

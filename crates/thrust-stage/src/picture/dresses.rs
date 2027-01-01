@@ -65,6 +65,11 @@ pub fn sources(root: &Path) -> Vec<SurfaceShader> {
 }
 
 impl Dresses {
+    #[cfg(feature = "live")]
+    pub fn root(&self) -> &Path {
+        &self.root
+    }
+
     pub fn new(root: &Path) -> Self {
         Self {
             root: root.to_owned(),

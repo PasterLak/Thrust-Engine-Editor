@@ -85,7 +85,7 @@ pub enum Layers {
 }
 
 #[cfg(feature = "rays")]
-pub(super) fn for_two_eyes(settings: Settings) -> Settings {
+pub(super) fn for_two_eyes(settings: Settings, indoors: bool) -> Settings {
     let (upscaler, centre) = match settings.upscaler.vendor() {
         Some(UpscalerVendor::Dlss) => (Upscaler::DlssPerformance, CENTRE_WITH_DLSS),
         _ => (Upscaler::BuiltIn, CENTRE),
@@ -96,7 +96,7 @@ pub(super) fn for_two_eyes(settings: Settings) -> Settings {
         neural: None,
         paper_white: None,
         generate_frames: false,
-        foveation: Some(centre),
+        foveation: (!indoors).then_some(centre),
         ..settings
     }
 }
@@ -211,13 +211,14 @@ mod tests {
             sharpness: 0.3,
             ..Settings::default()
         };
-        let given = for_two_eyes(asked);
+        let given = for_two_eyes(asked, false);
         assert_eq!(given.upscaler, Upscaler::DlssPerformance);
         let other = Settings {
             upscaler: Upscaler::FsrQuality,
             ..asked
         };
-        assert_eq!(for_two_eyes(other).upscaler, Upscaler::BuiltIn);
+        assert_eq!(for_two_eyes(other, false).upscaler, Upscaler::BuiltIn);
+        assert!(given.foveation.is_some() && for_two_eyes(asked, true).foveation.is_none());
         assert!(given.neural.is_none() && given.paper_white.is_none() && !given.generate_frames);
         assert_eq!(given.sharpness, 0.3);
     }

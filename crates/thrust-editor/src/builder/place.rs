@@ -1,8 +1,11 @@
 use super::copy_folder;
 use serde_json::{Value, json};
-use std::io::Result;
+use std::io::{ErrorKind, Result};
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 
+const TRIES: u32 = 30;
+const PAUSE: Duration = Duration::from_millis(100);
 const DROPPED: [&str; 5] = ["cache", "assets.pack", "packed.txt", "light.pack", "thrust.json"];
 
 pub fn work(root: &Path) -> PathBuf {
@@ -33,6 +36,19 @@ pub fn base(root: &Path, name: &str) -> PathBuf {
     )
 }
 
+fn rename(from: &Path, to: &Path) -> Result<()> {
+    let mut tries = TRIES;
+    loop {
+        match std::fs::rename(from, to) {
+            Err(error) if tries > 0 && error.kind() == ErrorKind::PermissionDenied => {
+                tries -= 1;
+                std::thread::sleep(PAUSE);
+            }
+            done => return done,
+        }
+    }
+}
+
 fn clear(path: &Path) -> Result<()> {
     if path.is_dir() {
         std::fs::remove_dir_all(path)
@@ -59,9 +75,9 @@ pub fn settle(stage: &Path, place: &Path, known: &[String]) -> Result<()> {
     std::fs::create_dir_all(place)?;
     let near = place.join(".new");
     clear(&near)?;
-    if std::fs::rename(stage, &near).is_err() {
+    if rename(stage, &near).is_err() {
         copy_folder(stage, &near)?;
-        clear(stage)?;
+        let _ = clear(stage);
     }
     let mut names = Vec::new();
     for entry in std::fs::read_dir(&near)? {
@@ -73,12 +89,12 @@ pub fn settle(stage: &Path, place: &Path, known: &[String]) -> Result<()> {
         let old = place.join(format!(".old-{}", name.to_string_lossy()));
         let _ = clear(&old);
         if own.exists() {
-            std::fs::rename(&own, &old)?;
+            rename(&own, &old)?;
             if name == "data" {
                 keep_others(&old, &new, known)?;
             }
         }
-        std::fs::rename(&new, &own)?;
+        rename(&new, &own)?;
         let _ = clear(&old);
     }
     clear(&near)
@@ -117,6 +133,29 @@ mod tests {
         assert!(has("out/data/rules/a.rules").is_none() && has("out/data/cache/a").is_none());
         let left = std::fs::read_dir(root.join("out")).unwrap().count();
         assert_eq!((left, root.join("stage").exists()), (3, false));
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    #[cfg(windows)]
+    fn a_folder_held_for_a_moment_does_not_stop_the_export() {
+        let root = std::env::temp_dir().join(format!("thrust-held-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        for (path, text) in [("out/game.exe", "old"), ("stage/game.exe", "new")] {
+            let path = root.join(path);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(path, text).unwrap();
+        }
+        let mut holder = std::process::Command::new("ping")
+            .args(["-n", "2", "127.0.0.1"])
+            .current_dir(root.join("stage"))
+            .stdout(std::process::Stdio::null())
+            .spawn()
+            .unwrap();
+        settle(&root.join("stage"), &root.join("out"), &[]).unwrap();
+        holder.wait().unwrap();
+        assert_eq!(std::fs::read_to_string(root.join("out/game.exe")).unwrap(), "new");
+        assert!(!root.join("out/.new").exists());
         std::fs::remove_dir_all(root).unwrap();
     }
 

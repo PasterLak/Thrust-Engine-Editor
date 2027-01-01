@@ -1,4 +1,3 @@
-mod between;
 #[cfg(feature = "rays")]
 mod light;
 mod palms;
@@ -9,6 +8,7 @@ mod source;
 pub use source::simulated;
 pub use source::{Place as Spot, find};
 
+use crate::between::Between;
 use crate::eye::{Eye, matrix_of, places};
 use crate::picture::eyes::Layers;
 use crate::screen::{Screen, is_flat};
@@ -185,7 +185,7 @@ struct Game {
     home: Option<Pose>,
     pointing: pointing::Pointing,
     owed: f32,
-    between: between::Between,
+    between: Between,
     recall: f32,
     leaving: bool,
 }
@@ -299,7 +299,7 @@ pub fn wear(session: Session, (source, show): (Source, Screen)) -> Result<()> {
         home: None,
         pointing: pointing::Pointing::default(),
         owed: 0.0,
-        between: between::Between::default(),
+        between: Between::default(),
         recall: 0.0,
         leaving: false,
     };

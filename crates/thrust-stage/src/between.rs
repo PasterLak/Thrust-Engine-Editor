@@ -37,7 +37,7 @@ fn turn(rotation: Vec3) -> Quat {
 }
 
 #[derive(Default)]
-pub(super) struct Between {
+pub struct Between {
     before: Vec<(Entity, Spot)>,
     real: Vec<(Entity, Spot)>,
 }

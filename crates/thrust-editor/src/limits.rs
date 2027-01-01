@@ -18,6 +18,8 @@ fn range(part: &str, field: &str) -> Option<[f64; 2]> {
         ("Air", "density" | "haze") => share,
         ("Air", "around" | "light") => above,
         ("Air", "exposure") => [0.0, 64.0],
+        ("Indoors", "grain" | "fringe" | "relief") => share,
+        ("Indoors", "vignette" | "saturation" | "bloom" | "bloom_from" | "glitter" | "fog" | "heat") => above,
         ("Outline", "width") => above,
         ("Picture", "warmth" | "tint") => [-1.0, 1.0],
         ("Picture", "contrast" | "saturation" | "vignette") => [0.0, 4.0],

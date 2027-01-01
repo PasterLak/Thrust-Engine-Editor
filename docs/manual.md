@@ -266,6 +266,12 @@ A cave, a hall without end or deep water has no sun and no sky. Switch on `On` i
 
 Scripts and the timeline can change all of it, so every part of a level can have air of its own: `mut air: ResMut<Air>` in Rust, `self:set("Air.density", 0.01)` in Lua. An exposure near 0 is a fade to black, in a headset too.
 
+### Inside a house
+
+`"rooms": true` in `thrust.json` prepares traced light for games that play indoors. Lamps then light the air, flames, glazed tiles, puddles and old walls as in a dark house, and the group **Indoors** of **World** sets the rest: light of the sky in the windows, the moon, one lamp with a visible beam (`Lamp with a beam` holds its name), dust, fog on the floor, hot air above a fire, film grain, dark corners and how eyes get used to the light. Ambient light, haze and exposure come from **Own air**.
+
+Such a game has no weather, no ground, no sea and no shaders of its own in traced light. Ordinary light does not change.
+
 ### Graphics settings inside the game
 
 The group **Graphics** of **World** says how finely the game is drawn. Untouched, it leaves everything as the project settings say. Scripts, blocks and the timeline can change every value while the game runs, so a game can have its own settings menu.
@@ -395,7 +401,7 @@ A material file has more fields for such worlds. In the properties of a material
 
 | Setting | What it does |
 | --- | --- |
-| Starts in the headset | the exported game for Windows looks for a headset first; without one it opens a window |
+| Starts in the headset | the exported game for Windows looks for a headset first; without one, or when the headset does not answer within ten seconds, it opens a window |
 | Headset program | which of the installed programs is used from the editor, when there are several |
 | Play in the headset | runs the scene as it is now, saved or not. A game that starts in the headset has this button beside Play as well. Scripts that you save reach the running game. The scene in the editor closes meanwhile and leaves the memory of the graphics card to the headset, then it comes back. The first start prepares the shaders, which takes a few minutes; the headset shows the game when they are ready |
 | Look without a headset | runs two seconds at roughly the picture size, view and rate of a headset, saves what both eyes see into `renders` and compares the time of the graphics card with the time the headset gives it |
@@ -411,7 +417,7 @@ A material file has more fields for such worlds. In the properties of a material
 - **Fingers** bend a hand with the 26 joints of OpenXR by five values from 0 to 1. The thing needs an `Actor`. When the headset sees bare hands, the real fingers are shown and `seen` is true.
 - Text and buttons fixed on the screen are not shown in a headset, put them on a panel. 2D scenes do not work there.
 - **`Tilts`** of the part `Camera` leans the whole world with the thing the camera sits on, on the monitor and in the headset: for coasters, planes and ships. Without it the horizon always stays level, which is easier on the stomach.
-- Things move between two steps of the game, so a ride looks smooth at 90 or 120 pictures a second.
+- Things move between two steps of the game, so a ride looks smooth at 90 or 120 pictures a second. Exported games on a screen do the same.
 
 ### Traced light in a headset
 
