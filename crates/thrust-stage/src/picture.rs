@@ -90,10 +90,16 @@ const ROOM: SceneRoom = SceneRoom {
     megabytes: 192,
     upload_megabytes: 64,
 };
+#[cfg(feature = "rays")]
 const FIRST_ROOM: [u32; 2] = if cfg!(feature = "live") {
     [ROOM.megabytes, ROOM.upload_megabytes]
 } else {
     [64, 16]
+};
+const PLAIN_ROOM: [u32; 2] = if cfg!(feature = "live") {
+    [64, 64]
+} else {
+    [16, 16]
 };
 
 struct Drawn {
@@ -243,6 +249,11 @@ impl Show {
     }
 
     fn loaded_by(loader: Loader, renderer: Painter, root: &Path) -> Result<Self> {
+        let spare = match renderer {
+            #[cfg(feature = "rays")]
+            Painter::Rays(_) => FIRST_ROOM,
+            _ => PLAIN_ROOM,
+        };
         let mut show = Self {
             root: root.to_owned(),
             warmth: Warmth::default(),
@@ -276,7 +287,7 @@ impl Show {
             trouble: String::new(),
             husks: husks::Husks::default(),
             patient: false,
-            spare: FIRST_ROOM,
+            spare,
             arrived: false,
             solids: QuickMap::default(),
             drawn: QuickMap::default(),

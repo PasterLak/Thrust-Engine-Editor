@@ -34,7 +34,7 @@ pub(super) struct Stand<'a> {
 }
 
 fn grown([own, upload]: [u32; 2]) -> [u32; 2] {
-    let most = |now: u32, most: u32| (now * 2).min(most);
+    let most = |now: u32, most: u32| (now * 4).min(most);
     [most(own, ROOM.megabytes), most(upload, ROOM.upload_megabytes)]
 }
 
@@ -246,8 +246,8 @@ mod tests {
 
     #[test]
     fn spare_room_grows_when_it_was_short_and_then_stops() {
-        assert_eq!(grown([64, 32]), [128, 64]);
-        assert_eq!(grown([128, 64]), [192, 64]);
+        assert_eq!(grown([16, 16]), [64, 64]);
+        assert_eq!(grown([64, 16]), [192, 64]);
         assert_eq!(grown([192, 64]), [192, 64]);
     }
 }

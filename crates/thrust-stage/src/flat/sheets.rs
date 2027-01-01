@@ -3,11 +3,12 @@ use super::pictures::Pixels;
 use thrust_core::Result;
 
 pub const SIDE: u32 = 2048;
+const FIRST: u32 = 1024;
 pub const LARGEST: u32 = 512;
 const EDGE: u32 = 8;
 
-#[derive(Default)]
 pub struct Shelves {
+    side: u32,
     rows: Vec<[u32; 3]>,
     high: u32,
 }
@@ -29,15 +30,24 @@ fn room(side: u32) -> u32 {
 }
 
 impl Shelves {
+    fn new(side: u32) -> Self {
+        Self {
+            side,
+            rows: Vec::new(),
+            high: 0,
+        }
+    }
+
     pub fn take(&mut self, size: [u32; 2]) -> Option<[u32; 2]> {
         let [wide, high] = size.map(room);
-        let fits = |row: &&mut [u32; 3]| row[2] + wide <= SIDE && row[1] >= high && row[1] <= high * 3 / 2;
+        let side = self.side;
+        let fits = |row: &&mut [u32; 3]| row[2] + wide <= side && row[1] >= high && row[1] <= high * 3 / 2;
         if let Some(row) = self.rows.iter_mut().filter(fits).min_by_key(|row| row[1]) {
             let place = [row[2], row[0]];
             row[2] += wide;
             return Some(place.map(|side| side + EDGE));
         }
-        if self.high + high > SIDE || wide > SIDE {
+        if self.high + high > side || wide > side {
             return None;
         }
         let place = [EDGE, self.high + EDGE];
@@ -69,10 +79,11 @@ impl Sheets {
         let (index, place) = match found {
             Some(found) => found,
             None => {
-                let mut shelves = Shelves::default();
+                let side = if self.list.is_empty() { FIRST } else { SIDE };
+                let mut shelves = Shelves::new(side);
                 let place = shelves.take(pixels.size).unwrap_or([EDGE; 2]);
                 self.list.push(Sheet {
-                    texture: gpu.sheet(SIDE, crisp)?,
+                    texture: gpu.sheet(side, crisp)?,
                     crisp,
                     shelves,
                     stale: false,
@@ -84,7 +95,7 @@ impl Sheets {
         let sheet = &mut self.list[index];
         gpu.fill(&sheet.texture, place.map(|side| side - EDGE), size, &rgba)?;
         sheet.stale = true;
-        let side = SIDE as f32;
+        let side = sheet.shelves.side as f32;
         let [x, y] = place.map(|at| at as f32 / side);
         let [wide, high] = pixels.size.map(|at| at as f32 / side);
         Ok((index, [x, y, x + wide, y + high]))
@@ -111,19 +122,25 @@ mod tests {
 
     #[test]
     fn places_never_overlap_and_the_sheet_fills_up() {
-        let mut shelves = Shelves::default();
+        for (side, least) in [(FIRST, 35), (SIDE, 150)] {
+            fill(side, least);
+        }
+    }
+
+    fn fill(side: u32, least: usize) {
+        let mut shelves = Shelves::new(side);
         let mut taken: Vec<[u32; 4]> = Vec::new();
         for number in 0u32.. {
             let size = [16 + number * 37 % 200, 16 + number * 53 % 120];
             let Some([x, y]) = shelves.take(size) else { break };
             let own = [x - EDGE, y - EDGE, x + size[0] + EDGE, y + size[1] + EDGE];
-            assert!(own[2] <= SIDE && own[3] <= SIDE);
+            assert!(own[2] <= side && own[3] <= side);
             let apart =
                 |old: &[u32; 4]| own[0] >= old[2] || own[2] <= old[0] || own[1] >= old[3] || own[3] <= old[1];
             assert!(taken.iter().all(apart));
             taken.push(own);
         }
-        assert!(taken.len() > 150, "{}", taken.len());
+        assert!(taken.len() > least, "{}", taken.len());
     }
 
     #[test]

@@ -270,7 +270,16 @@ impl Painter {
         match self {
             #[cfg(feature = "rays")]
             Self::Rays(painter) => painter.about(),
-            _ => String::from("plain"),
+            Self::Plain(painter) => {
+                let used = painter.memory();
+                let [textures, geometry, targets] =
+                    [used.textures, used.geometry, used.targets].map(|bytes| bytes as f32 / 1048576.0);
+                format!(
+                    "plain, textures {textures:.1} MB, geometry {geometry:.1} MB, targets {targets:.1} MB,"
+                )
+            }
+            #[cfg(feature = "live")]
+            Self::Draft(_) => String::from("plain"),
         }
     }
 
