@@ -663,6 +663,7 @@ Windows also exports for Linux, and Linux for Windows. A game with C# gets the .
   - `One small file`, the usual choice: the export prepares all models and pictures of `assets` and packs them into `data/assets.pack`. The files they were made from are left out, except pictures that scenes, prefabs or scripts name, sounds and skies. A village of 2.2 GB came down to 0.8 GB. The export takes a minute or two longer for so much.
   - `Prepared`: the finished files lie in `data/cache` beside the originals. The export is faster, but the game takes up to twice the room of its files.
   - `As they are`: the game prepares everything itself, so its first start is slow.
+- Sounds go into the game as they are. Keep music as `.ogg`, `.mp3` or `.flac`: a tenth to a half of a `.wav`. Such files longer than ten seconds also stay small in memory, the game unpacks them while they play.
 - The first two work for the system of this PC only; other exports prepare the files at their first start. The project itself is never changed.
 - A line `warning:` with the name of a file in the output of the export means that this file could not be prepared.
 - Files of `assets` that nothing uses stay out of the game. The export says how many and how large they are and lists them in `dist/left-out.txt`. A script that puts a path together keeps everything that fits its known part: `"rocks/" .. name` keeps the folder `rocks`. Licences and credits always stay. If a file is missing in the game, write its whole path in a script or switch **Leave out files nobody uses** off.

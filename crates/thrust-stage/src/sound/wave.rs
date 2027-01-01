@@ -12,6 +12,7 @@ pub type Reader = OggStreamReader<Cursor<Arc<[u8]>>>;
 pub enum Body {
     Whole(Vec<i16>),
     Long(Arc<[u8]>),
+    Packed(Track),
 }
 
 pub struct Wave {
@@ -42,6 +43,10 @@ pub fn frame_of(samples: &[i16]) -> Frame {
         [one] => [level(*one); 2],
         [left, right, ..] => [level(*left), level(*right)],
     }
+}
+
+pub fn whole(level: f32) -> i16 {
+    (level.clamp(-1.0, 1.0) * 32767.0) as i16
 }
 
 fn length(bytes: &[u8]) -> Option<u64> {
@@ -112,10 +117,20 @@ impl Wave {
 
     fn from_packed(bytes: Vec<u8>) -> Result<Self> {
         let track = Track::open(bytes).map_err(|_| broken("not a WAV, OGG, MP3 or FLAC file"))?;
+        let rate = track.rate() as f32;
+        if let Some(frames) = track.frames().filter(|frames| *frames as f32 / rate > LONG) {
+            return Ok(Self {
+                body: Body::Packed(track),
+                channels: 2,
+                rate,
+                seconds: (frames as f64 / f64::from(rate)) as f32,
+            });
+        }
         let frames = track.decode()?;
-        let whole = |level: f32| (level.clamp(-1.0, 1.0) * 32767.0) as i16;
-        let samples = frames.into_iter().flatten().map(whole).collect();
-        Self::new(samples, 2, track.rate() as f32)
+        if frames.iter().all(|[left, right]| left == right) {
+            return Self::new(frames.iter().map(|[level, _]| whole(*level)).collect(), 1, rate);
+        }
+        Self::new(frames.into_iter().flatten().map(whole).collect(), 2, rate)
     }
 
     fn from_wav(bytes: &[u8]) -> Result<Self> {
@@ -144,7 +159,7 @@ impl Wave {
     pub fn frames(&self) -> usize {
         match &self.body {
             Body::Whole(samples) => samples.len() / self.channels,
-            Body::Long(_) => (f64::from(self.seconds) * f64::from(self.rate)) as usize,
+            Body::Long(_) | Body::Packed(_) => (f64::from(self.seconds) * f64::from(self.rate)) as usize,
         }
     }
 }

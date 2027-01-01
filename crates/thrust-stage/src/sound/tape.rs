@@ -1,8 +1,9 @@
-use super::wave::{Body, Reader, Wave, frame_of, open};
+use super::wave::{Body, Reader, Wave, frame_of, open, whole};
 use std::sync::Arc;
 use std::sync::mpsc::{Receiver, SyncSender, TryRecvError, sync_channel};
 use std::thread;
-use thrust_audio::Frame;
+use thrust_audio::{Frame, Track};
+use thrust_core::Result;
 
 const PIECE: usize = 8192;
 const AHEAD: usize = 4;
@@ -78,22 +79,60 @@ fn unpack(bytes: &Arc<[u8]>, mut start: u64, again: bool, pieces: &SyncSender<Ve
     }
 }
 
+fn play(track: &Track, mut start: u64, again: bool, pieces: &SyncSender<Vec<i16>>) -> Result<()> {
+    let mut block = [[0.0; 2]; PIECE / 2];
+    loop {
+        let mut reader = track.reader()?;
+        if start > 0 {
+            reader.seek(start)?;
+        }
+        let mut any = start > 0;
+        loop {
+            let count = reader.read(&mut block)?;
+            any |= count > 0;
+            let piece = block[..count].iter().flatten().map(|level| whole(*level));
+            if pieces.send(piece.collect()).is_err() {
+                return Ok(());
+            }
+            if count < block.len() {
+                break;
+            }
+        }
+        if !again || !any {
+            return Ok(());
+        }
+        start = 0;
+    }
+}
+
 impl Tape {
     pub fn new(wave: Arc<Wave>, at: f32, again: bool) -> Self {
         let index = (f64::from(at.max(0.0)) * f64::from(wave.rate)) as usize;
         let index = index.min(wave.frames().saturating_sub(1));
-        let feed = if let Body::Long(bytes) = &wave.body {
-            let (sender, pieces) = sync_channel(AHEAD);
-            let bytes = bytes.clone();
-            thread::spawn(move || unpack(&bytes, index as u64, again, &sender));
-            Some(Feed {
-                pieces,
-                piece: Vec::new(),
-                used: 0,
-            })
-        } else {
-            None
+        let (sender, pieces) = sync_channel(AHEAD);
+        let start = index as u64;
+        let is_fed = match &wave.body {
+            Body::Whole(_) => false,
+            Body::Long(bytes) => {
+                let bytes = bytes.clone();
+                thread::spawn(move || unpack(&bytes, start, again, &sender));
+                true
+            }
+            Body::Packed(track) => {
+                let track = track.clone();
+                thread::spawn(move || {
+                    if let Err(error) = play(&track, start, again, &sender) {
+                        eprintln!("{error}");
+                    }
+                });
+                true
+            }
         };
+        let feed = is_fed.then(|| Feed {
+            pieces,
+            piece: Vec::new(),
+            used: 0,
+        });
         Self {
             wave,
             feed,
@@ -203,9 +242,9 @@ mod tests {
         }
     }
 
-    fn loud(at: f32, seconds: f32) -> (f32, f32, bool) {
-        let wave = Arc::new(Wave::read(include_bytes!("long.ogg").to_vec()).unwrap());
-        assert!(matches!(wave.body, Body::Long(_)) && (wave.seconds - 14.0).abs() < 0.1);
+    fn loud(file: &[u8], at: f32, seconds: f32) -> (f32, f32, bool) {
+        let wave = Arc::new(Wave::read(file.to_vec()).unwrap());
+        assert!(!matches!(wave.body, Body::Whole(_)) && (wave.seconds - 14.0).abs() < 0.1);
         let mut tape = Tape::new(wave, at, false);
         let (mut first, mut right) = (f32::MAX, 0.0f32);
         let mut count = 0;
@@ -227,13 +266,40 @@ mod tests {
 
     #[test]
     fn long_music_is_unpacked_while_it_plays() {
-        let (first, right, ended) = loud(0.0, 20.0);
-        assert!(
-            (first - 7.0).abs() < 0.1 && right < 0.05 && ended,
-            "{first} {right}"
-        );
-        let (first, ..) = loud(5.0, 20.0);
-        assert!((first - 2.0).abs() < 0.02, "{first}");
-        assert!(loud(9.0, 1.0).0 < 0.1);
+        let files = [
+            &include_bytes!("long.ogg")[..],
+            include_bytes!("long.mp3"),
+            include_bytes!("long.flac"),
+        ];
+        for file in files {
+            let (first, right, ended) = loud(file, 0.0, 20.0);
+            assert!(
+                (first - 7.0).abs() < 0.1 && right < 0.05 && ended,
+                "{first} {right}"
+            );
+            let (first, ..) = loud(file, 5.0, 20.0);
+            assert!((first - 2.0).abs() < 0.02, "{first}");
+            assert!(loud(file, 9.0, 1.0).0 < 0.1);
+        }
+    }
+
+    #[test]
+    fn long_music_begins_again_without_a_gap() {
+        let wave = Arc::new(Wave::read(include_bytes!("long.mp3").to_vec()).unwrap());
+        let frames = wave.frames();
+        let mut tape = Tape::new(wave, 13.0, true);
+        let (mut heard, mut quiet) = (0, 0);
+        while heard < frames {
+            let share = tape.share;
+            tape.sample(0.999, 11_025.0);
+            assert!(!tape.ended);
+            if tape.share == share {
+                quiet += 1;
+                assert!(quiet < 20_000);
+                thread::sleep(std::time::Duration::from_millis(1));
+            } else {
+                heard += 1;
+            }
+        }
     }
 }
