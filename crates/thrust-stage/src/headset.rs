@@ -1,9 +1,11 @@
 #[cfg(feature = "rays")]
 mod light;
+mod mirror;
 mod palms;
 mod pointing;
 mod source;
 
+pub use mirror::Mirror;
 #[cfg(feature = "live")]
 pub use source::simulated;
 pub use source::{Place as Spot, find};
@@ -321,7 +323,7 @@ impl Game {
     }
 }
 
-pub fn wear(session: Session, (source, show): (Source, Screen)) -> Result<()> {
+pub fn wear(session: Session, (source, show): (Source, Screen), mut mirror: Option<Mirror>) -> Result<()> {
     if is_flat(&session.world) {
         drop(source);
         return Err(Error::new("xr.flat", "a flat scene cannot be shown in a headset"));
@@ -360,6 +362,9 @@ pub fn wear(session: Session, (source, show): (Source, Screen)) -> Result<()> {
         source.shake(felt)?;
         if let Some(shown) = shown {
             source.finish(shown)?;
+        }
+        if mirror.as_mut().is_some_and(Mirror::is_closed) {
+            (mirror, game.leaving) = (None, true);
         }
         if std::mem::take(&mut game.leaving) && source.leave()? {
             break;

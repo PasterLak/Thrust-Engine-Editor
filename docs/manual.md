@@ -402,7 +402,7 @@ A material file has more fields for such worlds. In the properties of a material
 
 | Setting | What it does |
 | --- | --- |
-| Starts in the headset | the exported game for Windows looks for a headset first; without one, or when the headset does not answer within ten seconds, it opens a window |
+| Starts in the headset | the exported game for Windows looks for a headset first; without one, or when the headset does not answer within ten seconds, it opens a window. With the program of Meta the monitor shows the picture of the headset in a window of the chosen size, and closing it ends the game; `"vr_window": false` in `thrust.json` leaves it out |
 | Headset program | which of the installed programs is used from the editor, when there are several |
 | Play in the headset | runs the scene as it is now, saved or not. A game that starts in the headset has this button beside Play as well. Scripts that you save reach the running game. The scene in the editor closes meanwhile and leaves the memory of the graphics card to the headset, then it comes back. The first start prepares the shaders, which takes a few minutes; the headset shows the game when they are ready |
 | Look without a headset | runs two seconds at roughly the picture size, view and rate of a headset, saves what both eyes see into `renders` and compares the time of the graphics card with the time the headset gives it |

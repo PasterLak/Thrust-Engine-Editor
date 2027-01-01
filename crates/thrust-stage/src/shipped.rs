@@ -463,6 +463,12 @@ pub fn run(open: impl FnOnce(&Path) -> Result<Session>) -> Result<()> {
     for problem in session.load(&scene)? {
         eprintln!("{problem}");
     }
+    let side = |index: usize, usual: u32| {
+        let side = settings
+            .get("window")
+            .and_then(|window| window.get(index)?.as_u64());
+        side.map_or(usual, |side| side.clamp(64, 16_384) as u32)
+    };
     let name = first.map(|path| Places::of(&folder).scene_name(&folder.join(path)));
     session.call(name.as_deref().unwrap_or("main"));
     #[cfg(feature = "vr")]
@@ -484,7 +490,12 @@ pub fn run(open: impl FnOnce(&Path) -> Result<Session>) -> Result<()> {
             Ok((source, show))
         });
         match found {
-            Ok(source) => return crate::headset::wear(session, source),
+            Ok(source) => {
+                let wanted = settings.get("vr_window").and_then(Value::as_bool) != Some(false);
+                let size = [side(0, 1280), side(1, 720)];
+                let mirror = wanted.then(|| crate::headset::Mirror::open(size)).flatten();
+                return crate::headset::wear(session, source, mirror);
+            }
             Err(error) => eprintln!("{error}"),
         }
     }
@@ -524,12 +535,6 @@ pub fn run(open: impl FnOnce(&Path) -> Result<Session>) -> Result<()> {
         full,
         pane: Pane::new(full),
         steady: settings.get("vsync").and_then(Value::as_bool) != Some(false),
-    };
-    let side = |index: usize, usual: u32| {
-        let side = settings
-            .get("window")
-            .and_then(|window| window.get(index)?.as_u64());
-        side.map_or(usual, |side| side.clamp(64, 16_384) as u32)
     };
     let config = WindowConfig {
         title: title.into(),

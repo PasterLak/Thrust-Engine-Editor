@@ -78,4 +78,5 @@ See the reports of `tools/drive.sh`. The list in `docs/manual.md` holds only wha
 | Triangles and light by lamps in `Sheet` | The stage builds them from masks and cells |
 | Shortcuts by the printed letter on Linux and macOS | `thrust-platform` tells a shortcut by the place of the key. On Windows the editor asks the system itself, `thrust-ui/src/drops.rs` |
 | Undo for a duplicated or new file | `work/disk/steps.rs` takes back new folders, names, moves and deletions |
+| A sharp centre (`foveation`) for houses in a headset, a small copy of an eye for the monitor | The room shaders of the engine have no `foveation.slang`. `Gpu::read` waits until the card is idle and `copy_to_buffer` takes the whole picture, so the stage opens the mirror of Meta instead, `headset/mirror.rs` |
 | File dialogs, waking the window from a thread | Missing in `thrust-platform` |

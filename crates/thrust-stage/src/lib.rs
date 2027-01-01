@@ -106,7 +106,7 @@ fn try_on(mut paths: impl Iterator<Item = PathBuf>) -> Result<()> {
     }
     let file = scene.file_name().unwrap_or_default().to_string_lossy();
     session.call(file.split('.').next().unwrap_or_default());
-    headset::wear(session, source)
+    headset::wear(session, source, None)
 }
 
 #[cfg(feature = "live")]
