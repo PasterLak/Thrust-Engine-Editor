@@ -4,6 +4,7 @@ use crate::eye::Eye;
 use crate::keys;
 #[cfg(feature = "rays")]
 use crate::loader::Loader;
+use crate::pane::Pane;
 use crate::phone;
 use crate::saves::{album, home};
 use crate::screen::{Screen, is_flat};
@@ -58,6 +59,7 @@ struct Game {
     parts: [Vec<f32>; 2],
     steady: bool,
     full: bool,
+    pane: Pane,
     free: bool,
     keyed: bool,
 }
@@ -257,6 +259,7 @@ impl Host for Game {
         if self.await_light(window)? {
             return Ok(Flow::WaitAtMost(std::time::Duration::from_millis(16)));
         }
+        self.pane.obey(&self.session.world, window, self.last);
         let delta = self.last.elapsed().as_secs_f32();
         self.last = std::time::Instant::now();
         let binding = self.session.awaits_key();
@@ -483,6 +486,7 @@ pub fn run(open: impl FnOnce(&Path) -> Result<Session>) -> Result<()> {
         }
     }
     let is_flat_scene = is_flat(&session.world);
+    let full = settings.get("fullscreen").and_then(Value::as_bool) == Some(true);
     let mut game = Game {
         free: is_flat_scene,
         keyed: false,
@@ -514,7 +518,8 @@ pub fn run(open: impl FnOnce(&Path) -> Result<Session>) -> Result<()> {
         parts: Default::default(),
         early: argument("--after").unwrap_or(0),
         frames: argument("--frames"),
-        full: settings.get("fullscreen").and_then(Value::as_bool) == Some(true),
+        full,
+        pane: Pane::new(full),
         steady: settings.get("vsync").and_then(Value::as_bool) != Some(false),
     };
     let side = |index: usize, usual: u32| {

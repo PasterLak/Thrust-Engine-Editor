@@ -10,7 +10,7 @@ use thrust_reflect::Registry;
 
 const EVENTS: usize = 1024;
 
-pub const INNER: [&str; 25] = [
+pub const INNER: [&str; 26] = [
     "Thing",
     "Speech",
     "Clock",
@@ -35,6 +35,7 @@ pub const INNER: [&str; 25] = [
     "Photo",
     "Reel",
     "FrameRate",
+    "Monitor",
     "Phone",
 ];
 
@@ -117,6 +118,7 @@ pub fn engine_types(registry: &mut Registry) {
         .resource::<crate::Graphics>()
         .resource::<crate::GraphicsState>()
         .resource::<crate::FrameRate>()
+        .resource::<crate::Monitor>()
         .resource::<crate::Phone>()
         .resource::<crate::Language>()
         .resource::<crate::Phrasebook>()
@@ -150,6 +152,7 @@ pub fn begin(world: &mut World) -> Result<()> {
     world.insert_resource(crate::Graphics::default());
     world.insert_resource(crate::GraphicsState::default());
     world.insert_resource(crate::FrameRate::default());
+    world.insert_resource(crate::Monitor::default());
     world.insert_resource(crate::Phone::default());
     world.insert_resource(crate::Language::default());
     world.insert_resource(Gravity::default());

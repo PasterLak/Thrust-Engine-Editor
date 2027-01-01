@@ -39,6 +39,7 @@ mod menu_keys;
 mod mods;
 #[cfg(feature = "rays")]
 mod needs;
+mod pane;
 mod paths;
 mod paused;
 mod phone;

@@ -26,6 +26,7 @@ mod land;
 pub mod language;
 mod layout;
 pub mod lua;
+mod monitor;
 pub(crate) use lua::tongues;
 pub mod maps;
 mod marks;
@@ -90,6 +91,7 @@ pub use layout::{
 };
 pub use marks::{Marks, Print, Splash, Stir};
 pub use minds::{Formulas, Mind};
+pub use monitor::{Monitor, WindowMode};
 pub use older::renew;
 pub use outline::Outline;
 pub use parts::{
@@ -128,11 +130,12 @@ pub mod prelude {
         Car, CharacterController, Chase, Choice, Clock, Cloth, Collider, Controls, Decals, Does, Drag, Each,
         Effect, Entry, Feel, Field, Figure, Filter, Fingers, Follows, Frame, FrameRate, Gauge, Grade, Grain,
         Graph, Graphics, GraphicsState, Graphs, Grasp, Gravity, Handheld, Holder, Hung, Indoors, Joint, Lamp,
-        Land, Landing, Lasting, Lens, Level, Lighting, Look, Marks, Menu, Mix, Motion, Name, Outline, Photo,
-        Picture, Pinch, Place, Plume, Press, Print, Profile, Radio, Reel, Repeat, Rooms, Rulebook, Saves,
-        Scan, Scatter, Screen, Shape, Sight, Signals, Sound, Space, Sparks, Speech, Splash, Sprite, Stir,
-        Stream, Studio, Text, Thing, Thumb, Tick, Tiles, Tip, Toggle, Touch, Touches, Track, Tracked, Tunes,
-        Upscaling, Values, Walker, Ways, Weather, Wheel, WorldPanel, part, resource,
+        Land, Landing, Lasting, Lens, Level, Lighting, Look, Marks, Menu, Mix, Monitor, Motion, Name,
+        Outline, Photo, Picture, Pinch, Place, Plume, Press, Print, Profile, Radio, Reel, Repeat, Rooms,
+        Rulebook, Saves, Scan, Scatter, Screen, Shape, Sight, Signals, Sound, Space, Sparks, Speech, Splash,
+        Sprite, Stir, Stream, Studio, Text, Thing, Thumb, Tick, Tiles, Tip, Toggle, Touch, Touches, Track,
+        Tracked, Tunes, Upscaling, Values, Walker, Ways, Weather, Wheel, WindowMode, WorldPanel, part,
+        resource,
     };
     pub use thrust_core::math::{EulerRot, Quat, Vec2, Vec3, Vec4};
     pub use thrust_core::{EventLog, Result};
