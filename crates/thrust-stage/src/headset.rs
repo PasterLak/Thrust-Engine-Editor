@@ -19,7 +19,7 @@ use thrust_core::{Error, Pose, Result};
 use thrust_ecs::{Entity, World};
 use thrust_gl::Eyes;
 use thrust_play::blocks::Moment;
-use thrust_play::{Button, Camera, Follows, Place, Thing, Tracked};
+use thrust_play::{Button, Camera, Follows, FrameRate, Place, Thing, Tracked};
 use thrust_xr::{Hand, Head};
 
 const MOST_STEPS: f32 = 5.0;
@@ -28,6 +28,7 @@ const RECALL: f32 = 0.7;
 const IDLE: f32 = 0.2;
 const TURNING: f32 = 700.0;
 const SHAKE_SECONDS: f32 = 0.05;
+const TOLD: f32 = 0.5;
 const STANDING: f32 = 1.6;
 
 fn joined(base: Pose, inner: Pose) -> Pose {
@@ -188,6 +189,7 @@ struct Game {
     between: Between,
     recall: f32,
     leaving: bool,
+    paced: [f32; 3],
 }
 
 impl Game {
@@ -228,8 +230,38 @@ impl Game {
                 self.between.remember(&mut self.session.world)?;
             }
             self.leaving |= self.session.advance()?;
+            if self.owed >= STEP {
+                let base = self.base(head)?;
+                follow(&mut self.session.world, base, head)?;
+            }
         }
         Ok(())
+    }
+
+    fn tell_pace(&mut self, delta: f32) {
+        let [frames, passed, worst] = &mut self.paced;
+        (*frames, *passed, *worst) = (*frames + 1.0, *passed + delta, worst.max(delta));
+        if *passed < TOLD {
+            return;
+        }
+        let (card, [width, height]) = self.show.effort();
+        let rate = FrameRate {
+            shown: *frames / *passed,
+            worst: *worst * 1000.0,
+            card,
+            width,
+            height,
+        };
+        if std::env::args().any(|word| word == "--pace") {
+            println!(
+                "{:.1} a second, worst {:.1} ms, {}",
+                rate.shown,
+                rate.worst,
+                self.show.about()
+            );
+        }
+        self.session.world.insert_resource(rate);
+        self.paced = [0.0; 3];
     }
 
     fn learn(&mut self) {
@@ -291,6 +323,7 @@ impl Game {
 
 pub fn wear(session: Session, (source, show): (Source, Screen)) -> Result<()> {
     if is_flat(&session.world) {
+        drop(source);
         return Err(Error::new("xr.flat", "a flat scene cannot be shown in a headset"));
     }
     let mut game = Game {
@@ -302,6 +335,7 @@ pub fn wear(session: Session, (source, show): (Source, Screen)) -> Result<()> {
         between: Between::default(),
         recall: 0.0,
         leaving: false,
+        paced: [0.0; 3],
     };
     let mut source = source;
     loop {
@@ -320,6 +354,7 @@ pub fn wear(session: Session, (source, show): (Source, Screen)) -> Result<()> {
         follow(&mut game.session.world, base, &head)?;
         game.steps(&head)?;
         game.learn();
+        game.tell_pace(head.delta);
         game.draw(&head, &layers)?;
         let felt = game.felt()?;
         source.shake(felt)?;

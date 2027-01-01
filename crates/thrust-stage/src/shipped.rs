@@ -477,7 +477,10 @@ pub fn run(open: impl FnOnce(&Path) -> Result<Session>) -> Result<()> {
             traced: false,
         };
         let found = crate::headset::find(&spot).and_then(|(mut source, show)| {
-            source.begin()?;
+            if let Err(error) = source.begin() {
+                drop(source);
+                return Err(error);
+            }
             Ok((source, show))
         });
         match found {
