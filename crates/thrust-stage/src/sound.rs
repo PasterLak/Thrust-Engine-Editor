@@ -8,22 +8,25 @@ use thrust_audio::{Frame, Output, Source};
 use thrust_core::math::Vec3;
 use thrust_core::{Error, Result};
 use thrust_ecs::{Entity, World};
-use thrust_play::{Acoustics, Mix, Place, Sound, Stream};
+use thrust_play::{Acoustics, Mix, Place, Sound, Soundtrack, Stream};
 
 use flow::Flow;
 use hall::{Around, Hall, Heard};
 use tape::Tape;
+use tune::Tune;
 use wave::Wave;
 
 mod flow;
 mod hall;
 mod tape;
+mod tune;
 mod wave;
 
 const JUMP: f32 = 0.5;
 const MOST_VOICES: usize = 64;
 const SMOOTH: f32 = 0.004;
 const BLOCK: usize = 512;
+const SPOKEN: f32 = 0.05;
 
 enum Order {
     Start(Entity, Box<Tape>),
@@ -32,6 +35,7 @@ enum Order {
     Silence,
     Stream(Vec<Frame>),
     Around(Box<thrust_audio::Mixer>),
+    Under(Box<thrust_audio::Band>),
 }
 
 struct Voice {
@@ -48,6 +52,7 @@ struct Mixer {
     voices: Vec<Voice>,
     flow: Flow,
     around: Option<Box<thrust_audio::Mixer>>,
+    under: Option<Box<thrust_audio::Band>>,
     block: Vec<Frame>,
 }
 
@@ -82,6 +87,7 @@ pub struct Sounds {
     streams: bool,
     recorder: Option<(Mixer, Sender<Order>)>,
     hall: Option<Hall>,
+    tune: Option<Tune>,
     allowed: bool,
     pub problems: Vec<String>,
 }
@@ -99,6 +105,7 @@ impl Mixer {
             voices: Vec::with_capacity(MOST_VOICES),
             flow,
             around: None,
+            under: None,
             block: vec![[0.0; 2]; BLOCK],
         }
     }
@@ -134,6 +141,17 @@ impl Mixer {
             }
             Order::Stream(frames) => self.flow.take(&frames),
             Order::Around(mixer) => self.around = Some(mixer),
+            Order::Under(band) => self.under = Some(band),
+        }
+    }
+}
+
+fn add(frames: &mut [Frame], block: &mut [Frame], rate: f32, source: &mut impl Source) {
+    for part in frames.chunks_mut(BLOCK) {
+        let block = &mut block[..part.len()];
+        source.fill(block, rate);
+        for (frame, more) in part.iter_mut().zip(block) {
+            *frame = [frame[0] + more[0], frame[1] + more[1]];
         }
     }
 }
@@ -159,13 +177,10 @@ impl Source for Mixer {
         });
         self.flow.add(frames, rate);
         if let Some(around) = &mut self.around {
-            for part in frames.chunks_mut(BLOCK) {
-                let block = &mut self.block[..part.len()];
-                around.fill(block, rate);
-                for (frame, more) in part.iter_mut().zip(block) {
-                    *frame = [frame[0] + more[0], frame[1] + more[1]];
-                }
-            }
+            add(frames, &mut self.block, rate, around.as_mut());
+        }
+        if let Some(under) = &mut self.under {
+            add(frames, &mut self.block, rate, under.as_mut());
         }
         for frame in frames {
             *frame = frame.map(f32::tanh);
@@ -202,6 +217,7 @@ impl Sounds {
             streams: false,
             recorder: None,
             hall: None,
+            tune: None,
             #[cfg(feature = "live")]
             allowed: std::env::var_os("THRUST_EDITOR_SILENT").is_none(),
             #[cfg(not(feature = "live"))]
@@ -285,6 +301,7 @@ impl Sounds {
         self.silence();
         self.playing.clear();
         self.hall = None;
+        self.tune = None;
         if wanted {
             let (sender, orders) = channel();
             let mixer = Mixer::new(orders, Flow::exact());
@@ -308,7 +325,17 @@ impl Sounds {
         }
     }
 
+    #[cfg(feature = "live")]
+    pub fn anew(&mut self) {
+        if let Some(tune) = &mut self.tune {
+            tune.anew();
+        }
+    }
+
     pub fn silence(&mut self) {
+        if let Some(tune) = &mut self.tune {
+            tune.rest();
+        }
         if !self.playing.is_empty() || std::mem::take(&mut self.streams) {
             self.playing.clear();
             if let Some(hall) = &mut self.hall {
@@ -321,6 +348,9 @@ impl Sounds {
     #[cfg(feature = "live")]
     pub fn forget(&mut self) {
         self.clips.clear();
+        if let Some(tune) = &mut self.tune {
+            tune.forget();
+        }
     }
 
     fn pour(&mut self, world: &mut World, level: f32) {
@@ -334,6 +364,22 @@ impl Sounds {
         let frames = frames.map(|frame| (frame * level).to_array()).collect();
         self.streams = true;
         self.order(Order::Stream(frames));
+    }
+
+    fn play_score(&mut self, score: &Soundtrack, mix: &Mix, spoken: bool) {
+        if self.tune.is_none() && !score.song.is_empty() && (self.allowed || self.recorder.is_some()) {
+            match Tune::new() {
+                Ok((tune, band)) => {
+                    self.order(Order::Under(Box::new(band)));
+                    self.tune = Some(tune);
+                }
+                Err(error) => self.problems.push(error.message),
+            }
+        }
+        if let Some(tune) = &mut self.tune {
+            let problems = tune.follow(score, &self.folder, mix.level(true), spoken);
+            self.problems.extend(problems);
+        }
     }
 
     fn open_hall(&mut self) {
@@ -359,6 +405,7 @@ impl Sounds {
         let mut query = world.query::<(Entity, &Sound, Option<&Place>), ()>()?;
         let mut now = HashMap::new();
         let mut orders = Vec::new();
+        let mut spoken = false;
         for (entity, sound, place) in query.on(world)?.iter() {
             if !sound.playing || sound.file.is_empty() {
                 continue;
@@ -367,6 +414,7 @@ impl Sounds {
             let spot = place.filter(|_| acoustics.is_some() && !sound.music && sound.reach > 0.0);
             let around = spot.is_some() && hall.is_some();
             let level = heard(sound, place, ear, &mix);
+            spoken |= sound.speech && level[0].max(level[1]) > SPOKEN;
             let Some(clip) = self.clip(&sound.file) else {
                 continue;
             };
@@ -427,6 +475,9 @@ impl Sounds {
         self.hall = hall;
         self.playing = now;
         orders.into_iter().for_each(|order| self.order(order));
+        if let Some(score) = world.resource::<Soundtrack>() {
+            self.play_score(score, &mix, spoken);
+        }
         Ok(())
     }
 }

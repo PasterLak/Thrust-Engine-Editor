@@ -147,6 +147,7 @@ impl Server {
         match text(message, "do") {
             "scene" => {
                 self.playing = false;
+                self.session.sounds.anew();
                 if let Some(mut binds) = self.session.world.resource_mut::<thrust_play::Binds>() {
                     binds.renew();
                 }

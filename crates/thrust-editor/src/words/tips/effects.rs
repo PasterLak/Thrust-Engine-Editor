@@ -368,6 +368,12 @@ pub const TIPS: &[Tip] = &[
         "Gehört zur Lautstärke der Musik. Aus: zu den Effekten.",
     ),
     (
+        "Sound.speech",
+        "The music of the world steps back while it is heard.",
+        "Музыка мира становится тише, пока он слышен.",
+        "Die Musik der Welt tritt zurück, solange es zu hören ist.",
+    ),
+    (
         "Sound.playing",
         "It is heard from the start of the game. Off: a script or a connection starts it.",
         "Звучит с начала игры. Выключено: запустит скрипт или связь.",

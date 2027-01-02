@@ -1168,6 +1168,15 @@ A Rust script can make sound itself, sample by sample: wind that follows the wea
 - Skip it while `clock.delta` is 0, then the sound pauses together with the game. It fades by itself when no frames come.
 - The stream goes through the volume of effects and is heard about a tenth of a second later. Keep filters and phases in a `static` of the script, not in the world.
 
+### Music of a scene
+
+**World**, `Music` plays a song below the sounds of a scene: WAV, OGG Vorbis, MP3 or FLAC. It is under the music volume.
+
+- Up to three **layers** play in step with the song, for example drums and strings. Their volume is 0 at first; a script brings them in: `self:set("Soundtrack.level_2", 1)` in Lua, `change Soundtrack.level_2 to 1` in blocks. All files need the same sample rate and should be equally long.
+- A script changes the song with `Soundtrack.song`. One song fades into the other in `Transition, seconds`. With `Change on the bar` the new one begins on the next bar of the present song; `Bar, seconds` tells how long a bar is (120 beats a minute, 4 beats a bar: 2). An empty song fades out.
+- The next scene goes on with the music without a gap if it names the same files.
+- Mark a `Sound` as `Is speech`, and the music steps back while it is heard, to `Volume under speech`.
+
 ### Sound around the head
 
 **World**, `Sound around` lets sounds come from where they are: from the left or right, from behind, from above. It is off in every project until you switch it on, because it changes how a scene sounds. Headphones show it best.

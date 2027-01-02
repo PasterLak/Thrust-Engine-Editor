@@ -118,6 +118,7 @@ pub fn engine_types(registry: &mut Registry) {
         .resource::<crate::Indoors>()
         .resource::<crate::Studio>()
         .resource::<crate::Acoustics>()
+        .resource::<crate::Soundtrack>()
         .resource::<crate::Graphics>()
         .resource::<crate::GraphicsState>()
         .resource::<crate::FrameRate>()
@@ -155,6 +156,7 @@ pub fn begin(world: &mut World) -> Result<()> {
     world.insert_resource(crate::Indoors::default());
     world.insert_resource(crate::Studio::default());
     world.insert_resource(crate::Acoustics::default());
+    world.insert_resource(crate::Soundtrack::default());
     world.insert_resource(crate::Graphics::default());
     world.insert_resource(crate::GraphicsState::default());
     world.insert_resource(crate::FrameRate::default());

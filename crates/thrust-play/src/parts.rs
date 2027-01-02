@@ -312,6 +312,7 @@ pub struct Sound {
     pub reach: f32,
     pub again: bool,
     pub music: bool,
+    pub speech: bool,
     pub playing: bool,
     pub at: f32,
 }
@@ -322,6 +323,7 @@ part!(Sound {
     reach: 20.0,
     again: false,
     music: false,
+    speech: false,
     playing: false,
     at: 0.0,
 });

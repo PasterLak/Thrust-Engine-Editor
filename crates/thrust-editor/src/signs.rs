@@ -142,7 +142,7 @@ pub fn of_part(part: &str) -> Icon {
         "Formulas" => Icon::Bar,
         "Weather" | "Air" | "Indoors" => Icon::Sun,
         "Picture" | "Graphics" | "Studio" => Icon::Paint,
-        "Acoustics" => Icon::Sound,
+        "Acoustics" | "Soundtrack" => Icon::Sound,
         "Name" => Icon::Tag,
         "Body" | "Collider" => Icon::Weight,
         "Car" | "Wheel" | "car" => Icon::Wheel,

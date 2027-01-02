@@ -53,6 +53,8 @@ fn range(part: &str, field: &str) -> Option<[f64; 2]> {
         ("Effect", "fading" | "shortest") => share,
         ("CharacterController", "slope") => [0.0, 89.0],
         ("Sound", "volume" | "pace" | "reach") => above,
+        ("Soundtrack", "volume" | "level_2" | "level_3" | "level_4" | "glide" | "fade" | "bar") => above,
+        ("Soundtrack", "speech") => share,
         ("Baked", "cell") => above,
         ("Scan" | "Screen", "opacity") => share,
         ("WorldPanel", "opacity") => share,

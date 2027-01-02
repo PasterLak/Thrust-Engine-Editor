@@ -60,7 +60,9 @@ pub fn fits_field(part: &str, field: &str, cargo: &Cargo) -> bool {
         ("Feel", field) if field.ends_with("_picture") => matches!(cargo, Cargo::Texture(_)),
         ("Feel", field) if field.ends_with("_sound") => matches!(cargo, Cargo::Sound(_)),
         (crate::plans::PART, "plan") => crate::plans::is_plan(cargo),
-        ("Sound", "file") => matches!(cargo, Cargo::Sound(_)),
+        ("Sound", "file") | ("Soundtrack", "song" | "layer_2" | "layer_3" | "layer_4") => {
+            matches!(cargo, Cargo::Sound(_))
+        }
         ("Screen", "file") => matches!(cargo, Cargo::Film(_)),
         ("Scan", "file") => matches!(cargo, Cargo::Scan(_)),
         ("Picture", "sky") => matches!(cargo, Cargo::Sky(_)),

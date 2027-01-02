@@ -373,6 +373,7 @@ fn control(
                     )
                     | ("Rooms", "light")
                     | ("Picture", "sky" | "snow_material")
+                    | ("Soundtrack", "song" | "layer_2" | "layer_3" | "layer_4")
                     | ("Sprite" | "Tiles" | "Lens" | "Bar", "picture")
                     | (
                         "Feel",

@@ -81,7 +81,7 @@ See the reports of `tools/drive.sh`. The list in `docs/manual.md` holds only wha
 | Pictures of light of glTF materials | The engine reads only the factor and leaves it out when the model has a picture for it |
 | Crash reports: shown by the game at its next start, a place in the editor to read them | `thrust-stage/src/crashes.rs` only writes them. macOS and Android know panics alone |
 | Sound around the head: ways through open doors, walls of several materials, a scene with a moving origin | `thrust-stage/src/sound/hall.rs`. `Space::set_openings` of the engine waits for places and how far they are open |
-| Music: layers, changes on the bar, stepping back for speech | `Music` of `thrust-audio`, engine `specs/062-music.md` |
+| Music: songs that change their tempo, more than four layers, hearing a song in the editor without playing | `thrust-stage/src/sound/tune.rs` over `Music` of `thrust-audio` |
 | Animation as a graph of states, feet that stay on the ground, moves chosen by the way ahead | `Graph`, `Stance` and `Matcher` of `thrust-animation` |
 | Games for several players, rooms, replays, voices | `thrust-net` and `Microphone` of `thrust-audio` are not used at all |
 | Things that break, soft bodies, ropes with a shape, ground that can be dug | Engine specs 042, 047, 066, 067. The physics of the editor is its own, so their bodies have to be joined with `thrust-stage/src/physics` |

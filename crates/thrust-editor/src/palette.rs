@@ -466,7 +466,7 @@ pub fn entries(work: &Work, mode: &Mode, wanted: &str) -> Vec<Entry> {
                 "light" => |path: &str| path.ends_with(".bin") || path.ends_with(".light"),
                 "file" if part == "Profile" => |path: &str| path.to_lowercase().ends_with(".ies"),
                 "file" => is_sound,
-                "over_sound" | "click_sound" => is_sound,
+                "over_sound" | "click_sound" | "song" | "layer_2" | "layer_3" | "layer_4" => is_sound,
                 "sky" => is_sky,
                 _ => is_picture,
             };
