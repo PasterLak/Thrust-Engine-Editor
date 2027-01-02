@@ -1,5 +1,8 @@
 use crate::{Button, described};
+use serde_json::Value;
+use thrust_core::Result;
 use thrust_ecs::Resource;
+use thrust_reflect::Reflect;
 
 pub const USUAL: [(Button, &str, &[&str]); 12] = [
     (Button::Forward, "Forward", &["W", "Up", "Pad Up", "Stick Up"]),
@@ -160,6 +163,39 @@ pub struct Binds {
     pub fresh: bool,
 }
 impl Resource for Binds {}
+
+impl Reflect for Binds {
+    fn kind() -> String {
+        "{}".into()
+    }
+
+    fn show(&self) -> Value {
+        Value::Object(serde_json::Map::new())
+    }
+
+    fn parse(_: &Value) -> Result<Self> {
+        Ok(Self::default())
+    }
+
+    fn encode(&self, out: &mut Vec<u8>) {
+        self.own.encode(out);
+        self.changed().encode(out);
+    }
+
+    fn decode(input: &mut &[u8]) -> Result<Self> {
+        let mut binds = Self::new(&Vec::decode(input)?);
+        binds.recall(&Vec::<Bind>::decode(input)?);
+        Ok(binds)
+    }
+
+    fn adapt(_: Option<&Value>) -> Result<Self> {
+        Ok(Self::default())
+    }
+
+    fn patch(&mut self, _: &Value) -> Result<()> {
+        Ok(())
+    }
+}
 
 impl Default for Binds {
     fn default() -> Self {
@@ -365,6 +401,21 @@ mod tests {
         controls.feed(binds.mask(&["Space", "Left Mouse"]), Vec2::ZERO);
         assert!(!controls.held(Button::Jump) && controls.held(Button::Fire));
         assert!(controls.held(Button::Click) && !controls.does(""));
+    }
+
+    #[test]
+    fn a_scene_keeps_the_keys_of_the_player_and_a_copy_knows_them() {
+        let mut binds = dash();
+        binds.recall(&[Bind {
+            name: "Dash".into(),
+            keys: vec!["T".into()],
+        }]);
+        binds.patch(&Binds::adapt(None).unwrap().show()).unwrap();
+        let mut bytes = Vec::new();
+        binds.encode(&mut bytes);
+        let copy = Binds::decode(&mut bytes.as_slice()).unwrap();
+        assert_eq!(copy.shown("Dash").unwrap(), "T");
+        assert_eq!((&copy.list, &copy.own), (&binds.list, &binds.own));
     }
 
     #[test]

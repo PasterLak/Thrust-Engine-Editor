@@ -96,7 +96,7 @@ impl Physics {
     }
 
     pub fn take_back(&mut self, world: &mut World, lent: Arc<Self>) {
-        world.remove_resource::<Sight>();
+        world.insert_resource(Sight::default());
         *self = Arc::into_inner(lent).unwrap_or_default();
     }
 

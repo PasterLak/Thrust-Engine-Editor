@@ -278,7 +278,7 @@ impl Game {
         }
         let sounds = &mut self.session.sounds;
         for problem in self.show.problems.drain(..).chain(sounds.problems.drain(..)) {
-            eprintln!("{problem}");
+            crate::crashes::tell(&problem);
         }
         for (name, flaws) in self.show.flaws.drain(..) {
             for flaw in flaws {

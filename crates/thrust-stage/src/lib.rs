@@ -9,6 +9,7 @@ mod boards;
 mod chase;
 mod cloths;
 mod coarse;
+mod crashes;
 #[cfg(test)]
 mod crowd;
 mod curtain;
@@ -165,7 +166,11 @@ fn shown(outcome: thrust_core::Result<()>) -> ExitCode {
     match outcome {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
-            thrust_platform::show_error("Thrust", &error.to_string());
+            let mut text = error.to_string();
+            if let Some(folder) = crashes::failed(&error) {
+                text = format!("{text}\n\n{}", folder.display());
+            }
+            thrust_platform::show_error("Thrust", &text);
             ExitCode::FAILURE
         }
     }

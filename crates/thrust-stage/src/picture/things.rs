@@ -14,6 +14,7 @@ use thrust_play::{Body, Look, Shape};
 use thrust_scene::MeshId;
 
 const SPREAD: u32 = 0x0100_0193;
+const UNWRITTEN: (f32, f32) = (1.0, 1.0);
 
 pub(super) struct Garb {
     pub material: Material,
@@ -35,13 +36,30 @@ fn painted(look: &Look, source: &MaterialSource, ready: bool) -> Material {
     } else {
         Material::default()
     };
+    let own = Finish::of(look).material(false);
+    let light = source.emissive.into_iter().fold(0.0, f32::max);
+    let shines = light > 0.0 && source.albedo.is_none();
+    let color = if shines {
+        source.emissive.map(|part| part / light)
+    } else {
+        source.color
+    };
+    let is_written = source.arm.is_none() && (source.roughness, source.metal) != UNWRITTEN;
+    let (roughness, metal) = if is_written {
+        (source.roughness, source.metal)
+    } else {
+        (own.roughness, own.metal)
+    };
     Material {
         normal: maps.normal,
         arm: maps.arm,
         albedo: maps.albedo,
         cutout: source.cutout,
-        color: [1.0; 3],
-        ..Finish::of(look).material(false)
+        color,
+        emissive: own.emissive.max(light),
+        roughness,
+        metal,
+        ..own
     }
 }
 
@@ -313,5 +331,50 @@ impl Show {
             self.drop_actor(&actor)?;
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn source() -> MaterialSource {
+        MaterialSource {
+            name: "paint".into(),
+            albedo: None,
+            normal: None,
+            arm: None,
+            cutout: false,
+            transparent: false,
+            color: [1.0; 3],
+            roughness: 1.0,
+            metal: 1.0,
+            emissive: [0.0; 3],
+        }
+    }
+
+    #[test]
+    fn a_model_brings_the_colours_written_in_its_file() {
+        let look = Look::default();
+        let untold = painted(&look, &source(), true);
+        assert_eq!((untold.roughness, untold.metal), (look.roughness, look.metal));
+        let red = MaterialSource {
+            color: [0.5, 0.1, 0.1],
+            roughness: 0.25,
+            metal: 0.0,
+            ..source()
+        };
+        let red = painted(&look, &red, true);
+        assert_eq!(
+            (red.color, red.roughness, red.metal),
+            ([0.5, 0.1, 0.1], 0.25, 0.0)
+        );
+        let lit = MaterialSource {
+            color: [0.0; 3],
+            emissive: [4.0, 2.0, 0.0],
+            ..source()
+        };
+        let lit = painted(&look, &lit, true);
+        assert_eq!((lit.color, lit.emissive), ([1.0, 0.5, 0.0], 4.0));
     }
 }

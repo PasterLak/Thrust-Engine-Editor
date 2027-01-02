@@ -1,4 +1,5 @@
 use crate::between::Between;
+use crate::crashes;
 use crate::curtain::{Curtain, Hold, Stage};
 use crate::eye::Eye;
 use crate::keys;
@@ -99,6 +100,7 @@ impl Game {
             show.album.clone_from(album);
         }
         show.trouble.clone_from(&self.trouble);
+        crashes::fact("picture", &show.about());
         self.show = Some(show);
         self.last = std::time::Instant::now();
     }
@@ -132,7 +134,7 @@ impl Game {
 
     #[cfg(feature = "rays")]
     fn fall_back(&mut self, error: &Error) {
-        eprintln!("traced light: {error}");
+        crashes::tell(format_args!("traced light: {error}"));
         self.trouble = error.message.to_string();
     }
 
@@ -367,11 +369,11 @@ impl Host for Game {
         let sounds = &mut self.session.sounds;
         for problem in show.problems.drain(..).chain(sounds.problems.drain(..)) {
             self.log.problems += 1;
-            eprintln!("{problem}");
+            crashes::tell(&problem);
         }
         for (name, flaws) in show.flaws.drain(..) {
             for flaw in flaws {
-                eprintln!("shaders/{name}.glsl:{}: {}", flaw.line, flaw.text);
+                crashes::tell(format_args!("shaders/{name}.glsl:{}: {}", flaw.line, flaw.text));
             }
         }
         self.between.blend(&mut self.session.world, share);
@@ -436,7 +438,7 @@ pub fn run(open: impl FnOnce(&Path) -> Result<Session>) -> Result<()> {
     #[cfg(feature = "rays")]
     if std::env::args().any(|word| word == "--pack-light") {
         if let Err(error) = crate::traced::pack(&folder) {
-            eprintln!("{error}");
+            crashes::tell(&error);
             std::process::exit(1);
         }
         return Ok(());
@@ -458,10 +460,14 @@ pub fn run(open: impl FnOnce(&Path) -> Result<Session>) -> Result<()> {
         session.on_phone(&settings);
     }
     if let Some(home) = home(title) {
+        let version = settings
+            .get("export")
+            .and_then(|own| own.get("version")?.as_str());
+        crashes::watch(&home, title, version.unwrap_or_default());
         session.keep_in(home);
     }
     for problem in session.load(&scene)? {
-        eprintln!("{problem}");
+        crashes::tell(&problem);
     }
     let side = |index: usize, usual: u32| {
         let side = settings
@@ -471,6 +477,7 @@ pub fn run(open: impl FnOnce(&Path) -> Result<Session>) -> Result<()> {
     };
     let name = first.map(|path| Places::of(&folder).scene_name(&folder.join(path)));
     session.call(name.as_deref().unwrap_or("main"));
+    crashes::fact("scene", name.as_deref().unwrap_or("main"));
     #[cfg(feature = "vr")]
     if settings.get("vr").and_then(Value::as_bool) == Some(true) && !is_flat(&session.world) {
         let spot = crate::headset::Spot {
@@ -496,7 +503,7 @@ pub fn run(open: impl FnOnce(&Path) -> Result<Session>) -> Result<()> {
                 let mirror = wanted.then(|| crate::headset::Mirror::open(size)).flatten();
                 return crate::headset::wear(session, source, mirror);
             }
-            Err(error) => eprintln!("{error}"),
+            Err(error) => crashes::tell(&error),
         }
     }
     let is_flat_scene = is_flat(&session.world);

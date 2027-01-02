@@ -246,6 +246,7 @@ impl Session {
             own.now = now;
         }
         self.world.insert_resource(controls.unwrap_or_default());
+        crate::crashes::fact("scene", name);
         self.call(name);
         Ok(problems)
     }

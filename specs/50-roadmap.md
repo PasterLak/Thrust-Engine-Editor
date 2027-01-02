@@ -21,7 +21,6 @@ See the reports of `tools/drive.sh`. The list in `docs/manual.md` holds only wha
 | Traced light in exported games: Linux, several flags | `light.pack` is made by starting the game itself with `--pack-light`, so a game for Linux built on Windows has none. |
 | Animation: several animations per thing, `Track` in C# | `Track` moves places, any numbers and the world, `thrust-play/src/track.rs` |
 | Characters: sounds at steps, feet on slopes, things held in a hand | `Actor` plays one move and one on top of it, `thrust-stage/src/picture/cast.rs`. `thrust-animation` has masks, cues and limbs |
-| Pictures inside GLB files, plain colors of glTF materials | `MaterialSource` in `thrust-asset` has neither; an import could write the pictures out |
 | Large worlds: a scatter that is painted in the editor, pieces with bodies and in baked light | `.scatter` files are written outside, `thrust-stage/src/picture/strew.rs` only shows them |
 | Large worlds: textures that arrive one by one | Both renderers know only the textures of `SceneDesc::materials`, so `picture/stock.rs` loads the scene again when files arrive, with growing pauses. The engine needs a call that adds a texture to a loaded scene |
 | Rooms, light profiles, height maps, the snow material in OpenGL | `thrust-raster` does not read them from `SceneDesc` |
@@ -48,12 +47,10 @@ See the reports of `tools/drive.sh`. The list in `docs/manual.md` holds only wha
 | Buffers: the real targets of the renderer, shadow maps, the traced renderer | The engine does not hand out its targets. `thrust-stage/src/picture/cover.rs` draws the scene again with covering shaders instead, so custom vertex motion stays but the numbers are those of the cover |
 | Rendered films of cut scenes, particles in rendered pictures | `Renderer::render_still` makes one picture and leaves particles out |
 | Tile maps: polygons, templates, own properties, isometric and hexagonal maps of Tiled, zstd packing, layers that move at their own pace, taking a changed Tiled file over again | `thrust-editor/src/tiled.rs` reads a map once and makes a thing of each layer |
-| 2D: steps of a walker that keep to a slope downhill, a flat camera in the engine | `thrust-stage/src/flat` draws by itself, the engine has no orthographic camera |
+| 2D: steps of a walker that keep to a slope downhill, a flat camera in the engine | `thrust-stage/src/flat` draws by itself. Only the traced renderer of the engine has an orthographic lens, `Lens` in its `renderer/panes.rs` |
 | Filter, mipmaps and size of one 3D texture | The engine has only `texture_side` and `anisotropy` for all of them. The size of one picture works in exported games, where the file itself is made smaller |
 | An icon in Windows programs exported from Linux | `builder/badge.rs` writes a `.res` file, which the mingw linker does not take |
 | VR: ground markers for jumps, Linux, a thorough test in a real headset | One game ran in a Quest over Link, bare hands were not checked there. Traced light in a headset (Vulkan, both eyes) ran only with the stand-in of the engine, not in a real one yet. The engine draws no overlay for two eyes and takes OpenGL for headsets only on Windows |
-| VR: buttons of Vive, Windows Mixed Reality, Reverb G2, Cosmos, Focus 3, Pico and Varjo controllers | They are ready on the branch `vr` of the engine and work here without a change once it is merged. Until then these controllers depend on the program of the headset to translate them |
-| Android export | A host program and an SDK on the machine |
 | macOS export from elsewhere, Linux on ARM | macOS needs the SDK of Apple |
 | Linux games exported from Windows: on a real desktop with sound and gamepads | Started in Ubuntu 24.04 on a hidden screen with a software renderer |
 | Windows programs exported from Linux started on Windows | Built and their imports checked, not run |
@@ -80,3 +77,17 @@ See the reports of `tools/drive.sh`. The list in `docs/manual.md` holds only wha
 | Undo for a duplicated or new file | `work/disk/steps.rs` takes back new folders, names, moves and deletions |
 | A sharp centre (`foveation`) for houses in a headset, a small copy of an eye for the monitor | The room shaders of the engine have no `foveation.slang`. `Gpu::read` waits until the card is idle and `copy_to_buffer` takes the whole picture, so the stage opens the mirror of Meta instead, `headset/mirror.rs` |
 | File dialogs, waking the window from a thread | Missing in `thrust-platform` |
+| Android: scripts in Rust, C# and Lua | Only blocks and ThrustScript run there, `thrust-phone` |
+| Pictures of light of glTF materials | The engine reads only the factor and leaves it out when the model has a picture for it |
+| Crash reports: shown by the game at its next start, a place in the editor to read them | `thrust-stage/src/crashes.rs` only writes them. macOS and Android know panics alone |
+| Sound: the shape of the head, walls, doors, echo | `thrust-stage/src/sound.rs` only knows loudness and side. `Space` of `thrust-audio` has all of it, engine `specs/037-spatial-audio.md` |
+| Music: layers, changes on the bar, stepping back for speech | `Music` of `thrust-audio`, engine `specs/062-music.md` |
+| Animation as a graph of states, feet that stay on the ground, moves chosen by the way ahead | `Graph`, `Stance` and `Matcher` of `thrust-animation` |
+| Games for several players, rooms, replays, voices | `thrust-net` and `Microphone` of `thrust-audio` are not used at all |
+| Things that break, soft bodies, ropes with a shape, ground that can be dug | Engine specs 042, 047, 066, 067. The physics of the editor is its own, so their bodies have to be joined with `thrust-stage/src/physics` |
+| Water that pours, waves that carry, hair of strands, faces, eyes | Engine specs 049, 030, 051, 079 |
+| Effects of a game for the whole screen with traced light | `Renderer::add_effect`, engine `specs/044-screen-effects.md` |
+| Split screen | `thrust-render/src/renderer/panes.rs` |
+| Games in a browser | `thrust-webgpu`, engine `specs/041-web.md`. Scripts would have to be compiled for it |
+| Virtual textures and geometry, tints and blended ground of large worlds | Engine specs 054, 055, 034 |
+| Materials that look lit, shadows and trails of particles | `MaterialFlags::LIT`, `SceneDesc::particle_extras` |

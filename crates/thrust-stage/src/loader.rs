@@ -133,7 +133,10 @@ fn rests_on(wanted: &Wanted, touched: &[&str]) -> bool {
         | Wanted::Rooms(path)
         | Wanted::Glimmer(path)
         | Wanted::Profile(path) => touched.contains(&path.as_str()),
-        Wanted::Surfaces(used) => used.maps().any(|map| touched.contains(&map.as_str())),
+        Wanted::Surfaces(used) => used.maps().any(|map| {
+            let file = map.split_once('#').map_or(map.as_str(), |(file, _)| file);
+            touched.contains(&map.as_str()) || touched.contains(&file)
+        }),
     }
 }
 
@@ -413,5 +416,10 @@ mod tests {
             cutout: false,
         });
         assert!(rests_on(&surfaces, &["textures/a.png"]) && !rests_on(&surfaces, &["textures/b.png"]));
+        let within = Wanted::Surfaces(Surfaces {
+            albedo: Some("models/a.glb#0".into()),
+            ..Surfaces::default()
+        });
+        assert!(rests_on(&within, &["models/a.glb"]) && !rests_on(&within, &["models/b.glb"]));
     }
 }

@@ -10,7 +10,7 @@ use thrust_reflect::Registry;
 
 const EVENTS: usize = 1024;
 
-pub const INNER: [&str; 26] = [
+pub const INNER: [&str; 28] = [
     "Thing",
     "Speech",
     "Clock",
@@ -37,6 +37,8 @@ pub const INNER: [&str; 26] = [
     "FrameRate",
     "Monitor",
     "Phone",
+    "Binds",
+    "Sight",
 ];
 
 pub fn engine_types(registry: &mut Registry) {
@@ -139,7 +141,9 @@ pub fn engine_types(registry: &mut Registry) {
         .resource::<crate::Values>()
         .resource::<Saves>()
         .resource::<crate::Rulebook>()
-        .resource::<crate::Graphs>();
+        .resource::<crate::Graphs>()
+        .resource::<Binds>()
+        .resource::<crate::Sight>();
 }
 
 pub fn begin(world: &mut World) -> Result<()> {
@@ -174,6 +178,7 @@ pub fn begin(world: &mut World) -> Result<()> {
     world.insert_resource(crate::Rulebook::default());
     world.insert_resource(crate::Graphs::default());
     world.insert_resource(Binds::default());
+    world.insert_resource(crate::Sight::default());
     world.insert_resource(EventLog::new(EVENTS));
     Ok(())
 }
@@ -201,7 +206,7 @@ mod tests {
     });
 
     #[test]
-    fn a_reload_knows_everything_but_what_the_stage_brings() {
+    fn a_reload_knows_everything_a_script_can_ask_for() {
         let mut world = World::default();
         crate::begin(&mut world).unwrap();
         world
@@ -221,7 +226,7 @@ mod tests {
             .map(|kind| kind.name)
             .filter(|name| name.starts_with("thrust_play::"));
         let unknown: Vec<_> = names.filter(|name| !known(name)).collect();
-        assert_eq!(unknown, ["thrust_play::binds::Binds"]);
+        assert_eq!(unknown, Vec::<&str>::new());
     }
 
     #[test]
