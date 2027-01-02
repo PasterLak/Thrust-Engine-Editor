@@ -152,7 +152,7 @@ pub fn of_part(part: &str) -> Icon {
         "Joint" | "door" | "swing" | "spring" | "chain" | "line" => Icon::Link,
         "Sound" => Icon::Sound,
         "Gravity" => Icon::Floor,
-        "Everyone" | "Language" => Icon::Globe,
+        "Everyone" | "Language" | "Synced" | "Multiplayer" => Icon::Globe,
         "Material" => Icon::Ball,
         _ => Icon::Code,
     }

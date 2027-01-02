@@ -126,7 +126,7 @@ pub const GROUPS: [Group; 8] = [
         icon: Icon::Spark,
         rows: &[],
         flat: &[],
-        parts: &["Signals", "Track", "Mind", "Formulas", "Lasting"],
+        parts: &["Signals", "Track", "Mind", "Formulas", "Lasting", "Synced"],
     },
 ];
 
@@ -247,7 +247,10 @@ mod tests {
         thrust_play::engine_types(&mut registry);
         for kind in registry.components() {
             let count = GROUPS.iter().filter(|group| group.parts.contains(&kind.name));
-            let wanted = !matches!(kind.name, "Thing" | "Name" | "Place" | "Speech" | "ShatterPiece");
+            let wanted = !matches!(
+                kind.name,
+                "Thing" | "Name" | "Place" | "Speech" | "ShatterPiece" | "Elsewhere"
+            );
             assert_eq!(count.count(), usize::from(wanted), "{}", kind.name);
         }
     }

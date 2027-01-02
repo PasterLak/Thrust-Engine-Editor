@@ -533,6 +533,19 @@ impl Radio {
         self.posted.push(format!("{to}{FOLD}{message}{FOLD}{data}"));
     }
 
+    pub fn sent(&self) -> Vec<(String, Option<String>)> {
+        let open = self.posted.iter().filter_map(|letter| {
+            let mut parts = letter.splitn(3, FOLD);
+            (parts.next()? == "0").then_some((parts.next()?, parts.next()?))
+        });
+        let mut open = open.peekable();
+        let all = self.said.iter().map(|message| {
+            let data = open.next_if(|(own, _)| own == message);
+            (message.clone(), data.map(|(_, data)| data.to_owned()))
+        });
+        all.collect()
+    }
+
     fn opened(&self) -> impl Iterator<Item = (u64, &str, &str)> {
         self.letters.iter().filter_map(|letter| {
             let mut parts = letter.splitn(3, FOLD);

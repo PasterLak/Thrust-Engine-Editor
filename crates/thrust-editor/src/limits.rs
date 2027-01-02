@@ -44,6 +44,8 @@ fn range(part: &str, field: &str) -> Option<[f64; 2]> {
         ("Shatters", "pieces") => [2.0, 64.0],
         ("Shatters", "strength" | "around" | "burst" | "stays" | "seed") => above,
         ("Car", "power" | "fastest" | "brake") => above,
+        ("Multiplayer", "port") => [1.0, 65_000.0],
+        ("Multiplayer", "seats") => [2.0, 64.0],
         ("Car", "steer") => [0.0, 80.0],
         ("Wheel", "grip" | "calm" | "travel") => above,
         ("Wheel", "radius") => [0.01, f64::INFINITY],

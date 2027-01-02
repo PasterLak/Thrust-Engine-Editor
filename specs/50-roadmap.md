@@ -84,7 +84,8 @@ See the reports of `tools/drive.sh`. The list in `docs/manual.md` holds only wha
 | Sound around the head: ways through open doors, walls of several materials, a scene with a moving origin | `thrust-stage/src/sound/hall.rs`. `Space::set_openings` of the engine waits for places and how far they are open |
 | Music: songs that change their tempo, more than four layers, hearing a song in the editor without playing | `thrust-stage/src/sound/tune.rs` over `Music` of `thrust-audio` |
 | Moves: a picture of the rules as a graph, feet that stay on the ground, moves chosen by the way ahead | `MoveRules` in `thrust-play/src/passages.rs` is a list. `Stance` and `Matcher` of `thrust-animation` are not used |
-| Games for several players, rooms, replays, voices | `thrust-net` and `Microphone` of `thrust-audio` are not used at all |
+| Playing together: a server that introduces players over the internet, replays, voices, what is far sent less often, wheels of other players' cars, adding up changes made at the same moment, a second window from the editor, phones (the package does not ask for the network) | `thrust-stage/src/online.rs` over `Host`, `Guest` and `LanBeacon` of `thrust-net`. `Rendezvous`, `Relevance`, `Recorder` and `Microphone` of `thrust-audio` are not used |
+| Ropes that lie on things: a slack rope starts as a bow that may begin inside the floor | `Rope::new` of `thrust-physics` lays it without looking at what is around |
 | Soft bodies, ground that can be dug | Engine specs 047, 067. The physics of the editor is its own, so their bodies have to be joined with `thrust-stage/src/physics` |
 | Water that pours, waves that carry, hair of strands, faces, eyes | Engine specs 049, 030, 051, 079 |
 | Effects of a game for the whole screen with traced light | `Renderer::add_effect`, engine `specs/044-screen-effects.md` |

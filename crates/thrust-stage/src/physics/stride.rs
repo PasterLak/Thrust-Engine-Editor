@@ -6,7 +6,7 @@ use rapier3d::prelude::{
 use thrust_core::Result;
 use thrust_core::math::{Quat, Vec3};
 use thrust_ecs::{Entity, World};
-use thrust_play::{Body, CharacterController, Motion, Space};
+use thrust_play::{Body, CharacterController, Elsewhere, Motion, Space};
 
 pub(super) const SKIN: f32 = 0.01;
 const NUDGE: f32 = 1e-4;
@@ -216,7 +216,8 @@ impl Mover<'_> {
 impl Physics {
     pub(super) fn stride(&mut self, world: &mut World, pull: Vec3, delta: f32) -> Result<()> {
         self.met.clear();
-        let mut query = world.query::<(Entity, &CharacterController, &Body), ()>()?;
+        let mut query =
+            world.query::<(Entity, &CharacterController, &Body), thrust_ecs::Without<Elsewhere>>()?;
         let found = query.on(world)?;
         let moving = found
             .iter()

@@ -10,10 +10,11 @@ use thrust_reflect::Registry;
 
 const EVENTS: usize = 1024;
 
-pub const INNER: [&str; 29] = [
+pub const INNER: [&str; 30] = [
     "Thing",
     "Speech",
     "ShatterPiece",
+    "Elsewhere",
     "Clock",
     "Controls",
     "Touches",
@@ -64,6 +65,8 @@ pub fn engine_types(registry: &mut Registry) {
         .component::<Joint>()
         .component::<crate::Shatters>()
         .component::<crate::ShatterPiece>()
+        .component::<crate::Synced>()
+        .component::<crate::Elsewhere>()
         .component::<Car>()
         .component::<Wheel>()
         .component::<Chase>()
@@ -127,6 +130,7 @@ pub fn engine_types(registry: &mut Registry) {
         .resource::<crate::GraphicsState>()
         .resource::<crate::FrameRate>()
         .resource::<crate::Monitor>()
+        .resource::<crate::Multiplayer>()
         .resource::<crate::Phone>()
         .resource::<crate::Language>()
         .resource::<crate::Phrasebook>()
@@ -165,6 +169,7 @@ pub fn begin(world: &mut World) -> Result<()> {
     world.insert_resource(crate::GraphicsState::default());
     world.insert_resource(crate::FrameRate::default());
     world.insert_resource(crate::Monitor::default());
+    world.insert_resource(crate::Multiplayer::default());
     world.insert_resource(crate::Phone::default());
     world.insert_resource(crate::Language::default());
     world.insert_resource(Gravity::default());

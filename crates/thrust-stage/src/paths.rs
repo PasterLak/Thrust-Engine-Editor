@@ -195,7 +195,7 @@ impl Ways {
     }
 
     pub fn step(&mut self, world: &mut World, physics: &Physics, delta: f32) -> Result<()> {
-        let mut query = world.query::<(Entity, &Walker), ()>()?;
+        let mut query = world.query::<(Entity, &Walker), thrust_ecs::Without<thrust_play::Elsewhere>>()?;
         let entities: Vec<_> = query.on(world)?.iter().map(|(entity, _)| entity).collect();
         if entities.is_empty() {
             self.clear();

@@ -24,7 +24,7 @@ use thrust_platform::{
 };
 use thrust_play::blocks::Moment;
 use thrust_play::places::Places;
-use thrust_play::{BACK, DELETE, FIRST, FrameRate, LAST, LEFT, Level, RIGHT};
+use thrust_play::{BACK, DELETE, FIRST, FrameRate, LAST, LEFT, Level, Multiplayer, RIGHT};
 
 const PAD: &Layout = &[(Pad::Guide, Key::Pause)];
 const MOST_STEPS: u32 = 5;
@@ -80,9 +80,22 @@ fn typed(input: &Input) -> String {
     letters.collect()
 }
 
+fn word(name: &str) -> Option<String> {
+    std::env::args().skip_while(|word| word != name).nth(1)
+}
+
 fn argument(name: &str) -> Option<u32> {
-    let value = std::env::args().skip_while(|word| word != name).nth(1);
-    value.and_then(|value| value.parse().ok())
+    word(name)?.parse().ok()
+}
+
+fn meet(session: &mut Session) {
+    let Some(mut own) = session.world.resource_mut::<Multiplayer>() else {
+        return;
+    };
+    own.host = std::env::args().any(|word| word == "--host");
+    if let Some(address) = word("--join") {
+        own.join = address;
+    }
 }
 
 fn pace(times: &mut [f32]) -> String {
@@ -315,6 +328,7 @@ impl Host for Game {
         }
         let begun = std::time::Instant::now();
         let mut waits = self.session.waits(show)?;
+        self.session.online.idle();
         let (mut stage, mut steps) = (Stage::Scene, false);
         if let Some(curtain) = &mut self.curtain {
             let hold = curtain.hangs(waits, !show.drawn || show.is_loading(), show.is_restless());
@@ -469,6 +483,7 @@ pub fn run(open: impl FnOnce(&Path) -> Result<Session>) -> Result<()> {
     for problem in session.load(&scene)? {
         crashes::tell(&problem);
     }
+    meet(&mut session);
     let side = |index: usize, usual: u32| {
         let side = settings
             .get("window")

@@ -44,6 +44,8 @@ pub fn is_inner(part: &str, field: &str) -> bool {
         "Cloth" => field == "renew",
         "Shatters" => field == "done",
         "ShatterPiece" => true,
+        "Synced" => matches!(field, "owner" | "away"),
+        "Multiplayer" => !matches!(field, "port" | "seats" | "messages" | "values"),
         "Fingers" => field == "seen",
         "Language" => field == "offers",
         "Grasp" => matches!(field, "near" | "away" | "holds"),

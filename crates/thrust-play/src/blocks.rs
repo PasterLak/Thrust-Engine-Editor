@@ -16,11 +16,12 @@ mod ui;
 mod values;
 mod ways;
 
+use crate::multiplayer::here;
 pub use me::Me;
 pub use moment::{Making, Moment};
 pub use names::{Known, indexed, known_ids};
 pub(crate) use names::{NameIndex, first_called, forget_names, look};
-pub use numbers::{FIRST_GUEST, give_numbers, is_numbered_copy};
+pub use numbers::{FIRST_COPY, FIRST_GUEST, give_numbers, is_numbered_copy};
 pub use orders::{brief, brief_order, order};
 pub use sense::is_called;
 pub use sight::{Eyes, Sight, sees};
@@ -220,7 +221,8 @@ pub fn copy_program<T: Program>(world: &mut World, from: Entity, to: Entity) -> 
 
 pub fn run<T: Program>(world: &mut World, copies: &'static [CopyPart]) -> Result<()> {
     let mut query = world.query::<(Entity, &T), ()>()?;
-    let mine: Vec<_> = query.on(world)?.iter().map(|(entity, _)| entity).collect();
+    let mut mine: Vec<_> = query.on(world)?.iter().map(|(entity, _)| entity).collect();
+    here(world, &mut mine);
     if mine.is_empty() {
         return Ok(());
     }

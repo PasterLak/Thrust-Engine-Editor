@@ -176,7 +176,8 @@ impl Track {
 
 pub fn play_tracks(world: &mut World, registry: &Registry, delta: f32) -> Result<()> {
     let (mut touches, mut said) = (Vec::new(), Vec::new());
-    let mut query = world.query::<(Entity, &mut Track, Option<&mut Place>), ()>()?;
+    let mut query =
+        world.query::<(Entity, &mut Track, Option<&mut Place>), thrust_ecs::Without<crate::Elsewhere>>()?;
     for (entity, track, place) in query.on(world)?.iter_mut() {
         if !track.playing || track.is_empty() {
             continue;

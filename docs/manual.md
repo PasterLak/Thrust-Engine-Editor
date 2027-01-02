@@ -560,6 +560,7 @@ The part `Joint` ties a body to another body or to the world. It works in 3D, 2D
 - `Has limits` keeps a hinge between two angles, a rail between two distances. `Motor` turns or moves it with a speed; with the speed 0 it is a brake. `Strength of motor` 0 means as much as needed.
 - `Breaks at` tears the joint when `Load` gets higher, 0 means never. `Broken` can be read and set by scripts, as can every other value: `set("Joint.speed", 90)` in Lua, `joint.motor = true` in Rust, `joint.Motor = true` in C#.
 - `Lies on things` of a rope, in 3D, makes it bend over beams and edges, push what it touches and hold any weight. Torn, it stays there in two parts. A new `Length` while the game runs winds it up or lets it out at 2 m/s: a crane, a winch. `Broken` switched on cuts it in the middle, switched off mends it. It takes part in the layers of the thing it belongs to.
+- Such a rope starts hanging in a bow when it is longer than the way between its ends. Leave room for the bow: what begins inside the floor or a beam may stay caught there. Start with a tight rope and let it out with `Length` where there is no room.
 - Ropes that lie on things pass through each other, and after turning the time back they hang anew between their ends.
 - Hinges, rails, ball joints and welds switch off contacts between the two things they join.
 
@@ -1263,6 +1264,51 @@ Pieces can place themselves, so an interface fits every screen.
 - **Look of the interface** on a menu or a panel gives everything inside it the same colors, letters and corners. Pictures keep their own.
 - `Create`, `Interface` has a list of buttons, a grid that scrolls and a counter in the corner.
 
+## Playing together
+
+One player opens the game, the others join. Each computer moves what belongs to its player without delay, the host moves the rest, and everyone sees everything.
+
+1. Give the hero the part `Seen by all players` (`Synced` in scripts) and choose `Whose: Each player's`. Everyone who joins gets a hero of their own. Put the camera inside the hero or let it follow the hero: copies of other players come without cameras.
+2. Give the same part, with `Whose: The host's`, to everything that moves or changes for all: enemies, doors, coins, crates. What never changes needs nothing.
+3. Open the game and join it with the part `Multiplayer` of the scene, from a script or a button:
+
+```lua
+function on_update(self)
+    if pressed("H") then set("Multiplayer.host", true) end
+    if pressed("J") then set("Multiplayer.join", "192.168.1.5") end
+    say(get("Multiplayer.state") .. " " .. get("Multiplayer.count"))
+end
+```
+
+| Value of `Multiplayer` | |
+|---|---|
+| `host` | Set it to `true` to open the game for others |
+| `join` | Set it to an address, or to a line of `games`, to join |
+| `leave` | Set it to `true` to go back to playing alone |
+| `name` | The player's name, kept through all scenes |
+| `search` | While `true`, `games` lists the games of the home network |
+| `state` | `Alone`, `Hosting`, `Joining` or `Playing` |
+| `me`, `count`, `names` | The number of this player, 1 is the host; how many play; their names |
+| `invite` | The host's address in the home network, to show on the screen |
+| `trouble` | Why it did not work: `full`, `version`, `closed`, `port: …`, `address: …` |
+| `trip` | Seconds to the other side and back |
+
+What goes over the network:
+
+- Place, speed, size, colour, picture, text and moves of a synced thing go by themselves. Name everything else in `Also send`: `Health.left, Door.open`. These fields may be changed on any computer, so a bullet of one player can take health from an enemy of the host. The last change counts, two at the same moment are not added up.
+- Scripts of a thing run only on the computer that moves it. `Synced.away` is `true` where another one does. Blocks, rules, ThrustScript, Lua, C# and `Me::each` of Rust follow this by themselves, own queries of Rust have to look at it.
+- A synced thing that appears in the game, such as a bullet, appears for all, and one that is destroyed disappears for all.
+- `Moved by who pushes it` is for crates and balls: the player who touches one moves it without delay until it rests.
+- `Messages for all` and `Values shared by all` of the scene's `Playing together` name the messages and values that everyone gets.
+- Only the host changes the scene, all others follow. Menus do not stop the game while others play.
+- The hero of player 2 is called `Hero (2)` on the other computers.
+
+**To try it alone**, export the game and start it twice, or once beside the editor. An exported game also understands `--host` and `--join 192.168.1.5`.
+
+**In a home network** Windows asks the host once whether the game may use the network. **Over the internet** the host's router has to pass the UDP port (7777 at first) on to the computer, or all players use a program that joins computers into one network, such as Tailscale. There is no server that introduces players to each other.
+
+All players need the same game: the same name of the project and the same scenes. Packets are encrypted, but whoever has the game can join, and a player with a changed program can cheat. Play with people you trust.
+
 ## Saved games
 
 `Save` and `Load` in the pause menu work at once. Any button, touch or key can do it: `When… then…` with `Save the game` or `Load a saved game` and a name.
@@ -1692,7 +1738,7 @@ end
 - A list inside a record is a copy for Lua. After `table.insert` or a direct change put it back: `local bag = self.hero.bag table.insert(bag, "key") self.hero.bag = bag`.
 - `require "tools"` gives what `scripts/tools.lua` returns. A file without `part` is only such a helper.
 - A mistake stops the game in the editor and names its line. An endless loop is stopped as well, also inside `pcall`, and so are scripts that take more than 512 MB of memory together. An exported game writes the mistake down and goes on.
-- Files, processes and the network cannot be reached from a script.
+- Files, processes and the network cannot be reached from a script, apart from [playing together](#playing-together).
 - One step of 1000 things with a short `update` takes about 2 ms on the test PC. For many thousands of things take Rust or C#.
 
 What `self` has besides its own values: `x`, `y`, `z`, `direction`, `size`, `words` (its text), `value` (its bar), which can be changed, and `name`, `time`, `delta`, `flat`, to read. A value of one's own with the same name wins.

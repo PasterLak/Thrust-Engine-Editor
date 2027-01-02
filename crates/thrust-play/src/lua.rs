@@ -541,7 +541,8 @@ pub fn copy<T: Script>(world: &mut World, from: Entity, to: Entity) -> Result<()
 
 pub fn run<T: Script>(world: &mut World, kit: &'static Kit) -> Result<()> {
     let mut query = world.query::<(Entity, &T), ()>()?;
-    let mine: Vec<_> = query.on(world)?.iter().map(|(entity, _)| entity).collect();
+    let mut mine: Vec<_> = query.on(world)?.iter().map(|(entity, _)| entity).collect();
+    crate::multiplayer::here(world, &mut mine);
     if mine.is_empty() {
         return Ok(());
     }

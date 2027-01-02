@@ -95,3 +95,13 @@ The scene of such a game is not editable: it exists only in its code.
 `Screen` in `thrust-stage` holds two renderers: `Show` (3D, the engine) and `Flat` (sprites, tiles and letters as instanced quads). The resource `Space` decides which one draws a scene. An exported flat game never creates the 3D renderer. In a 3D game `Flat` draws only what is fixed on screen.
 
 The editor looks at a flat scene with an ordinary perspective camera along -Z. For things at z = 0 this is exactly the flat picture, so the gizmo, picking and marks need no second path.
+
+## Playing together
+
+`thrust-play/src/multiplayer.rs` has the parts and the settings, `thrust-stage/src/online.rs` the rest: `online/lines.rs` joins it to `Host` and `Guest` of `thrust-net`, `open.rs` opens sockets, `things.rs` knows which thing is which on every computer, `news.rs` reads letters, `record.rs` packs places.
+
+- `before` runs at the start of a step: it reads the network and lays what others move. `after` runs at its end and tells what has changed here.
+- Every thing has one owner, who simulates it. Everywhere else its family has the part `Elsewhere`: scripts, minds, tracks, signals and walkers skip it, physics carries it.
+- Numbers: things of the scene keep theirs, others get `seat << 24 | number`. Every scene has an epoch, letters and places of an older one are dropped.
+- Places go 20 times a second, from the host in snapshots, from guests as murmurs with their time. Everything else goes as JSON letters that arrive once and in order.
+- What comes from outside is checked: owner, listed fields, messages and values, number of things, paths that leave the game's folder.

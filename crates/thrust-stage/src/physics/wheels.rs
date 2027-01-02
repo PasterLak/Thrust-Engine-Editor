@@ -61,7 +61,7 @@ pub(super) fn axles(world: &mut World) -> Result<Axles> {
         let above = world
             .get::<thrust_play::Thing>(wheel)
             .and_then(|thing| known.get(&thing.parent));
-        if let Some(car) = above {
+        if let Some(car) = above.filter(|car| !thrust_play::is_away(world, **car)) {
             found.entry(*car).or_default().push(wheel);
         }
     }

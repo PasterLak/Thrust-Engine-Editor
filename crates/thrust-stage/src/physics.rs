@@ -27,8 +27,8 @@ use thrust_core::math::{Affine3A, Quat, Vec3};
 use thrust_core::{QuickMap, QuickSet, Result};
 use thrust_ecs::{Entity, Without, World};
 use thrust_play::{
-    Body, Car, CharacterController, Collider, Figure, Gravity, Land, Look, Motion, Place, Polygon, Relief,
-    Shape, Shatters, Space, Sprite, Thing, TileKind, Tiles, Touch, Touches,
+    Body, Car, CharacterController, Collider, Elsewhere, Figure, Gravity, Land, Look, Motion, Place, Polygon,
+    Relief, Shape, Shatters, Space, Sprite, Thing, TileKind, Tiles, Touch, Touches,
 };
 
 const THICK: f32 = 0.05;
@@ -63,6 +63,7 @@ pub(crate) struct Key {
     one_way: bool,
     layers: InteractionGroups,
     edition: u32,
+    away: bool,
     pieces: Vec<pieces::Piece>,
 }
 
@@ -372,6 +373,14 @@ impl Physics {
             .map(|(entity, _)| entity)
             .collect();
         found.retain(|found| !gone.contains(&found.entity));
+        let mut query = world.query::<(Entity, &Elsewhere), ()>()?;
+        let away = query.on(world)?;
+        let away: QuickSet<_> = away.iter().map(|(entity, _)| entity).collect();
+        for found in found.iter_mut().filter(|_| !away.is_empty()) {
+            if found.key.motion != Motion::Fixed && away.contains(&found.entity) {
+                (found.key.motion, found.key.away) = (Motion::Carried, true);
+            }
+        }
         let mut query = world.query::<(Entity, &Land), ()>()?;
         let lands = query.on(world)?;
         let lands: QuickMap<_, _> = lands.iter().collect();
@@ -461,7 +470,7 @@ impl Physics {
                 .restitution(bounce)
                 .collision_groups(key.layers)
                 .sensor(key.trigger);
-            let collider = if matches!(key.form, Form::Character { .. }) {
+            let collider = if key.away || matches!(key.form, Form::Character { .. }) {
                 collider.active_collision_types(ActiveCollisionTypes::all())
             } else {
                 collider
@@ -540,7 +549,7 @@ impl Physics {
             found.shown != kept.shown
         };
         if moved {
-            let character = matches!(kept.key.form, Form::Character { .. });
+            let character = !kept.key.away && matches!(kept.key.form, Form::Character { .. });
             if kept.key.motion == Motion::Carried && !character {
                 body.set_next_kinematic_position(pose(found.state.place));
             } else {
@@ -668,7 +677,7 @@ impl Physics {
             let Some(body) = self.world.bodies.get(kept.handle) else {
                 continue;
             };
-            let character = matches!(kept.key.form, Form::Character { .. });
+            let character = !kept.key.away && matches!(kept.key.form, Form::Character { .. });
             if kept.key.motion != Motion::Free && !(character && kept.key.motion == Motion::Carried) {
                 continue;
             }

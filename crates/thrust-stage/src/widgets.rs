@@ -215,6 +215,9 @@ impl Session {
         if self.world.resource::<Photo>().is_some_and(|photo| photo.frozen) {
             return Ok(true);
         }
+        if self.online.is_on() {
+            return Ok(false);
+        }
         let menus = all::<Menu>(&mut self.world)?;
         let stops = |menu: Entity| {
             self.world

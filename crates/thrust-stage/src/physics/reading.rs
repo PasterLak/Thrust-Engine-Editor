@@ -74,6 +74,7 @@ impl Reader {
                 one_way: body.one_way,
                 layers: self.layers.of(body),
                 edition: if model.is_some() { self.edition } else { 0 },
+                away: false,
                 pieces: Vec::new(),
             },
             state: State {

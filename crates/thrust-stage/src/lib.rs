@@ -41,6 +41,7 @@ mod menu_keys;
 mod mods;
 #[cfg(feature = "rays")]
 mod needs;
+mod online;
 mod pane;
 mod paths;
 mod paused;

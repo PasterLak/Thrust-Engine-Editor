@@ -1,6 +1,6 @@
-use crate::{Actor, Controls, described, part, seek};
+use crate::{Actor, Controls, Elsewhere, described, part, seek};
 use thrust_core::Result;
-use thrust_ecs::{Entity, World};
+use thrust_ecs::{Entity, Without, World};
 use thrust_reflect::Registry;
 
 pub const ANY_MOVE: &str = "@any";
@@ -43,7 +43,7 @@ impl MoveRule {
 }
 
 pub fn follow_moves(world: &mut World, registry: &Registry) -> Result<()> {
-    let mut query = world.query::<(Entity, &Actor, &MoveRules), ()>()?;
+    let mut query = world.query::<(Entity, &Actor, &MoveRules), Without<Elsewhere>>()?;
     let asked = query.on(world)?;
     let asked = asked.iter().filter(|(_, actor, _)| actor.playing);
     let asked: Vec<_> = asked

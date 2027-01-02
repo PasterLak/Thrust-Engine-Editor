@@ -402,6 +402,7 @@ impl Server {
     }
 
     fn play(&mut self) -> Result<()> {
+        self.session.online.idle();
         if self.session.waits(&mut self.show)? {
             self.last = Instant::now();
             self.dirty = true;

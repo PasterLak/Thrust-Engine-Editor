@@ -77,6 +77,7 @@ pub struct Session {
     cloths: crate::cloths::Cloths,
     grasps: crate::grasps::Grasps,
     pub(crate) faults: crate::faults::Faults,
+    pub(crate) online: crate::online::Online,
 }
 
 fn jobs() -> Result<Jobs> {
@@ -92,6 +93,8 @@ impl Session {
     fn with(mut world: World, code: Code, root: &Path, shelf: Shelf) -> Result<Self> {
         let rules = Library::open(root);
         rules.start(&mut world);
+        let settings = settings::read(&root.join("thrust.json")).unwrap_or_default();
+        let title = settings["name"].as_str().unwrap_or("Game").to_owned();
         Ok(Self {
             world,
             #[cfg(feature = "live")]
@@ -118,6 +121,7 @@ impl Session {
             cloths: crate::cloths::Cloths::default(),
             grasps: crate::grasps::Grasps::default(),
             faults: crate::faults::Faults::default(),
+            online: crate::online::Online::new(&title),
         })
     }
 
@@ -210,6 +214,7 @@ impl Session {
         self.footing = Footing::default();
         self.ways.clear();
         self.sounds.silence();
+        self.online.new_scene();
         let phone = self.world.resource::<thrust_play::Phone>().cloned();
         let (world, registry) = self.parts();
         let problems = scene::load(world, registry, value)?;
@@ -240,6 +245,7 @@ impl Session {
         let controls = self.world.resource::<Controls>().map(|own| own.still_held());
         self.pack();
         self.maker.forget();
+        self.online.goes_on();
         let problems = self.load(value)?;
         self.world.insert_resource(mix);
         if let Some((mut own, now)) = self.world.resource_mut::<Language>().zip(language) {
@@ -335,6 +341,7 @@ impl Session {
         if let Some(mut moment) = self.world.resource_mut::<Moment>() {
             moment.pass(STEP);
         }
+        self.online.before(&mut self.world, self.code.types())?;
         if self.is_paused()? {
             return self.stand();
         }
@@ -400,6 +407,7 @@ impl Session {
         self.laps.lap("moves");
         self.films.step(&mut self.world, pace)?;
         self.sounds.step(&mut self.world, pace)?;
+        self.online.after(&mut self.world, self.code.types())?;
         #[cfg(feature = "live")]
         self.laps.lap("sounds");
         self.answer()?;

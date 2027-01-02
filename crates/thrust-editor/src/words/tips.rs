@@ -7,6 +7,7 @@ mod interface;
 mod look;
 mod material;
 mod motion;
+mod online;
 mod settings;
 mod world;
 
@@ -16,7 +17,7 @@ use std::sync::LazyLock;
 
 pub type Tip = (&'static str, &'static str, &'static str, &'static str);
 
-const TIPS: [&[Tip]; 11] = [
+const TIPS: [&[Tip]; 12] = [
     body::TIPS,
     effects::TIPS,
     flat::TIPS,
@@ -26,6 +27,7 @@ const TIPS: [&[Tip]; 11] = [
     look::TIPS,
     material::TIPS,
     motion::TIPS,
+    online::TIPS,
     settings::TIPS,
     world::TIPS,
 ];

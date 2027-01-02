@@ -134,7 +134,7 @@ impl Minds {
     }
 
     pub fn think(&mut self, world: &mut World, registry: &Registry) -> Result<()> {
-        let mut query = world.query::<(Entity, &Mind), ()>()?;
+        let mut query = world.query::<(Entity, &Mind), thrust_ecs::Without<crate::Elsewhere>>()?;
         let mine = query.on(world)?;
         let mine: Vec<_> = mine.iter().map(|(entity, _)| entity).collect();
         if mine.is_empty() {
@@ -195,7 +195,7 @@ impl Minds {
     }
 
     pub fn link(&mut self, world: &mut World, registry: &Registry) -> Result<()> {
-        let mut query = world.query::<(Entity, &Formulas), ()>()?;
+        let mut query = world.query::<(Entity, &Formulas), thrust_ecs::Without<crate::Elsewhere>>()?;
         let mine = query.on(world)?;
         let mine: Vec<_> = mine
             .iter()

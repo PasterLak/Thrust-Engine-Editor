@@ -323,11 +323,12 @@ fn own_step(world: &mut World, registry: &Registry, own: Entity, delta: f32, cli
 pub fn play_signals(world: &mut World, registry: &Registry, delta: f32, clicks: bool) -> Result<()> {
     let mut query = world.query::<(Entity, &Signals), ()>()?;
     let wired = query.on(world)?;
-    let wired: Vec<_> = wired
+    let mut wired: Vec<_> = wired
         .iter()
         .filter(|(_, signals)| !signals.list.is_empty())
         .map(|(entity, _)| entity)
         .collect();
+    crate::multiplayer::here(world, &mut wired);
     if wired.is_empty() {
         return Ok(());
     }

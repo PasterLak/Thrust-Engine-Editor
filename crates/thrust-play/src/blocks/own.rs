@@ -41,7 +41,8 @@ impl Me<'_> {
         mut work: impl FnMut(&mut T, &mut Me),
     ) -> Result<()> {
         let mut query = world.query::<(Entity, &T), ()>()?;
-        let mine: Vec<_> = query.on(world)?.iter().map(|(entity, _)| entity).collect();
+        let mut mine: Vec<_> = query.on(world)?.iter().map(|(entity, _)| entity).collect();
+        crate::multiplayer::here(world, &mut mine);
         super::names::look(world);
         for entity in mine {
             let own = world.get_mut::<T>(entity);

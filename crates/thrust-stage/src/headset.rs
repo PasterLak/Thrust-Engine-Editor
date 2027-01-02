@@ -224,6 +224,7 @@ impl Game {
         let fed = (held(&head.hands, clicks), look, [0.0; 2]);
         self.session.hover(&self.show, &frame, fed, ("", pointer))?;
         let waits = self.session.waits(&mut self.show)?;
+        self.session.online.idle();
         let passed = if waits { 0.0 } else { head.delta };
         self.owed = (self.owed + passed).min(STEP * MOST_STEPS);
         while self.owed >= STEP {

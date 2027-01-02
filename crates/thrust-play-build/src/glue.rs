@@ -113,10 +113,13 @@ impl World<'_> {
         let query: Vec<_> = own.iter().filter(|(_, part, _)| !part.shared).collect();
         let filters = run.with.iter().map(|part| ("With", part));
         let filters = filters.chain(run.without.iter().map(|part| ("Without", part)));
-        let filters: String = filters
-            .filter_map(|(kind, part)| {
+        let here = (!run.with.iter().any(|part| part == "Elsewhere"))
+            .then_some("::thrust_play::ecs::Without<::thrust_play::Elsewhere>, ".to_owned());
+        let filters: String = here
+            .into_iter()
+            .chain(filters.filter_map(|(kind, part)| {
                 Some(format!("::thrust_play::ecs::{kind}<{}>, ", self.part(part)?.rust))
-            })
+            }))
             .collect();
         let _ = writeln!(
             out,
