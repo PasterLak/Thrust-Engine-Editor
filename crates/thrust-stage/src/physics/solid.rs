@@ -45,7 +45,6 @@ pub struct Surface {
 }
 
 enum Source {
-    #[cfg(test)]
     Own(Arc<Surface>),
     Model {
         name: String,
@@ -99,9 +98,12 @@ impl Solid {
         })
     }
 
+    pub fn given(surface: Surface) -> Self {
+        Self::new(Source::Own(Arc::new(surface)))
+    }
+
     pub(super) fn surface(&self) -> Option<Arc<Surface>> {
         match &self.source {
-            #[cfg(test)]
             Source::Own(surface) => Some(surface.clone()),
             Source::Model { name, loaded, store } => match loaded.upgrade() {
                 Some(model) => Some(Surface::of(&model)),

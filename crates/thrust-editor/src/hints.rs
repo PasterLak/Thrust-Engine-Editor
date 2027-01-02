@@ -42,6 +42,8 @@ pub fn is_inner(part: &str, field: &str) -> bool {
         "Joint" => !joints::is_known(field),
         "Car" | "Wheel" | "Chase" => cars::HIDDEN.contains(&field),
         "Cloth" => field == "renew",
+        "Shatters" => field == "done",
+        "ShatterPiece" => true,
         "Fingers" => field == "seen",
         "Language" => field == "offers",
         "Grasp" => matches!(field, "near" | "away" | "holds"),

@@ -14,7 +14,7 @@ const GRIP: f32 = 1e3;
 const FEELS: f32 = 1e-3;
 
 #[derive(Clone, PartialEq)]
-struct Shape {
+pub(super) struct Shape {
     kind: Bond,
     to: String,
     at: Vec3,
@@ -28,6 +28,15 @@ struct Dials {
     motor: Option<[f32; 2]>,
     length: f32,
     spring: [f32; 2],
+}
+
+pub(super) struct Tying {
+    pub shape: Shape,
+    pub frames: [(Vec3, Quat); 2],
+    pub points: [Vec3; 2],
+    pub partner: Option<RigidBodyHandle>,
+    pub own: RigidBodyHandle,
+    pub reach: f32,
 }
 
 pub(super) struct Tied {
@@ -46,10 +55,10 @@ pub(super) struct Ties {
     anchor: Option<RigidBodyHandle>,
 }
 
-struct Names(Vec<(Entity, u32, String)>);
+pub(super) struct Names(Vec<(Entity, u32, String)>);
 
 impl Names {
-    fn of(world: &mut World) -> Result<Self> {
+    pub fn of(world: &mut World) -> Result<Self> {
         let mut query = world.query::<(Entity, &Name, Option<&Thing>), ()>()?;
         let found = query.on(world)?;
         let found = found.iter().map(|(entity, name, thing)| {
@@ -60,7 +69,7 @@ impl Names {
     }
 }
 
-fn shape_of(joint: &Joint, flat: bool) -> Shape {
+pub(super) fn shape_of(joint: &Joint, flat: bool) -> Shape {
     let level = |value: Vec3| if flat { value.with_z(0.0) } else { value };
     let axis = match joint.kind {
         Bond::Hinge if flat => Vec3::Z,
@@ -132,7 +141,7 @@ fn data(shape: &Shape, dials: &Dials, frames: [(Vec3, Quat); 2], reach: f32) -> 
     joint.build()
 }
 
-fn moved(joint: &mut Joint, load: f32, turned: f32) -> bool {
+pub(super) fn moved(joint: &mut Joint, load: f32, turned: f32) -> bool {
     (joint.load - load).abs() > FEELS * joint.load.abs().max(1.0) || (joint.turned - turned).abs() > FEELS
 }
 
@@ -173,12 +182,18 @@ impl Physics {
         nearest.map(|(entity, id, _)| (*entity, *id))
     }
 
-    fn fasten(&mut self, world: &mut World, names: &Names, entity: Entity, renewed: bool) -> Option<Tied> {
+    pub(super) fn ready(
+        &self,
+        world: &mut World,
+        names: &Names,
+        entity: Entity,
+        renewed: bool,
+    ) -> Option<Tying> {
         let id = world.get::<Thing>(entity).map_or(0, |thing| thing.id);
         let joint = world.get::<Joint>(entity)?;
         let kept = self.kept.get(&entity)?;
         let (flat, size, (from, turn)) = (kept.key.form.is_flat(), kept.key.size, kept.state.place);
-        let (shape, dials, strength) = (shape_of(joint, flat), dials_of(joint), joint.strength);
+        let (shape, length) = (shape_of(joint, flat), joint.length);
         let made = joint.made && !renewed && id != 0 && joint.owner == id;
         let partner = if joint.to.is_empty() {
             None
@@ -211,26 +226,47 @@ impl Physics {
             (from + shape.far, Quat::IDENTITY)
         };
         let far = other_from + other_turn * other.0;
-        let reach = match dials.length {
+        let reach = match length {
             length if length > 0.0 => length,
             _ if made => joint.reach,
             _ => far.distance(point),
         };
         let reach = reach.max(SHORTEST);
-        let first = match partner {
-            Some((other, _)) => self.kept[&other].handle,
-            None => self.anchor(),
-        };
-        let second = self.kept.get(&entity)?.handle;
-        let frames = [other, own];
-        let data = data(&shape, &dials, frames, reach);
-        let handle = self.world.impulse_joints.insert(first, second, data, true);
+        let partner_body = partner.map(|(other, _)| self.kept[&other].handle);
+        let own_body = kept.handle;
         let mut joint = world.get_mut::<Joint>(entity)?;
         let mut rest = Place::default();
         rest.set_turn(other.1);
         (joint.made, joint.owner, joint.reach) = (true, id, reach);
         (joint.rest, joint.rest_turn) = (other.0, rest.rotation);
         joint.partner = partner.map_or(0, |(_, id)| id);
+        Some(Tying {
+            shape,
+            frames: [other, own],
+            points: [far, point],
+            partner: partner_body,
+            own: own_body,
+            reach,
+        })
+    }
+
+    fn fasten(&mut self, world: &mut World, names: &Names, entity: Entity, renewed: bool) -> Option<Tied> {
+        let Tying {
+            shape,
+            frames,
+            partner,
+            own,
+            reach,
+            ..
+        } = self.ready(world, names, entity, renewed)?;
+        let joint = world.get::<Joint>(entity)?;
+        let (dials, strength) = (dials_of(joint), joint.strength);
+        let first = match partner {
+            Some(partner) => partner,
+            None => self.anchor(),
+        };
+        let data = data(&shape, &dials, frames, reach);
+        let handle = self.world.impulse_joints.insert(first, own, data, true);
         Some(Tied {
             handle,
             shape,
@@ -247,7 +283,7 @@ impl Physics {
         let whole: Vec<_> = query
             .on(world)?
             .iter()
-            .filter(|(_, joint)| !joint.broken)
+            .filter(|(_, joint)| !joint.broken && (self.flat || !super::cords::lies(joint)))
             .map(|(entity, _)| entity)
             .collect();
         if whole.is_empty() && self.ties.tied.is_empty() {

@@ -23,7 +23,15 @@ struct Ends {
     other: Affine3A,
 }
 
-const TIES: [&str; 6] = ["there", "length", "stiffness", "damping", "width", "color"];
+const TIES: [&str; 7] = [
+    "there",
+    "length",
+    "stiffness",
+    "damping",
+    "width",
+    "lies",
+    "color",
+];
 
 pub fn is_known(field: &str) -> bool {
     [&ALWAYS[..], &WAYS, &TIES]
@@ -46,7 +54,7 @@ pub fn shows(joint: &Value, field: &str) -> bool {
             field,
             "there" | "length" | "stiffness" | "damping" | "width" | "color" | "turned"
         ),
-        "Rope" => matches!(field, "there" | "length" | "width" | "color" | "turned"),
+        "Rope" => matches!(field, "there" | "length" | "width" | "lies" | "color" | "turned"),
         _ => false,
     }
 }
@@ -83,6 +91,18 @@ impl Work {
         parts
     }
 
+    pub fn add_brittle(&mut self, title: &str) {
+        let mut parts = self.solid_of("Box", Vec3::new(3.0, 2.0, 0.2), [0.62, 0.38, 0.3]);
+        parts["Body"]["motion"] = "Fixed".into();
+        let mut own = self.blank("Shatters");
+        own["pieces"] = json!(32);
+        own["around"] = json!(1.0);
+        parts.insert("Shatters".into(), own);
+        let at = self.nest.map_or_else(|| self.spot() + Vec3::Y, |_| Vec3::ZERO);
+        parts["Place"]["position"] = triple(at);
+        self.add(title, parts, None, 0.0);
+    }
+
     pub fn add_joined(&mut self, kind: &str) {
         let title = self.word("add", kind);
         let from = self.spot();
@@ -105,6 +125,15 @@ impl Work {
                 joint["here"] = json!([0.0, 0.5, 0.0]);
                 joint["there"] = json!([0.0, 2.0, 0.0]);
                 let ball = self.solid_of("Ball", Vec3::splat(0.6), [0.85, 0.35, 0.2]);
+                made.push((ball, Vec3::Y, joint));
+            }
+            "line" => {
+                joint["kind"] = "Rope".into();
+                joint["lies"] = true.into();
+                joint["here"] = json!([0.0, 0.5, 0.0]);
+                joint["there"] = json!([1.2, 2.0, 0.0]);
+                joint["length"] = json!(2.6);
+                let ball = self.solid_of("Ball", Vec3::splat(0.5), [0.3, 0.5, 0.35]);
                 made.push((ball, Vec3::Y, joint));
             }
             "spring" => {

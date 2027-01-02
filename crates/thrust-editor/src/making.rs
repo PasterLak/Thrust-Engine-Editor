@@ -90,9 +90,9 @@ pub const GROUPS: [Group; 8] = [
     Group {
         name: "physics",
         icon: Icon::Link,
-        rows: JOINTS,
+        rows: &[JOINTS[0], &["line", "brittle"]],
         flat: JOINTS,
-        parts: &["Body", "Collider", "Joint"],
+        parts: &["Body", "Collider", "Joint", "Shatters"],
     },
     Group {
         name: "characters",
@@ -234,7 +234,7 @@ mod tests {
             wanted.extend(["person", "car", "lamp", "camera", "sound", "empty", "text"]);
             if !flat {
                 wanted.extend(crate::effects::KINDS);
-                wanted.extend(["land", "screen", "board", "bakery", "hands"]);
+                wanted.extend(["line", "brittle", "land", "screen", "board", "bakery", "hands"]);
             }
             let missing: Vec<_> = wanted.iter().filter(|kind| !own.contains(*kind)).collect();
             assert!(missing.is_empty(), "{missing:?}");
@@ -247,7 +247,7 @@ mod tests {
         thrust_play::engine_types(&mut registry);
         for kind in registry.components() {
             let count = GROUPS.iter().filter(|group| group.parts.contains(&kind.name));
-            let wanted = !matches!(kind.name, "Thing" | "Name" | "Place" | "Speech");
+            let wanted = !matches!(kind.name, "Thing" | "Name" | "Place" | "Speech" | "ShatterPiece");
             assert_eq!(count.count(), usize::from(wanted), "{}", kind.name);
         }
     }

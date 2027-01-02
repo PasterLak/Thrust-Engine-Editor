@@ -2,6 +2,7 @@ use crate::coarse;
 use crate::physics::Physics;
 use crate::screen::{Screen, is_flat};
 use crate::session::Session;
+use crate::shards;
 use std::time::{Duration, Instant};
 use thrust_core::Result;
 use thrust_ecs::World;
@@ -27,7 +28,7 @@ fn unknown(world: &mut World, physics: &Physics) -> Result<Vec<String>> {
         .iter()
         .filter(|(look, body, own)| stops(look, *body, *own))
         .map(|(look, ..)| &look.model)
-        .filter(|model| coarse::parted(model).1 == 0 && !physics.knows(model))
+        .filter(|model| coarse::parted(model).1 == 0 && !shards::is_piece(model) && !physics.knows(model))
         .cloned()
         .collect();
     models.sort_unstable();

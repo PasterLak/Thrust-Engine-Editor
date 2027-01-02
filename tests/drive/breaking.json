@@ -1,0 +1,16 @@
+[
+  {"new": {"folder": "@ROOT@", "name": "Breaking", "template": "empty"}},
+  {"wait": {"at": "/pictures", "above": 0}, "seconds": 60},
+  {"write": {"file": "@ROOT@/Breaking/scenes/yard.scene.json", "text": "{\"version\": 1, \"world\": {}, \"things\": [{\"id\": 1, \"parent\": 0, \"parts\": {\"Name\": {\"text\": \"Ground\"}, \"Place\": {\"position\": [0, 0, 0], \"rotation\": [0, 0, 0], \"scale\": [30, 1, 30]}, \"Look\": {\"shape\": \"Plane\", \"color\": [0.35, 0.4, 0.35]}, \"Body\": {\"motion\": \"Fixed\"}}}, {\"id\": 2, \"parent\": 0, \"parts\": {\"Name\": {\"text\": \"Wall\"}, \"Place\": {\"position\": [0, 1.25, 0], \"rotation\": [0, 0, 0], \"scale\": [4, 2.5, 0.25]}, \"Look\": {\"shape\": \"Box\", \"color\": [0.62, 0.38, 0.3]}, \"Body\": {\"motion\": \"Fixed\"}, \"Shatters\": {\"pieces\": 48, \"around\": 1.1}}}, {\"id\": 3, \"parent\": 0, \"parts\": {\"Name\": {\"text\": \"Ball\"}, \"Place\": {\"position\": [0.3, 1.4, 4], \"rotation\": [0, 0, 0], \"scale\": [0.6, 0.6, 0.6]}, \"Look\": {\"shape\": \"Ball\", \"color\": [0.15, 0.17, 0.2]}, \"Body\": {\"density\": 20, \"velocity\": [0, 1, -14]}}}, {\"id\": 4, \"parent\": 0, \"parts\": {\"Name\": {\"text\": \"Beam\"}, \"Place\": {\"position\": [3.6, 2.6, 0], \"rotation\": [0, 0, 0], \"scale\": [0.3, 0.3, 2]}, \"Look\": {\"shape\": \"Box\", \"color\": [0.5, 0.4, 0.25]}, \"Body\": {\"motion\": \"Fixed\"}}}, {\"id\": 5, \"parent\": 0, \"parts\": {\"Name\": {\"text\": \"Load\"}, \"Place\": {\"position\": [4.4, 1.6, 0], \"rotation\": [0, 0, 0], \"scale\": [0.5, 0.5, 0.5]}, \"Look\": {\"shape\": \"Box\", \"color\": [0.25, 0.45, 0.75]}, \"Body\": {}, \"Joint\": {\"kind\": \"Rope\", \"lies\": true, \"here\": [0, 0.5, 0], \"there\": [-1.8, -1.2, 0], \"length\": 3.2, \"width\": 0.05}}}, {\"id\": 6, \"parent\": 0, \"parts\": {\"Name\": {\"text\": \"Camera\"}, \"Place\": {\"position\": [2.2, 2.4, 6.5], \"rotation\": [-8, 8, 0], \"scale\": [1, 1, 1]}, \"Camera\": {}}}]}"}},
+  {"scene": "yard"},
+  {"select": 2},
+  {"frames": 60},
+  {"shot": "@ROOT@/whole.png"},
+  {"act": "play"},
+  {"wait": {"at": "/live/parts/Shatters/done", "is": true}, "seconds": 20},
+  {"frames": 90},
+  {"shot": "@ROOT@/broken.png"},
+  {"act": "stop"},
+  {"wait": {"at": "/running", "is": false}, "seconds": 12},
+  {"expect": {"at": "/problems", "is": []}}
+]

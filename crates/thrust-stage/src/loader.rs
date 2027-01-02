@@ -129,7 +129,7 @@ fn holder(map: &str) -> &str {
 fn rests_on(wanted: &Wanted, touched: &[&str]) -> bool {
     match wanted {
         Wanted::Model(path) | Wanted::Rig(path) => {
-            let path = coarse::parted(path).0;
+            let path = coarse::parted(crate::shards::source(path)).0;
             let folder = path.rsplit_once('/').map_or("", |(folder, _)| folder);
             let own = |touched: &&str| {
                 let inside = touched

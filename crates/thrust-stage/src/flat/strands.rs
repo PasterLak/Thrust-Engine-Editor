@@ -12,7 +12,7 @@ impl Flat {
                 .get::<Sprite>(strand.entity)
                 .map_or(0, |sprite| sprite.layer);
             let [red, green, blue] = strand.color.to_array();
-            let pairs = strand.points.iter().zip(strand.points.iter().skip(1));
+            let pairs = strand.pairs();
             let pieces = pairs.map(|(from, to)| {
                 let way = (*to - *from).truncate();
                 let turn = Quat::from_rotation_z(way.y.atan2(way.x));

@@ -552,14 +552,30 @@ The part `Joint` ties a body to another body or to the world. It works in 3D, 2D
 | Spring | pulls back to its length. The same stiffness swings light and heavy things alike |
 | Rope | lets go no further than its length, hangs loose when there is some left |
 
-- `Create`, `Joints and physics` has a ready door, a ball on a rope, a weight on a spring and a chain.
+- `Create`, `Joints and physics` has a ready door, a ball on a rope, a weight on a spring, a chain and, in 3D, a rope that lies on things.
 - **Edit > Join the chosen** joins several things. Choose the one that holds last.
 - `Joined to` is the name of a thing with a `Body`; if several have this name, the nearest one counts. Empty means the world.
 - Drag the green dots in the scene to move the points. They snap when the magnet is on; Ctrl turns that over.
 - `Point here` is measured in the size of the thing: `-0.5 0 0` is its left side. `Point there` works the same way, or in metres from the thing's first place when it is joined to the world.
 - `Has limits` keeps a hinge between two angles, a rail between two distances. `Motor` turns or moves it with a speed; with the speed 0 it is a brake. `Strength of motor` 0 means as much as needed.
 - `Breaks at` tears the joint when `Load` gets higher, 0 means never. `Broken` can be read and set by scripts, as can every other value: `set("Joint.speed", 90)` in Lua, `joint.motor = true` in Rust, `joint.Motor = true` in C#.
+- `Lies on things` of a rope, in 3D, makes it bend over beams and edges, push what it touches and hold any weight. Torn, it stays there in two parts. A new `Length` while the game runs winds it up or lets it out at 2 m/s: a crane, a winch. `Broken` switched on cuts it in the middle, switched off mends it. It takes part in the layers of the thing it belongs to.
+- Ropes that lie on things pass through each other, and after turning the time back they hang anew between their ends.
 - Hinges, rails, ball joints and welds switch off contacts between the two things they join.
+
+## Things that break
+
+![A ball has made a hole in a wall](pictures/breaking.jpg)
+
+`Create`, `Joints and physics`, `Wall that breaks`, or the part `Breaks into pieces` (`Shatters` in scripts) on any thing with a **Body** in a 3D scene.
+
+- `Breaks at a blow of` is weight times speed: 2 kg at 5 m/s are 10. Look at the weights of your things first, the usual density makes a cubic metre weigh 1 kg. What stands on the thing presses on it too, so leave some room for that. 0 leaves breaking to scripts.
+- `Breaks this far around` lets a fixed wall keep what was not hit. Pieces that still stand break off at the next blow, and those without a way down to the ground fall. `Held: At its edges` is for windows in a frame. 0 breaks all of it at once, and so does a loose thing such as a crate.
+- A heavy ball flies on through what it has broken, a light one does not.
+- `Pieces`, 2 to 64, and `Cut number` choose the cut. `Pieces stay` takes loose pieces away after some seconds: many of them cost time.
+- Scripts break it with `Shatters.broken`: `set("Shatters.broken", true)` in Lua, `shatters.broken = true` in Rust. With a large `Pieces fly apart` that is an explosion. They read the same value to play a sound or count points.
+- The thing itself stays in the scene, hidden, together with what lies inside it. The pieces are things of their own called like it with a star, have the same material, and can be picked up, saved and turned back in time.
+- It is meant for shapes without hollows: box, ball, cylinder, cone and models like them. A table or a vase gets wrong cuts inside. A model of several materials takes the first one. Pieces do not break again.
 
 ## Cars
 

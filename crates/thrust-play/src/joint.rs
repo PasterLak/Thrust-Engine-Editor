@@ -1,6 +1,18 @@
 use crate::part;
+use std::collections::HashMap;
+use std::sync::Arc;
 use thrust_core::math::Vec3;
+use thrust_ecs::Entity;
 use thrust_reflect::reflect;
+
+pub struct RopeLine {
+    pub points: Vec<Vec3>,
+    pub joined: Vec<bool>,
+}
+
+#[derive(Default)]
+pub struct RopeLines(pub HashMap<Entity, Arc<RopeLine>>);
+impl thrust_ecs::Resource for RopeLines {}
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 pub enum Bond {
@@ -48,6 +60,7 @@ pub struct Joint {
     pub stiffness: f32,
     pub damping: f32,
     pub width: f32,
+    pub lies: bool,
     pub color: Vec3,
     pub strength: f32,
     pub broken: bool,
@@ -76,6 +89,7 @@ part!(Joint {
     stiffness: 60.0,
     damping: 1.0,
     width: 0.03,
+    lies: false,
     color: Vec3::new(0.35, 0.3, 0.25),
     strength: 0.0,
     broken: false,

@@ -24,7 +24,8 @@ See the reports of `tools/drive.sh`. The list in `docs/manual.md` holds only wha
 | Large worlds: a scatter that is painted in the editor, pieces with bodies and in baked light | `.scatter` files are written outside, `thrust-stage/src/picture/strew.rs` only shows them |
 | Large worlds: textures that arrive one by one | Both renderers know only the textures of `SceneDesc::materials`, so `picture/stock.rs` loads the scene again when files arrive, with growing pauses. The engine needs a call that adds a texture to a loaded scene |
 | Rooms, light profiles, height maps, the snow material in OpenGL | `thrust-raster` does not read them from `SceneDesc` |
-| Joints: limits of a ball joint, ropes that touch things | `thrust-stage/src/physics/joints.rs`; ropes are one distance and only drawn as a curve, `thrust-stage/src/strands.rs`. `thrust-physics` has ropes, but for its own world of bodies |
+| Joints: limits of a ball joint, ropes that lie on each other, ropes in 2D that lie on things, a rope that keeps its bends when time is turned back | `thrust-stage/src/physics/joints.rs` and `cords.rs` over `Cordage` of `thrust-physics` |
+| Breaking: hollow shapes, models of several materials, pieces that break again, a sound of its own, another material inside | `thrust-stage/src/shards.rs` cuts one closed convex mesh, `breaking.rs` holds the rules |
 | Blocks: everything called by one name in turn, vectors | `ONLY_IN_TEXT` in `thrust-play-build/src/blocks/speech.rs` lists what only the text languages can say |
 | Interfaces: half a line while scrolling, blocks that ask `touching mouse?` of a piece in a list | `thrust-play/src/layout.rs` shows whole lines; `under_mouse` in `blocks/sense.rs` does not know the layout |
 | Speed: the place of a thing inside another one | `Me::matrix` in `thrust-play/src/blocks/sense.rs` looks through all things for each parent; an index like `blocks/names.rs` would end that |
@@ -84,7 +85,7 @@ See the reports of `tools/drive.sh`. The list in `docs/manual.md` holds only wha
 | Music: songs that change their tempo, more than four layers, hearing a song in the editor without playing | `thrust-stage/src/sound/tune.rs` over `Music` of `thrust-audio` |
 | Moves: a picture of the rules as a graph, feet that stay on the ground, moves chosen by the way ahead | `MoveRules` in `thrust-play/src/passages.rs` is a list. `Stance` and `Matcher` of `thrust-animation` are not used |
 | Games for several players, rooms, replays, voices | `thrust-net` and `Microphone` of `thrust-audio` are not used at all |
-| Things that break, soft bodies, ropes with a shape, ground that can be dug | Engine specs 042, 047, 066, 067. The physics of the editor is its own, so their bodies have to be joined with `thrust-stage/src/physics` |
+| Soft bodies, ground that can be dug | Engine specs 047, 067. The physics of the editor is its own, so their bodies have to be joined with `thrust-stage/src/physics` |
 | Water that pours, waves that carry, hair of strands, faces, eyes | Engine specs 049, 030, 051, 079 |
 | Effects of a game for the whole screen with traced light | `Renderer::add_effect`, engine `specs/044-screen-effects.md` |
 | Split screen | `thrust-render/src/renderer/panes.rs` |

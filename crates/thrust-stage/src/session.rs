@@ -386,6 +386,7 @@ impl Session {
         self.laps.lap("ways");
         self.grasps.step(&mut self.world, &self.physics, pace)?;
         self.physics.step(&mut self.world, pace)?;
+        crate::breaking::step(&mut self.world, &mut self.physics, pace)?;
         self.cloths.step(&mut self.world, &mut self.physics, pace)?;
         #[cfg(feature = "live")]
         self.laps.lap("physics");
@@ -416,6 +417,7 @@ impl Session {
     pub fn rewind(&mut self, step: u32) -> Result<()> {
         let registry = self.code.types();
         self.history.restore(step, &mut self.world, registry.codecs())?;
+        self.physics.hang_anew();
         self.answer()
     }
 

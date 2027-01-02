@@ -4,6 +4,7 @@ use crate::finish::Finish;
 use crate::footing::stops;
 use crate::loader::{Surfaces, Wanted};
 use crate::shapes;
+use crate::shards;
 use std::sync::Arc;
 use thrust_asset::{MaterialSource, Model};
 use thrust_core::math::Affine3A;
@@ -171,7 +172,8 @@ impl Show {
         }
         let shape = self.solid(look);
         let model = model.and_then(|name| self.models.get(&name).cloned());
-        let garbs = self.garb(look, model.as_deref());
+        let sourced = model.as_deref().filter(|_| !shards::is_plain(&look.model));
+        let garbs = self.garb(look, sourced);
         let (mut materials, mut own) = (Vec::with_capacity(garbs.len()), Vec::new());
         let mut visibility = Visibility::Solid;
         for garb in garbs {

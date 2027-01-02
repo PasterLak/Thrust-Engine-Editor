@@ -10,9 +10,10 @@ use thrust_reflect::Registry;
 
 const EVENTS: usize = 1024;
 
-pub const INNER: [&str; 28] = [
+pub const INNER: [&str; 29] = [
     "Thing",
     "Speech",
+    "ShatterPiece",
     "Clock",
     "Controls",
     "Touches",
@@ -61,6 +62,8 @@ pub fn engine_types(registry: &mut Registry) {
         .component::<Body>()
         .component::<crate::Collider>()
         .component::<Joint>()
+        .component::<crate::Shatters>()
+        .component::<crate::ShatterPiece>()
         .component::<Car>()
         .component::<Wheel>()
         .component::<Chase>()

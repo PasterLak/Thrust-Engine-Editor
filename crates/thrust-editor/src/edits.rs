@@ -210,7 +210,8 @@ impl Work {
             "bakery" => self.add(&title, one("Baked", self.blank("Baked")), None, 2.0),
             "hands" => self.add_hands(),
             "car" => self.add_car(),
-            "door" | "swing" | "spring" | "chain" => self.add_joined(kind),
+            "door" | "swing" | "spring" | "chain" | "line" => self.add_joined(kind),
+            "brittle" => self.add_brittle(&title),
             "camera" => self.add(&title, one("Camera", self.blank("Camera")), None, 1.7),
             "sound" => self.add(&title, one("Sound", self.blank("Sound")), None, 1.0),
             shape => {

@@ -51,6 +51,10 @@ impl Key {
         self.edition
     }
 
+    pub(crate) fn is_of(&self, model: &str) -> bool {
+        self.model == model
+    }
+
     pub(crate) fn fits(&self, look: &Look, edition: u32) -> bool {
         self.shape == look.shape
             && self.edition == edition

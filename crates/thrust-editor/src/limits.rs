@@ -41,6 +41,8 @@ fn range(part: &str, field: &str) -> Option<[f64; 2]> {
         ("Body", "density" | "friction" | "drag" | "mass" | "buoyancy") => above,
         ("Body", "bounce") => share,
         ("Joint", "force" | "length" | "stiffness" | "damping" | "width" | "strength") => above,
+        ("Shatters", "pieces") => [2.0, 64.0],
+        ("Shatters", "strength" | "around" | "burst" | "stays" | "seed") => above,
         ("Car", "power" | "fastest" | "brake") => above,
         ("Car", "steer") => [0.0, 80.0],
         ("Wheel", "grip" | "calm" | "travel") => above,

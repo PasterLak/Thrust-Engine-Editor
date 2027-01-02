@@ -40,10 +40,10 @@ impl Show {
         let mut old = std::mem::take(&mut self.strands);
         for strand in shown {
             let look = look_of(&strand);
-            let pairs = strand.points.iter().zip(strand.points.iter().skip(1));
+            let pairs = strand.pairs();
             let matrices = pairs.map(|(from, to)| piece(*from, *to, strand.width));
             let mut pieces = old.remove(&strand.entity).unwrap_or_default();
-            let fits = pieces.len() + 1 == strand.points.len()
+            let fits = pieces.len() == strand.pairs().count()
                 && pieces.first().is_some_and(|actor| actor.key.fits(&look, 0));
             if fits {
                 for (actor, matrix) in pieces.iter_mut().zip(matrices) {

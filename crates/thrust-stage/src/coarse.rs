@@ -1,3 +1,4 @@
+use crate::shards::{self, Whole};
 use std::collections::HashMap;
 use thrust_asset::{AssetStore, Detail, Mesh, Model, ModelPart, Vertex, load_model};
 use thrust_core::Result;
@@ -92,6 +93,9 @@ fn read(mut bytes: &[u8], mut model: Model) -> Option<Model> {
 }
 
 pub fn load(store: &AssetStore, name: &str) -> Result<Model> {
+    if let Some((whole, index)) = Whole::parse(name) {
+        return shards::load(store, &whole, index);
+    }
     let (path, level) = parted(name);
     let model = load_model(store, path, Detail::Full)?;
     if level == 0 || model.parts.is_empty() {

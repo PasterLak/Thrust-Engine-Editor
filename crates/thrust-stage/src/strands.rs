@@ -1,10 +1,11 @@
 use crate::eye::matrix_of;
 use std::collections::HashMap;
 use std::f32::consts::TAU;
+use std::sync::Arc;
 use thrust_core::Result;
 use thrust_core::math::Vec3;
 use thrust_ecs::{Entity, World};
-use thrust_play::{Bond, Gravity, Joint, Name, split_reference};
+use thrust_play::{Bond, Gravity, Joint, Name, RopeLine, RopeLines, split_reference};
 
 const PIECES: usize = 14;
 const COILS: usize = 8;
@@ -14,8 +15,23 @@ pub struct Strand {
     pub entity: Entity,
     pub coil: bool,
     pub points: Vec<Vec3>,
+    pub joined: Option<Arc<RopeLine>>,
     pub width: f32,
     pub color: Vec3,
+}
+
+impl Strand {
+    pub fn pairs(&self) -> impl Iterator<Item = (&Vec3, &Vec3)> {
+        let joined = |piece: usize| {
+            let line = self.joined.as_ref();
+            line.is_none_or(|line| line.joined.get(piece) == Some(&true))
+        };
+        let pairs = self.points.iter().zip(self.points.iter().skip(1));
+        pairs
+            .enumerate()
+            .filter(move |(piece, _)| joined(*piece))
+            .map(|(_, pair)| pair)
+    }
 }
 
 fn hang(from: Vec3, to: Vec3, length: f32, down: Vec3) -> Vec<Vec3> {
@@ -60,11 +76,16 @@ fn coil(from: Vec3, to: Vec3, width: f32, flat: bool) -> Vec<Vec3> {
 }
 
 pub fn strands(world: &mut World, places: &crate::eye::Known, flat: bool) -> Result<Vec<Strand>> {
+    let lines: HashMap<_, _> = match world.resource::<RopeLines>() {
+        Some(lines) if !flat => lines.0.clone(),
+        _ => HashMap::new(),
+    };
     let mut query = world.query::<(Entity, &Joint), ()>()?;
     let shown = query.on(world)?;
-    let shown = shown
-        .iter()
-        .filter(|(_, joint)| joint.kind.is_strand() && joint.width > 0.0 && !joint.broken);
+    let laid = |entity: &Entity| lines.get(entity);
+    let shown = shown.iter().filter(|(entity, joint)| {
+        joint.kind.is_strand() && joint.width > 0.0 && (!joint.broken || laid(entity).is_some())
+    });
     let shown: Vec<_> = shown.map(|(entity, _)| entity).collect();
     if shown.is_empty() {
         return Ok(Vec::new());
@@ -80,6 +101,16 @@ pub fn strands(world: &mut World, places: &crate::eye::Known, flat: bool) -> Res
         .map_or(Vec3::NEG_Y, |gravity| gravity.pull.normalize_or_zero());
     let strand = |entity: Entity| {
         let joint = world.get::<Joint>(entity)?;
+        if let Some(line) = laid(&entity) {
+            return Some(Strand {
+                entity,
+                coil: false,
+                points: line.points.clone(),
+                joined: Some(line.clone()),
+                width: joint.width,
+                color: joint.color,
+            });
+        }
         let own = matrix_of(world, places, entity);
         let middle = Vec3::from(own.translation);
         let number = split_reference(&joint.to).1.unwrap_or(joint.partner);
@@ -122,6 +153,7 @@ pub fn strands(world: &mut World, places: &crate::eye::Known, flat: bool) -> Res
             entity,
             coil: joint.kind == Bond::Spring,
             points,
+            joined: None,
             width: joint.width,
             color: joint.color,
         })

@@ -2,6 +2,7 @@ use super::Show;
 use crate::coarse;
 use crate::loader::{Loaded, Surfaces, Wanted};
 use crate::physics;
+use crate::shards;
 use std::sync::Arc;
 use thrust_play::Shape;
 
@@ -67,7 +68,11 @@ impl Show {
                 let used = model.materials.iter().map(Surfaces::of);
                 self.known.extend(used.filter(|used| !used.plain()));
                 self.solids.remove(&(Shape::Model, name.clone()));
-                if coarse::parted(&name).1 == 0 {
+                let (piece, worn) = (
+                    shards::is_piece(&name),
+                    self.drawn.keys().any(|key| key.is_of(&name)),
+                );
+                if coarse::parted(&name).1 == 0 && !piece {
                     let shape = physics::Solid::of(&name, &model, &self.loader.store);
                     let shape = Arc::new(shape);
                     self.shapes.push((name.clone(), shape));
@@ -75,6 +80,9 @@ impl Show {
                 self.husks.lose(&name);
                 self.models.insert(name, model);
                 self.model_editions.clear();
+                if piece && !worn {
+                    return;
+                }
             }
             Loaded::Rig(body) => {
                 self.moves.push((name.clone(), body.moves()));

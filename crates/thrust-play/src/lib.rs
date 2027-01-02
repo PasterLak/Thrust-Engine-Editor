@@ -51,6 +51,7 @@ mod saves;
 pub mod seek;
 mod setup;
 pub mod shade;
+mod shatters;
 mod signals;
 mod stream;
 mod studio;
@@ -87,7 +88,7 @@ pub use graphics::{Filter, FrameRate, Grade, Graphics, GraphicsState, Lighting, 
 pub use grasp::{Grasp, Handheld};
 pub use handset::{Phone, Turned};
 pub use indoors::Indoors;
-pub use joint::{Bond, Joint};
+pub use joint::{Bond, Joint, RopeLine, RopeLines};
 pub use land::{Land, Relief};
 pub use language::{Language, Phrasebook};
 pub use layout::{
@@ -112,6 +113,7 @@ pub use rules::Rulebook;
 pub use saves::{Saves, slot};
 pub use seek::Values;
 pub use setup::{INNER, begin, engine_types};
+pub use shatters::{ShatterHold, ShatterPiece, Shatters};
 pub use signals::{Deed, OTHER, STAY, Signal, Signals, When, play_signals};
 pub use soundtrack::Soundtrack;
 pub use stream::Stream;

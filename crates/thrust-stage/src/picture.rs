@@ -61,6 +61,7 @@ pub(crate) mod rays;
 mod scans;
 mod screens;
 mod skies;
+mod splinters;
 mod stock;
 mod strands;
 mod strew;
@@ -167,6 +168,7 @@ pub struct Show {
     rest: Rest,
     restless: Option<std::time::Instant>,
     movers: QuickSet<Entity>,
+    asked_shards: QuickSet<String>,
     strewn: QuickMap<Entity, Bed>,
     sighted: Option<Vec3>,
     stood: Option<Vec3>,
@@ -279,6 +281,7 @@ impl Show {
             rest: Rest::default(),
             restless: None,
             movers: QuickSet::default(),
+            asked_shards: QuickSet::default(),
             strewn: QuickMap::default(),
             sighted: None,
             stood: None,
@@ -445,6 +448,7 @@ impl Show {
         self.lay_scans(world, &places)?;
         self.lay_screens(world, &places)?;
         self.stretch(world, &places)?;
+        self.ask_shards(world, &places)?;
         let placed = self.place_all(world, &places, &entities);
         self.or_later(placed)?;
         let strewn = self.strew(world, &places);

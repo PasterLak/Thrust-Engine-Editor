@@ -1,4 +1,6 @@
+mod blows;
 pub(crate) mod colliders;
+mod cords;
 pub mod draping;
 mod float;
 mod joints;
@@ -12,6 +14,7 @@ mod stride;
 mod wheels;
 
 use crate::eye::{Above, Known, matrix_of, places};
+pub use blows::Blow;
 use rapier3d::prelude::{
     ActiveCollisionTypes, ColliderBuilder, ColliderHandle, InteractionGroups, PhysicsWorld, Pose,
     RigidBodyBuilder, RigidBodyHandle, Rotation, SharedShape, TriMeshFlags, Vector,
@@ -21,11 +24,11 @@ pub use solid::{Solid, Surface};
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use thrust_core::math::{Affine3A, Quat, Vec3};
-use thrust_core::{QuickMap, Result};
+use thrust_core::{QuickMap, QuickSet, Result};
 use thrust_ecs::{Entity, Without, World};
 use thrust_play::{
     Body, Car, CharacterController, Collider, Figure, Gravity, Land, Look, Motion, Place, Polygon, Relief,
-    Shape, Space, Sprite, Thing, TileKind, Tiles, Touch, Touches,
+    Shape, Shatters, Space, Sprite, Thing, TileKind, Tiles, Touch, Touches,
 };
 
 const THICK: f32 = 0.05;
@@ -102,6 +105,8 @@ pub struct Physics {
     met: Vec<stride::Met>,
     solids: HashMap<String, Arc<Solid>>,
     ties: joints::Ties,
+    cords: cords::Cords,
+    blows: Vec<Blow>,
     dozing: Vec<RigidBodyHandle>,
     layers: layers::Layers,
     edition: u32,
@@ -243,11 +248,13 @@ fn shape(key: &Key, solid: Option<&Solid>) -> Option<ColliderBuilder> {
         Shape::Plane => ColliderBuilder::cuboid(half.x, THICK, half.z).translation(vector(Vec3::Y * -THICK)),
         Shape::Model => {
             let solid = solid?;
-            ColliderBuilder::new(if key.motion == Motion::Free {
-                solid.hull(key.size)?
-            } else {
-                solid.mesh(key.size)?
-            })
+            ColliderBuilder::new(
+                if key.motion == Motion::Free || crate::shards::is_piece(&key.model) {
+                    solid.hull(key.size)?
+                } else {
+                    solid.mesh(key.size)?
+                },
+            )
         }
     })
 }
@@ -357,6 +364,14 @@ impl Physics {
             (entity, points.collect::<Vec<_>>().join(" "))
         });
         let mut polygons: QuickMap<_, _> = polygons.collect();
+        let mut query = world.query::<(Entity, &Shatters), ()>()?;
+        let gone = query.on(world)?;
+        let gone: QuickSet<_> = gone
+            .iter()
+            .filter(|(_, own)| own.done)
+            .map(|(entity, _)| entity)
+            .collect();
+        found.retain(|found| !gone.contains(&found.entity));
         let mut query = world.query::<(Entity, &Land), ()>()?;
         let lands = query.on(world)?;
         let lands: QuickMap<_, _> = lands.iter().collect();
@@ -426,6 +441,9 @@ impl Physics {
                     .enabled_translations(true, true, false)
                     .enabled_rotations(false, false, !key.upright);
         }
+        if key.motion != Motion::Free {
+            self.cords.stir();
+        }
         let handle = self.world.bodies.insert(builder);
         if rests && key.motion == Motion::Free {
             self.dozing.push(handle);
@@ -459,6 +477,7 @@ impl Physics {
     }
 
     fn remove(&mut self, handle: RigidBodyHandle) {
+        self.cords.stir();
         if let Some(body) = self.world.bodies.get(handle) {
             for collider in body.colliders() {
                 self.owners.remove(collider);
@@ -616,6 +635,7 @@ impl Physics {
 
     pub fn step(&mut self, world: &mut World, delta: f32) -> Result<()> {
         let (found, known) = self.gather(world)?;
+        self.know_shards(&found);
         self.round = self.round.wrapping_add(1).max(1);
         if found.is_empty() && self.kept.is_empty() {
             return Ok(());
@@ -628,6 +648,7 @@ impl Physics {
         }
         self.know_kin(world);
         self.tie(world)?;
+        self.lay(world)?;
         let pull = world
             .resource::<Gravity>()
             .map_or(Vec3::ZERO, |gravity| gravity.pull);
@@ -637,10 +658,12 @@ impl Physics {
         self.stride(world, pull, delta)?;
         let axles = wheels::axles(world)?;
         self.drive(world, &axles, delta);
+        self.cords.step(&mut self.world, delta);
         self.world.step_with_events(&oneway::Hooks, &());
         self.hush();
         let mut grounded = HashSet::new();
         let [list, ended] = self.contacts(&mut grounded);
+        self.feel_blows(world)?;
         for (entity, kept) in &mut self.kept {
             let Some(body) = self.world.bodies.get(kept.handle) else {
                 continue;
@@ -703,6 +726,7 @@ impl Physics {
         }
         self.roll(world, &axles);
         self.feel(world, delta);
+        self.show_cords(world);
         if let Some(mut touches) = world.resource_mut::<Touches>() {
             (touches.list, touches.ended) = (list, ended);
         }
