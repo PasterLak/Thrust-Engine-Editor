@@ -1,0 +1,15 @@
+[
+  {"new": {"folder": "@ROOT@", "name": "Moves", "template": "hero"}},
+  {"wait": {"at": "/pictures", "above": 0}, "seconds": 60},
+  {"write": {"file": "@ROOT@/Moves/scenes/moves.scene.json", "text": "{\"version\": 1, \"world\": {}, \"things\": [{\"id\": 1, \"parent\": 0, \"parts\": {\"Name\": {\"text\": \"Robot\"}, \"Place\": {\"position\": [0, 0, 0], \"rotation\": [0, 0, 0], \"scale\": [1, 1, 1]}, \"Look\": {\"shape\": \"Model\", \"model\": \"models/robot/robot.gltf\"}, \"Actor\": {\"standing\": \"Idle\", \"walking\": \"Walk\", \"running\": \"Run\"}, \"MoveRules\": {\"list\": [{\"from\": \"\", \"press\": \"\", \"only\": \"my.Place.position.x < 1\", \"ended\": false, \"to\": \"Wave\", \"repeat\": false, \"fade\": 0.1}, {\"from\": \"Wave\", \"press\": \"\", \"only\": \"\", \"ended\": true, \"to\": \"Jump\", \"repeat\": true, \"fade\": 0.1}]}}}, {\"id\": 2, \"parent\": 0, \"parts\": {\"Name\": {\"text\": \"Camera\"}, \"Place\": {\"position\": [0, 1, 5], \"rotation\": [0, 0, 0], \"scale\": [1, 1, 1]}, \"Camera\": {}}}]}"}},
+  {"scene": "moves"},
+  {"select": 1},
+  {"frames": 60},
+  {"shot": "@ROOT@/moves.png"},
+  {"act": "play"},
+  {"wait": {"at": "/live/parts/Actor/shown", "is": "Wave"}, "seconds": 20},
+  {"wait": {"at": "/live/parts/Actor/shown", "is": "Jump"}, "seconds": 20},
+  {"act": "stop"},
+  {"wait": {"at": "/running", "is": false}, "seconds": 12},
+  {"expect": {"at": "/problems", "is": []}}
+]

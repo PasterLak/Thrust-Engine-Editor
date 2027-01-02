@@ -102,6 +102,7 @@ pub const GROUPS: [Group; 8] = [
         parts: &[
             "CharacterController",
             "Actor",
+            "MoveRules",
             "Bones",
             "Fingers",
             "Walker",

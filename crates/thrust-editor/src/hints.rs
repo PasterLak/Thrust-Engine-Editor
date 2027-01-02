@@ -62,7 +62,7 @@ pub fn is_built_in(language: Language, part: &str) -> bool {
 
 pub fn of(language: Language, part: &str, field: &str) -> Option<&'static str> {
     let field = match part {
-        signals::PART => field.rsplit('.').next().unwrap_or(field),
+        signals::PART | crate::moving::PART => field.rsplit('.').next().unwrap_or(field),
         _ => field,
     };
     tips::find(language, &format!("{part}.{field}"))
@@ -169,7 +169,7 @@ mod tests {
         let mut missing = Vec::new();
         let mut known = HashSet::new();
         for (part, field) in fields() {
-            if part == signals::PART {
+            if signals::listed(&part).is_some() {
                 continue;
             }
             for language in LANGUAGES {
@@ -193,6 +193,16 @@ mod tests {
                     .all(|language| of(*language, signals::PART, &format!("0.{field}")).is_some())
             );
             known.insert(format!("{}.{field}", signals::PART));
+        }
+        for field in crate::moving::FIELDS {
+            let tip = |language| of(language, crate::moving::PART, &format!("0.{field}"));
+            let name = |language| find(language, &format!("moving.{field}"));
+            assert!(
+                LANGUAGES
+                    .iter()
+                    .all(|own| tip(*own).is_some() && name(*own).is_some())
+            );
+            known.insert(format!("{}.{field}", crate::moving::PART));
         }
         missing.dedup();
         assert!(missing.is_empty(), "{missing:#?}");

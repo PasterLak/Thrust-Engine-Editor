@@ -49,8 +49,8 @@ impl Work {
         if part == "Shader" {
             return self.turn_dial(field, value, &key);
         }
-        if part == crate::signals::PART && field != "list" {
-            return self.change_signal(field, value, &key);
+        if let Some(part) = crate::signals::listed(part).filter(|_| field != "list") {
+            return self.change_listed(part, field, value, &key);
         }
         if part == crate::traits::PART {
             let material = self.material_value().unwrap_or_default();

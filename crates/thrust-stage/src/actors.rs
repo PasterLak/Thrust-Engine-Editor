@@ -24,6 +24,8 @@ impl Actors {
 
 impl Session {
     pub(crate) fn act(&mut self) -> Result<()> {
+        let (world, registry) = self.parts();
+        thrust_play::follow_moves(world, registry)?;
         let mut query = self.world.query::<(Entity, &Actor), ()>()?;
         let actors: Vec<_> = query
             .on(&mut self.world)?

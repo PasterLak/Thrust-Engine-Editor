@@ -55,6 +55,7 @@ mod making;
 mod mentions;
 mod menu;
 mod motion;
+mod moving;
 mod names;
 mod offers;
 mod outfit;

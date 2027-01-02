@@ -2,7 +2,7 @@ use crate::resource;
 use thrust_reflect::reflect;
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
-pub enum Wall {
+pub enum WallStuff {
     Nothing,
     Stone,
     Brick,
@@ -12,7 +12,7 @@ pub enum Wall {
     Cloth,
 }
 reflect!(
-    enum Wall {
+    enum WallStuff {
         Nothing,
         Stone,
         Brick,
@@ -26,9 +26,9 @@ reflect!(
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct Acoustics {
     pub around: bool,
-    pub walls: Wall,
+    pub walls: WallStuff,
 }
 resource!(Acoustics {
     around: false,
-    walls: Wall::Plaster,
+    walls: WallStuff::Plaster,
 });

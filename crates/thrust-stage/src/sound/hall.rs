@@ -5,7 +5,7 @@ use std::time::Instant;
 use thrust_audio::{Hit, Limits, Listener, Material, Mixer, Sound, SoundId, Space, Stream, Walls};
 use thrust_core::math::{Mat3, Quat, Vec3};
 use thrust_ecs::Entity;
-use thrust_play::Wall;
+use thrust_play::WallStuff;
 
 const LIMITS: Limits = Limits {
     sounds: 128,
@@ -42,15 +42,15 @@ pub struct Hall {
     last: Instant,
 }
 
-pub fn material(wall: Wall) -> Option<Material> {
+pub fn material(wall: WallStuff) -> Option<Material> {
     Some(match wall {
-        Wall::Nothing => return None,
-        Wall::Stone => Material::STONE,
-        Wall::Brick => Material::BRICK,
-        Wall::Plaster => Material::PLASTER,
-        Wall::Wood => Material::WOOD,
-        Wall::Glass => Material::GLASS,
-        Wall::Cloth => Material::CLOTH,
+        WallStuff::Nothing => return None,
+        WallStuff::Stone => Material::STONE,
+        WallStuff::Brick => Material::BRICK,
+        WallStuff::Plaster => Material::PLASTER,
+        WallStuff::Wood => Material::WOOD,
+        WallStuff::Glass => Material::GLASS,
+        WallStuff::Cloth => Material::CLOTH,
     })
 }
 

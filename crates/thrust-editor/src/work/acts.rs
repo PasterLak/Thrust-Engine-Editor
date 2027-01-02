@@ -171,10 +171,14 @@ impl Work {
             Act::Rows if chosen => self.ask_rows(),
             Act::Join => self.join(),
             Act::Wire => self.wire_chosen(),
-            Act::Unwire(index) => self.change_signal(&format!("{index}."), Value::Null, ""),
-            Act::MoreWire => {
-                let blank = self.blank_signal();
-                self.change_signal(crate::signals::MORE, blank, "");
+            Act::Unwire(part, index) => self.change_listed(part, &format!("{index}."), Value::Null, ""),
+            Act::MoreWire(part) => {
+                let blank = if part == crate::moving::PART {
+                    crate::moving::blank()
+                } else {
+                    self.blank_signal()
+                };
+                self.change_listed(part, crate::signals::MORE, blank, "");
             }
             Act::KeepView => self.keep_view(),
             Act::GoView(index) => self.go_view(index),

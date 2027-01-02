@@ -37,6 +37,7 @@ mod older;
 mod outline;
 mod part;
 mod parts;
+mod passages;
 mod photo;
 pub mod places;
 #[cfg(test)]
@@ -60,7 +61,7 @@ mod ui;
 mod walker;
 mod wide;
 
-pub use acoustics::{Acoustics, Wall};
+pub use acoustics::{Acoustics, WallStuff};
 pub use actor::{Actor, soft};
 pub use air::Air;
 pub use binds::{ALL_BACK, Bind, Binds, KEYS, PADS, USUAL};
@@ -101,6 +102,7 @@ pub use parts::{
     Baked, Body, Camera, Clock, Gravity, Lamp, Lasting, Level, Look, Motion, Name, Picture, Place, Scan,
     Screen, Shape, Sound, Thing, Touch, Touches, Weather, name_of_scene,
 };
+pub use passages::{ANY_MOVE, MoveRule, MoveRules, follow_moves};
 pub use photo::Photo;
 pub use plume::Plume;
 pub use polygon::{MOST_CORNERS, Polygon, holds as inside_of, triangles};
@@ -138,8 +140,8 @@ pub mod prelude {
         Motion, Name, Outline, Photo, Picture, Pinch, Place, Plume, Press, Print, Profile, Radio, Reel,
         Repeat, Rooms, Rulebook, Saves, Scan, Scatter, Screen, Shape, Sight, Signals, Sound, Space, Sparks,
         Speech, Splash, Sprite, Stir, Stream, Studio, Text, Thing, Thumb, Tick, Tiles, Tip, Toggle, Touch,
-        Touches, Track, Tracked, Tunes, Upscaling, Values, Walker, Wall, Ways, Weather, Wheel, WindowMode,
-        WorldPanel, part, resource,
+        Touches, Track, Tracked, Tunes, Upscaling, Values, Walker, WallStuff, Ways, Weather, Wheel,
+        WindowMode, WorldPanel, part, resource,
     };
     pub use thrust_core::math::{EulerRot, Quat, Vec2, Vec3, Vec4};
     pub use thrust_core::{EventLog, Result};

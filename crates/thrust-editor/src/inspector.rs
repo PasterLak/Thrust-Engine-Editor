@@ -225,9 +225,13 @@ fn all_cards(work: &Work) -> Vec<Card> {
                     *kind = Kind::Choice(joints.clone());
                 }
             }
-            if name == signals::PART {
-                let rows = signals::rows(work, &value).into_iter();
-                let rows = rows.map(|(field, row, value)| {
+            if let Some(part) = signals::listed(name) {
+                let rows = if part == signals::PART {
+                    signals::rows(work, &value)
+                } else {
+                    crate::moving::rows(work, &value)
+                };
+                let rows = rows.into_iter().map(|(field, row, value)| {
                     let kind = match row {
                         signals::Row::Pick(choices) => Kind::Choice(choices),
                         signals::Row::Words => Kind::Text,
@@ -417,6 +421,7 @@ fn control(
             let own = value.as_str().unwrap_or_default();
             let word = |work: &Work, choice: &str| match (name.0, name.1) {
                 (signals::PART, field) => signals::shown(work, field, choice),
+                (crate::moving::PART, field) => crate::moving::shown(work, field, choice),
                 _ => work.word("add", choice),
             };
             let shown = word(work, own);
@@ -487,20 +492,27 @@ fn key_button(ui: &mut Ui, work: &Work, line: &mut Rect, part: &str, field: &str
     held.clicked
 }
 
-fn wire_marks(ui: &mut Ui, work: &mut Work, line: &mut Rect, field: &str, act: &mut Option<Act>) {
+fn wire_marks(
+    ui: &mut Ui,
+    work: &mut Work,
+    line: &mut Rect,
+    (part, field): (&'static str, &str),
+    act: &mut Option<Act>,
+) {
     let Some((index, field)) = field.split_once('.') else {
         return;
     };
     let index = index.parse().unwrap_or(0);
-    if !matches!(field, "when" | "to") {
+    let first = if part == signals::PART { "when" } else { "from" };
+    if field != first && (field != "to" || part != signals::PART) {
         return;
     }
     let place = line.take_right(22.0);
     line.take_right(GAP);
-    if field == "when" {
+    if field == first {
         let tip = work.t("signal.drop");
-        if ui.icon_button(("unwire", index), place, Icon::Cross, Tone::Quiet, tip) {
-            *act = Some(Act::Unwire(index));
+        if ui.icon_button((part, index), place, Icon::Cross, Tone::Quiet, tip) {
+            *act = Some(Act::Unwire(part, index));
         }
         return;
     }
@@ -807,9 +819,14 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect) {
                 continue;
             }
             if field == signals::MORE {
-                let text = work.t("signal.add");
-                if ui.sign_button("signal-add", line, Icon::Plus, text, Tone::Plain) {
-                    act = Some(Act::MoreWire);
+                let part = signals::listed(&card.name).unwrap_or(signals::PART);
+                let text = work.t(if part == signals::PART {
+                    "signal.add"
+                } else {
+                    "moving.add"
+                });
+                if ui.sign_button((part, "add"), line, Icon::Plus, text, Tone::Plain) {
+                    act = Some(Act::MoreWire(part));
                 }
                 continue;
             }
@@ -818,11 +835,14 @@ pub fn show(ui: &mut Ui, work: &mut Work, rect: Rect) {
                 _ => 0.42,
             };
             let label = line.take_left((line.w * share).clamp(LABEL[0].min(line.w * share), LABEL[1]));
-            let wired = card.name == signals::PART;
-            if wired {
-                wire_marks(ui, work, &mut line, field, &mut act);
+            let list = signals::listed(&card.name);
+            let wired = list.is_some();
+            if let Some(part) = list {
+                wire_marks(ui, work, &mut line, (part, field), &mut act);
             }
-            let title = if wired {
+            let title = if list == Some(crate::moving::PART) {
+                crate::moving::title(work, field)
+            } else if wired {
                 let value = work.part(selection, signals::PART).unwrap_or_default();
                 signals::title(work, &value, field)
             } else if known {

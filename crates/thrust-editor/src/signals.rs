@@ -18,6 +18,12 @@ pub enum Row {
     Switch,
 }
 
+pub fn listed(part: &str) -> Option<&'static str> {
+    [PART, crate::moving::PART]
+        .into_iter()
+        .find(|known| *known == part)
+}
+
 fn names(work: &Work, fits: impl Fn(&str) -> bool) -> Vec<String> {
     let things = work.document.state.things.iter();
     let wanted = things.filter(|thing| fits("") || thing.parts.keys().any(|part| fits(part)));
@@ -28,7 +34,7 @@ fn names(work: &Work, fits: impl Fn(&str) -> bool) -> Vec<String> {
     names
 }
 
-fn pick(first: &[&str], more: Vec<String>) -> Row {
+pub fn pick(first: &[&str], more: Vec<String>) -> Row {
     if more.len() > FEW {
         return Row::Words;
     }
@@ -145,7 +151,7 @@ pub fn shown(work: &Work, field: &str, choice: &str) -> String {
     }
 }
 
-fn changed(list: &[Value], field: &str, value: Value) -> Option<Vec<Value>> {
+pub fn changed(list: &[Value], field: &str, value: Value) -> Option<Vec<Value>> {
     let mut list = list.to_vec();
     if field == MORE {
         list.push(value);
@@ -219,16 +225,16 @@ impl Work {
         own.list.into_iter().map(|bind| bind.name).collect()
     }
 
-    fn signals_of(&self, id: u32) -> Vec<Value> {
+    fn list_of(&self, id: u32, part: &str) -> Vec<Value> {
         let thing = self.document.state.find(id);
-        let list = thing.and_then(|thing| thing.parts.get(PART)?.get("list")?.as_array());
+        let list = thing.and_then(|thing| thing.parts.get(part)?.get("list")?.as_array());
         list.cloned().unwrap_or_default()
     }
 
-    pub fn change_signal(&mut self, field: &str, value: Value, merge: &str) {
+    pub fn change_listed(&mut self, part: &str, field: &str, value: Value, merge: &str) {
         let id = self.selection;
-        if let Some(list) = changed(&self.signals_of(id), field, value) {
-            self.set_field(id, PART, "list", list.into(), merge);
+        if let Some(list) = changed(&self.list_of(id, part), field, value) {
+            self.set_field(id, part, "list", list.into(), merge);
         }
     }
 
@@ -253,7 +259,7 @@ impl Work {
             let words = self.t("signal.nameless");
             return self.tell(words, Mood::Bad);
         }
-        let mut list = self.signals_of(from);
+        let mut list = self.list_of(from, PART);
         match index.and_then(|index| list.get_mut(index)) {
             Some(signal) => signal["to"] = name.clone().into(),
             None => {

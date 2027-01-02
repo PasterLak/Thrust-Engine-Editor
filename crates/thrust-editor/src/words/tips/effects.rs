@@ -410,6 +410,48 @@ pub const TIPS: &[Tip] = &[
         "Beginnt und hält sanft an jedem Schlüssel. Aus: gleichmäßiges Tempo. Kurven einzelner Schlüssel gehen vor.",
     ),
     (
+        "MoveRules.from",
+        "The move this rule leaves. Standing and walking: the moves that Moves of the model chooses by speed.",
+        "Движение, из которого ведёт правило. «Стоит и ходит» — движения, которые часть «Движения модели» выбирает по скорости.",
+        "Die Bewegung, aus der die Regel führt. Stehen und gehen: was nach der Geschwindigkeit gewählt wird.",
+    ),
+    (
+        "MoveRules.press",
+        "Waits for this action of the player, such as Jump.",
+        "Ждёт этого действия игрока, например прыжка.",
+        "Wartet auf diese Aktion des Spielers, etwa Springen.",
+    ),
+    (
+        "MoveRules.only",
+        "Has to hold as well: armed = yes, my.Body.grounded, my.Actor.speed > 3, coins >= 10 and door = open.",
+        "Должно выполняться тоже: armed = yes, my.Body.grounded, my.Actor.speed > 3, coins >= 10 and door = open.",
+        "Muss auch gelten: armed = yes, my.Body.grounded, my.Actor.speed > 3, coins >= 10 and door = open.",
+    ),
+    (
+        "MoveRules.ended",
+        "Waits until a move that does not repeat is over.",
+        "Ждёт, пока закончится движение без повтора.",
+        "Wartet, bis eine Bewegung ohne Wiederholung vorbei ist.",
+    ),
+    (
+        "MoveRules.to",
+        "The move that follows. Standing and walking: back to the moves chosen by speed.",
+        "Движение, которое начнётся. «Стоит и ходит» — назад к движениям по скорости.",
+        "Die Bewegung, die folgt. Stehen und gehen: zurück zu den Bewegungen nach Geschwindigkeit.",
+    ),
+    (
+        "MoveRules.repeat",
+        "The new move goes on until another rule ends it.",
+        "Новое движение идёт, пока его не сменит другое правило.",
+        "Die neue Bewegung läuft, bis eine andere Regel sie beendet.",
+    ),
+    (
+        "MoveRules.fade",
+        "How long one move turns into the other.",
+        "За сколько одно движение переходит в другое.",
+        "Wie lange eine Bewegung in die andere übergeht.",
+    ),
+    (
         "Signals.when",
         "What starts it: a click, a touch, a message, a key, the start of the game or a clock.",
         "Что запускает: нажатие, касание, сообщение, клавиша, начало игры или часы.",
