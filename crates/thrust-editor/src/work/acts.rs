@@ -162,6 +162,7 @@ impl Work {
                 self.shaping = shaped.then_some(self.selection);
             }
             Act::StopBake => self.stop_baking(),
+            Act::Together => self.play_together(),
             Act::Wear => self.wear(None),
             Act::TakeOff => self.take_off(),
             Act::Peek(model) => self.wear(Some(model)),

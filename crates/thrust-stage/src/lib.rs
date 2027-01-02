@@ -70,6 +70,8 @@ mod solids;
 mod sound;
 mod strands;
 mod thumbs;
+#[cfg(feature = "live")]
+mod together;
 #[cfg(feature = "rays")]
 mod traced;
 mod travel;
@@ -126,6 +128,10 @@ fn attend() -> Result<()> {
     let mut words = std::env::args_os().skip(1);
     if words.next().is_some_and(|word| word == "--try") {
         return tries::run(&words.map(PathBuf::from).collect::<Vec<_>>());
+    }
+    let mut words = std::env::args_os().skip(1);
+    if words.next().is_some_and(|word| word == "--together") {
+        return together::run(words.map(PathBuf::from));
     }
     let missing = || {
         Error::new(

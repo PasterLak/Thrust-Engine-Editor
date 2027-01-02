@@ -288,6 +288,19 @@ fn transport(ui: &mut Ui, work: &mut Work, rect: Rect) {
             work.act(act);
         }
     }
+    let shared = work.pair.is_busy() || work.document.state.world.contains_key("Multiplayer");
+    let extra = if shared { extra + 38.0 } else { extra };
+    if shared && rect.w >= 176.0 + extra {
+        let (key, tone) = if work.pair.is_busy() {
+            ("act.part", thrust_ui::Tone::Stop)
+        } else {
+            ("act.together", thrust_ui::Tone::Quiet)
+        };
+        rest.take_left(4.0);
+        if ui.icon_button("together", rest.take_left(34.0), Icon::Person, tone, work.t(key)) {
+            work.act(Act::Together);
+        }
+    }
     let tone = if work.through_game {
         thrust_ui::Tone::Plain
     } else {

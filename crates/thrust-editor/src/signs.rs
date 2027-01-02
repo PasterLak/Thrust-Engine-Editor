@@ -392,6 +392,7 @@ pub fn of_act(act: &Act) -> Option<Icon> {
         Act::Wear | Act::Peek(_) | Act::Settings(Page::Headset) => Icon::Goggles,
         Act::Settings(Page::Keys) => Icon::Button,
         Act::TakeOff => Icon::Stop,
+        Act::Together => Icon::Person,
         Act::RenderEnough => Icon::Check,
         Act::Unbake => Icon::Trash,
         Act::StopBake => Icon::Stop,

@@ -1303,7 +1303,7 @@ What goes over the network:
 - Only the host changes the scene, all others follow. Menus do not stop the game while others play.
 - The hero of player 2 is called `Hero (2)` on the other computers.
 
-**To try it alone**, export the game and start it twice, or once beside the editor. An exported game also understands `--host` and `--join 192.168.1.5`.
+**To try it alone**, press the button with a person beside `Play`, which is there when `World` has the part `Playing together`, or choose `Play for two` in the list of commands. Two windows open, the host and a guest who joins by itself, with the scene as it is now, saved or not. They talk only inside this computer, so the system does not ask about the network, and they use the ordinary light. The same button closes both, and so does closing one of them. An exported game understands `--host` and `--join 192.168.1.5`.
 
 **In a home network** Windows asks the host once whether the game may use the network. **Over the internet** the host's router has to pass the UDP port (7777 at first) on to the computer, or all players use a program that joins computers into one network, such as Tailscale. There is no server that introduces players to each other.
 

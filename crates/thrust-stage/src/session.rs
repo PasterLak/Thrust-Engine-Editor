@@ -78,6 +78,8 @@ pub struct Session {
     grasps: crate::grasps::Grasps,
     pub(crate) faults: crate::faults::Faults,
     pub(crate) online: crate::online::Online,
+    #[cfg(feature = "live")]
+    pub(crate) draft: Option<(String, Value)>,
 }
 
 fn jobs() -> Result<Jobs> {
@@ -122,6 +124,8 @@ impl Session {
             grasps: crate::grasps::Grasps::default(),
             faults: crate::faults::Faults::default(),
             online: crate::online::Online::new(&title),
+            #[cfg(feature = "live")]
+            draft: None,
         })
     }
 
@@ -262,6 +266,17 @@ impl Session {
         level.is_some_and(|mut level| std::mem::take(&mut level.quit))
     }
 
+    #[cfg(feature = "live")]
+    fn drafted(&self, name: &str) -> Option<Value> {
+        let (known, scene) = self.draft.as_ref()?;
+        (known == name).then(|| scene.clone())
+    }
+
+    #[cfg(not(feature = "live"))]
+    fn drafted(&self, _name: &str) -> Option<Value> {
+        None
+    }
+
     pub fn travel(&mut self) -> Result<Option<(String, Vec<String>)>> {
         if let Some(loaded) = self.keep_saves()? {
             return Ok(Some(loaded));
@@ -273,7 +288,10 @@ impl Session {
         if next.is_empty() {
             return Ok(None);
         }
-        let scene = settings::scene(&settings::scene_path(&self.root, &next))?;
+        let scene = match self.drafted(&next) {
+            Some(scene) => scene,
+            None => settings::scene(&settings::scene_path(&self.root, &next))?,
+        };
         let stays = self
             .world
             .resource::<Level>()

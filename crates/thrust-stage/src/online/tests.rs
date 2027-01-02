@@ -291,6 +291,7 @@ fn a_game_is_found_and_joined_over_real_sockets() {
     let mut sides = [session(0.0), session(0.0)];
     for side in &mut sides {
         side.online.time = Time::Real(std::time::Instant::now());
+        side.online.stay_here();
         side.world.resource_mut::<Multiplayer>().unwrap().port = port;
     }
     let change = |side: &mut Session, work: &dyn Fn(&mut Multiplayer)| {

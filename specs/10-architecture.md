@@ -104,4 +104,5 @@ The editor looks at a flat scene with an ordinary perspective camera along -Z. F
 - Every thing has one owner, who simulates it. Everywhere else its family has the part `Elsewhere`: scripts, minds, tracks, signals and walkers skip it, physics carries it.
 - Numbers: things of the scene keep theirs, others get `seat << 24 | number`. Every scene has an epoch, letters and places of an older one are dropped.
 - Places go 20 times a second, from the host in snapshots, from guests as murmurs with their time. Everything else goes as JSON letters that arrive once and in order.
+- `Play for two`: `pair.rs` of the editor starts the stage program twice with `--together host` and `--together guest`, the guest when the host says that it is open. `thrust-stage/src/together.rs` tells the state as JSON lines. Sockets stay on the loopback address. With `THRUST_EDITOR_SILENT` both run without windows.
 - What comes from outside is checked: owner, listed fields, messages and values, number of things, paths that leave the game's folder.

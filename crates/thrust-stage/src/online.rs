@@ -102,6 +102,11 @@ impl Online {
         }
     }
 
+    #[cfg(any(test, feature = "live"))]
+    pub fn stay_here(&mut self) {
+        self.game.stays = true;
+    }
+
     pub fn is_on(&self) -> bool {
         self.wire.is_some() && self.me != 0
     }

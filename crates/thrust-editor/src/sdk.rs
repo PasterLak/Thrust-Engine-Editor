@@ -8,6 +8,7 @@ use std::process::Command;
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Mutex, OnceLock, PoisonError};
 use std::thread;
+use std::time::{Duration, Instant};
 use thrust_core::{Error, Fnv, Result};
 
 const OWN: [&str; 4] = ["thrust-play", "thrust-play-build", "thrust-stage", "thrust-wire"];
@@ -15,6 +16,8 @@ const UPSCALERS: &str = "third_party/sdk/dlss/lib";
 const DLSS: &str = "third_party/sdk/dlss/bin/nvngx_dlss.dll";
 const WARM: &str = "Warm Up";
 const MOST_LOOSE: usize = 64;
+const LEFTOVER: Duration = Duration::from_secs(300);
+const PAUSE: Duration = Duration::from_millis(200);
 const SKIPPED: [&str; 3] = ["target", "examples", "benches"];
 
 static ASIDE: Mutex<Option<String>> = Mutex::new(None);
@@ -545,14 +548,24 @@ fn trouble(problems: &[Problem]) -> Error {
     Error::new("editor.sdk", text.unwrap_or_else(|| "cargo failed".into()))
 }
 
+fn clear(folder: &Path, patience: Duration) -> std::io::Result<()> {
+    let start = Instant::now();
+    while folder.exists() {
+        match std::fs::remove_dir_all(folder) {
+            Err(error) if start.elapsed() > patience => return Err(error),
+            Err(_) => thread::sleep(PAUSE),
+            Ok(()) => {}
+        }
+    }
+    Ok(())
+}
+
 fn build(tell: &mut dyn FnMut(String), lines: Option<Sender<News>>) -> Result<()> {
     whole(&editor_root())?;
     crate::outfit::prepare(tell)?;
     sync().map_err(failed)?;
     let root = sdk().join(WARM);
-    if root.exists() {
-        std::fs::remove_dir_all(&root).map_err(failed)?;
-    }
+    clear(&root, LEFTOVER).map_err(failed)?;
     Project::create(&sdk(), WARM, "empty")?;
     let (good, problems, _) = compile(&mut cargo(&root), &root, &Brake::default(), lines, &mut *tell);
     if !good {
@@ -601,6 +614,23 @@ pub fn prepare_aside() -> Receiver<Step> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(windows)]
+    #[test]
+    fn a_build_left_by_a_closed_editor_is_waited_for() {
+        let folder = std::env::temp_dir().join(format!("thrust-left-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        let mut left = Command::new("ping");
+        left.args(["-n", "3", "127.0.0.1"])
+            .current_dir(&folder)
+            .stdout(std::process::Stdio::null());
+        let mut left = left.spawn().unwrap();
+        thread::sleep(Duration::from_millis(500));
+        assert!(clear(&folder, Duration::ZERO).is_err());
+        clear(&folder, Duration::from_secs(20)).unwrap();
+        assert!(!folder.exists());
+        left.wait().unwrap();
+    }
 
     #[test]
     fn a_copy_of_a_project_does_not_take_the_program_of_the_first_one() {

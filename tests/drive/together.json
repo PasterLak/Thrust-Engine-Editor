@@ -1,0 +1,20 @@
+[
+  {"new": {"folder": "@ROOT@", "name": "Together", "template": "empty"}},
+  {"wait": {"at": "/pictures", "above": 0}, "seconds": 60},
+  {"act": "together"},
+  {"frames": 3},
+  {"expect": {"at": "/pair/busy", "is": false}},
+  {"write": {"file": "@ROOT@/Together/scenes/yard.scene.json", "text": "{\"version\": 1, \"world\": {\"Multiplayer\": {}}, \"things\": [{\"id\": 1, \"parent\": 0, \"parts\": {\"Name\": {\"text\": \"Ground\"}, \"Place\": {\"position\": [0, 0, 0], \"rotation\": [0, 0, 0], \"scale\": [30, 1, 30]}, \"Look\": {\"shape\": \"Plane\", \"color\": [0.35, 0.4, 0.35]}, \"Body\": {\"motion\": \"Fixed\"}}}, {\"id\": 2, \"parent\": 0, \"parts\": {\"Name\": {\"text\": \"Hero\"}, \"Place\": {\"position\": [0, 1, 0], \"rotation\": [0, 0, 0], \"scale\": [1, 1, 1]}, \"Look\": {\"shape\": \"Ball\", \"color\": [0.9, 0.5, 0.2]}, \"Body\": {}, \"Synced\": {\"whose\": \"EachPlayer\", \"apart\": [2, 0, 0]}}}, {\"id\": 3, \"parent\": 0, \"parts\": {\"Name\": {\"text\": \"Crate\"}, \"Place\": {\"position\": [0, 0.6, -3], \"rotation\": [0, 0, 0], \"scale\": [1, 1, 1]}, \"Look\": {\"shape\": \"Box\", \"color\": [0.3, 0.5, 0.8]}, \"Body\": {}, \"Synced\": {\"taken\": true}}}, {\"id\": 4, \"parent\": 0, \"parts\": {\"Name\": {\"text\": \"Camera\"}, \"Place\": {\"position\": [0, 4, 9], \"rotation\": [-20, 0, 0], \"scale\": [1, 1, 1]}, \"Camera\": {}}}]}"}},
+  {"scene": "yard"},
+  {"frames": 30},
+  {"act": "together"},
+  {"wait": {"at": "/pair/guest/players", "is": 2}, "seconds": 40},
+  {"wait": {"at": "/pair/guest/things", "is": 3}, "seconds": 10},
+  {"wait": {"at": "/pair/host/things", "is": 3}, "seconds": 10},
+  {"expect": {"at": "/pair/guest/pair", "is": "playing"}},
+  {"expect": {"at": "/pair/host/trouble", "is": ""}},
+  {"shot": "@ROOT@/together.png"},
+  {"act": "together"},
+  {"wait": {"at": "/pair/busy", "is": false}, "seconds": 5},
+  {"expect": {"at": "/problems", "is": []}}
+]

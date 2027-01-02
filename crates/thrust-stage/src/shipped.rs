@@ -63,6 +63,21 @@ struct Game {
     pane: Pane,
     free: bool,
     keyed: bool,
+    #[cfg(feature = "live")]
+    teller: Option<crate::together::Teller>,
+}
+
+pub struct Opening {
+    pub folder: PathBuf,
+    pub title: String,
+    pub size: [u32; 2],
+    pub full: bool,
+    #[cfg(feature = "rays")]
+    pub traced: bool,
+    pub steady: bool,
+    pub album: Option<PathBuf>,
+    #[cfg(feature = "live")]
+    pub teller: Option<crate::together::Teller>,
 }
 
 fn typed(input: &Input) -> String {
@@ -442,6 +457,10 @@ impl Host for Game {
         }
         self.log.frame(delta);
         self.name(window);
+        #[cfg(feature = "live")]
+        if let Some(teller) = &mut self.teller {
+            teller.tell(&self.session.world);
+        }
         self.session.turn(&mut self.turned);
         Ok(Flow::Continue)
     }
@@ -521,10 +540,25 @@ pub fn run(open: impl FnOnce(&Path) -> Result<Session>) -> Result<()> {
             Err(error) => crashes::tell(&error),
         }
     }
-    let is_flat_scene = is_flat(&session.world);
-    let full = settings.get("fullscreen").and_then(Value::as_bool) == Some(true);
+    let opening = Opening {
+        title: title.to_owned(),
+        size: [side(0, 1280), side(1, 720)],
+        full: settings.get("fullscreen").and_then(Value::as_bool) == Some(true),
+        #[cfg(feature = "rays")]
+        traced: !is_flat(&session.world) && crate::traced::is_wanted(&folder, &settings),
+        steady: settings.get("vsync").and_then(Value::as_bool) != Some(false),
+        album: album(title),
+        folder,
+        #[cfg(feature = "live")]
+        teller: None,
+    };
+    show(session, opening)
+}
+
+pub fn show(session: Session, opening: Opening) -> Result<()> {
+    let title = opening.title;
     let mut game = Game {
-        free: is_flat_scene,
+        free: is_flat(&session.world),
         keyed: false,
         session,
         #[cfg(feature = "rays")]
@@ -532,16 +566,16 @@ pub fn run(open: impl FnOnce(&Path) -> Result<Session>) -> Result<()> {
         #[cfg(feature = "rays")]
         ahead: None,
         curtain: None,
-        named: title.to_owned(),
+        named: title.clone(),
         turned: None,
         log: phone::Log::default(),
         paced: [0.0; 3],
-        title: title.to_owned(),
+        title: title.clone(),
         plain: false,
         #[cfg(feature = "rays")]
-        traced: !is_flat_scene && crate::traced::is_wanted(&folder, &settings),
-        folder,
-        album: album(title),
+        traced: opening.traced,
+        folder: opening.folder,
+        album: opening.album,
         trouble: String::new(),
         show: None,
         last: std::time::Instant::now(),
@@ -554,14 +588,16 @@ pub fn run(open: impl FnOnce(&Path) -> Result<Session>) -> Result<()> {
         parts: Default::default(),
         early: argument("--after").unwrap_or(0),
         frames: argument("--frames"),
-        full,
-        pane: Pane::new(full),
-        steady: settings.get("vsync").and_then(Value::as_bool) != Some(false),
+        full: opening.full,
+        pane: Pane::new(opening.full),
+        steady: opening.steady,
+        #[cfg(feature = "live")]
+        teller: opening.teller,
     };
     let config = WindowConfig {
-        title: title.into(),
-        width: side(0, 1280),
-        height: side(1, 720),
+        title,
+        width: opening.size[0],
+        height: opening.size[1],
     };
     thrust_platform::run(config, &mut game)
 }

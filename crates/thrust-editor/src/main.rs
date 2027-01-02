@@ -59,6 +59,7 @@ mod moving;
 mod names;
 mod offers;
 mod outfit;
+mod pair;
 mod palette;
 mod panes;
 mod parcel;

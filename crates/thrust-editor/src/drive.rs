@@ -84,6 +84,7 @@ fn named(name: &str) -> Option<Act> {
         "new scene" => Act::Ask(crate::palette::Mode::Scene),
         "stop baking" => Act::StopBake,
         "render" => Act::Render,
+        "together" => Act::Together,
         "wear" => Act::Wear,
         "unwear" => Act::TakeOff,
         "peek" => Act::Peek(0),

@@ -98,6 +98,7 @@ pub enum Act {
     Shape,
     Render,
     RenderEnough,
+    Together,
     Wear,
     TakeOff,
     Peek(usize),
@@ -240,6 +241,7 @@ pub struct Work {
     pub light_trouble: String,
     pub rendering: Rendering,
     pub goggles: crate::goggles::Goggles,
+    pub pair: crate::pair::Pair,
     pub newest: u32,
     pub hauled: Option<(u32, [f32; 2], [f32; 2])>,
     pub laid: std::collections::HashMap<u32, thrust_play::Laid>,
@@ -463,6 +465,7 @@ impl Work {
             light_trouble: String::new(),
             rendering: Rendering::default(),
             goggles: crate::goggles::Goggles::default(),
+            pair: crate::pair::Pair::default(),
             newest: 0,
             hauled: None,
             laid: std::collections::HashMap::new(),
@@ -859,6 +862,7 @@ impl Work {
             | self.poll_bakery()
             | self.poll_tries()
             | self.poll_goggles()
+            | self.poll_pair()
             | self.poll_asked();
         let wanted = (self.flight.view(), self.size, self.through_game);
         if self.bare && self.pictures > 0 && now > self.covered {
@@ -963,6 +967,7 @@ impl Work {
         state["baked"] = json!(self.baked);
         state["tries"] = self.tries.describe();
         state["baking"] = json!(self.bakery.share());
+        state["pair"] = self.pair.describe();
         state["headset"] = json!({ "busy": self.goggles.is_busy(), "last": self.goggles.last, "file": self.goggles.file, "runtimes": self.goggles.runtimes });
         state["rendering"] = json!({ "state": self.rendering.state, "share": self.rendering.share, "file": self.rendering.file });
         state["motion"] = crate::motion::describe(self);

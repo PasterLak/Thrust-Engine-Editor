@@ -5,20 +5,11 @@ use thrust_net::{Guest, GuestDesc, Host, HostDesc, LanBeacon, LanSearch, Reach, 
 
 const FORMAT: u32 = 1;
 const BESIDE: u16 = 10;
-const SIDE: Ipv4Addr = if cfg!(test) {
-    Ipv4Addr::LOCALHOST
-} else {
-    Ipv4Addr::UNSPECIFIED
-};
-const REACH: Reach = if cfg!(test) {
-    Reach::ThisComputer
-} else {
-    Reach::Network
-};
 
 pub struct Game {
     protocol: u32,
     secret: [u8; 32],
+    pub stays: bool,
 }
 
 fn hash(text: &str, seed: u64) -> u64 {
@@ -38,6 +29,23 @@ impl Game {
         Self {
             protocol: hash(title, 99) as u32 ^ FORMAT,
             secret,
+            stays: false,
+        }
+    }
+
+    fn side(&self) -> Ipv4Addr {
+        if self.stays {
+            Ipv4Addr::LOCALHOST
+        } else {
+            Ipv4Addr::UNSPECIFIED
+        }
+    }
+
+    fn reach(&self) -> Reach {
+        if self.stays {
+            Reach::ThisComputer
+        } else {
+            Reach::Network
         }
     }
 
@@ -46,7 +54,7 @@ impl Game {
     }
 
     pub fn host(&self, port: u16, seats: u32) -> Result<(Box<dyn Wire>, Option<LanBeacon>)> {
-        let link = UdpLink::bind((SIDE, port))?;
+        let link = UdpLink::bind((self.side(), port))?;
         let desc = HostDesc {
             protocol: self.protocol,
             players: seats.clamp(2, 64) as u8 - 1,
@@ -54,13 +62,13 @@ impl Game {
         };
         let host = Host::new(self.sealed(link), desc)?;
         let first = port.saturating_add(BESIDE);
-        let beacon = LanBeacon::new(first, self.protocol, port, &[], REACH);
+        let beacon = LanBeacon::new(first, self.protocol, port, &[], self.reach());
         Ok((Box::new(Hosting(host)), beacon.ok()))
     }
 
     pub fn join(&self, address: &str, port: u16) -> Result<Box<dyn Wire>> {
         let to = address_of(address, port)?;
-        let link = UdpLink::bind((SIDE, 0))?;
+        let link = UdpLink::bind((self.side(), 0))?;
         let desc = GuestDesc {
             protocol: self.protocol,
             ..GuestDesc::default()
@@ -69,7 +77,7 @@ impl Game {
     }
 
     pub fn search(&self, port: u16) -> Result<LanSearch> {
-        LanSearch::new(port.saturating_add(BESIDE), self.protocol, REACH)
+        LanSearch::new(port.saturating_add(BESIDE), self.protocol, self.reach())
     }
 }
 
