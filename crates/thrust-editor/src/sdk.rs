@@ -133,8 +133,14 @@ pub fn stage_copy() -> Result<PathBuf> {
     } else {
         ready_stage()
     };
-    std::fs::copy(source, &program).map_err(failed)?;
+    fresh_copy(&source, &program).map_err(failed)?;
     Ok(program)
+}
+
+fn fresh_copy(source: &Path, place: &Path) -> std::io::Result<()> {
+    std::fs::copy(source, place)?;
+    let file = std::fs::File::options().write(true).open(place)?;
+    file.set_modified(std::time::SystemTime::now())
 }
 
 pub fn lasting_copy(source: &Path) -> std::io::Result<PathBuf> {
@@ -149,7 +155,7 @@ pub fn lasting_copy(source: &Path) -> std::io::Result<PathBuf> {
     if !place.is_file() {
         std::fs::create_dir_all(stages())?;
         let draft = place.with_extension(format!("draft-{}", std::process::id()));
-        std::fs::copy(source, &draft)?;
+        fresh_copy(source, &draft)?;
         std::fs::rename(&draft, &place).or_else(|error| {
             let _ = std::fs::remove_file(&draft);
             if place.is_file() { Ok(()) } else { Err(error) }
@@ -614,6 +620,22 @@ pub fn prepare_aside() -> Receiver<Step> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_copied_program_does_not_look_old() {
+        let place = |name: &str| std::env::temp_dir().join(format!("thrust-{name}-{}", std::process::id()));
+        let (old, new) = (place("old"), place("new"));
+        std::fs::write(&old, "program").unwrap();
+        let file = std::fs::File::options().write(true).open(&old).unwrap();
+        file.set_modified(std::time::UNIX_EPOCH).unwrap();
+        drop(file);
+        fresh_copy(&old, &new).unwrap();
+        let made = new.metadata().unwrap().modified().unwrap();
+        assert!(made.elapsed().unwrap_or_default() < Duration::from_secs(60));
+        for path in [old, new] {
+            std::fs::remove_file(path).unwrap();
+        }
+    }
 
     #[cfg(windows)]
     #[test]
