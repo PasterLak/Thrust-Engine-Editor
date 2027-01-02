@@ -40,6 +40,7 @@ impl Eye {
     pub fn ear(&self) -> Ear {
         Ear {
             from: self.from,
+            forward: self.forward,
             right: self
                 .turn()
                 .map_or_else(|| level_right(self.forward), |turn| turn * Vec3::X),

@@ -42,6 +42,19 @@ impl Physics {
         hit.is_some_and(|(_, hit)| hit.time_of_impact > 0.0)
     }
 
+    pub fn echo(&self, from: Vec3, way: Vec3, limit: f32) -> Option<f32> {
+        let ray = Ray::new(vector(from), vector(way));
+        let others = |handle: ColliderHandle, _: &Collider| {
+            let owner = self.owners.get(&handle).and_then(|owner| self.kept.get(owner));
+            owner.is_none_or(|kept| !kept.key.upright)
+        };
+        let filter = QueryFilter::exclude_dynamic()
+            .exclude_sensors()
+            .predicate(&others);
+        let (_, hit) = self.world.cast_ray_and_get_normal(&ray, limit, true, filter)?;
+        Some(hit.time_of_impact)
+    }
+
     pub fn loose_near(&self, spot: Vec3, reach: f32) -> Option<Entity> {
         let point = vector(spot);
         let away = |handle: &ColliderHandle| {

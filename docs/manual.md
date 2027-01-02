@@ -1168,6 +1168,16 @@ A Rust script can make sound itself, sample by sample: wind that follows the wea
 - Skip it while `clock.delta` is 0, then the sound pauses together with the game. It fades by itself when no frames come.
 - The stream goes through the volume of effects and is heard about a tenth of a second later. Keep filters and phases in a `static` of the script, not in the world.
 
+### Sound around the head
+
+**World**, `Sound around` lets sounds come from where they are: from the left or right, from behind, from above. It is off in every project until you switch it on, because it changes how a scene sounds. Headphones show it best.
+
+- It works for sounds with a place and a `Reach` above 0. Music, sounds of the interface and sound made by scripts stay as they are. How loud a sound is at which distance does not change.
+- **Walls are of** says what the walls are made of. Things with a body that does not fall, also doors that a script moves, dull what sounds behind them, and a closed room echoes. Stone echoes most, cloth hardly at all. `Nothing` leaves walls and echo out.
+- All walls of a scene are of one material. A sound behind a wall comes through the wall, not around it through an open door.
+- A file in stereo becomes one sound at its place.
+- Scripts change it while the game runs: `self:set("Acoustics.walls", "Wood")` in Lua, `acoustics: ResMut<Acoustics>` in Rust. 2D scenes do not use it.
+
 ### Window title and loading picture
 
 - `level.title = "..."` in a script writes the title of the game window. Empty, it stays the name of the game.

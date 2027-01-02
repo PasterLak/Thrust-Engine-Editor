@@ -1,3 +1,4 @@
+mod acoustics;
 mod actor;
 mod air;
 mod binds;
@@ -58,6 +59,7 @@ mod ui;
 mod walker;
 mod wide;
 
+pub use acoustics::{Acoustics, Wall};
 pub use actor::{Actor, soft};
 pub use air::Air;
 pub use binds::{ALL_BACK, Bind, Binds, KEYS, PADS, USUAL};
@@ -126,16 +128,16 @@ pub use wide::{Decals, Lens, Profile, Rooms, Scatter, TRAITS};
 
 pub mod prelude {
     pub use crate::{
-        Actor, Air, Align, Appear, Backdrop, Baked, Bar, Body, Bond, Bone, Bones, Button, Camera, CameraArm,
-        Car, CharacterController, Chase, Choice, Clock, Cloth, Collider, Controls, Decals, Does, Drag, Each,
-        Effect, Entry, Feel, Field, Figure, Filter, Fingers, Follows, Frame, FrameRate, Gauge, Grade, Grain,
-        Graph, Graphics, GraphicsState, Graphs, Grasp, Gravity, Handheld, Holder, Hung, Indoors, Joint, Lamp,
-        Land, Landing, Lasting, Lens, Level, Lighting, Look, Marks, Menu, Mix, Monitor, Motion, Name,
-        Outline, Photo, Picture, Pinch, Place, Plume, Press, Print, Profile, Radio, Reel, Repeat, Rooms,
-        Rulebook, Saves, Scan, Scatter, Screen, Shape, Sight, Signals, Sound, Space, Sparks, Speech, Splash,
-        Sprite, Stir, Stream, Studio, Text, Thing, Thumb, Tick, Tiles, Tip, Toggle, Touch, Touches, Track,
-        Tracked, Tunes, Upscaling, Values, Walker, Ways, Weather, Wheel, WindowMode, WorldPanel, part,
-        resource,
+        Acoustics, Actor, Air, Align, Appear, Backdrop, Baked, Bar, Body, Bond, Bone, Bones, Button, Camera,
+        CameraArm, Car, CharacterController, Chase, Choice, Clock, Cloth, Collider, Controls, Decals, Does,
+        Drag, Each, Effect, Entry, Feel, Field, Figure, Filter, Fingers, Follows, Frame, FrameRate, Gauge,
+        Grade, Grain, Graph, Graphics, GraphicsState, Graphs, Grasp, Gravity, Handheld, Holder, Hung,
+        Indoors, Joint, Lamp, Land, Landing, Lasting, Lens, Level, Lighting, Look, Marks, Menu, Mix, Monitor,
+        Motion, Name, Outline, Photo, Picture, Pinch, Place, Plume, Press, Print, Profile, Radio, Reel,
+        Repeat, Rooms, Rulebook, Saves, Scan, Scatter, Screen, Shape, Sight, Signals, Sound, Space, Sparks,
+        Speech, Splash, Sprite, Stir, Stream, Studio, Text, Thing, Thumb, Tick, Tiles, Tip, Toggle, Touch,
+        Touches, Track, Tracked, Tunes, Upscaling, Values, Walker, Wall, Ways, Weather, Wheel, WindowMode,
+        WorldPanel, part, resource,
     };
     pub use thrust_core::math::{EulerRot, Quat, Vec2, Vec3, Vec4};
     pub use thrust_core::{EventLog, Result};

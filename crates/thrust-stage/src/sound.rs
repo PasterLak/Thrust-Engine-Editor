@@ -1,3 +1,4 @@
+use crate::physics::Physics;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -7,19 +8,22 @@ use thrust_audio::{Frame, Output, Source};
 use thrust_core::math::Vec3;
 use thrust_core::{Error, Result};
 use thrust_ecs::{Entity, World};
-use thrust_play::{Mix, Place, Sound, Stream};
+use thrust_play::{Acoustics, Mix, Place, Sound, Stream};
 
 use flow::Flow;
+use hall::{Around, Hall, Heard};
 use tape::Tape;
 use wave::Wave;
 
 mod flow;
+mod hall;
 mod tape;
 mod wave;
 
 const JUMP: f32 = 0.5;
 const MOST_VOICES: usize = 64;
 const SMOOTH: f32 = 0.004;
+const BLOCK: usize = 512;
 
 enum Order {
     Start(Entity, Box<Tape>),
@@ -27,6 +31,7 @@ enum Order {
     Stop(Entity),
     Silence,
     Stream(Vec<Frame>),
+    Around(Box<thrust_audio::Mixer>),
 }
 
 struct Voice {
@@ -42,6 +47,8 @@ struct Mixer {
     orders: Receiver<Order>,
     voices: Vec<Voice>,
     flow: Flow,
+    around: Option<Box<thrust_audio::Mixer>>,
+    block: Vec<Frame>,
 }
 
 enum Slot {
@@ -55,6 +62,7 @@ struct Playing {
     file: String,
     level: Frame,
     pace: f32,
+    around: bool,
 }
 
 impl Playing {
@@ -73,16 +81,28 @@ pub struct Sounds {
     output: Option<(Output, Sender<Order>)>,
     streams: bool,
     recorder: Option<(Mixer, Sender<Order>)>,
+    hall: Option<Hall>,
     allowed: bool,
     pub problems: Vec<String>,
 }
 
 pub struct Ear {
     pub from: Vec3,
+    pub forward: Vec3,
     pub right: Vec3,
 }
 
 impl Mixer {
+    fn new(orders: Receiver<Order>, flow: Flow) -> Self {
+        Self {
+            orders,
+            voices: Vec::with_capacity(MOST_VOICES),
+            flow,
+            around: None,
+            block: vec![[0.0; 2]; BLOCK],
+        }
+    }
+
     fn obey(&mut self, order: Order) {
         match order {
             Order::Start(owner, tape) => {
@@ -113,6 +133,7 @@ impl Mixer {
                 self.flow.quiet();
             }
             Order::Stream(frames) => self.flow.take(&frames),
+            Order::Around(mixer) => self.around = Some(mixer),
         }
     }
 }
@@ -137,21 +158,37 @@ impl Source for Mixer {
             !(voice.ending && quiet) && !voice.tape.ended
         });
         self.flow.add(frames, rate);
+        if let Some(around) = &mut self.around {
+            for part in frames.chunks_mut(BLOCK) {
+                let block = &mut self.block[..part.len()];
+                around.fill(block, rate);
+                for (frame, more) in part.iter_mut().zip(block) {
+                    *frame = [frame[0] + more[0], frame[1] + more[1]];
+                }
+            }
+        }
         for frame in frames {
             *frame = frame.map(f32::tanh);
         }
     }
 }
 
+fn volume(sound: &Sound, mix: &Mix) -> f32 {
+    sound.volume.clamp(0.0, 4.0) * mix.level(sound.music)
+}
+
+fn nearness(sound: &Sound, away: f32) -> f32 {
+    (1.0 - away / sound.reach).clamp(0.0, 1.0).powi(2)
+}
+
 fn heard(sound: &Sound, place: Option<Vec3>, ear: &Ear, mix: &Mix) -> Frame {
-    let volume = sound.volume.clamp(0.0, 4.0) * mix.level(sound.music);
+    let volume = volume(sound, mix);
     let Some(place) = place.filter(|_| sound.reach > 0.0) else {
         return [volume; 2];
     };
     let way = place - ear.from;
-    let near = (1.0 - way.length() / sound.reach).clamp(0.0, 1.0);
     let side = way.normalize_or_zero().dot(ear.right) * 0.7;
-    let level = volume * near * near;
+    let level = volume * nearness(sound, way.length());
     [level * (1.0 - side).min(1.0), level * (1.0 + side).min(1.0)]
 }
 
@@ -164,6 +201,7 @@ impl Sounds {
             output: None,
             streams: false,
             recorder: None,
+            hall: None,
             #[cfg(feature = "live")]
             allowed: std::env::var_os("THRUST_EDITOR_SILENT").is_none(),
             #[cfg(not(feature = "live"))]
@@ -228,12 +266,7 @@ impl Sounds {
         }
         if self.output.is_none() {
             let (sender, orders) = channel();
-            let mixer = Mixer {
-                orders,
-                voices: Vec::with_capacity(MOST_VOICES),
-                flow: Flow::default(),
-            };
-            match Output::start(mixer) {
+            match Output::start(Mixer::new(orders, Flow::default())) {
                 Ok(output) => self.output = Some((output, sender)),
                 Err(error) => {
                     self.problems.push(error.message);
@@ -251,13 +284,10 @@ impl Sounds {
         self.recorder = None;
         self.silence();
         self.playing.clear();
+        self.hall = None;
         if wanted {
             let (sender, orders) = channel();
-            let mixer = Mixer {
-                orders,
-                voices: Vec::with_capacity(MOST_VOICES),
-                flow: Flow::exact(),
-            };
+            let mixer = Mixer::new(orders, Flow::exact());
             self.recorder = Some((mixer, sender));
         }
     }
@@ -281,6 +311,9 @@ impl Sounds {
     pub fn silence(&mut self) {
         if !self.playing.is_empty() || std::mem::take(&mut self.streams) {
             self.playing.clear();
+            if let Some(hall) = &mut self.hall {
+                hall.quiet();
+            }
             self.order(Order::Silence);
         }
     }
@@ -303,7 +336,24 @@ impl Sounds {
         self.order(Order::Stream(frames));
     }
 
-    pub fn hear(&mut self, world: &mut World, ear: &Ear) -> Result<()> {
+    fn open_hall(&mut self) {
+        if self.hall.is_none() && (self.allowed || self.recorder.is_some()) {
+            let (hall, mixer) = Hall::new();
+            self.order(Order::Around(Box::new(mixer)));
+            self.hall = Some(hall);
+        }
+    }
+
+    pub fn hear(&mut self, world: &mut World, ear: &Ear, physics: &Physics) -> Result<()> {
+        let flat = world
+            .resource::<thrust_play::Space>()
+            .is_some_and(|space| space.flat);
+        let acoustics = world.resource::<Acoustics>().copied();
+        let acoustics = acoustics.filter(|acoustics| acoustics.around && !flat);
+        if acoustics.is_some() {
+            self.open_hall();
+        }
+        let mut hall = self.hall.take();
         let mix = world.resource::<Mix>().copied().unwrap_or_default();
         self.pour(world, mix.level(false));
         let mut query = world.query::<(Entity, &Sound, Option<&Place>), ()>()?;
@@ -313,18 +363,41 @@ impl Sounds {
             if !sound.playing || sound.file.is_empty() {
                 continue;
             }
-            let level = heard(sound, place.map(|place| place.position), ear, &mix);
+            let place = place.map(|place| place.position);
+            let spot = place.filter(|_| acoustics.is_some() && !sound.music && sound.reach > 0.0);
+            let around = spot.is_some() && hall.is_some();
+            let level = heard(sound, place, ear, &mix);
             let Some(clip) = self.clip(&sound.file) else {
                 continue;
             };
             let pace = sound.pace.max(0.01);
             let known = self.playing.get(&entity);
-            let known = known.filter(|known| known.goes_on(sound, clip.seconds));
-            if known.is_none() {
-                let tape = Tape::new(clip, sound.at, sound.again);
-                orders.push(Order::Start(entity, Box::new(tape)));
+            let moved = known.is_some_and(|known| known.around != around);
+            let known = known.filter(|known| !moved && known.goes_on(sound, clip.seconds));
+            let tape = || Tape::new(clip, sound.at, sound.again);
+            if let Some((hall, place)) = hall.as_mut().zip(spot) {
+                let heard = Heard {
+                    place,
+                    level: volume(sound, &mix) * nearness(sound, place.distance(ear.from)),
+                    pace,
+                };
+                if known.is_some() {
+                    hall.tune(entity, &heard, ear);
+                } else {
+                    hall.start(entity, tape(), &heard, ear);
+                }
+                if moved {
+                    orders.push(Order::Stop(entity));
+                }
+            } else {
+                if let Some(hall) = hall.as_mut().filter(|_| moved) {
+                    hall.stop(entity);
+                }
+                if known.is_none() {
+                    orders.push(Order::Start(entity, Box::new(tape())));
+                }
             }
-            if known.is_none_or(|known| (known.level, known.pace) != (level, pace)) {
+            if !around && known.is_none_or(|known| (known.level, known.pace) != (level, pace)) {
                 orders.push(Order::Tune(entity, level, pace));
             }
             now.insert(
@@ -334,11 +407,24 @@ impl Sounds {
                     file: sound.file.clone(),
                     level,
                     pace,
+                    around,
                 },
             );
         }
-        let gone = self.playing.keys().filter(|entity| !now.contains_key(*entity));
-        orders.extend(gone.map(|entity| Order::Stop(*entity)));
+        for (entity, old) in &self.playing {
+            if now.contains_key(entity) {
+                continue;
+            }
+            match hall.as_mut().filter(|_| old.around) {
+                Some(hall) => hall.stop(*entity),
+                None => orders.push(Order::Stop(*entity)),
+            }
+        }
+        if let Some(hall) = &mut hall {
+            let material = acoustics.and_then(|acoustics| hall::material(acoustics.walls));
+            hall.update(ear, &Around { physics, material });
+        }
+        self.hall = hall;
         self.playing = now;
         orders.into_iter().for_each(|order| self.order(order));
         Ok(())
@@ -347,76 +433,4 @@ impl Sounds {
 
 #[cfg(test)]
 #[allow(clippy::unwrap_used)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_voice_is_heard_fades_when_stopped_and_ends() {
-        let mut world = World::new(thrust_ecs::WorldLimits::default());
-        let owner = world.spawn((Sound::default(),)).unwrap();
-        let (sender, orders) = channel();
-        let mut mixer = Mixer {
-            orders,
-            voices: Vec::new(),
-            flow: Flow::default(),
-        };
-        let data = [16_000i16; 500].map(i16::to_le_bytes).concat();
-        let clip = Arc::new(Wave::read(wave::tests::wav(1, 16, 1, 1000, &data)).unwrap());
-        let tape = Box::new(Tape::new(clip, 0.0, true));
-        sender.send(Order::Start(owner, tape)).unwrap();
-        sender.send(Order::Tune(owner, [1.0, 0.0], 1.0)).unwrap();
-        let mut frames = [[0.0; 2]; 400];
-        mixer.fill(&mut frames, 1000.0);
-        assert!(frames[399][0] > 0.3 && frames[399][1] == 0.0);
-        mixer.fill(&mut frames, 1000.0);
-        assert!(frames[399][0] > 0.3, "a repeated sound goes on");
-        sender.send(Order::Stop(owner)).unwrap();
-        mixer.fill(&mut frames, 1000.0);
-        assert!(frames[399][0] < 0.01 && mixer.voices.is_empty());
-    }
-
-    #[test]
-    fn a_sound_starts_anew_only_after_a_jump() {
-        let known = Playing {
-            at: 9.9,
-            file: "a.ogg".into(),
-            level: [1.0; 2],
-            pace: 1.0,
-        };
-        let at = |at, again| Sound {
-            file: "a.ogg".into(),
-            at,
-            again,
-            ..Sound::default()
-        };
-        assert!(known.goes_on(&at(9.95, false), 10.0) && known.goes_on(&at(0.02, true), 10.0));
-        assert!(!known.goes_on(&at(0.02, false), 10.0) && !known.goes_on(&at(4.0, true), 10.0));
-        assert!(!known.goes_on(&at(0.02, true), 60.0));
-    }
-
-    #[test]
-    fn far_sounds_are_silent_and_sides_differ() {
-        let ear = Ear {
-            from: Vec3::ZERO,
-            right: Vec3::X,
-        };
-        let sound = Sound::default();
-        assert_eq!(
-            heard(&sound, Some(Vec3::X * 30.0), &ear, &Mix::default()),
-            [0.0; 2]
-        );
-        let [left, right] = heard(&sound, Some(Vec3::X * 5.0), &ear, &Mix::default());
-        assert!(right > left * 2.0);
-        assert_eq!(heard(&sound, None, &ear, &Mix::default()), [1.0; 2]);
-        let quiet = Mix {
-            music: 0.5,
-            ..Mix::default()
-        };
-        assert_eq!(heard(&sound, None, &ear, &quiet), [1.0; 2]);
-        let song = Sound {
-            music: true,
-            ..Sound::default()
-        };
-        assert_eq!(heard(&song, None, &ear, &quiet), [0.5; 2]);
-    }
-}
+mod tests;

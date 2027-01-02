@@ -650,7 +650,9 @@ impl Server {
             }
             if self.playing {
                 let eye = self.eye()?;
-                self.session.sounds.hear(&mut self.session.world, &eye.ear())?;
+                self.session
+                    .sounds
+                    .hear(&mut self.session.world, &eye.ear(), &self.session.physics)?;
             } else {
                 self.session.cut();
                 self.session.sounds.silence();

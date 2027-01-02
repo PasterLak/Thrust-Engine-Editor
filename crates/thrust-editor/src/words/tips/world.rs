@@ -344,6 +344,18 @@ pub const TIPS: &[Tip] = &[
         "Belichtung in hellen und dunklen Räumen. 1, 1 hält sie gleich.",
     ),
     (
+        "Acoustics.around",
+        "Sounds with a place are heard from their side, also from behind and above. Best with headphones. Music stays as it is. Only in 3D scenes.",
+        "Звуки с местом слышны со своей стороны, также сзади и сверху. Лучше всего в наушниках. Музыка не меняется. Только в 3D-сценах.",
+        "Geräusche mit einem Ort kommen von ihrer Seite, auch von hinten und oben. Am besten mit Kopfhörern. Musik bleibt, wie sie ist. Nur in 3D-Szenen.",
+    ),
+    (
+        "Acoustics.walls",
+        "Bodies that stand still dull the sounds behind them and make the echo of a room. Nothing: no walls and no echo.",
+        "Неподвижные тела глушат звуки за собой и дают эхо комнаты. Ничего — ни стен, ни эха.",
+        "Körper, die still stehen, dämpfen Geräusche dahinter und lassen den Raum hallen. Nichts: keine Wände und kein Hall.",
+    ),
+    (
         "Studio.on",
         "Instead of sky and weather: an even color all around, one light, no ground. For toy worlds, puzzles, showing one thing. Ordinary light only.",
         "Вместо неба и погоды — ровный цвет вокруг и один источник света. Для головоломок, игрушечных миров и показа одной вещи. Только обычный свет.",

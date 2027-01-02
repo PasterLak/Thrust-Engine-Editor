@@ -176,7 +176,7 @@ fn all_cards(work: &Work) -> Vec<Card> {
         if work.is_flat()
             && matches!(
                 name,
-                "Weather" | "Picture" | "Graphics" | "Studio" | "Air" | "Indoors"
+                "Weather" | "Picture" | "Graphics" | "Studio" | "Air" | "Indoors" | "Acoustics"
             )
         {
             continue;

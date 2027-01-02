@@ -112,6 +112,20 @@ pub struct Loader {
 }
 
 #[cfg(feature = "live")]
+fn holder(map: &str) -> &str {
+    match map.rsplit_once('#') {
+        Some((file, _))
+            if [".glb", ".gltf"]
+                .iter()
+                .any(|end| file.to_lowercase().ends_with(end)) =>
+        {
+            file
+        }
+        _ => map,
+    }
+}
+
+#[cfg(feature = "live")]
 fn rests_on(wanted: &Wanted, touched: &[&str]) -> bool {
     match wanted {
         Wanted::Model(path) | Wanted::Rig(path) => {
@@ -133,10 +147,7 @@ fn rests_on(wanted: &Wanted, touched: &[&str]) -> bool {
         | Wanted::Rooms(path)
         | Wanted::Glimmer(path)
         | Wanted::Profile(path) => touched.contains(&path.as_str()),
-        Wanted::Surfaces(used) => used.maps().any(|map| {
-            let file = map.split_once('#').map_or(map.as_str(), |(file, _)| file);
-            touched.contains(&map.as_str()) || touched.contains(&file)
-        }),
+        Wanted::Surfaces(used) => used.maps().any(|map| touched.contains(&holder(map))),
     }
 }
 
@@ -338,7 +349,7 @@ impl Loader {
 
     #[cfg(feature = "live")]
     pub fn has(&self, used: &Surfaces) -> bool {
-        used.maps().all(|map| self.folder.join(map).is_file())
+        used.maps().all(|map| self.folder.join(holder(map)).is_file())
     }
 
     #[cfg(feature = "live")]
@@ -357,6 +368,26 @@ impl Loader {
 #[cfg(all(test, feature = "live"))]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_picture_inside_a_model_is_there_while_the_model_is() {
+        let root = std::env::temp_dir().join(format!("thrust-inside-{}", std::process::id()));
+        std::fs::create_dir_all(&root).unwrap();
+        for name in ["a.glb", "b#1.png"] {
+            std::fs::write(root.join(name), "x").unwrap();
+        }
+        let loader = Loader::new(&root, &root.join("cache")).unwrap();
+        let has = |name: &str| {
+            loader.has(&Surfaces {
+                albedo: Some(name.into()),
+                ..Surfaces::default()
+            })
+        };
+        assert!(has("a.glb#0") && has("b#1.png"));
+        assert!(!has("gone.glb#0") && !has("b"));
+        drop(loader);
+        std::fs::remove_dir_all(&root).unwrap();
+    }
 
     #[test]
     fn a_file_that_left_is_reported_only_when_asked_for_again() {

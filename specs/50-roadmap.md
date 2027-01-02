@@ -80,7 +80,7 @@ See the reports of `tools/drive.sh`. The list in `docs/manual.md` holds only wha
 | Android: scripts in Rust, C# and Lua | Only blocks and ThrustScript run there, `thrust-phone` |
 | Pictures of light of glTF materials | The engine reads only the factor and leaves it out when the model has a picture for it |
 | Crash reports: shown by the game at its next start, a place in the editor to read them | `thrust-stage/src/crashes.rs` only writes them. macOS and Android know panics alone |
-| Sound: the shape of the head, walls, doors, echo | `thrust-stage/src/sound.rs` only knows loudness and side. `Space` of `thrust-audio` has all of it, engine `specs/037-spatial-audio.md` |
+| Sound around the head: ways through open doors, walls of several materials, a scene with a moving origin | `thrust-stage/src/sound/hall.rs`. `Space::set_openings` of the engine waits for places and how far they are open |
 | Music: layers, changes on the bar, stepping back for speech | `Music` of `thrust-audio`, engine `specs/062-music.md` |
 | Animation as a graph of states, feet that stay on the ground, moves chosen by the way ahead | `Graph`, `Stance` and `Matcher` of `thrust-animation` |
 | Games for several players, rooms, replays, voices | `thrust-net` and `Microphone` of `thrust-audio` are not used at all |

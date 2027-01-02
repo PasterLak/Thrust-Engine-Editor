@@ -378,7 +378,7 @@ impl Host for Game {
         }
         self.between.blend(&mut self.session.world, share);
         let eye = seen(show, &mut self.session.world)?;
-        sounds.hear(&mut self.session.world, &eye.ear())?;
+        sounds.hear(&mut self.session.world, &eye.ear(), &self.session.physics)?;
         let time = self.session.time();
         let passed = if self.session.is_paused()? { 0.0 } else { delta };
         self.session.aim_film(show);

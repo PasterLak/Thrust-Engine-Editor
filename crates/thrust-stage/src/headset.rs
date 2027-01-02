@@ -307,7 +307,9 @@ impl Game {
             angle: 1.0,
             lean: None,
         };
-        self.session.sounds.hear(&mut self.session.world, &ear.ear())?;
+        self.session
+            .sounds
+            .hear(&mut self.session.world, &ear.ear(), &self.session.physics)?;
         let eyes = head.eyes.map(|eye| thrust_core::Eye {
             pose: joined(base, eye.pose),
             ..eye
